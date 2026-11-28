@@ -34,6 +34,11 @@ def disclosure_summary(label, *, extra='', css=''):
             '<span class="guavajam-disclosure-label">' + escape(label) + '</span>' + extra + '</summary>')
 
 
+def sort_control(options):
+    return ('<div class="guavajam-query-sort"><label for="guavajam-sort">Sort</label>'
+            '<select id="guavajam-sort" name="sort">' + options + '</select></div>')
+
+
 def search_submit():
     return '<div class="guavajam-search-submit"><button type="submit">Search</button></div>'
 
@@ -116,9 +121,7 @@ def _sqlite_controls(*, kind, edition, root, runtime, download):
             '<input id="guavajam-query" name="q" type="search" maxlength="256" autocomplete="off"></div>'
             + search_submit() +
             '<details class="guavajam-search-filters">' + disclosure_summary('Filters and sort') +
-            '<div class="guavajam-filter-fields"><div class="guavajam-query-sort">'
-            '<label for="guavajam-sort">Sort</label>'
-            '<select id="guavajam-sort" name="sort">' + sorts + '</select></div>' +
+            '<div class="guavajam-filter-fields">' + sort_control(sorts) +
             ('<div><label for="guavajam-supporting">Supporting documents</label>'
              '<select id="guavajam-supporting" name="supporting">'
              '<option value="all">Include</option><option value="manuscript">Exclude</option>'

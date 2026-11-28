@@ -104,7 +104,7 @@ export class SearchPicker {
           <label class="sp-sr" for="${id}-search"></label>
           <div class="sp-searchbox">${icons.search}<input class="sp-search" id="${id}-search" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-describedby="${id}-hint"></div>
           <p class="sp-sr" id="${id}-hint">Type to search. Use Tab or Down Arrow to reach the results.</p>
-          <div class="sp-views" hidden><button class="sp-view sp-all" type="button" aria-pressed="true">All</button><button class="sp-view sp-selected" type="button" aria-pressed="false">Selected (0)</button></div>
+          <div class="sp-views" hidden><button class="sp-view sp-all" type="button" aria-pressed="true">${icons.check}<span>All</span></button><button class="sp-view sp-selected" type="button" aria-pressed="false">${icons.check}<span class="sp-selected-count">Selected (0)</span></button></div>
           <p class="sp-status" role="status" aria-atomic="true"></p>
         </div>
         <div class="sp-scroll">
@@ -112,7 +112,7 @@ export class SearchPicker {
           <button type="button" class="sp-retry" hidden>Retry</button>
           <nav class="sp-pages" aria-label="Option pages"><button type="button" class="sp-prev" aria-label="Previous options"></button><span class="sp-page-status"></span><button type="button" class="sp-next" aria-label="Next options"></button></nav>
         </div>
-        <div class="sp-foot" hidden><span class="sp-foot-note"></span><button class="sp-done" type="button">Done</button></div>
+        <div class="sp-foot" hidden><span class="sp-foot-note"></span><button class="sp-done" type="button">${icons.check}<span>Done</span></button></div>
       </dialog>`;
     const $ = selector => this.mount.querySelector(selector);
     this.triggerGroup = $('.sp-trigger-group');
@@ -237,7 +237,7 @@ export class SearchPicker {
     this.triggerValue.textContent = n && this.options.multiple ? '(' + n + ')' : '';
     this.trigger.title = n ? `${label}: ${active.map(item => item.label).join(', ')}` : `Filter by ${label.toLocaleLowerCase()}`;
     this.trigger.setAttribute('aria-label', n ? (this.options.multiple ? `${label}, ${n} selected` : `${label}, ${active[0].label} selected`) : `Filter by ${label.toLocaleLowerCase()}`);
-    this.selectedButton.textContent = `Selected (${n})`;
+    this.selectedButton.querySelector('.sp-selected-count').textContent = `Selected (${n})`;
     this.footNote.textContent = `${n} selected · applied immediately`;
     for (const row of this.list.querySelectorAll('.sp-option')) {
       const selected = this.selected.has(row.dataset.id);
@@ -395,6 +395,8 @@ export class SearchPicker {
   updateViews() {
     this.allButton.setAttribute('aria-pressed', String(this.view === 'all'));
     this.selectedButton.setAttribute('aria-pressed', String(this.view === 'selected'));
+    this.allButton.querySelector('.sp-check').hidden=this.view!=='all';
+    this.selectedButton.querySelector('.sp-check').hidden=this.view!=='selected';
     this.list.setAttribute('aria-label', this.view === 'all' ? 'Matching options' : 'Selected options');
   }
 

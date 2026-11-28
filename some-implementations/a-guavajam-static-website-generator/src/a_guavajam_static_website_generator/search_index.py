@@ -126,7 +126,7 @@ def homepage(site, *, interactive, site_origin=None):
     the same collection SQLite worker and only loads on interaction.
     """
     from .directory_pages import (PAGE_SIZE, _static_pager, search_submit,
-                                  search_listing_open, search_listing_close, disclosure_summary)
+                                  search_listing_open, search_listing_close, disclosure_summary, sort_control)
     from .site import detail_link, page
 
     site = Path(site)
@@ -188,7 +188,10 @@ def homepage(site, *, interactive, site_origin=None):
                     '<input id="guavajam-query" name="q" type="search" maxlength="256" autocomplete="off"></div>'
                     + search_submit() +
                     '<details class="guavajam-search-filters">' + disclosure_summary('Filters and sort') +
-                    '<div class="guavajam-filter-fields">'
+                    '<div class="guavajam-filter-fields">' +
+                    sort_control('<option value="recent">Most recent</option><option value="relevance">Relevance</option>'
+                                 '<option value="title">Title</option><option value="oldest">Oldest</option>'
+                                 '<option value="editions">Most editions</option>') +
                     '<div><label for="guavajam-keyword">Keyword</label>'
                     '<select id="guavajam-keyword" name="keyword"><option value="">All keywords</option></select></div>'
                     '<div><label for="guavajam-subject">Subject</label>'
@@ -198,10 +201,7 @@ def homepage(site, *, interactive, site_origin=None):
                     '<div><label for="guavajam-date-to">' + icon('calendar-days') + ' Published to</label>'
                     '<input type="date" id="guavajam-date-to" name="to" value="' + (latest or '') + '"' + date_limits + '></div>'
                     '<p id="guavajam-date-status" class="guavajam-date-status" role="status" hidden></p></div>'
-                    '<div><label for="guavajam-sort">Sort</label><select id="guavajam-sort" name="sort">'
-                    '<option value="recent">Most recent</option><option value="relevance">Relevance</option>'
-                    '<option value="title">Title</option><option value="oldest">Oldest</option>'
-                    '<option value="editions">Most editions</option></select></div></div></details>'
+                    '</div></details>'
                     '</form></div>')
             body = search_listing_open('Works', count, controls=controls, result_class='guavajam-works',
                                        feed_href=base + 'feed.atom', feed_title='Subscribe to collection updates')

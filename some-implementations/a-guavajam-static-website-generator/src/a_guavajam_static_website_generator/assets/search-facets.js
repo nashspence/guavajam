@@ -31,7 +31,7 @@ export async function attachFacets(form, descriptor, scope, state, onChange, sig
   }
 
   if (scope === 'collection') {
-    const row = document.createElement('div'); row.className = 'guavajam-picker-fields'; fields.prepend(row);
+    const row = document.createElement('div'); row.className = 'guavajam-picker-fields'; fields.querySelector('.guavajam-query-sort').after(row);
     for (const [name, label] of [['keyword', 'Tag'], ['subject', 'Subject']]) {
       const select = form.querySelector('select[name="' + name + '"]'), source = select.parentElement;
       source.hidden = true;
@@ -60,7 +60,7 @@ export async function attachFacets(form, descriptor, scope, state, onChange, sig
 
   const panel = document.createElement('fieldset'); panel.className = 'guavajam-metadata-filters';
   const legend = document.createElement('legend'); legend.textContent = 'Document metadata';
-  const row = document.createElement('div'); row.className = 'guavajam-metadata-pickers';
+  const row = document.createElement('div'); row.className = 'guavajam-picker-fields guavajam-metadata-pickers';
   const selected = document.createElement('ul'); selected.className = 'guavajam-selected-filters';
   panel.append(legend, row, selected); fields.append(panel);
   const keysMount = mount(row), valuesMount = mount(row);

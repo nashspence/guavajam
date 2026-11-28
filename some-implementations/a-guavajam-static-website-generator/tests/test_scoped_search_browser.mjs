@@ -119,6 +119,7 @@ try {
         }
         await page.locator('input[name=q]').fill(term);
         await page.locator('summary.guavajam-disclosure-summary .guavajam-disclosure-arrow').click();
+        assert(await page.locator('.guavajam-filter-fields').evaluate(node=>!!node.firstElementChild.querySelector('select[name=sort]')),'Every scope starts with Sort');
         await page.locator('select[name=sort]').selectOption('relevance');
         await page.waitForTimeout(300);
         assert.equal(requests.filter(indexRequest).length, 0, scope + ': reveal, typing and filters stay passive');

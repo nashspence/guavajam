@@ -49,6 +49,7 @@ try {
       await page.goto(base); await openFilters(page);
       const tag = page.locator('.guavajam-picker-fields .sp-root').first();
       await tag.locator('.sp-trigger').click(); await ready(tag,1);
+      assert(await page.locator('.guavajam-filter-fields').evaluate(node=>!!node.firstElementChild.querySelector('select[name=sort]')),'Sort remains first after picker discovery');
       assert.equal(await tag.locator('.sp-panel').getAttribute('data-mode'),'popover');
       assert.equal(requests.filter(heavy).length,0,'Opening and browsing choices never initializes SQLite');
       await tag.locator('.sp-search').press('ArrowDown'); await page.keyboard.press('Enter');
@@ -119,6 +120,13 @@ try {
       await page.waitForFunction(() => document.querySelector('.guavajam-metadata-pickers .sp-root:nth-child(2) .sp-prev').disabled);
       assert.deepEqual(await values.locator('.sp-name').allTextContents(),first);
       assert(await values.locator('.sp-option').first().locator('input').isChecked(),'Exact selection survives option pages');
+      await page.mouse.move(0,0);await values.locator('.sp-search').focus();
+      const selectedPaint=await values.locator('.sp-option[data-selected]').evaluate(node=>getComputedStyle(node).backgroundColor);
+      assert(['transparent','rgba(0, 0, 0, 0)'].includes(selectedPaint),'A small checked control indicates selection without a row fill');
+      for (const control of await values.locator('.sp-view,.sp-done').all()) {
+        assert(['transparent','rgba(0, 0, 0, 0)'].includes(await control.evaluate(node=>getComputedStyle(node).backgroundColor)));
+      }
+      assert(await values.locator('.sp-all .sp-check').isVisible());
       await values.locator('.sp-search').fill('1.7'); await ready(values,11);
       assert.equal(await values.locator('.sp-option').count(),11);
       await values.locator('.sp-search').fill(''); await ready(values,80);
@@ -136,6 +144,11 @@ try {
           const box = panel.getBoundingClientRect();
           return box.x >= -1 && box.right <= innerWidth + 1 && box.y >= -1 && box.bottom <= innerHeight + 1;
         });
+        const columns=await page.locator('.guavajam-metadata-pickers .sp-trigger-group').evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width};}));
+        assert.equal(columns.length,2);assert.equal(columns[0].y,columns[1].y);
+        assert(Math.abs(columns[0].width-columns[1].width)<1,'Field and Value have equal widths');
+        const row=await page.locator('.guavajam-metadata-pickers').boundingBox();
+        assert(Math.abs(columns[0].x-row.x)<1&&Math.abs(columns[1].x+columns[1].width-row.x-row.width)<1,'Metadata controls span their row');
         const box = await values.locator('.sp-panel').boundingBox();
         assert(box.x >= -1 && box.x + box.width <= width + 1 && box.y >= -1 && box.y + box.height <= 845,
           JSON.stringify({width, box}));
