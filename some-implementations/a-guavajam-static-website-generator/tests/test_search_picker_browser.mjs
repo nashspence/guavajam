@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import http from 'node:http';
+import path from 'node:path';
+import {chromium, firefox, webkit} from 'playwright';
+import axe from 'axe-core';
+import {fixedPageHorizontalScroll} from './interaction_contract.mjs';
+
+const [descriptor, output] = process.argv.slice(2);
+const fixture = JSON.parse(await fs.readFile(descriptor, 'utf8')), root = path.resolve(fixture.root);
+await fs.mkdir(output, {recursive: true});
+const server = http.createServer(async (request, response) => {
+  try {
+    const url = new URL(request.url, 'http://localhost');
+    const filename = path.resolve(root, '.' + decodeURIComponent(url.pathname) + (url.pathname.endsWith('/') ? 'index.html' : ''));
+    assert(filename.startsWith(root + path.sep));
+    const body = await fs.readFile(filename);
+    const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.wasm':'application/wasm','.json':'application/json','.gz':'application/gzip'};
+    response.writeHead(200, {'Content-Type':types[path.extname(filename)] || 'application/octet-stream','Content-Length':body.length,'Cache-Control':'no-cache'});
+    response.end(body);
+  } catch { response.writeHead(404); response.end(); }
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const base = 'http://127.0.0.1:' + server.address().port + '/', reports = [];
+const engines = {chromium, firefox, webkit};
+const selectedEngines = (process.env.GUAVAJAM_BROWSER_ENGINES || 'chromium,firefox,webkit').split(',');
+const heavy = url => /(?:\.wasm|sqlite3\.mjs|search-worker\.js|\.sqlite(?:\.gz)?)(?:\?|$)/.test(url);
+async function openFilters(page) {
+  await page.locator('#guavajam-search-toggle').click();
+  await page.locator('.guavajam-disclosure-arrow').click();
+}
+async function ready(picker, count) {
+  await picker.locator('.sp-status').filter({hasText:count ? new RegExp('^' + count + ' choice') : 'No matching choices.'}).waitFor();
+}
+async function selectField(page, name) {
+  const field = page.locator('.guavajam-metadata-pickers .sp-root').first();
+  await field.locator('.sp-trigger').click();
+  await field.locator('.sp-search').fill(name);
+  await field.locator('.sp-option').filter({has:page.locator('.sp-name').filter({hasText:new RegExp('^' + name + '$')})}).click();
+  return page.locator('.guavajam-metadata-pickers .sp-root').nth(1);
+}
+try {
+  for (const name of selectedEngines) {
+    const browser = await engines[name].launch(), errors = [], requests = [];
+    try {
+      const context = await browser.newContext({viewport:{width:1100,height:844},reducedMotion:'reduce'});
+      context.on('request', request => requests.push(request.url()));
+      const page = await context.newPage(); page.setDefaultTimeout(15000); page.on('pageerror', error => errors.push(error.message));
+      await page.goto(base); await openFilters(page);
+      const tag = page.locator('.guavajam-picker-fields .sp-root').first();
+      await tag.locator('.sp-trigger').click(); await ready(tag,1);
+      assert.equal(await tag.locator('.sp-panel').getAttribute('data-mode'),'popover');
+      await tag.locator('.sp-search').press('ArrowDown'); await page.keyboard.press('Enter');
+      assert.equal(await tag.locator('.sp-panel').isVisible(),false);
+      assert(await tag.locator('.sp-trigger').evaluate(node => node === document.activeElement));
+      assert.equal(await page.locator('select[name=keyword]').inputValue(),'Currenttag');
+      assert.equal(requests.filter(heavy).length,0,'Filter discovery/selection never initializes SQLite');
+      await tag.locator('.sp-clear').click();
+      await tag.locator('.sp-trigger').click();
+      await tag.locator('.sp-search').fill('absent-choice'); await ready(tag,0).catch(async () => {
+        await tag.locator('.sp-status').filter({hasText:'No matching choices.'}).waitFor();
+      });
+      await page.keyboard.press('Escape');
+      assert(await tag.locator('.sp-trigger').evaluate(node => node === document.activeElement));
+
+      const documents = base + fixture.work + 'editions/' + fixture.latest + '/read/documents.html';
+      requests.length = 0;
+      await page.goto(documents); await openFilters(page);
+      await page.setViewportSize({width:390,height:844});
+      let values = await selectField(page,'Versions');
+      await values.locator('.sp-trigger').click(); await ready(values,80);
+      assert.equal(await values.locator('.sp-panel').getAttribute('data-mode'),'modal');
+      assert(await values.locator('.sp-panel').evaluate(node => node.matches(':modal')));
+      assert.equal(await values.locator('.sp-option').count(),32);
+      await page.screenshot({path:path.join(output,name+'-initial-mobile.png'),fullPage:true});
+      const first = await values.locator('.sp-name').allTextContents();
+      await values.locator('.sp-option').first().locator('input').check();
+      await values.locator('.sp-next').click();
+      await page.waitForFunction(() => !document.querySelector('.guavajam-metadata-pickers .sp-root:nth-child(2) .sp-list').hasAttribute('aria-busy'));
+      assert.equal(await values.locator('.sp-option').count(),32,'Paging replaces rather than accumulates option rows');
+      assert.notDeepEqual(await values.locator('.sp-name').allTextContents(),first);
+      await values.locator('.sp-prev').click();
+      await page.waitForFunction(() => document.querySelector('.guavajam-metadata-pickers .sp-root:nth-child(2) .sp-prev').disabled);
+      assert.deepEqual(await values.locator('.sp-name').allTextContents(),first);
+      assert(await values.locator('.sp-option').first().locator('input').isChecked(),'Exact selection survives option pages');
+      await values.locator('.sp-search').fill('1.7'); await ready(values,11);
+      assert.equal(await values.locator('.sp-option').count(),11);
+      await values.locator('.sp-search').fill(''); await ready(values,80);
+      await values.locator('.sp-selected').click();
+      assert.equal(await values.locator('.sp-option').count(),1);
+      await values.locator('.sp-option input').focus(); await page.keyboard.press('Space');
+      assert.equal(await values.locator('.sp-option').count(),0);
+      assert(await values.locator('.sp-search').evaluate(node => node === document.activeElement));
+      await values.locator('.sp-all').click(); await ready(values,80);
+      for (const width of [320,390]) {
+        await page.setViewportSize({width,height:844});
+        // Resize and VisualViewport events schedule geometry on the next animation frame.
+        await page.waitForFunction(() => {
+          const panel = document.querySelector('.guavajam-metadata-pickers .sp-root:nth-child(2) .sp-panel');
+          const box = panel.getBoundingClientRect();
+          return box.x >= -1 && box.right <= innerWidth + 1 && box.y >= -1 && box.bottom <= innerHeight + 1;
+        });
+        const box = await values.locator('.sp-panel').boundingBox();
+        assert(box.x >= -1 && box.x + box.width <= width + 1 && box.y >= -1 && box.y + box.height <= 845,
+          JSON.stringify({width, box}));
+        assert(Number(await values.locator('.sp-search').evaluate(node => parseFloat(getComputedStyle(node).fontSize))) >= 16);
+        await fixedPageHorizontalScroll(page, {field: values.locator('.sp-search')});
+      }
+      await page.setViewportSize({width:390,height:300});
+      await page.waitForFunction(() => {
+        const panel = document.querySelector('.guavajam-metadata-pickers .sp-root:nth-child(2) .sp-panel');
+        return panel.getBoundingClientRect().bottom <= innerHeight + 1;
+      });
+      assert(await values.locator('.sp-search').isVisible());
+      await values.locator('.sp-search').focus();
+      assert(await values.locator('.sp-search').evaluate(node => node.getBoundingClientRect().bottom <= innerHeight + 1));
+      await page.setViewportSize({width:390,height:844});
+      await page.waitForFunction(() => {
+        const box = document.querySelector('.guavajam-metadata-pickers .sp-root:nth-child(2) .sp-panel').getBoundingClientRect();
+        return Math.abs(box.bottom - innerHeight) < 1 && box.height > 300;
+      });
+      for (const colorScheme of ['light','dark']) {
+        await page.emulateMedia({colorScheme});
+        await page.screenshot({path:path.join(output,name+'-metadata-'+colorScheme+'.png'),fullPage:true});
+      }
+      await page.evaluate(axe.source);
+      const audit = await page.evaluate(async () => (await axe.run(document)).violations.filter(item => ['serious','critical'].includes(item.impact)).map(item => ({id:item.id,targets:item.nodes.map(node=>node.target)})));
+      assert.deepEqual(audit,[]);
+      await values.locator('.sp-done').click();
+      assert.equal(requests.filter(heavy).length,0,'Metadata choice browsing stays independent of the search database');
+      values = await selectField(page,'Applies to'); await values.locator('.sp-trigger').click(); await ready(values,4);
+      const empty = values.locator('.sp-option').filter({hasText:'(empty string)'});
+      await empty.locator('input').check(); await values.locator('.sp-done').click();
+      await page.locator('button[type=submit]').click();
+      await page.waitForFunction(() => !document.querySelector('#guavajam-search-results').hidden && !document.querySelector('#guavajam-search-results').hasAttribute('aria-busy'));
+      const filter = JSON.parse(new URL(page.url()).searchParams.get('metadata'));
+      assert.deepEqual(filter,[{key:'Applies to',values:['']}]);
+      assert.equal(await page.locator('#guavajam-search-status').textContent(),'1 total');
+      assert.equal(await page.locator('#guavajam-search-results button[data-field="Applies to"][data-value=""]').getAttribute('aria-pressed'),'true');
+      await page.locator('#guavajam-search-results button[data-field="Applies to"][data-value=""]').click();
+      await page.waitForFunction(() => !new URL(location.href).searchParams.has('metadata'));
+      assert.deepEqual(errors,[]);
+      reports.push({engine:name,passed:true,native_overlay:true,exact_literal_selection:true,bounded_option_pages:true,shared_row_filters:true,mobile_and_keyboard:true,accessibility:true});
+      await context.close();
+    } catch (error) {
+      await fs.writeFile(path.join(output,'failure.json'),JSON.stringify({engine:name,errors,message:error.message,paths:requests.slice(-12).map(value=>new URL(value).pathname)},null,2));
+      throw error;
+    } finally { await browser.close(); }
+  }
+  await fs.writeFile(path.join(output,'report.json'),JSON.stringify({passed:true,reports},null,2));
+} finally { await new Promise(resolve => server.close(resolve)); }

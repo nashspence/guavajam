@@ -5,6 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
+import {picker, openPicker, metadataField, metadataValue, facetOptions} from './picker_contract.mjs';
 import {fixedPageHorizontalScroll, searchEvidence} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
@@ -186,17 +187,10 @@ try {
       await page.goto(documentsURL);
       await open(page);
       await page.locator('summary.guavajam-disclosure-summary .guavajam-disclosure-arrow').click();
-      await page.locator('#guavajam-metadata-key option[value="Literal"]').waitFor({state: 'attached'});
-      await page.locator('#guavajam-metadata-key').selectOption('Literal');
-      await page.locator('#guavajam-metadata-value option[value="001"]').waitFor({state: 'attached'});
+      await metadataField(page,'Literal'); await metadataValue(page,'001');
       assert.equal(requests.filter(indexRequest).length, 0, 'Literal options do not initialize the search index');
-      await page.getByRole('button', {name: 'Add filter', exact: true}).click();
-      await page.locator('#guavajam-metadata-key').selectOption('Applies to');
-      await page.locator('#guavajam-metadata-value option[value="01"]').waitFor({state: 'attached'});
-      for (const value of ['01', 'A', '']) {
-        await page.locator('#guavajam-metadata-value').selectOption(value);
-        await page.getByRole('button', {name: 'Add filter', exact: true}).click();
-      }
+      await metadataField(page,'Applies to');
+      for (const value of ['01', 'A', '']) await metadataValue(page,value);
       assert.equal(requests.filter(indexRequest).length, 0, 'Selecting filter values remains passive');
       await page.locator('#guavajam-search button[type=submit]').click();
       await complete(page, 1);
@@ -209,10 +203,7 @@ try {
       await page.goto(documentsURL);
       await open(page);
       await page.locator('summary.guavajam-disclosure-summary .guavajam-disclosure-arrow').click();
-      await page.locator('#guavajam-metadata-key option[value=Longliteral]').waitFor({state:'attached'});
-      await page.locator('#guavajam-metadata-key').selectOption('Longliteral');
-      await page.waitForFunction(() => document.querySelector('#guavajam-metadata-value')?.options[0]?.value.length === 28000);
-      await page.getByRole('button', {name:'Add filter',exact:true}).click();
+      await metadataField(page,'Longliteral'); await metadataValue(page,'İ'.repeat(28000));
       assert.equal(requests.filter(indexRequest).length,0);
       await page.locator('#guavajam-search button[type=submit]').click();
       await complete(page,1);
@@ -238,7 +229,7 @@ try {
       assert(new URL(page.url()).hash.startsWith('#guavajam-metadata='));
       assert(requests.every(value => new URL(value).pathname.length + new URL(value).search.length < 4096));
 
-      // Field and value discovery share compact rows, exact prefix totals,
+      // Field and value discovery share native pickers, exact prefix totals,
       // icon-only paging and literal selection with visible document facets.
       await page.goto(documentsURL);
       const literalFacet = page.locator('#guavajam-static-section .guavajam-facet[data-field="Software version"]');
@@ -252,46 +243,35 @@ try {
       assert(!['transparent', 'rgba(0, 0, 0, 0)'].includes(selectedStyle));
       await selectedVersion.click(); await complete(page, 1);
       assert.equal(await selectedVersion.getAttribute('aria-pressed'), 'false');
-      await page.locator('#guavajam-metadata-key option[value="Versions"]').waitFor({state: 'attached'});
-      await page.locator('#guavajam-metadata-key').selectOption('Versions');
-      const valuesRow = page.locator('.guavajam-metadata-values .guavajam-facet-options');
-      await valuesRow.locator('.guavajam-facet-count').filter({hasText: /^80$/}).waitFor();
-      assert.equal(await page.locator('#guavajam-metadata-value option').count(), 32);
-      const firstChoices = await page.locator('#guavajam-metadata-value option').evaluateAll(nodes => nodes.map(node => node.value));
-      await valuesRow.getByRole('button', {name: 'More options', exact: true}).click();
-      await page.waitForFunction(() => !document.querySelector('.guavajam-metadata-values button[aria-label="Earlier options"]').disabled);
-      assert.notDeepEqual(await page.locator('#guavajam-metadata-value option').evaluateAll(nodes => nodes.map(node => node.value)), firstChoices);
-      assert.equal(await page.locator('#guavajam-metadata-value').inputValue(), '1.0.0', 'Paging preserves the selected literal');
-      await valuesRow.getByRole('button', {name: 'Earlier options', exact: true}).click();
-      await page.waitForFunction(() => document.querySelector('.guavajam-metadata-values button[aria-label="Earlier options"]').disabled);
-      assert.deepEqual(await page.locator('#guavajam-metadata-value option').evaluateAll(nodes => nodes.map(node => node.value)), firstChoices);
-      await valuesRow.locator('input').fill('1.7');
-      await valuesRow.locator('.guavajam-facet-count').filter({hasText: /^11$/}).waitFor();
-      for (const width of [320, 390, 768]) {
-        await page.setViewportSize({width, height: 844});
-        await fixedPageHorizontalScroll(page);
-        for (const row of await page.locator('.guavajam-facet-options').all()) {
-          const boxes = await row.locator('input, select, [role=status], button').evaluateAll(nodes => nodes.map(node => {
-            const rect = node.getBoundingClientRect(); return {top:rect.top,bottom:rect.bottom,left:rect.left,right:rect.right};
-          }));
-          assert.equal(boxes.length, 5);
-          assert(Math.max(...boxes.map(box => box.top)) < Math.min(...boxes.map(box => box.bottom)), 'All categorical controls share one row');
-          assert(boxes[0].left >= 0 && boxes.at(-1).right <= width);
-        }
+      await metadataField(page,'Versions');
+      const valuesPicker = await openPicker(page,'metadata-value');
+      await valuesPicker.locator('.sp-status').filter({hasText:/^80 choices/}).waitFor();
+      assert.equal(await valuesPicker.locator('.sp-option').count(),32);
+      await valuesPicker.locator('.sp-search').fill('1.7');
+      await valuesPicker.locator('.sp-status').filter({hasText:/^11 choices/}).waitFor();
+      for (const width of [320,390,768]) {
+        await page.setViewportSize({width,height:844}); await fixedPageHorizontalScroll(page, {field: valuesPicker.locator('.sp-search')});
+        const box = await valuesPicker.locator('.sp-panel').boundingBox();
+        assert(box.x >= -1 && box.x + box.width <= width + 1);
       }
-      await page.setViewportSize({width: 390, height: 844});
-      for (const colorScheme of ['light', 'dark']) {
+      await page.setViewportSize({width:390,height:844});
+      await page.waitForFunction(() => {
+        const box = document.querySelector('[data-picker="metadata-value"] .sp-panel').getBoundingClientRect();
+        return box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1;
+      });
+      for (const colorScheme of ['light','dark']) {
         await page.emulateMedia({colorScheme});
-        await page.screenshot({path: path.join(output, name + '-metadata-' + colorScheme + '.png'), fullPage: true});
+        await page.screenshot({path:path.join(output,name+'-metadata-'+colorScheme+'.png'),fullPage:true});
       }
+      await valuesPicker.locator('.sp-done').click();
 
       await page.goto(base);
       await open(page);
       await page.locator('summary.guavajam-disclosure-summary .guavajam-disclosure-arrow').click();
-      await page.locator('select[name=keyword] option[value=Currenttag]').waitFor({state: 'attached'});
-      assert.equal(await page.locator('select[name=subject] option').count(), 3);
-      const subjects = await page.locator('select[name=subject]').textContent();
-      assert(subjects.includes('Authority A') && subjects.includes('Authority B'));
+      assert.deepEqual((await facetOptions(page,'keyword')).map(item=>item.key),['Currenttag']);
+      const subjects = await facetOptions(page,'subject');
+      assert.equal(subjects.length,2);
+      assert(subjects.some(item=>item.label.includes('Authority A')) && subjects.some(item=>item.label.includes('Authority B')));
       for (const width of [320, 390]) {
         await page.setViewportSize({width, height: 844});
         const from = page.locator('input[name=from]'), to = page.locator('input[name=to]');

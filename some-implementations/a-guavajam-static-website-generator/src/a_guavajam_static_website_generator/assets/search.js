@@ -90,7 +90,7 @@ if (form) (async () => {
     const node = document.createElement('option');
     node.value = item.key;
     node.textContent = `${item.name} (${item.total})`;
-    node.dataset.generated = 'true';
+    node.dataset.generated = 'true'; node.dataset.label = item.name;
     select.append(node);
   }
 
@@ -163,6 +163,7 @@ if (form) (async () => {
         (button.dataset.facet === 'keyword' ? keyword : subject)?.value === button.dataset.value;
       button.setAttribute('aria-pressed', String(selected));
     }
+    form.dispatchEvent(new Event('guavajam-facets-change'));
   }
 
   function documentFacets(fields) {

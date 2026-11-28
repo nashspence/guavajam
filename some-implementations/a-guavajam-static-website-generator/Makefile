@@ -50,6 +50,7 @@ test-browser: ## Run reader, keyboard, accessibility and print journeys; require
 	@$(PYTHON) tests/run_search_browser.py
 	@$(PYTHON) tests/run_work_search_browser.py
 	@$(PYTHON) tests/run_scoped_search_browser.py --output .build/scoped-search-browser
+	@$(PYTHON) tests/run_search_picker_browser.py --output .build/search-picker-browser
 	@$(PYTHON) tests/run_chunk_search_browser.py --output .build/chunk-search-browser.json
 	@$(PYTHON) tests/run_search_download_browser.py --profiles local --repetitions 1
 

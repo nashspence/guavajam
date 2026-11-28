@@ -478,9 +478,8 @@ export async function listHeadingOverflow(page) {
   }
 }
 
-export async function fixedPageHorizontalScroll(page, {touch = false} = {}) {
+export async function fixedPageHorizontalScroll(page, {touch = false, field = page.locator('input[name=q]')} = {}) {
   const prior = await page.evaluateHandle(() => document.activeElement);
-  const field = page.locator('input[name=q]');
   const positions = await page.evaluate(() => ({body: document.body.getBoundingClientRect().x,
     main: document.querySelector('main').getBoundingClientRect().x, viewport: innerWidth,
     scale: visualViewport?.scale || 1}));

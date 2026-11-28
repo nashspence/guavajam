@@ -51,7 +51,7 @@ def page(title, body, *, search=False, ancestors=(), breadcrumb_current=None,
          feed_href=None, feed_title=None):
     """Use the breadcrumb itself as the one page heading, above the citation."""
     styles = Path(__file__).parent / 'styles'
-    css = (styles / 'reading.css').read_text('utf-8') + '\n' + (styles / 'catalog.css').read_text('utf-8')
+    css = (styles / 'reading.css').read_text('utf-8') + '\n' + (styles / 'catalog.css').read_text('utf-8') + '\n' + (styles / 'search-picker.css').read_text('utf-8')
     script = ("script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; "
               if search else "script-src 'none'; ")
     form_action = "form-action 'self'" if search else "form-action 'none'"

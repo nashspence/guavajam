@@ -1,0 +1,168 @@
+/* SearchPicker — scoped styles; override the --sp-* tokens on a mount element. */
+.sp-root {
+  --sp-bg: var(--guavajam-paper);
+  --sp-fg: var(--guavajam-ink);
+  --sp-muted: var(--guavajam-muted);
+  --sp-border: var(--guavajam-border);
+  --sp-hover: var(--guavajam-tint);
+  --sp-active: var(--guavajam-match-paper);
+  --sp-accent: var(--guavajam-link);
+  --sp-focus: var(--guavajam-focus);
+  --sp-radius: .4rem;
+  --sp-shadow: 0 8px 32px #0003;
+  color-scheme: light dark;
+  color: var(--sp-fg);
+  font: inherit;
+  display: inline-flex;
+  vertical-align: middle;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  position: relative;
+}
+.sp-root *, .sp-root *::before, .sp-root *::after { box-sizing: border-box; }
+.sp-root [hidden] { display: none !important; }
+.sp-root button, .sp-root input { font: inherit; color: inherit; }
+.sp-root button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sp-root button:focus-visible, .sp-root input:focus-visible {
+  outline: 2px solid var(--sp-focus); outline-offset: 2px;
+}
+.sp-root button[aria-disabled="true"] { opacity: .65; cursor: wait; }
+.sp-root svg { flex: none; inline-size: 1.1em; block-size: 1.1em; }
+.sp-trigger-group {
+  display: inline-flex; align-items: stretch; min-inline-size: 0; max-inline-size: 100%;
+  border: 1px solid var(--sp-border); border-radius: .65rem; background: var(--sp-bg);
+}
+.sp-trigger-group[data-active] { background: var(--sp-active); border-color: var(--sp-accent); }
+.sp-trigger, .sp-clear {
+  border: 0; background: transparent; display: inline-flex; align-items: center;
+  justify-content: center; gap: .45rem; min-block-size: 44px; padding: .45rem .7rem;
+  border-radius: .55rem; font-weight: 600; white-space: nowrap; min-inline-size: 0;
+}
+.sp-trigger { max-inline-size: 100%; }
+.sp-trigger-label { overflow: hidden; text-overflow: ellipsis; }
+.sp-trigger-value { overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; }
+.sp-clear { flex: none; border-inline-start: 1px solid var(--sp-border); border-radius: 0 .55rem .55rem 0; min-inline-size: 44px; padding: .4rem; }
+.sp-trigger:hover, .sp-clear:hover { background: var(--sp-hover); }
+.sp-panel {
+  position: fixed; inset: auto; margin: 0; padding: 0; border: 1px solid var(--sp-border);
+  border-radius: var(--sp-radius); background: var(--sp-bg); color: var(--sp-fg);
+  box-shadow: var(--sp-shadow); overflow: hidden; min-inline-size: 0; min-block-size: 0;
+  max-inline-size: none; max-block-size: none; text-align: start; font: inherit;
+}
+/* Keep the closed dialog truly hidden, even when the application resets dialog styles. */
+.sp-panel:not([open]):not(:popover-open) { display: none; }
+.sp-panel[open] { display: flex; flex-direction: column; }
+.sp-panel:popover-open { display: flex; flex-direction: column; }
+.sp-panel[data-mode="popover"] {
+  inline-size: min(23rem, var(--sp-vw, calc(100vw - 24px)));
+  max-block-size: min(31rem, var(--sp-available, calc(100vh - 24px)));
+  inset-inline-start: auto;
+  left: var(--sp-x, 12px); top: var(--sp-top, auto); bottom: var(--sp-bottom, auto);
+}
+.sp-panel[data-mode="modal"] {
+  /* Visual viewport tracks the portion not covered by the software keyboard. */
+  left: var(--sp-vleft, 0px); top: var(--sp-sheet-top, 0px);
+  inline-size: var(--sp-vwidth, 100vw); block-size: var(--sp-sheet-height, min(35rem, 100dvh));
+  border-radius: 1rem 1rem 0 0; border-bottom: 0;
+}
+.sp-panel[data-mode="modal"]::backdrop { background: #11182780; }
+/* For old browsers without the Popover API, the dialog remains a real modal. */
+.sp-panel[data-mode="modal"][data-desktop-fallback] {
+  left: var(--sp-vleft, 0px); top: var(--sp-sheet-top, 0px);
+  inline-size: var(--sp-vwidth, 100vw); block-size: var(--sp-sheet-height, min(35rem, 100dvh));
+  border-radius: var(--sp-radius); border-bottom: 1px solid var(--sp-border);
+}
+.sp-head {
+  flex: none; padding: .65rem .75rem .55rem; display: grid; gap: .5rem;
+  border-block-end: 1px solid var(--sp-border);
+}
+.sp-panel[data-mode="modal"] .sp-head {
+  padding-inline-start: max(.75rem, env(safe-area-inset-left));
+  padding-inline-end: max(.75rem, env(safe-area-inset-right));
+}
+.sp-titlebar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.sp-title { font-size: 1rem; margin: 0; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+.sp-close { border: 0; background: transparent; display: grid; place-items: center; border-radius: .5rem; inline-size: 44px; block-size: 44px; flex: none; margin: -.3rem -.25rem -.3rem 0; }
+.sp-close:hover { background: var(--sp-hover); }
+.sp-searchbox { position: relative; display: flex; align-items: center; }
+.sp-searchbox > svg { position: absolute; inset-inline-start: .7rem; pointer-events: none; color: var(--sp-muted); }
+.sp-search {
+  inline-size: 100%; min-inline-size: 0; min-block-size: 44px; border: 1px solid var(--sp-border);
+  border-radius: .55rem; background: var(--sp-bg); padding: .55rem .65rem .55rem 2.2rem;
+  font-size: max(1rem, 16px) !important; /* Avoid typical iOS focus zoom without disabling user zoom. */
+  line-height: 1.25;
+}
+.sp-search:dir(rtl) { padding: .55rem 2.2rem .55rem .65rem; }
+.sp-search::placeholder { color: var(--sp-muted); opacity: 1; }
+.sp-views { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+.sp-view { border: 1px solid var(--sp-border); border-radius: .45rem; padding: .4rem .65rem; background: transparent; min-block-size: 36px; font-size: .875rem !important; }
+.sp-view[aria-pressed="true"] { color: var(--sp-accent); background: var(--sp-active); border-color: var(--sp-accent); font-weight: 650; }
+.sp-status { margin: 0; min-block-size: 1.2em; color: var(--sp-muted); font-size: .8125rem; line-height: 1.4; overflow-wrap: anywhere; }
+.sp-scroll { min-block-size: 0; flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; padding: .25rem .35rem; scroll-padding: .35rem; }
+.sp-panel[data-mode="popover"] .sp-scroll { max-block-size: 20rem; }
+.sp-panel[data-mode="modal"]:not(:has(.sp-foot:not([hidden]))) .sp-scroll { padding-block-end: max(.35rem, env(safe-area-inset-bottom)); }
+.sp-panel[data-mode="modal"] .sp-scroll { padding-inline-start: max(.35rem, env(safe-area-inset-left)); padding-inline-end: max(.35rem, env(safe-area-inset-right)); }
+.sp-list { list-style: none; margin: 0; padding: 0; }
+.sp-item { margin: 0; padding: 0; }
+.sp-option {
+  inline-size: 100%; display: flex; align-items: center; gap: .65rem; min-block-size: 44px;
+  padding: .55rem .65rem; text-align: start; border: 0; border-radius: .45rem; background: transparent;
+  line-height: 1.3; cursor: pointer;
+}
+.sp-option:hover, .sp-option:focus-within { background: var(--sp-hover); }
+.sp-option[data-selected] { background: var(--sp-active); }
+.sp-option[data-selected] .sp-name { font-weight: 600; }
+.sp-option:focus-visible, .sp-option:has(input:focus-visible) { outline: 2px solid var(--sp-focus); outline-offset: -2px; }
+.sp-option input[type="checkbox"] { flex: none; margin: 0; inline-size: 1.25rem; block-size: 1.25rem; accent-color: var(--sp-accent); }
+.sp-option input[type="checkbox"]:focus-visible { outline: none; }
+.sp-name { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+.sp-count { flex: none; color: var(--sp-muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.sp-check { color: var(--sp-accent); }
+.sp-retry { width: 100%; min-block-size: 44px; border: 0; border-radius: .45rem; background: transparent; color: var(--sp-accent) !important; font-weight: 600 !important; padding: .5rem; }
+.sp-retry:hover { background: var(--sp-hover); }
+.sp-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex: none; padding: .55rem .75rem; border-block-start: 1px solid var(--sp-border); }
+.sp-panel[data-mode="modal"] .sp-foot { padding-bottom: max(.55rem, env(safe-area-inset-bottom)); padding-inline-start: max(.75rem, env(safe-area-inset-left)); padding-inline-end: max(.75rem, env(safe-area-inset-right)); }
+.sp-foot-note { color: var(--sp-muted); font-size: .8125rem; }
+.sp-done { border: 1px solid var(--sp-border); background: var(--sp-active); border-radius: .5rem; min-block-size: 44px; padding: .45rem .9rem; font-weight: 650 !important; color: var(--sp-accent) !important; }
+.sp-sr { position: absolute !important; inline-size: 1px !important; block-size: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
+@media (pointer: coarse) {
+  .sp-view { min-block-size: 44px; }
+  .sp-option { min-block-size: 48px; }
+}
+/* When a landscape keyboard leaves little vertical room, keep all controls reachable. */
+.sp-panel[data-short] { overflow: auto; overscroll-behavior: contain; }
+.sp-panel[data-short] .sp-scroll { flex: 0 0 auto; overflow: visible; max-block-size: none; }
+@media (forced-colors: active) {
+  .sp-root { --sp-bg: Canvas; --sp-fg: CanvasText; --sp-muted: CanvasText; --sp-border: ButtonText; --sp-hover: Canvas; --sp-active: Canvas; --sp-accent: LinkText; --sp-focus: Highlight; }
+  .sp-option[data-selected], .sp-view[aria-pressed="true"], .sp-trigger-group[data-active] { outline: 1px solid Highlight; outline-offset: -1px; }
+}
+
+
+/* Application form defaults do not change the popup's native controls. */
+#guavajam-search .sp-root { font: .94rem/1.5 system-ui, sans-serif; }
+#guavajam-search .sp-root button { border: 0; color: var(--sp-fg); font: inherit; }
+#guavajam-search .sp-root button:not(:disabled, [aria-disabled="true"]):hover { color: var(--sp-fg); }
+#guavajam-search .sp-root .sp-trigger, #guavajam-search .sp-root .sp-clear { padding: .45rem .7rem; background: transparent; }
+#guavajam-search .sp-root .sp-clear { padding: .4rem; border-inline-start: 1px solid var(--sp-border); }
+#guavajam-search .sp-root .sp-search { padding: .55rem .65rem .55rem 2.2rem; background: var(--sp-bg); }
+#guavajam-search .sp-root .sp-option { display: flex; padding: .55rem .65rem; margin: 0; font: inherit; background: transparent; }
+#guavajam-search .sp-root .sp-option:hover { background: var(--sp-hover); }
+#guavajam-search .sp-root .sp-option[data-selected] { color: var(--guavajam-match-ink); background: var(--sp-active); }
+#guavajam-search .sp-root .sp-option[data-selected] :is(.sp-count, .sp-check) { color: inherit; }
+#guavajam-search .sp-root .sp-option input[type="checkbox"] { display: block; width: 1.25rem; min-width: 1.25rem; margin: 0; padding: 0; }
+#guavajam-search .sp-root .sp-close, #guavajam-search .sp-root .sp-prev, #guavajam-search .sp-root .sp-next { display: inline-grid; place-items: center; padding: 0; min-width: 44px; min-height: 44px; }
+#guavajam-search .sp-root .sp-close { background: transparent; }
+#guavajam-search .sp-root .sp-view { padding: .4rem .65rem; border: 1px solid var(--sp-border); }
+#guavajam-search .sp-root .sp-view[aria-pressed="true"], #guavajam-search .sp-root .sp-done { color: var(--guavajam-match-ink) !important; background: var(--sp-active); }
+.sp-down { display: inline-flex; transform: rotate(90deg); }
+.sp-pages { display: flex; align-items: center; justify-content: center; gap: .5rem; margin: 0; }
+.sp-page-status { color: var(--sp-muted); font-size: .8rem; }
+.sp-name { max-block-size: 4em; overflow: auto; scrollbar-width: none; }
+.sp-name::-webkit-scrollbar { display: none; }
+.guavajam-picker-fields { display: flex; flex-wrap: wrap; gap: .5rem; }
+.guavajam-metadata-pickers { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+#guavajam-search .sp-root button:is(:disabled, [aria-disabled="true"]) { color: var(--sp-muted); opacity: 1; cursor: default; }
+#guavajam-search .sp-root button:not(:disabled, [aria-disabled="true"]) > .guavajam-icon { color: var(--sp-accent); }
+
+#guavajam-search .sp-root .sp-trigger-group[data-active] button { color: var(--guavajam-match-ink); }

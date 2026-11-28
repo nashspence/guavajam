@@ -5,6 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
+import {facetOptions, selectFacet, clearFacet} from './picker_contract.mjs';
 import {keyboardControls, hoverControls, instrumentSearch, openSearchFilters, searchFeedbackGeometry, searchEvidence, recordLinkAlignment, listControlLayout, listHeadingOverflow, fixedPageHorizontalScroll, searchHighlightContrast, linkPalette} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
@@ -313,24 +314,23 @@ try {
       await query('', fixture.works);
       if (!await page.locator('.guavajam-search-filters').evaluate(node => node.open))
         await page.locator('.guavajam-search-filters summary .guavajam-disclosure-arrow').click();
-      await page.waitForFunction(() => document.querySelector('select[name=subject]').options.length === 3);
-      const options = await page.locator('select[name=subject] option').evaluateAll(nodes => nodes.slice(1).map(n => ({key: n.value, label: n.textContent})));
+      const options = await facetOptions(page,'subject');
       assert(options.filter(item => item.label.includes('Java · ')).length >= 2,
         'same-name subjects keep their distinct authority metadata');
       assert.equal(options.length, 2);
       assert.equal(new Set(options.map(o => o.key)).size, 2);
       assert(options.every(o => o.label.includes('Java')));
       for (const option of options) {
-        await page.locator('select[name=subject]').selectOption(option.key);
+        await selectFacet(page,'subject',option.label);
         await waitTotal(1);
         assert(['Work 01', 'Work 02'].includes(await page.locator('#guavajam-search-results h3 .guavajam-link-label').textContent()));
       }
-      await page.locator('select[name=subject]').selectOption('');
-      await page.locator('select[name=keyword]').selectOption('Café studies');
+      await clearFacet(page,'subject');
+      await selectFacet(page,'keyword','Café studies');
       await waitTotal(1);
       assert.equal(await page.locator('#guavajam-search-results h3 .guavajam-link-label').textContent(), 'Work 01');
       assert.equal(await page.locator('select[name=keyword] option').filter({hasText: 'Retired topic'}).count(), 0);
-      await page.locator('select[name=keyword]').selectOption('');
+      await clearFacet(page,'keyword');
       await waitTotal(fixture.works);
       await page.locator('select[name=sort]').selectOption('recent');
       await page.waitForFunction(() => !document.querySelector('#guavajam-search-results').hasAttribute('aria-busy') &&
@@ -360,16 +360,17 @@ try {
       await waitTotal(1);
       assert.equal(await page.locator('select[name=subject]').inputValue(), subjectKey);
       assert.equal(await page.locator('#guavajam-search-results > li').count(), 1);
-      await page.locator('select[name=subject]').selectOption('');
+      await clearFacet(page,'subject');
       await waitTotal(fixture.works);
       // A permitted authority URI can be a long unbroken select option label.
       await page.locator('select[name=subject]').evaluate(select => {
         const option = document.createElement('option');
         option.id = 'layout-stress-subject';
-        option.textContent = 'Subject — https://example.org/' + 'a'.repeat(200);
+        option.textContent = option.dataset.label = 'Subject — https://example.org/' + 'a'.repeat(200);
         option.value = 'layout-stress';
         select.append(option);
         select.value = option.value;
+        select.form.dispatchEvent(new Event('guavajam-facets-change'));
       });
       // Stress single-line titles, bylines and facets; the document must not
       // acquire horizontal overflow when an individual row can scroll instead.
