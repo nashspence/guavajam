@@ -24,7 +24,7 @@
 .sp-root button, .sp-root input { font: inherit; color: inherit; }
 .sp-root button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .sp-root button:focus-visible, .sp-root input:focus-visible {
-  outline: 2px solid var(--sp-focus); outline-offset: 2px;
+  outline: 3px solid var(--sp-focus); outline-offset: 3px;
 }
 .sp-root button[aria-disabled="true"] { opacity: .65; cursor: wait; }
 .sp-root svg { flex: none; inline-size: 1.1em; block-size: 1.1em; }
@@ -112,7 +112,7 @@
 .sp-option:hover, .sp-option:focus-within { background: var(--sp-hover); }
 .sp-option[data-selected] { background: var(--sp-active); }
 .sp-option[data-selected] .sp-name { font-weight: 600; }
-.sp-option:focus-visible, .sp-option:has(input:focus-visible) { outline: 2px solid var(--sp-focus); outline-offset: -2px; }
+.sp-option:focus-visible, .sp-option:has(input:focus-visible) { outline: 3px solid var(--sp-focus); outline-offset: -3px; }
 .sp-option input[type="checkbox"] { flex: none; margin: 0; inline-size: 1.25rem; block-size: 1.25rem; accent-color: var(--sp-accent); }
 .sp-option input[type="checkbox"]:focus-visible { outline: none; }
 .sp-name { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
@@ -166,3 +166,5 @@
 #guavajam-search .sp-root button:not(:disabled, [aria-disabled="true"]) > .guavajam-icon { color: var(--sp-accent); }
 
 #guavajam-search .sp-root .sp-trigger-group[data-active] button { color: var(--guavajam-match-ink); }
+
+#guavajam-search .sp-root button:not(:disabled, [aria-disabled="true"]):hover > .guavajam-icon { color: var(--guavajam-link-hover); }
