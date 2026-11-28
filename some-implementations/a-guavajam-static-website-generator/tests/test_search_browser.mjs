@@ -5,6 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
+import {facetOptions, selectFacet, clearFacet} from './picker_contract.mjs';
 import {keyboardControls, hoverControls, instrumentSearch, openSearchFilters, searchFeedbackGeometry, searchEvidence, recordLinkAlignment, listControlLayout, listHeadingOverflow, fixedPageHorizontalScroll, searchHighlightContrast, linkPalette} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
@@ -59,6 +60,34 @@ try {
           throw new Error(`${name}: expected ${total} matches; status=${await page.locator('#guavajam-search-status').textContent()}; browser errors=${errors.join('; ')}`, {cause: error});
         }
       };
+      const datesContext=await browser.newContext({viewport:{width:390,height:844}});
+      const datesPage=await datesContext.newPage();
+      datesPage.on('pageerror',error=>errors.push(error.message));
+      const dateTotal=total=>datesPage.waitForFunction(total=>!document.querySelector('#guavajam-search-results').hidden&&!document.querySelector('#guavajam-search-results').hasAttribute('aria-busy')&&document.querySelector('#guavajam-search-status').textContent===total+' total',total);
+      await datesPage.goto(base);
+      await datesPage.locator('#guavajam-search-toggle').click();
+      await datesPage.locator('.guavajam-disclosure-arrow').click();
+      const from=datesPage.locator('input[name=from]'),to=datesPage.locator('input[name=to]');
+      assert.equal(await from.inputValue(),'2026-11-01');
+      assert.equal(await to.inputValue(),'2026-11-22');
+      for (const field of [from,to]) {
+        assert.equal(await field.getAttribute('min'),'2026-11-01');
+        assert.equal(await field.getAttribute('max'),'2026-11-22');
+      }
+      await datesPage.locator('button[type=submit]').click();await dateTotal(22);
+      assert(!new URL(datesPage.url()).searchParams.has('from')&&!new URL(datesPage.url()).searchParams.has('to'));
+      await from.fill('2026-11-12');await from.dispatchEvent('change');await dateTotal(11);
+      await to.fill('2026-11-18');await to.dispatchEvent('change');await dateTotal(7);
+      await from.fill('');await from.dispatchEvent('change');await dateTotal(18);
+      assert.equal(await from.inputValue(),'2026-11-01');
+      await from.fill('1900-01-01');await dateTotal(18);
+      assert.equal(await from.inputValue(),'2026-11-01');
+      assert(await datesPage.locator('#guavajam-date-status').isVisible());
+      await to.fill('2099-01-01');await dateTotal(22);
+      assert.equal(await to.inputValue(),'2026-11-22');
+      await datesPage.goto(base+'?q=&from=1900-01-01&to=2099-01-01');await dateTotal(22);
+      assert.equal(await from.inputValue(),'2026-11-01');assert.equal(await to.inputValue(),'2026-11-22');
+      await datesContext.close();
       // All four directories use the same closed search panel. Inspect
       // its heading toggle at phone widths without activating SQLite, plus
       // form typography for the controls available once it opens.
@@ -313,24 +342,23 @@ try {
       await query('', fixture.works);
       if (!await page.locator('.guavajam-search-filters').evaluate(node => node.open))
         await page.locator('.guavajam-search-filters summary .guavajam-disclosure-arrow').click();
-      await page.waitForFunction(() => document.querySelector('select[name=subject]').options.length === 3);
-      const options = await page.locator('select[name=subject] option').evaluateAll(nodes => nodes.slice(1).map(n => ({key: n.value, label: n.textContent})));
+      const options = await facetOptions(page,'subject');
       assert(options.filter(item => item.label.includes('Java · ')).length >= 2,
         'same-name subjects keep their distinct authority metadata');
       assert.equal(options.length, 2);
       assert.equal(new Set(options.map(o => o.key)).size, 2);
       assert(options.every(o => o.label.includes('Java')));
       for (const option of options) {
-        await page.locator('select[name=subject]').selectOption(option.key);
+        await selectFacet(page,'subject',option.label);
         await waitTotal(1);
         assert(['Work 01', 'Work 02'].includes(await page.locator('#guavajam-search-results h3 .guavajam-link-label').textContent()));
       }
-      await page.locator('select[name=subject]').selectOption('');
-      await page.locator('select[name=keyword]').selectOption('Café studies');
+      await clearFacet(page,'subject');
+      await selectFacet(page,'keyword','Café studies');
       await waitTotal(1);
       assert.equal(await page.locator('#guavajam-search-results h3 .guavajam-link-label').textContent(), 'Work 01');
       assert.equal(await page.locator('select[name=keyword] option').filter({hasText: 'Retired topic'}).count(), 0);
-      await page.locator('select[name=keyword]').selectOption('');
+      await clearFacet(page,'keyword');
       await waitTotal(fixture.works);
       await page.locator('select[name=sort]').selectOption('recent');
       await page.waitForFunction(() => !document.querySelector('#guavajam-search-results').hasAttribute('aria-busy') &&
@@ -360,16 +388,22 @@ try {
       await waitTotal(1);
       assert.equal(await page.locator('select[name=subject]').inputValue(), subjectKey);
       assert.equal(await page.locator('#guavajam-search-results > li').count(), 1);
-      await page.locator('select[name=subject]').selectOption('');
+      const firstFacet = page.locator('#guavajam-search-results .guavajam-facets').first().locator(':scope > .guavajam-facet').first();
+      assert.equal(await firstFacet.getAttribute('data-facet'), 'subject', 'A selected subject moves before the unselected tags');
+      assert.equal(await firstFacet.locator('button').getAttribute('aria-pressed'), 'true');
+      assert(await page.locator('#guavajam-static-list .guavajam-subject button[aria-pressed="true"]').evaluateAll(nodes => nodes.every(node => node.closest('.guavajam-facet') === node.closest('.guavajam-facets').firstElementChild)),
+        'Promoted static facets use the same selected-first order');
+      await clearFacet(page,'subject');
       await waitTotal(fixture.works);
       // A permitted authority URI can be a long unbroken select option label.
       await page.locator('select[name=subject]').evaluate(select => {
         const option = document.createElement('option');
         option.id = 'layout-stress-subject';
-        option.textContent = 'Subject — https://example.org/' + 'a'.repeat(200);
+        option.textContent = option.dataset.label = 'Subject — https://example.org/' + 'a'.repeat(200);
         option.value = 'layout-stress';
         select.append(option);
         select.value = option.value;
+        select.form.dispatchEvent(new Event('guavajam-facets-change'));
       });
       // Stress single-line titles, bylines and facets; the document must not
       // acquire horizontal overflow when an individual row can scroll instead.
@@ -496,6 +530,9 @@ try {
       assert.equal(await waiting.evaluate(() => window.guavajamSearchTest.requests), pendingRequests,
         'a busy pager cannot submit another page change');
       await waiting.locator('#guavajam-search-toggle').focus();
+      await waiting.keyboard.press('Tab');
+      assert.equal(await waiting.locator('#guavajam-search-cancel').evaluate(n => n === document.activeElement), true,
+        'the visible heading cancel control remains keyboard accessible while busy');
       await waiting.keyboard.press('Tab');
       assert.equal(await waiting.locator('.guavajam-feed-link').evaluate(n => n === document.activeElement), true,
         'the collection feed remains keyboard accessible between its heading control and search fields');

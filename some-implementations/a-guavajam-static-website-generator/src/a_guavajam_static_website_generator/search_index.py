@@ -18,6 +18,7 @@ from guavajam.bibliography import ordered_authors
 from guavajam.catalog import CatalogError, encoded
 
 from .search_artifact import download_attributes, emit_download
+from .icons import icon
 
 MAX_DOCUMENT_BYTES = 8 * 1024 * 1024
 
@@ -73,7 +74,7 @@ def _runtime_files():
     module_name = 'index.mjs' if specified else 'sqlite3.mjs'
     files = {'sqlite3.mjs': source / module_name, 'sqlite3.wasm': source / 'sqlite3.wasm',
              **{name: assets / name for name in
-                ('search.js', 'search-worker.js', 'search-download.js', 'search-facets.js', 'search-hash.js', 'search-chunks.js', 'search-limits.js', 'search-state.js', 'fflate.mjs', 'fflate-LICENSE.txt', 'sqlite3-LICENSE.txt')}}
+                ('search.js', 'search-worker.js', 'search-download.js', 'search-facets.js', 'search-picker.js', 'search-options.js', 'search-hash.js', 'search-chunks.js', 'search-limits.js', 'search-state.js', 'fflate.mjs', 'fflate-LICENSE.txt', 'sqlite3-LICENSE.txt')}}
     if not all(path.is_file() for path in files.values()):
         if specified or os.environ.get('GUAVAJAM_REQUIRE_SEARCH') == '1':
             raise CatalogError('search: missing pinned SQLite WASM runtime assets')
@@ -110,21 +111,10 @@ def _collection_subject_names(conn):
 
 
 def _facets(keywords, subjects):
-    """Expose verified metadata; the existing SQLite options enable filtering."""
-    if not keywords and not subjects:
-        return ''
-
-    def facet(kind, key, label):
-        name = 'Tag' if kind == 'keyword' else 'Subject'
-        return ('<span class="guavajam-facet guavajam-' + ('tag' if kind == 'keyword' else 'subject') +
-                '" data-facet="' + kind + '" data-value="' + escape(key, quote=True) +
-                '"><span class="guavajam-facet-type">' + name + '</span> ' +
-                '<span class="guavajam-facet-value">' + escape(label) + '</span></span>')
-
-    chips = ([facet('keyword', item, item) for item in keywords] +
-             [facet('subject', key, label) for key, label in subjects])
-    return ('<p class="guavajam-facets guavajam-scrollline" tabindex="0" aria-label="Subjects and tags">' +
-            ''.join(chips) + '</p>')
+    """Use the shared categorical row presentation."""
+    from .facets import facet, facet_line
+    return facet_line([facet('keyword', item, item) for item in keywords] +
+                      [facet('subject', key, label) for key, label in subjects], 'Subjects and tags')
 
 
 def homepage(site, *, interactive, site_origin=None):
@@ -136,7 +126,7 @@ def homepage(site, *, interactive, site_origin=None):
     the same collection SQLite worker and only loads on interaction.
     """
     from .directory_pages import (PAGE_SIZE, _static_pager, search_submit,
-                                  search_listing_open, search_listing_close, disclosure_summary)
+                                  search_listing_open, search_listing_close, disclosure_summary, sort_control)
     from .site import detail_link, page
 
     site = Path(site)
@@ -144,6 +134,10 @@ def homepage(site, *, interactive, site_origin=None):
     with closing(sqlite3.connect(site / 'index.sqlite')) as conn:
         count = conn.execute('SELECT count(*) FROM works').fetchone()[0]
         pages = max(1, (count + PAGE_SIZE - 1) // PAGE_SIZE)
+        earliest, latest = conn.execute('''
+            SELECT min(nullif(latest_published,'')), max(nullif(latest_published,'')) FROM works
+        ''').fetchone()
+        date_limits = (' min="' + earliest + '" max="' + latest + '"') if earliest else ' disabled'
         cursor = conn.execute('''
             SELECT w.id,w.title,w.authors,w.abstract,w.latest_published,w.latest_revision,
               r.path,r.url
@@ -194,19 +188,20 @@ def homepage(site, *, interactive, site_origin=None):
                     '<input id="guavajam-query" name="q" type="search" maxlength="256" autocomplete="off"></div>'
                     + search_submit() +
                     '<details class="guavajam-search-filters">' + disclosure_summary('Filters and sort') +
-                    '<div class="guavajam-filter-fields">'
+                    '<div class="guavajam-filter-fields">' +
+                    sort_control('<option value="recent">Most recent</option><option value="relevance">Relevance</option>'
+                                 '<option value="title">Title</option><option value="oldest">Oldest</option>'
+                                 '<option value="editions">Most editions</option>') +
                     '<div><label for="guavajam-keyword">Keyword</label>'
                     '<select id="guavajam-keyword" name="keyword"><option value="">All keywords</option></select></div>'
                     '<div><label for="guavajam-subject">Subject</label>'
                     '<select id="guavajam-subject" name="subject"><option value="">All subjects</option></select></div>'
-                    '<div><label for="guavajam-date-from">Published from</label>'
-                    '<input type="date" id="guavajam-date-from" name="from"></div>'
-                    '<div><label for="guavajam-date-to">Published through</label>'
-                    '<input type="date" id="guavajam-date-to" name="to"></div>'
-                    '<div><label for="guavajam-sort">Sort</label><select id="guavajam-sort" name="sort">'
-                    '<option value="recent">Most recent</option><option value="relevance">Relevance</option>'
-                    '<option value="title">Title</option><option value="oldest">Oldest</option>'
-                    '<option value="editions">Most editions</option></select></div></div></details>'
+                    '<div class="guavajam-date-range"><div><label for="guavajam-date-from">' + icon('calendar-days') + ' Published from</label>'
+                    '<input type="date" id="guavajam-date-from" name="from" value="' + (earliest or '') + '"' + date_limits + '></div>'
+                    '<div><label for="guavajam-date-to">' + icon('calendar-days') + ' Published to</label>'
+                    '<input type="date" id="guavajam-date-to" name="to" value="' + (latest or '') + '"' + date_limits + '></div>'
+                    '<p id="guavajam-date-status" class="guavajam-date-status" role="status" hidden></p></div>'
+                    '</div></details>'
                     '</form></div>')
             body = search_listing_open('Works', count, controls=controls, result_class='guavajam-works',
                                        feed_href=base + 'feed.atom', feed_title='Subscribe to collection updates')

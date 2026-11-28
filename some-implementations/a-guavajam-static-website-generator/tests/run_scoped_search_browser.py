@@ -15,7 +15,7 @@ from test_scoped_search import ScopedSearchTests
 from a_guavajam_static_website_generator.search_index import emit_browser_assets, homepage
 
 
-def main():
+def main(browser_script='test_scoped_search_browser.mjs'):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
@@ -30,7 +30,7 @@ def main():
                     'older': fixture.older, 'editions': 3}
         descriptor = fixture.root / 'scoped-browser-fixture.json'
         descriptor.write_text(json.dumps(manifest))
-        return subprocess.run(['node', str(Path(__file__).with_name('test_scoped_search_browser.mjs')),
+        return subprocess.run(['node', str(Path(__file__).with_name(browser_script)),
                                str(descriptor), str(args.output)], check=False).returncode
     finally:
         fixture.doClassCleanups()
