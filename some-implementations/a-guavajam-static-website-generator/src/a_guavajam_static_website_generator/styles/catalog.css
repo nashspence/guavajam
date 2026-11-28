@@ -54,7 +54,7 @@
   font: .8rem/1.5 system-ui, sans-serif; color: var(--guavajam-muted);
 }
 /* A partially visible metadata control must become fully readable on Tab. */
-.guavajam-scrollline:where(:not(.guavajam-list-header)):has(:is(a, button):focus-visible) {
+.guavajam-scrollline:where(:not(.guavajam-list-header, .guavajam-selected-filters)):has(:is(a, button):focus-visible) {
   overflow: visible; white-space: normal; flex-wrap: wrap;
 }
 .guavajam-scrollline:has(:is(a, button):focus-visible) .guavajam-facet {
@@ -362,8 +362,16 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
 #guavajam-search input[type="date"]::-webkit-date-and-time-value { display: block; min-inline-size: 0; overflow: hidden; text-align: start; min-height: 1.4em; }
 .guavajam-metadata-filters { grid-column: 1 / -1; min-width: 0; border: 0; padding: 0; margin: .3rem 0; }
 .guavajam-metadata-filters > div { min-width: 0; margin-bottom: .5rem; }
-.guavajam-selected-filters { list-style: none; margin: .3rem 0 0; padding: 0; }
-.guavajam-selected-filters button { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: start; }
+.guavajam-selected-filters {
+  display: flex; align-items: center; gap: .7rem; list-style: none;
+  margin: .3rem -6px 0; padding: 6px; font: .86rem/1.5 system-ui, sans-serif;
+  color: var(--guavajam-ink);
+}
+.guavajam-selected-filters > li { display: inline-flex; align-items: center; gap: var(--guavajam-icon-gap); flex: none; margin: 0; }
+#guavajam-search .guavajam-selected-filters button {
+  display: inline-grid; place-items: center; flex: none; padding: 0; border: 0;
+  background: transparent; min-inline-size: 1.1em; min-block-size: 1.1em;
+}
 .guavajam-facet-message { color: var(--guavajam-muted); }
 
 .guavajam-filter-fields > .guavajam-picker-fields { grid-column: 1 / -1; }

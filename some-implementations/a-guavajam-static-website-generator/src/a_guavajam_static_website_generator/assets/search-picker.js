@@ -37,7 +37,7 @@ function canScroll(target, panel, dx, dy) {
   return false;
 }
 const artwork = name => document.querySelector('#guavajam-icon-' + name).innerHTML;
-const icons = {tag: artwork('list-filter'), down: '<span class="sp-down">' + artwork('chevron-right') + '</span>',
+const icons = {down: '<span class="sp-down">' + artwork('chevron-right') + '</span>',
   close: artwork('x'), search: artwork('search'), check: '<span class="sp-check">' + artwork('check') + '</span>'};
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 const normalize = item => {
@@ -57,7 +57,7 @@ export class SearchPicker {
     if (!window.HTMLDialogElement || !HTMLDialogElement.prototype.showModal) throw new Error('This browser does not support native dialogs.');
     this.mount = mount;
     this.options = {
-      label: 'Tag', title: null, placeholder: 'Find a tag…', multiple: false,
+      label: 'Tag', title: null, placeholder: 'Find a tag…', multiple: false, icon: 'list-filter',
       pageSize: 32, debounce: 180, focusSearch: true,
       mobileQuery: '(max-width: 640px), (pointer: coarse) and (max-width: 950px)',
       initialSelection: [], ...options
@@ -94,7 +94,7 @@ export class SearchPicker {
     this.mount.innerHTML = `
       <div class="sp-trigger-group">
         <button type="button" class="sp-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="${id}-panel">
-          ${icons.tag}<span class="sp-trigger-label"></span><span class="sp-trigger-value" hidden></span>${icons.down}
+          ${artwork(this.options.icon)}<span class="sp-trigger-label"></span><span class="sp-trigger-value" hidden></span>${icons.down}
         </button>
         <button type="button" class="sp-clear" hidden>${icons.close}</button>
       </div>
@@ -235,8 +235,8 @@ export class SearchPicker {
     this.triggerLabel.textContent = n && !this.options.multiple ? label + ': ' + active[0].label : label;
     this.triggerValue.hidden = n === 0 || !this.options.multiple;
     this.triggerValue.textContent = n && this.options.multiple ? '(' + n + ')' : '';
-    this.trigger.title = n ? `${label}: ${active.map(item => item.label).join(', ')}` : `Filter by ${label.toLocaleLowerCase()}`;
-    this.trigger.setAttribute('aria-label', n ? (this.options.multiple ? `${label}, ${n} selected` : `${label}, ${active[0].label} selected`) : `Filter by ${label.toLocaleLowerCase()}`);
+    this.trigger.title = n ? `${label}: ${active.map(item => item.label).join(', ')}` : (this.options.title || `Filter by ${label.toLocaleLowerCase()}`);
+    this.trigger.setAttribute('aria-label', n ? (this.options.multiple ? `${label}, ${n} selected` : `${label}, ${active[0].label} selected`) : (this.options.title || `Filter by ${label.toLocaleLowerCase()}`));
     this.selectedButton.querySelector('.sp-selected-count').textContent = `Selected (${n})`;
     this.footNote.textContent = `${n} selected · applied immediately`;
     for (const row of this.list.querySelectorAll('.sp-option')) {

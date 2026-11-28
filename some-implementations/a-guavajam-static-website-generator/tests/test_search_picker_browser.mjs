@@ -34,6 +34,9 @@ async function ready(picker, count) {
 }
 async function selectField(page, name) {
   const field = page.locator('.guavajam-metadata-pickers .sp-root').first();
+  await field.locator('.sp-trigger').waitFor();
+  assert.equal(await field.locator('.sp-trigger .guavajam-icon-list-tree').count(),1,'Choosing a metadata field uses a structural field icon');
+  assert.equal(await field.locator('.sp-trigger .guavajam-icon-list-filter').count(),0);
   await field.locator('.sp-trigger').click();
   await field.locator('.sp-search').fill(name);
   await field.locator('.sp-option').filter({has:page.locator('.sp-name').filter({hasText:new RegExp('^' + name + '$')})}).click();
@@ -205,6 +208,18 @@ try {
       assert.deepEqual(filter,[{key:'Applies to',values:['']}]);
       assert.equal(await page.locator('#guavajam-search-status').textContent(),'1 total');
       assert.equal(await page.locator('#guavajam-search-results button[data-field="Applies to"][data-value=""]').getAttribute('aria-pressed'),'true');
+      const remove = page.getByRole('button',{name:'Remove Applies to: (empty string)',exact:true});
+      assert.equal(await remove.locator('svg.guavajam-icon-x').count(),1);
+      assert.equal(await remove.textContent(),'Close','Only the remove icon is the clickable zone');
+      assert.equal(await remove.locator('..').locator('span').last().textContent(),'Applies to: (empty string)');
+      for (const colorScheme of ['light','dark']) {
+        await page.emulateMedia({colorScheme});
+        assert(await remove.evaluate(node=>{
+          const css=getComputedStyle(node), label=node.nextElementSibling;
+          return css.borderStyle==='none' && ['transparent','rgba(0, 0, 0, 0)'].includes(css.backgroundColor) &&
+            getComputedStyle(label).color===getComputedStyle(document.body).color;
+        }),'Active filter labels use foreground text with an unboxed icon');
+      }
       await page.locator('#guavajam-search-results button[data-field="Applies to"][data-value=""]').click();
       await page.waitForFunction(() => !new URL(location.href).searchParams.has('metadata'));
       assert.deepEqual(errors,[]);

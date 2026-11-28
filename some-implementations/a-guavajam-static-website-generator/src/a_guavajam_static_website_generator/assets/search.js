@@ -21,6 +21,7 @@ if (form) (async () => {
   const spinner = document.querySelector('#guavajam-search-spinner');
   const progressStatus = document.querySelector('#guavajam-search-progress-status');
   let highlights = new Map();
+  const facetOrder = new WeakMap();
   const listing = document.querySelector('#guavajam-search-listing');
   const directory = form.dataset.directory || '';
   // A non-JS page never exposes an unusable search form. JavaScript reveals
@@ -162,6 +163,19 @@ if (form) (async () => {
         facetState.metadata.some(item => item.key === button.dataset.field && item.values.includes(button.dataset.value)) :
         (button.dataset.facet === 'keyword' ? keyword : subject)?.value === button.dataset.value;
       button.setAttribute('aria-pressed', String(selected));
+    }
+    // Keep the original order within each group, including after deselection.
+    // Move DOM nodes so keyboard and reading order match the visible lane.
+    for (const line of document.querySelectorAll('.guavajam-facets')) {
+      const nodes = [...line.children], focused = document.activeElement;
+      nodes.forEach((node, index) => { if (!facetOrder.has(node)) facetOrder.set(node, index); });
+      const selected = node => !!node.querySelector('button[aria-pressed="true"]');
+      const ordered = [...nodes].sort((a, b) => Number(selected(b)) - Number(selected(a)) || facetOrder.get(a) - facetOrder.get(b));
+      if (ordered.some((node, index) => node !== nodes[index])) {
+        ordered.forEach((node, index) => { if (line.children[index] !== node) line.insertBefore(node, line.children[index]); });
+        if (line.contains(focused)) focused.focus({preventScroll: true});
+        line.scrollLeft = 0;
+      }
     }
     form.dispatchEvent(new Event('guavajam-facets-change'));
   }

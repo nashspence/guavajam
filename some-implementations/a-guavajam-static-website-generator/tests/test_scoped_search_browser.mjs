@@ -199,6 +199,24 @@ try {
       await complete(page, 1);
       const filters = JSON.parse(new URL(page.url()).searchParams.get('metadata'));
       assert.deepEqual(filters, [{key: 'Literal', values: ['001']}, {key: 'Applies to', values: ['01','A','']}]);
+      const facets=page.locator('#guavajam-search-results .guavajam-facets').first();
+      const order=await facets.locator(':scope > .guavajam-facet').evaluateAll(nodes=>nodes.map(node=>({field:node.dataset.field,value:node.dataset.value,selected:node.querySelector('button')?.getAttribute('aria-pressed')==='true'})));
+      assert.deepEqual(order.filter(item=>item.selected).map(item=>[item.field,item.value]),[['Applies to','01'],['Applies to','A'],['Applies to',''],['Literal','001']]);
+      assert(order.slice(0,4).every(item=>item.selected)&&order.slice(4).every(item=>!item.selected),'All selected metadata values precede every unselected value');
+      const lane=page.locator('.guavajam-selected-filters');
+      for (const width of [320,390]) {
+        await page.setViewportSize({width,height:844});
+        const layout=await lane.evaluate(node=>{
+          const row=node.previousElementSibling.getBoundingClientRect(), box=node.getBoundingClientRect();
+          const children=[...node.children].map(item=>item.getBoundingClientRect());
+          return {below:box.top>=row.bottom,scrollable:node.scrollWidth>node.clientWidth,
+            oneLine:children.every(item=>Math.abs(item.top-children[0].top)<1),
+            overflow:getComputedStyle(node).overflowX,bar:getComputedStyle(node).scrollbarWidth,
+            pageOverflow:document.documentElement.scrollWidth>innerWidth+1};
+        });
+        assert.deepEqual(layout,{below:true,scrollable:true,oneLine:true,overflow:'auto',bar:'none',pageOverflow:false});
+      }
+      await page.screenshot({path:path.join(output,name+'-metadata-active-filters.png'),fullPage:true});
       await page.goto(documentsURL + '?q=&metadata=' + encodeURIComponent(JSON.stringify([
         {key: 'Literal', values: ['001']}, {key: 'Applies to', values: ['a']}]))); 
       await complete(page, 0);
@@ -218,9 +236,9 @@ try {
       await complete(page,1);
       if (!await page.locator('details.guavajam-search-filters').evaluate(node => node.open))
         await page.locator('summary.guavajam-disclosure-summary .guavajam-disclosure-arrow').click();
-      const selectedLarge = page.locator('.guavajam-selected-filters button').filter({hasText: /^Remove Longliteral:/});
+      const selectedLarge = page.getByRole('button',{name:/^Remove Longliteral:/});
       await selectedLarge.waitFor();
-      assert.equal(await selectedLarge.textContent(), 'Remove Longliteral: ' + 'İ'.repeat(28000));
+      assert.equal(await selectedLarge.getAttribute('aria-label'), 'Remove Longliteral: ' + 'İ'.repeat(28000));
       await page.locator('input[name=q]').fill('Directoryabstractselector');
       await page.locator('#guavajam-search button[type=submit]').click();
       await complete(page,1);

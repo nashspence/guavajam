@@ -388,6 +388,11 @@ try {
       await waitTotal(1);
       assert.equal(await page.locator('select[name=subject]').inputValue(), subjectKey);
       assert.equal(await page.locator('#guavajam-search-results > li').count(), 1);
+      const firstFacet = page.locator('#guavajam-search-results .guavajam-facets').first().locator(':scope > .guavajam-facet').first();
+      assert.equal(await firstFacet.getAttribute('data-facet'), 'subject', 'A selected subject moves before the unselected tags');
+      assert.equal(await firstFacet.locator('button').getAttribute('aria-pressed'), 'true');
+      assert(await page.locator('#guavajam-static-list .guavajam-subject button[aria-pressed="true"]').evaluateAll(nodes => nodes.every(node => node.closest('.guavajam-facet') === node.closest('.guavajam-facets').firstElementChild)),
+        'Promoted static facets use the same selected-first order');
       await clearFacet(page,'subject');
       await waitTotal(fixture.works);
       // A permitted authority URI can be a long unbroken select option label.

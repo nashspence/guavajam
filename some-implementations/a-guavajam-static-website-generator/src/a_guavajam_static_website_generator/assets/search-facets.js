@@ -61,7 +61,8 @@ export async function attachFacets(form, descriptor, scope, state, onChange, sig
   const panel = document.createElement('fieldset'); panel.className = 'guavajam-metadata-filters';
   const legend = document.createElement('legend'); legend.textContent = 'Document metadata';
   const row = document.createElement('div'); row.className = 'guavajam-picker-fields guavajam-metadata-pickers';
-  const selected = document.createElement('ul'); selected.className = 'guavajam-selected-filters';
+  const selected = document.createElement('ul'); selected.className = 'guavajam-selected-filters guavajam-scrollline';
+  selected.tabIndex = 0; selected.setAttribute('aria-label', 'Active document metadata filters');
   panel.append(legend, row, selected); fields.append(panel);
   const keysMount = mount(row), valuesMount = mount(row);
   keysMount.dataset.picker = 'metadata-key'; valuesMount.dataset.picker = 'metadata-value';
@@ -70,7 +71,7 @@ export async function attachFacets(form, descriptor, scope, state, onChange, sig
   let keys = new Map(), chosen, valuesPicker;
   const keysProvider = provider('metadata');
   const fieldsPicker = picker(keysMount, {label: 'Field', title: 'Choose a metadata field',
-    placeholder: 'Find field by prefix…', clearable: false,
+    placeholder: 'Find field by prefix…', clearable: false, icon: 'list-tree',
     search: async request => {
       const result = await keysProvider(request);
       keys = new Map(result.items.map(item => [item.id, item]));
@@ -88,14 +89,18 @@ export async function attachFacets(form, descriptor, scope, state, onChange, sig
     selected.replaceChildren();
     for (const item of state.metadata) for (const value of item.values) {
       const li = document.createElement('li'), remove = document.createElement('button');
-      remove.type = 'button'; remove.textContent = 'Remove ' + item.key + ': ' + (value || '(empty string)');
+      const label = item.key + ': ' + (value || '(empty string)');
+      remove.type = 'button'; remove.className = 'guavajam-icon-control'; remove.setAttribute('aria-label', 'Remove ' + label); remove.title = 'Remove ' + label;
+      remove.append(document.querySelector('#guavajam-icon-x').content.cloneNode(true));
+      const text = document.createElement('span'); text.textContent = label; text.setAttribute('aria-hidden', 'true');
       remove.addEventListener('click', () => {
         state.metadata = state.metadata.map(filter => filter === item ?
           {...item, values: item.values.filter(selected => selected !== value)} : filter).filter(item => item.values.length);
         sync(); onChange();
       }, {signal});
-      li.append(remove); selected.append(li);
+      li.append(remove, text); selected.append(li);
     }
+    selected.hidden = !selected.childElementCount;
     if (valuesPicker) valuesPicker.setSelection((state.metadata.find(item => item.key === chosen.key)?.values || []).map(choice), {emit: false});
     if (focused >= 0) {
       const buttons = selected.querySelectorAll('button');
