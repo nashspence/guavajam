@@ -192,9 +192,11 @@ def homepage(site, *, interactive, site_origin=None):
                     sort_control('<option value="recent">Most recent</option><option value="relevance">Relevance</option>'
                                  '<option value="title">Title</option><option value="oldest">Oldest</option>'
                                  '<option value="editions">Most editions</option>') +
-                    '<div><label for="guavajam-keyword">Keyword</label>'
+                    '<div class="guavajam-picker-fields guavajam-collection-pickers" role="group" '
+                    'aria-label="Tags and subjects" aria-busy="true"></div>'
+                    '<div hidden><label for="guavajam-keyword">Keyword</label>'
                     '<select id="guavajam-keyword" name="keyword"><option value="">All keywords</option></select></div>'
-                    '<div><label for="guavajam-subject">Subject</label>'
+                    '<div hidden><label for="guavajam-subject">Subject</label>'
                     '<select id="guavajam-subject" name="subject"><option value="">All subjects</option></select></div>'
                     '<div class="guavajam-date-range"><div><label for="guavajam-date-from">' + icon('calendar-days') + ' Published from</label>'
                     '<input type="date" id="guavajam-date-from" name="from" value="' + (earliest or '') + '"' + date_limits + '></div>'

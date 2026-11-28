@@ -156,6 +156,7 @@
 .sp-page-status { color: var(--sp-muted); font-size: .8rem; }
 .sp-name { max-block-size: 4em; overflow: auto; scrollbar-width: none; }
 .sp-name::-webkit-scrollbar { display: none; }
+.guavajam-collection-pickers { min-block-size: 46px; }
 .guavajam-picker-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
 .guavajam-picker-fields > div, .guavajam-picker-fields .sp-trigger-group { min-inline-size: 0; inline-size: 100%; }
 #guavajam-search .guavajam-picker-fields > div > button:only-child { inline-size: 100%; min-block-size: 44px; border-radius: .65rem; text-align: start; }

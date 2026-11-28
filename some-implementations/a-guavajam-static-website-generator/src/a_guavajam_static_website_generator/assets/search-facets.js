@@ -9,6 +9,9 @@ export async function attachFacets(form, descriptor, scope, state, onChange, sig
   let loaded, identity;
   const live = new Set();
   signal.addEventListener('abort', () => { for (const item of live) item.destroy(); live.clear(); }, {once: true});
+  form.addEventListener('guavajam-facets-hide', () => {
+    for (const item of live) item.close({restoreFocus: false});
+  }, {signal});
   async function root(requestSignal) {
     if (!loaded) {
       loaded = await loadFacetNode(descriptor, document.baseURI, requestSignal, {scope});
@@ -31,10 +34,12 @@ export async function attachFacets(form, descriptor, scope, state, onChange, sig
   }
 
   if (scope === 'collection') {
-    const row = document.createElement('div'); row.className = 'guavajam-picker-fields'; fields.querySelector('.guavajam-query-sort').after(row);
+    const row = form.querySelector('.guavajam-collection-pickers');
+    signal.addEventListener('abort', () => {
+      row.replaceChildren(); row.setAttribute('aria-busy', 'true');
+    }, {once: true});
     for (const [name, label] of [['keyword', 'Tag'], ['subject', 'Subject']]) {
-      const select = form.querySelector('select[name="' + name + '"]'), source = select.parentElement;
-      source.hidden = true;
+      const select = form.querySelector('select[name="' + name + '"]');
       const node = mount(row); node.dataset.picker = name;
       const control = picker(node, {label, title: 'Filter by ' + label.toLowerCase(),
         placeholder: 'Find ' + label.toLowerCase() + ' by prefix…', search: provider(name)});
@@ -52,9 +57,8 @@ export async function attachFacets(form, descriptor, scope, state, onChange, sig
         select.value = value; onChange();
       }, {signal});
       form.addEventListener('guavajam-facets-change', sync, {signal}); sync();
-      signal.addEventListener('abort', () => { source.hidden = false; }, {once: true});
     }
-    signal.addEventListener('abort', () => row.remove(), {once: true});
+    row.removeAttribute('aria-busy');
     return;
   }
 

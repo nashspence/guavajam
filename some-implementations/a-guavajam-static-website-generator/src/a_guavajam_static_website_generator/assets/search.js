@@ -484,7 +484,7 @@ if (form) (async () => {
   const dateFrom = form.querySelector('[name="from"]'), dateTo = form.querySelector('[name="to"]');
   let navigationMethod = 'push';
   const facetState = {scope, metadata: []};
-  let facetController, facetModule;
+  let facetController, facetModule, facetLoad, facetScope;
   const filtersPanel = form.querySelector('details.guavajam-search-filters');
   const facetMessage = document.createElement('p');
   facetMessage.className = 'guavajam-facet-message'; facetMessage.setAttribute('role', 'status');
@@ -511,32 +511,37 @@ if (form) (async () => {
     return routing.history;
   }
 
-  async function loadFacets() {
-    facetController?.abort(); facetController = new AbortController();
-    const controller = facetController, selected = scope;
-    for (const item of form.querySelectorAll('.guavajam-facet-options,.guavajam-metadata-filters')) item.remove();
+  function loadFacets() {
+    if (facetScope === scope && facetController && !facetController.signal.aborted) return facetLoad;
+    facetController?.abort(); facetController = undefined; facetScope = undefined;
     facetState.scope = scope; facetState.generation = undefined;
     facetMessage.hidden = true;
-    if (!filtersPanel.open || scope === 'versions') return;
-    try {
-      let descriptor = scope === 'history' ? (await historyDescriptor(controller.signal)).facets :
+    if ((!filtersPanel.open && scope !== 'collection') || scope === 'versions') return;
+    const controller = facetController = new AbortController(), selected = facetScope = scope;
+    // A reveal keeps its controls. Only a scope change or failed load disposes
+    // them; closing it merely closes any overlaid picker.
+    facetLoad = (async () => {
+      let descriptor = selected === 'history' ? (await historyDescriptor(controller.signal)).facets :
         form.dataset.facets ? JSON.parse(form.dataset.facets) : null;
       if (!descriptor) return;
-      if (scope === 'history') descriptor = {...descriptor, url: workURL(descriptor.url)};
+      if (selected === 'history') descriptor = {...descriptor, url: workURL(descriptor.url)};
       if (controller.signal.aborted || scope !== selected) return;
       facetModule ||= import(new URL('search-facets.js', new URL(form.dataset.worker, document.baseURI)));
       const {attachFacets} = await facetModule;
+      if (controller.signal.aborted || scope !== selected) return;
       await attachFacets(form, descriptor, selected, facetState, () => { updateFacetSelection(); execute(); }, controller.signal);
-    } catch (error) {
+    })().catch(error => {
       if (!controller.signal.aborted && scope === selected) {
+        facetScope = undefined; controller.abort();
         facetMessage.textContent = 'Filter options are unavailable. Reopen filters to retry.';
         facetMessage.hidden = false;
       }
-    }
+    });
+    return facetLoad;
   }
   filtersPanel.addEventListener('toggle', () => {
     if (filtersPanel.open) loadFacets();
-    else facetController?.abort();
+    else form.dispatchEvent(new Event('guavajam-facets-hide'));
   });
 
 
@@ -734,7 +739,12 @@ if (form) (async () => {
   toggle.addEventListener('click', () => {
     disclosure.hidden = !disclosure.hidden;
     toggle.setAttribute('aria-expanded', String(!disclosure.hidden));
-    if (disclosure.hidden) demoteStaticFacets(); else promoteStaticFacets();
+    if (disclosure.hidden) {
+      demoteStaticFacets(); form.dispatchEvent(new Event('guavajam-facets-hide'));
+    } else {
+      promoteStaticFacets();
+      if (scope === 'collection') loadFacets();
+    }
     if (disclosure.hidden && scope === 'history') { stop(); executed = false; }
   });
 
@@ -767,12 +777,14 @@ if (form) (async () => {
         if (control.max && control.value > control.max) control.value = control.max;
       }
     }
+    updateFacetSelection();
     const requested = Number(parameters.get('page'));
     page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1;
     if (parameters.has('scope') || parameters.has('q')) {
       disclosure.hidden = false; toggle.setAttribute('aria-expanded', 'true');
       promoteStaticFacets();
     }
+    if (!disclosure.hidden && scope === 'collection') loadFacets();
     if (parameters.has('q') && (scope !== 'history' || executableHistory()))
       execute({method: 'replace', keepPage: true});
   }
