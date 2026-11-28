@@ -399,6 +399,26 @@ try {
         await recoveryContext.close();
       }
 
+      // A module import cannot be aborted. Changing scope while it loads must
+      // fence its later continuation so old controls cannot reappear.
+      const delayedContext=await browser.newContext({viewport:{width:390,height:844}});
+      const delayed=await delayedContext.newPage();delayed.setDefaultTimeout(15000);
+      delayed.on('pageerror',error=>errors.push(error.message));
+      let releaseFacets;
+      const blockedFacets=new Promise(resolve=>{releaseFacets=resolve;});
+      const facetRequest=delayed.waitForRequest(request=>new URL(request.url()).pathname.endsWith('/search-facets.js'));
+      await delayed.route('**/search-facets.js',async route=>{await blockedFacets;await route.continue();});
+      await delayed.goto(work);await open(delayed);
+      await delayed.locator('summary.guavajam-disclosure-summary .guavajam-disclosure-arrow').click();
+      await delayed.locator('input[name=search-scope][value=history]').check();await facetRequest;
+      await delayed.locator('input[name=search-scope][value=versions]').check();releaseFacets();
+      await delayed.evaluate(async()=>{
+        await import(new URL('search-facets.js',new URL(document.querySelector('form').dataset.worker,document.baseURI)));
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      });
+      assert.equal(await delayed.locator('.guavajam-metadata-filters').count(),0,'A stale history picker import cannot mount in versions scope');
+      await delayedContext.close();
+
       const staticContext = await browser.newContext({javaScriptEnabled: false});
       const staticPage = await staticContext.newPage();
       await staticPage.goto(work);

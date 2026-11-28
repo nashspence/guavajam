@@ -49,7 +49,25 @@ try {
       const context = await browser.newContext({viewport:{width:1100,height:844},reducedMotion:'reduce'});
       context.on('request', request => requests.push(request.url()));
       const page = await context.newPage(); page.setDefaultTimeout(15000); page.on('pageerror', error => errors.push(error.message));
-      await page.goto(base); await openFilters(page);
+      let releaseFacets;
+      const blockedFacets=new Promise(resolve=>{releaseFacets=resolve;});
+      const facetRequest=page.waitForRequest(request=>new URL(request.url()).pathname.endsWith('/search-facets.js'));
+      await page.route('**/search-facets.js',async route=>{await blockedFacets;await route.continue();});
+      await page.goto(base); await openFilters(page); await facetRequest;
+      const nativeState=page.locator('select[name=keyword],select[name=subject]');
+      assert.equal(await nativeState.count(),2);
+      for (const select of await nativeState.all()) assert(await select.isHidden(),'Internal state selectors never flash before the pickers');
+      const slot=page.locator('.guavajam-collection-pickers'), dates=page.locator('.guavajam-date-range');
+      const beforeLoad={row:await slot.boundingBox(),dates:await dates.boundingBox()};
+      assert.equal(await slot.locator('.sp-root').count(),0);
+      for (let n=0;n<2;n++) await page.locator('.guavajam-disclosure-arrow').click();
+      releaseFacets();
+      await slot.locator('.sp-trigger').last().waitFor();
+      const afterLoad={row:await slot.boundingBox(),dates:await dates.boundingBox()};
+      assert.deepEqual(afterLoad,beforeLoad,'The picker slot and following date controls keep exactly the same geometry during a slow first load');
+      assert.equal(await slot.locator('.sp-root').count(),2,'Closing during import cannot mount duplicate controls');
+      await page.unroute('**/search-facets.js');
+      await page.evaluate(()=>{window.originalFacetTriggers=[...document.querySelectorAll('.guavajam-collection-pickers .sp-trigger')];});
       const tag = page.locator('.guavajam-picker-fields .sp-root').first();
       await tag.locator('.sp-trigger').click(); await ready(tag,1);
       assert(await page.locator('.guavajam-filter-fields').evaluate(node=>!!node.firstElementChild.querySelector('select[name=sort]')),'Sort remains first after picker discovery');
@@ -61,6 +79,12 @@ try {
       assert.equal(await page.locator('select[name=keyword]').inputValue(),'Currenttag');
       await page.waitForFunction(()=>!document.querySelector('#guavajam-search-results').hidden&&!document.querySelector('#guavajam-search-results').hasAttribute('aria-busy'));
       assert(requests.some(heavy),'Choosing a filter initializes and applies search immediately');
+      for (let n=0;n<4;n++) await page.locator('.guavajam-disclosure-arrow').click();
+      await page.locator('#guavajam-search-toggle').click();await page.locator('#guavajam-search-toggle').click();
+      assert(await page.evaluate(()=>[...document.querySelectorAll('.guavajam-collection-pickers .sp-trigger')].every((node,index)=>node===window.originalFacetTriggers[index])),
+        'Reopening either reveal retains the mounted picker controls');
+      assert.equal(await page.locator('select[name=keyword]').inputValue(),'Currenttag');
+      assert.equal(await tag.locator('.sp-trigger-label').textContent(),'Tag: Currenttag');
       await tag.locator('.sp-clear').click();
       await tag.locator('.sp-trigger').click();
       await tag.locator('.sp-search').fill('absent-choice'); await ready(tag,0).catch(async () => {
@@ -199,6 +223,9 @@ try {
       assert.deepEqual(audit,[]);
       await values.locator('.sp-done').click();
       assert(requests.some(heavy),'A selected metadata value applies the filter without a separate search');
+      await values.locator('.sp-trigger').evaluate(node=>{window.originalValueTrigger=node;});
+      for (let n=0;n<2;n++) await page.locator('.guavajam-disclosure-arrow').click();
+      assert(await values.locator('.sp-trigger').evaluate(node=>node===window.originalValueTrigger),'Metadata field/value controls persist across reveal toggles too');
       values = await selectField(page,'Applies to'); await values.locator('.sp-trigger').click(); await ready(values,4);
       const empty = values.locator('.sp-option').filter({hasText:'(empty string)'});
       await empty.locator('input').check(); await values.locator('.sp-done').click();
