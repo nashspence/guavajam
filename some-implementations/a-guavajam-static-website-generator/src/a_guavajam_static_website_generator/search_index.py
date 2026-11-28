@@ -134,6 +134,10 @@ def homepage(site, *, interactive, site_origin=None):
     with closing(sqlite3.connect(site / 'index.sqlite')) as conn:
         count = conn.execute('SELECT count(*) FROM works').fetchone()[0]
         pages = max(1, (count + PAGE_SIZE - 1) // PAGE_SIZE)
+        earliest, latest = conn.execute('''
+            SELECT min(nullif(latest_published,'')), max(nullif(latest_published,'')) FROM works
+        ''').fetchone()
+        date_limits = (' min="' + earliest + '" max="' + latest + '"') if earliest else ' disabled'
         cursor = conn.execute('''
             SELECT w.id,w.title,w.authors,w.abstract,w.latest_published,w.latest_revision,
               r.path,r.url
@@ -190,9 +194,9 @@ def homepage(site, *, interactive, site_origin=None):
                     '<div><label for="guavajam-subject">Subject</label>'
                     '<select id="guavajam-subject" name="subject"><option value="">All subjects</option></select></div>'
                     '<div class="guavajam-date-range"><div><label for="guavajam-date-from">' + icon('calendar-days') + ' Published from</label>'
-                    '<input type="date" id="guavajam-date-from" name="from"></div>'
+                    '<input type="date" id="guavajam-date-from" name="from" value="' + (earliest or '') + '"' + date_limits + '></div>'
                     '<div><label for="guavajam-date-to">' + icon('calendar-days') + ' Published to</label>'
-                    '<input type="date" id="guavajam-date-to" name="to"></div></div>'
+                    '<input type="date" id="guavajam-date-to" name="to" value="' + (latest or '') + '"' + date_limits + '></div></div>'
                     '<div><label for="guavajam-sort">Sort</label><select id="guavajam-sort" name="sort">'
                     '<option value="recent">Most recent</option><option value="relevance">Relevance</option>'
                     '<option value="title">Title</option><option value="oldest">Oldest</option>'

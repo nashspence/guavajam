@@ -287,11 +287,16 @@ try {
       await page.locator('#guavajam-search-results button[data-facet=keyword]').first().click();
       await complete(page, 1);
       await page.screenshot({path: path.join(output, name + '-work-filters.png'), fullPage: true});
-      await page.locator('input[name=from]').fill('2026-01-01');
-      await page.locator('#guavajam-search button[type=submit]').click();
-      await complete(page, 0);
-      await page.locator('input[name=from]').fill('2025-01-01');
-      await complete(page, 1);
+      for (const name of ['from','to']) {
+        const field = page.locator('input[name=' + name + ']');
+        assert.equal(await field.inputValue(),'2025-11-01');
+        assert.equal(await field.getAttribute('min'),'2025-11-01');
+        assert.equal(await field.getAttribute('max'),'2025-11-01');
+      }
+      await page.locator('input[name=from]').fill('');
+      await page.locator('input[name=from]').dispatchEvent('change');
+      assert.equal(await page.locator('input[name=from]').inputValue(),'2025-11-01');
+      await complete(page,1);
 
       requests.length = 0;
       await page.goto(work + '?scope=history');

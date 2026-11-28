@@ -62,6 +62,22 @@ try {
       });
       await page.keyboard.press('Escape');
       assert(await tag.locator('.sp-trigger').evaluate(node => node === document.activeElement));
+      for (const width of [320,390]) {
+        await page.setViewportSize({width,height:844});
+        const groups=page.locator('.guavajam-picker-fields .sp-trigger-group');
+        const before=await groups.evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height,background:getComputedStyle(n).backgroundColor};}));
+        assert(Math.abs(before[0].width-before[1].width)<1);
+        assert.equal(before[0].y,before[1].y);
+        await tag.locator('.sp-trigger').click();await ready(tag,1);
+        assert((await tag.locator('.sp-panel').boundingBox()).height<300,'Short option lists fit their content');
+        await tag.locator('.sp-option').click();
+        const after=await groups.evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height,background:getComputedStyle(n).backgroundColor};}));
+        assert.deepEqual(after,before,'Selecting a choice preserves both columns and neutral presentation');
+        const dates=await page.locator('.guavajam-date-range input').evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top};}));
+        assert.equal(dates[0].top,dates[1].top);assert(dates[1].left-dates[0].right>=10);
+        assert(dates[1].right<=width);
+        await tag.locator('.sp-clear').click();
+      }
 
       const documents = base + fixture.work + 'editions/' + fixture.latest + '/read/documents.html';
       requests.length = 0;
@@ -106,6 +122,25 @@ try {
         assert(Number(await values.locator('.sp-search').evaluate(node => parseFloat(getComputedStyle(node).fontSize))) >= 16);
         await fixedPageHorizontalScroll(page, {field: values.locator('.sp-search')});
       }
+      // Model keyboard shrink, then its dismissal with a stale iOS offset.
+      // Native browser runs cannot themselves display the iPhone keyboard.
+      await page.evaluate(()=>{
+        const vp=visualViewport;window.pickerViewport={height:300,top:130};
+        Object.defineProperties(vp,{
+          height:{configurable:true,get:()=>window.pickerViewport.height},
+          offsetTop:{configurable:true,get:()=>window.pickerViewport.top}
+        });vp.dispatchEvent(new Event('resize'));
+      });
+      await page.waitForFunction(()=>{
+        const b=document.querySelector('[data-picker="metadata-value"] .sp-panel').getBoundingClientRect();
+        return b.top>=142-1&&b.bottom<=418+1;
+      });
+      await page.evaluate(()=>{window.pickerViewport.height=innerHeight;visualViewport.dispatchEvent(new Event('resize'));});
+      await page.waitForFunction(()=>{
+        const b=document.querySelector('[data-picker="metadata-value"] .sp-panel').getBoundingClientRect();
+        return b.top>=12-1&&b.bottom<=innerHeight-12+1&&b.height>300;
+      });
+      await page.evaluate(()=>{delete visualViewport.height;delete visualViewport.offsetTop;delete window.pickerViewport;visualViewport.dispatchEvent(new Event('resize'));});
       await page.setViewportSize({width:390,height:300});
       await page.waitForFunction(() => {
         const panel = document.querySelector('.guavajam-metadata-pickers .sp-root:nth-child(2) .sp-panel');
@@ -117,7 +152,7 @@ try {
       await page.setViewportSize({width:390,height:844});
       await page.waitForFunction(() => {
         const box = document.querySelector('.guavajam-metadata-pickers .sp-root:nth-child(2) .sp-panel').getBoundingClientRect();
-        return Math.abs(box.bottom - innerHeight) < 1 && box.height > 300;
+        return box.bottom <= innerHeight - 11 && box.top >= 11 && box.height > 300;
       });
       for (const colorScheme of ['light','dark']) {
         await page.emulateMedia({colorScheme});

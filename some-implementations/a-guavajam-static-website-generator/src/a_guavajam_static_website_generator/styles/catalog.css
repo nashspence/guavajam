@@ -355,11 +355,11 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
 
 .guavajam-search-cancel-slot { display: inline-flex; align-self: center; inline-size: 1.35rem; block-size: 1.5rem; }
 .guavajam-search-cancel-slot .guavajam-page-control { min-width: 0; width: 100%; }
-.guavajam-date-range { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.guavajam-date-range { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
 .guavajam-date-range > div { min-width: 0; }
 #guavajam-search .guavajam-date-range label { white-space: nowrap; }
-#guavajam-search input[type="date"] { min-height: 2.3rem; width: 100%; min-width: 0; padding-inline: .35rem; }
-#guavajam-search input[type="date"]::-webkit-date-and-time-value { text-align: start; min-height: 1.4em; }
+#guavajam-search input[type="date"] { appearance: none; -webkit-appearance: none; display: block; min-height: 2.3rem; inline-size: 100%; max-inline-size: 100%; min-inline-size: 0; padding-inline: .35rem; }
+#guavajam-search input[type="date"]::-webkit-date-and-time-value { display: block; min-inline-size: 0; overflow: hidden; text-align: start; min-height: 1.4em; }
 .guavajam-metadata-filters { grid-column: 1 / -1; min-width: 0; border: 0; padding: 0; margin: .3rem 0; }
 .guavajam-metadata-filters > div { min-width: 0; margin-bottom: .5rem; }
 .guavajam-selected-filters { list-style: none; margin: .3rem 0 0; padding: 0; }

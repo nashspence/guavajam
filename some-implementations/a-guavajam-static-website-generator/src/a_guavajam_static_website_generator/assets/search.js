@@ -570,7 +570,8 @@ if (form) (async () => {
   function state() {
     return {term: input.value, keyword: keyword?.value || '', subject: subject?.value || '',
       document: documentFilter?.value || '', supporting: supportingFilter?.value || 'all',
-      from: dateFrom?.value || '', to: dateTo?.value || '', metadata: facetState.metadata, sort: sort.value, page};
+      from: dateFrom && dateFrom.value !== dateFrom.min ? dateFrom.value : '',
+      to: dateTo && dateTo.value !== dateTo.max ? dateTo.value : '', metadata: facetState.metadata, sort: sort.value, page};
   }
 
   function executableHistory() {
@@ -685,7 +686,13 @@ if (form) (async () => {
     if (ready && executed) { pending(); timer = setTimeout(changed, 200); }
   });
   for (const control of [keyword, subject, sort, documentFilter, supportingFilter, dateFrom, dateTo].filter(Boolean))
-    control.addEventListener('change', changed);
+    control.addEventListener('change', () => {
+      if (control === dateFrom || control === dateTo) {
+        if (!control.value) control.value = control.defaultValue;
+        if (!control.validity.valid) return;
+      }
+      changed();
+    });
   for (const radio of scopes) radio.addEventListener('change', () => {
     setScope(radio.value); writeURL('push', true);
   });
@@ -722,7 +729,8 @@ if (form) (async () => {
       if (!control) continue;
       let value = parameters.get(name);
       if (value === null) {
-        if (control === keyword || control === subject || control === documentFilter || control === dateFrom || control === dateTo) value = '';
+        if (control === dateFrom || control === dateTo) value = control.defaultValue;
+        else if (control === keyword || control === subject || control === documentFilter) value = '';
         else if (control === supportingFilter) value = 'all';
         else value = control.options[0].value;
       }
@@ -732,6 +740,11 @@ if (form) (async () => {
       }
       if (control.tagName !== 'SELECT' || [...control.options].some(item => item.value === value)) control.value = value;
       else control.selectedIndex = 0;
+      if (control === dateFrom || control === dateTo) {
+        if (!control.value) control.value = control.defaultValue;
+        if (control.min && control.value < control.min) control.value = control.min;
+        if (control.max && control.value > control.max) control.value = control.max;
+      }
     }
     const requested = Number(parameters.get('page'));
     page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1;

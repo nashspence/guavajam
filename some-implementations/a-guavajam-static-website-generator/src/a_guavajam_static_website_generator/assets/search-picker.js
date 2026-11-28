@@ -185,8 +185,9 @@ export class SearchPicker {
     const active = this.value;
     this.triggerGroup.toggleAttribute('data-active', n > 0);
     this.clearButton.hidden = n === 0 || this.options.clearable === false;
-    this.triggerValue.hidden = n === 0;
-    this.triggerValue.textContent = n ? (this.options.multiple ? `(${n})` : `· ${active[0].label}`) : '';
+    this.triggerLabel.textContent = n && !this.options.multiple ? label + ': ' + active[0].label : label;
+    this.triggerValue.hidden = n === 0 || !this.options.multiple;
+    this.triggerValue.textContent = n && this.options.multiple ? '(' + n + ')' : '';
     this.trigger.title = n ? `${label}: ${active.map(item => item.label).join(', ')}` : `Filter by ${label.toLocaleLowerCase()}`;
     this.trigger.setAttribute('aria-label', n ? (this.options.multiple ? `${label}, ${n} selected` : `${label}, ${active[0].label} selected`) : `Filter by ${label.toLocaleLowerCase()}`);
     this.selectedButton.textContent = `Selected (${n})`;
@@ -275,19 +276,23 @@ export class SearchPicker {
 
   position() {
     const vp = window.visualViewport;
-    const vw = vp?.width ?? document.documentElement.clientWidth;
-    const vh = vp?.height ?? window.innerHeight;
-    const left = vp?.offsetLeft ?? 0;
-    const top = vp?.offsetTop ?? 0;
+    const layout = document.documentElement;
+    const vw = Math.min(vp?.width ?? layout.clientWidth, layout.clientWidth);
+    const vh = Math.min(vp?.height ?? layout.clientHeight, layout.clientHeight);
+    // A dismissed keyboard can leave a stale visual-viewport offset on iOS.
+    // Keep its visible rectangle inside the fixed-position layout viewport.
+    const left = clamp(vp?.offsetLeft ?? 0, 0, Math.max(0, layout.clientWidth - vw));
+    const top = clamp(vp?.offsetTop ?? 0, 0, Math.max(0, layout.clientHeight - vh));
     const rootFont = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const set = (name, value) => this.panel.style.setProperty(name, `${Math.round(value * 100) / 100}px`);
     if (this.mode === 'modal') {
       const fallback = this.panel.hasAttribute('data-desktop-fallback');
-      const width = fallback ? Math.min(vw - 24, 25 * rootFont) : vw;
-      const height = Math.max(1, Math.min(vh - (fallback ? 24 : 0), 35 * rootFont));
+      const width = Math.max(1, Math.min(vw - 24, fallback ? 25 * rootFont : vw));
+      const height = Math.max(1, Math.min(vh - 24, 35 * rootFont));
       set('--sp-vleft', left + (vw - width) / 2);
       set('--sp-vwidth', width);
-      set('--sp-sheet-top', top + (fallback ? (vh - height) / 2 : vh - height));
+      set('--sp-sheet-bottom', Math.max(12, layout.clientHeight - top - vh + 12));
+      set('--sp-sheet-center', top + vh / 2);
       set('--sp-sheet-height', height);
       this.panel.toggleAttribute('data-short', height < 16 * rootFont);
     } else {

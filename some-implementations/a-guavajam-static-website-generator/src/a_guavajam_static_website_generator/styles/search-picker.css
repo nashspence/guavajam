@@ -32,14 +32,14 @@
   display: inline-flex; align-items: stretch; min-inline-size: 0; max-inline-size: 100%;
   border: 1px solid var(--sp-border); border-radius: .65rem; background: var(--sp-bg);
 }
-.sp-trigger-group[data-active] { background: var(--sp-active); border-color: var(--sp-accent); }
+
 .sp-trigger, .sp-clear {
   border: 0; background: transparent; display: inline-flex; align-items: center;
   justify-content: center; gap: .45rem; min-block-size: 44px; padding: .45rem .7rem;
   border-radius: .55rem; font-weight: 600; white-space: nowrap; min-inline-size: 0;
 }
-.sp-trigger { max-inline-size: 100%; }
-.sp-trigger-label { overflow: hidden; text-overflow: ellipsis; }
+.sp-trigger { flex: 1 1 0; max-inline-size: 100%; }
+.sp-trigger-label { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; text-align: start; }
 .sp-trigger-value { overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; }
 .sp-clear { flex: none; border-inline-start: 1px solid var(--sp-border); border-radius: 0 .55rem .55rem 0; min-inline-size: 44px; padding: .4rem; }
 .sp-trigger:hover, .sp-clear:hover { background: var(--sp-hover); }
@@ -61,16 +61,17 @@
 }
 .sp-panel[data-mode="modal"] {
   /* Visual viewport tracks the portion not covered by the software keyboard. */
-  left: var(--sp-vleft, 0px); top: var(--sp-sheet-top, 0px);
-  inline-size: var(--sp-vwidth, 100vw); block-size: var(--sp-sheet-height, min(35rem, 100dvh));
-  border-radius: 1rem 1rem 0 0; border-bottom: 0;
+  left: var(--sp-vleft, 12px); top: auto;
+  bottom: max(var(--sp-sheet-bottom, 12px), calc(12px + env(safe-area-inset-bottom, 0px)));
+  inline-size: var(--sp-vwidth, calc(100vw - 24px)); block-size: fit-content;
+  max-block-size: min(var(--sp-sheet-height, 35rem), calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+  border-radius: 1rem;
 }
 .sp-panel[data-mode="modal"]::backdrop { background: #11182780; }
 /* For old browsers without the Popover API, the dialog remains a real modal. */
 .sp-panel[data-mode="modal"][data-desktop-fallback] {
-  left: var(--sp-vleft, 0px); top: var(--sp-sheet-top, 0px);
-  inline-size: var(--sp-vwidth, 100vw); block-size: var(--sp-sheet-height, min(35rem, 100dvh));
-  border-radius: var(--sp-radius); border-bottom: 1px solid var(--sp-border);
+  top: var(--sp-sheet-center, 50%); bottom: auto; transform: translateY(-50%);
+  border-radius: var(--sp-radius);
 }
 .sp-head {
   flex: none; padding: .65rem .75rem .55rem; display: grid; gap: .5rem;
@@ -159,12 +160,13 @@
 .sp-page-status { color: var(--sp-muted); font-size: .8rem; }
 .sp-name { max-block-size: 4em; overflow: auto; scrollbar-width: none; }
 .sp-name::-webkit-scrollbar { display: none; }
-.guavajam-picker-fields { display: flex; flex-wrap: wrap; gap: .5rem; }
+.guavajam-picker-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.guavajam-picker-fields > .sp-root, .guavajam-picker-fields .sp-trigger-group { inline-size: 100%; }
 .guavajam-metadata-pickers { display: flex; flex-wrap: wrap; gap: .5rem; }
 
 #guavajam-search .sp-root button:is(:disabled, [aria-disabled="true"]) { color: var(--sp-muted); opacity: 1; cursor: default; }
 #guavajam-search .sp-root button:not(:disabled, [aria-disabled="true"]) > .guavajam-icon { color: var(--sp-accent); }
 
-#guavajam-search .sp-root .sp-trigger-group[data-active] button { color: var(--guavajam-match-ink); }
+.sp-trigger-group[data-active] .sp-trigger > :is(svg, .sp-down) { display: none; }
 
 #guavajam-search .sp-root button:not(:disabled, [aria-disabled="true"]):hover > .guavajam-icon { color: var(--guavajam-link-hover); }

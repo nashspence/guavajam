@@ -60,6 +60,29 @@ try {
           throw new Error(`${name}: expected ${total} matches; status=${await page.locator('#guavajam-search-status').textContent()}; browser errors=${errors.join('; ')}`, {cause: error});
         }
       };
+      const datesContext=await browser.newContext({viewport:{width:390,height:844}});
+      const datesPage=await datesContext.newPage();
+      datesPage.on('pageerror',error=>errors.push(error.message));
+      const dateTotal=total=>datesPage.waitForFunction(total=>!document.querySelector('#guavajam-search-results').hidden&&!document.querySelector('#guavajam-search-results').hasAttribute('aria-busy')&&document.querySelector('#guavajam-search-status').textContent===total+' total',total);
+      await datesPage.goto(base);
+      await datesPage.locator('#guavajam-search-toggle').click();
+      await datesPage.locator('.guavajam-disclosure-arrow').click();
+      const from=datesPage.locator('input[name=from]'),to=datesPage.locator('input[name=to]');
+      assert.equal(await from.inputValue(),'2026-11-01');
+      assert.equal(await to.inputValue(),'2026-11-22');
+      for (const field of [from,to]) {
+        assert.equal(await field.getAttribute('min'),'2026-11-01');
+        assert.equal(await field.getAttribute('max'),'2026-11-22');
+      }
+      await datesPage.locator('button[type=submit]').click();await dateTotal(22);
+      assert(!new URL(datesPage.url()).searchParams.has('from')&&!new URL(datesPage.url()).searchParams.has('to'));
+      await from.fill('2026-11-12');await from.dispatchEvent('change');await dateTotal(11);
+      await to.fill('2026-11-18');await to.dispatchEvent('change');await dateTotal(7);
+      await from.fill('');await from.dispatchEvent('change');await dateTotal(18);
+      assert.equal(await from.inputValue(),'2026-11-01');
+      await datesPage.goto(base+'?q=&from=1900-01-01&to=2099-01-01');await dateTotal(22);
+      assert.equal(await from.inputValue(),'2026-11-01');assert.equal(await to.inputValue(),'2026-11-22');
+      await datesContext.close();
       // All four directories use the same closed search panel. Inspect
       // its heading toggle at phone widths without activating SQLite, plus
       // form typography for the controls available once it opens.
