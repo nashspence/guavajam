@@ -50,11 +50,13 @@ try {
       const tag = page.locator('.guavajam-picker-fields .sp-root').first();
       await tag.locator('.sp-trigger').click(); await ready(tag,1);
       assert.equal(await tag.locator('.sp-panel').getAttribute('data-mode'),'popover');
+      assert.equal(requests.filter(heavy).length,0,'Opening and browsing choices never initializes SQLite');
       await tag.locator('.sp-search').press('ArrowDown'); await page.keyboard.press('Enter');
       assert.equal(await tag.locator('.sp-panel').isVisible(),false);
       assert(await tag.locator('.sp-trigger').evaluate(node => node === document.activeElement));
       assert.equal(await page.locator('select[name=keyword]').inputValue(),'Currenttag');
-      assert.equal(requests.filter(heavy).length,0,'Filter discovery/selection never initializes SQLite');
+      await page.waitForFunction(()=>!document.querySelector('#guavajam-search-results').hidden&&!document.querySelector('#guavajam-search-results').hasAttribute('aria-busy'));
+      assert(requests.some(heavy),'Choosing a filter initializes and applies search immediately');
       await tag.locator('.sp-clear').click();
       await tag.locator('.sp-trigger').click();
       await tag.locator('.sp-search').fill('absent-choice'); await ready(tag,0).catch(async () => {
@@ -79,6 +81,23 @@ try {
         await tag.locator('.sp-clear').click();
       }
 
+      // A modal prevents background scrolling even when its option list is short.
+      await page.evaluate(()=>{const spacer=document.createElement('div');spacer.id='scroll-probe';spacer.style.height='1200px';document.body.append(spacer);scrollTo(0,100);});
+      const savedScroll=await page.evaluate(()=>scrollY);
+      await tag.locator('.sp-trigger').click();await ready(tag,1);
+      const locked=await page.locator('main').boundingBox();
+      await page.mouse.move(180,150);await page.mouse.wheel(0,600);
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      assert.equal((await page.locator('main').boundingBox()).y,locked.y,'A short picker never scrolls the page behind it');
+      const touchCanceled=await tag.locator('.sp-list').evaluate(node=>{
+        const start=new Event('touchstart',{bubbles:true});Object.defineProperty(start,'touches',{value:[{clientX:40,clientY:180}]});node.dispatchEvent(start);
+        const move=new Event('touchmove',{bubbles:true,cancelable:true});Object.defineProperty(move,'touches',{value:[{clientX:40,clientY:100}]});return !node.dispatchEvent(move);
+      });assert(touchCanceled,'A touch pan with no internal overflow cannot chain to the page');
+      await tag.locator('.sp-close').click();
+      assert.equal(await page.evaluate(()=>scrollY),savedScroll,'Closing restores the original page scroll');
+      assert.notEqual(await page.locator('body').evaluate(node=>getComputedStyle(node).position),'fixed');
+      await page.locator('#scroll-probe').evaluate(node=>node.remove());
+
       const documents = base + fixture.work + 'editions/' + fixture.latest + '/read/documents.html';
       requests.length = 0;
       await page.goto(documents); await openFilters(page);
@@ -90,6 +109,7 @@ try {
       assert.equal(await values.locator('.sp-option').count(),32);
       await page.screenshot({path:path.join(output,name+'-initial-mobile.png'),fullPage:true});
       const first = await values.locator('.sp-name').allTextContents();
+      assert.equal(requests.filter(heavy).length,0,'Metadata discovery does not initialize SQLite');
       await values.locator('.sp-option').first().locator('input').check();
       await values.locator('.sp-next').click();
       await page.waitForFunction(() => !document.querySelector('.guavajam-metadata-pickers .sp-root:nth-child(2) .sp-list').hasAttribute('aria-busy'));
@@ -138,7 +158,7 @@ try {
       await page.evaluate(()=>{window.pickerViewport.height=innerHeight;visualViewport.dispatchEvent(new Event('resize'));});
       await page.waitForFunction(()=>{
         const b=document.querySelector('[data-picker="metadata-value"] .sp-panel').getBoundingClientRect();
-        return b.top>=12-1&&b.bottom<=innerHeight-12+1&&b.height>300;
+        return Math.abs(b.top-12)<1&&b.bottom<=innerHeight-12+1&&b.height>300;
       });
       await page.evaluate(()=>{delete visualViewport.height;delete visualViewport.offsetTop;delete window.pickerViewport;visualViewport.dispatchEvent(new Event('resize'));});
       await page.setViewportSize({width:390,height:300});
@@ -152,7 +172,7 @@ try {
       await page.setViewportSize({width:390,height:844});
       await page.waitForFunction(() => {
         const box = document.querySelector('.guavajam-metadata-pickers .sp-root:nth-child(2) .sp-panel').getBoundingClientRect();
-        return box.bottom <= innerHeight - 11 && box.top >= 11 && box.height > 300;
+        return box.bottom <= innerHeight - 11 && Math.abs(box.top-12)<1 && box.height > 300;
       });
       for (const colorScheme of ['light','dark']) {
         await page.emulateMedia({colorScheme});
@@ -162,7 +182,7 @@ try {
       const audit = await page.evaluate(async () => (await axe.run(document)).violations.filter(item => ['serious','critical'].includes(item.impact)).map(item => ({id:item.id,targets:item.nodes.map(node=>node.target)})));
       assert.deepEqual(audit,[]);
       await values.locator('.sp-done').click();
-      assert.equal(requests.filter(heavy).length,0,'Metadata choice browsing stays independent of the search database');
+      assert(requests.some(heavy),'A selected metadata value applies the filter without a separate search');
       values = await selectField(page,'Applies to'); await values.locator('.sp-trigger').click(); await ready(values,4);
       const empty = values.locator('.sp-option').filter({hasText:'(empty string)'});
       await empty.locator('input').check(); await values.locator('.sp-done').click();

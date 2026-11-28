@@ -61,8 +61,8 @@
 }
 .sp-panel[data-mode="modal"] {
   /* Visual viewport tracks the portion not covered by the software keyboard. */
-  left: var(--sp-vleft, 12px); top: auto;
-  bottom: max(var(--sp-sheet-bottom, 12px), calc(12px + env(safe-area-inset-bottom, 0px)));
+  left: var(--sp-vleft, 12px); bottom: auto;
+  top: max(var(--sp-sheet-top, 12px), calc(12px + env(safe-area-inset-top, 0px)));
   inline-size: var(--sp-vwidth, calc(100vw - 24px)); block-size: fit-content;
   max-block-size: min(var(--sp-sheet-height, 35rem), calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
   border-radius: 1rem;

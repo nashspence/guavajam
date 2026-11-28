@@ -512,7 +512,7 @@ if (form) (async () => {
       if (controller.signal.aborted || scope !== selected) return;
       facetModule ||= import(new URL('search-facets.js', new URL(form.dataset.worker, document.baseURI)));
       const {attachFacets} = await facetModule;
-      await attachFacets(form, descriptor, selected, facetState, changed, controller.signal);
+      await attachFacets(form, descriptor, selected, facetState, () => { updateFacetSelection(); execute(); }, controller.signal);
     } catch (error) {
       if (!controller.signal.aborted && scope === selected) {
         facetMessage.textContent = 'Filter options are unavailable. Reopen filters to retry.';
@@ -689,7 +689,14 @@ if (form) (async () => {
     control.addEventListener('change', () => {
       if (control === dateFrom || control === dateTo) {
         if (!control.value) control.value = control.defaultValue;
+        const entered=control.value;
+        if (control.min && control.value<control.min) control.value=control.min;
+        if (control.max && control.value>control.max) control.value=control.max;
+        const message=document.querySelector('#guavajam-date-status');
+        message.hidden=entered===control.value;
+        message.textContent=message.hidden?'':'Publication dates run from '+control.min+' through '+control.max+'.';
         if (!control.validity.valid) return;
+        execute();return;
       }
       changed();
     });

@@ -367,3 +367,5 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
 .guavajam-facet-message { color: var(--guavajam-muted); }
 
 .guavajam-filter-fields > .guavajam-picker-fields { grid-column: 1 / -1; }
+
+.guavajam-date-status { grid-column: 1 / -1; color: var(--guavajam-muted); font-size: .85rem; margin: 0; }

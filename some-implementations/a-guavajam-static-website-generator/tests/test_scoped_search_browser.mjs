@@ -187,11 +187,13 @@ try {
       await page.goto(documentsURL);
       await open(page);
       await page.locator('summary.guavajam-disclosure-summary .guavajam-disclosure-arrow').click();
-      await metadataField(page,'Literal'); await metadataValue(page,'001');
-      assert.equal(requests.filter(indexRequest).length, 0, 'Literal options do not initialize the search index');
+      await metadataField(page,'Literal');
+      assert.equal(requests.filter(indexRequest).length,0,'Field discovery does not initialize the search index');
+      await metadataValue(page,'001');await complete(page,1);
+      assert(requests.some(indexRequest),'Selecting a literal applies its filter');
       await metadataField(page,'Applies to');
       for (const value of ['01', 'A', '']) await metadataValue(page,value);
-      assert.equal(requests.filter(indexRequest).length, 0, 'Selecting filter values remains passive');
+      await complete(page,1);
       await page.locator('#guavajam-search button[type=submit]').click();
       await complete(page, 1);
       const filters = JSON.parse(new URL(page.url()).searchParams.get('metadata'));
@@ -204,7 +206,7 @@ try {
       await open(page);
       await page.locator('summary.guavajam-disclosure-summary .guavajam-disclosure-arrow').click();
       await metadataField(page,'Longliteral'); await metadataValue(page,'İ'.repeat(28000));
-      assert.equal(requests.filter(indexRequest).length,0);
+      assert(requests.some(indexRequest),'Long literal filters apply immediately');
       await page.locator('#guavajam-search button[type=submit]').click();
       await complete(page,1);
       const largeStateURL = page.url();

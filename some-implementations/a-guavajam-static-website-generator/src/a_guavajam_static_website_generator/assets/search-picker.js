@@ -5,6 +5,37 @@
  * Item: {id: string|number, label: string, count?: number}.
  */
 let sequence = 0;
+const modalOwners = new Set();
+let pageLock;
+function lockPage(owner) {
+  if (modalOwners.has(owner)) return;
+  if (!modalOwners.size) {
+    const root=document.documentElement, body=document.body;
+    pageLock={x:scrollX,y:scrollY,root:root.getAttribute('style'),body:body.getAttribute('style')};
+    root.style.scrollbarGutter='stable';root.style.overflow='hidden';root.style.overscrollBehavior='none';
+    body.style.position='fixed';body.style.top=-pageLock.y+'px';body.style.left='0';body.style.right='0';
+    body.style.width='100%';body.style.overscrollBehavior='none';
+  }
+  modalOwners.add(owner);
+}
+function unlockPage(owner) {
+  if (!modalOwners.delete(owner) || modalOwners.size) return;
+  const restore=(node,value)=>value===null?node.removeAttribute('style'):node.setAttribute('style',value);
+  const saved=pageLock;pageLock=null;
+  restore(document.documentElement,saved.root);restore(document.body,saved.body);
+  window.scrollTo({left:saved.x,top:saved.y,behavior:'instant'});
+}
+function canScroll(target, panel, dx, dy) {
+  const horizontal=Math.abs(dx)>Math.abs(dy), delta=horizontal?dx:dy;
+  for (let node=target instanceof Element?target:target.parentElement;node;node=node.parentElement) {
+    const css=getComputedStyle(node), extent=horizontal?node.scrollWidth-node.clientWidth:node.scrollHeight-node.clientHeight;
+    const offset=horizontal?node.scrollLeft:node.scrollTop;
+    if (/(auto|scroll)/.test(horizontal?css.overflowX:css.overflowY) && extent>1 &&
+        (delta<0?offset>0:offset<extent-1)) return true;
+    if (node===panel) break;
+  }
+  return false;
+}
 const artwork = name => document.querySelector('#guavajam-icon-' + name).innerHTML;
 const icons = {tag: artwork('list-filter'), down: '<span class="sp-down">' + artwork('chevron-right') + '</span>',
   close: artwork('x'), search: artwork('search'), check: '<span class="sp-check">' + artwork('check') + '</span>'};
@@ -131,6 +162,22 @@ export class SearchPicker {
     on(this.prevButton, 'click', () => { if (!this.pending && this.previousCursor !== null) this.fetchPage(this.previousCursor, {focusNew: true}); });
     on(this.nextButton, 'click', () => { if (!this.pending && this.nextCursor !== null) this.fetchPage(this.nextCursor, {focusNew: true}); });
     on(this.panel, 'keydown', event => this.keydown(event));
+    let touch;
+    on(document,'touchstart',event=>{
+      touch=this.mode==='modal'&&event.touches.length===1?{x:event.touches[0].clientX,y:event.touches[0].clientY}:null;
+    },{passive:true});
+    on(document,'touchmove',event=>{
+      if (this.mode!=='modal'||!touch||event.touches.length!==1) return;
+      const point=event.touches[0],dx=touch.x-point.clientX,dy=touch.y-point.clientY;
+      touch={x:point.clientX,y:point.clientY};
+      // Preserve native caret interaction and multi-touch pinch zoom.
+      if (event.target.closest?.('input,textarea,[contenteditable=true]')) return;
+      if (!this.panel.contains(event.target)||!canScroll(event.target,this.panel,dx,dy)) event.preventDefault();
+    },{passive:false});
+    on(document,'wheel',event=>{
+      if (this.mode==='modal'&&!event.ctrlKey&&
+          (!this.panel.contains(event.target)||!canScroll(event.target,this.panel,event.deltaX,event.deltaY))) event.preventDefault();
+    },{passive:false});
     on(this.panel, 'cancel', event => { event.preventDefault(); this.close(); });
     // Native Escape, outside-click dismissal, or another auto popover can hide the panel.
     on(this.panel, 'beforetoggle', event => {
@@ -231,6 +278,7 @@ export class SearchPicker {
     } else {
       this.panel.removeAttribute('popover');
       this.trigger.removeAttribute('popovertarget');
+      lockPage(this);
       try { this.panel.showModal(); } catch (error) { this.finishClose(); throw error; }
     }
     this.position();
@@ -254,6 +302,7 @@ export class SearchPicker {
 
   finishClose() {
     this.mode = null;
+    unlockPage(this);
     this.cancelRequest();
     this.trigger.setAttribute('aria-expanded', 'false');
     this.resizeObserver?.disconnect();
@@ -291,7 +340,7 @@ export class SearchPicker {
       const height = Math.max(1, Math.min(vh - 24, 35 * rootFont));
       set('--sp-vleft', left + (vw - width) / 2);
       set('--sp-vwidth', width);
-      set('--sp-sheet-bottom', Math.max(12, layout.clientHeight - top - vh + 12));
+      set('--sp-sheet-top', top + 12);
       set('--sp-sheet-center', top + vh / 2);
       set('--sp-sheet-height', height);
       this.panel.toggleAttribute('data-short', height < 16 * rootFont);

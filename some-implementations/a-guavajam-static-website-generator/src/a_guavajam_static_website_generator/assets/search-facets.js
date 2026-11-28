@@ -49,7 +49,7 @@ export async function attachFacets(form, descriptor, scope, state, onChange, sig
           const option = document.createElement('option'); option.value = value;
           option.textContent = option.dataset.label = item.label; select.append(option);
         }
-        select.value = value; select.dispatchEvent(new Event('change', {bubbles: true}));
+        select.value = value; onChange();
       }, {signal});
       form.addEventListener('guavajam-facets-change', sync, {signal}); sync();
       signal.addEventListener('abort', () => { source.hidden = false; }, {once: true});

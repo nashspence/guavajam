@@ -80,6 +80,11 @@ try {
       await to.fill('2026-11-18');await to.dispatchEvent('change');await dateTotal(7);
       await from.fill('');await from.dispatchEvent('change');await dateTotal(18);
       assert.equal(await from.inputValue(),'2026-11-01');
+      await from.fill('1900-01-01');await dateTotal(18);
+      assert.equal(await from.inputValue(),'2026-11-01');
+      assert(await datesPage.locator('#guavajam-date-status').isVisible());
+      await to.fill('2099-01-01');await dateTotal(22);
+      assert.equal(await to.inputValue(),'2026-11-22');
       await datesPage.goto(base+'?q=&from=1900-01-01&to=2099-01-01');await dateTotal(22);
       assert.equal(await from.inputValue(),'2026-11-01');assert.equal(await to.inputValue(),'2026-11-22');
       await datesContext.close();
