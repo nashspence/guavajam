@@ -139,6 +139,72 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
       assert.equal(await page.locator('.guavajam-media-unit-image:has([data-guavajam-media-scope="image-unanchored"])').count(),1);
     }
     if(name==='index.html'){
+      // Geometry follows an actual adjacent textual counterpart, never
+      // media type, caption, or the presence of a citation/download list.
+      const surfaces=await page.locator('.guavajam-media-unit').evaluateAll(nodes=>nodes.map(unit=>{
+        const bounds=unit.getBoundingClientRect(),reading=unit.closest('article').getBoundingClientRect(),s=getComputedStyle(unit);
+        const paired=!!unit.querySelector(':scope > :is(.guavajam-transcript,.guavajam-media-description)');
+        const pre=unit.querySelector(':scope > .guavajam-code > pre, :scope > .guavajam-code > div.sourceCode > pre');
+        const line=unit.querySelector('.guavajam-media-linkline');
+        const img=unit.querySelector(':scope > .guavajam-image img');
+        const aligned=b=>Math.abs(b.left-reading.left)<1&&Math.abs(b.right-reading.right)<1;
+        const transparent=s.backgroundColor==='rgba(0, 0, 0, 0)';
+        const code=pre&&{aligned:aligned(pre.getBoundingClientRect()),
+          padding:getComputedStyle(pre).padding,
+          paper:getComputedStyle(pre).backgroundColor===getComputedStyle(document.body).backgroundColor};
+        return {kind:unit.className,paired,transparent,
+          wash:!transparent&&s.backgroundColor!==getComputedStyle(document.body).backgroundColor,
+          aligned:aligned(bounds),extends:bounds.left<reading.left&&bounds.right>reading.right,
+          padding:s.padding,code,
+          imageFits:!img||img.getBoundingClientRect().width<=reading.width+1,
+          links:!line||aligned(line.getBoundingClientRect())};
+      }));
+      assert(surfaces.some(unit=>unit.paired)&&surfaces.some(unit=>!unit.paired),'exercise both association states');
+      assert(surfaces.some(unit=>unit.code)&&surfaces.some(unit=>unit.code===null&&!unit.paired),'exercise standalone code and images');
+      for(const unit of surfaces){
+        const message=engine+' association-only wash: '+JSON.stringify(unit);
+        assert(unit.links,message);
+        if(unit.paired)assert(unit.wash&&unit.extends,message);
+        else{
+          assert(unit.transparent&&unit.aligned&&unit.padding==='0px'&&unit.imageFits,message);
+          if(unit.code)assert(unit.code.aligned&&unit.code.padding==='0px'&&unit.code.paper,message);
+        }
+      }
+    }
+    if(name==='index.html'){
+      const washed=page.locator(':is(.guavajam-transcript[aria-labelledby="transcript"],.guavajam-media-description[aria-labelledby="image-words"]) pre');
+      assert.equal(await washed.count(),2);
+      for(const block of await washed.all()){
+        const style=await block.evaluate(n=>{
+          const s=getComputedStyle(n),root=getComputedStyle(document.documentElement);
+          const light=matchMedia('(prefers-color-scheme: light)').matches;
+          return {background:s.backgroundColor,border:s.borderTopWidth,white:getComputedStyle(n.querySelector('code')).whiteSpace,
+            type:s.getPropertyValue('--guavajam-code-type').trim(),attribute:s.getPropertyValue('--guavajam-code-attribute').trim(),
+            expectedType:light?'#24758d':root.getPropertyValue('--guavajam-code-type').trim(),
+            expectedAttribute:light?'#dc0000':root.getPropertyValue('--guavajam-code-attribute').trim(),
+            contrast:(()=>{
+              const context=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+              function luminance(color){
+                context.fillStyle=color;context.fillRect(0,0,1,1);
+                const rgb=[...context.getImageData(0,0,1,1).data].slice(0,3).map(c=>c/255);
+                const linear=rgb.map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+                return linear.reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0);
+              }
+              const paper=luminance(getComputedStyle(n.closest('.guavajam-media-unit')).backgroundColor);
+              return ['keyword','control','type','function','string','comment','number','variable','constant','attribute','error'].map(name=>{
+                const ink=luminance(s.getPropertyValue('--guavajam-code-'+name).trim()),a=Math.max(ink,paper),b=Math.min(ink,paper);
+                return {name,ratio:(a+.05)/(b+.05)};
+              });
+            })()};
+        });
+        assert.equal(style.background,'rgba(0, 0, 0, 0)',engine+' code must share the surrounding wash');
+        assert.equal(style.border,'0px');assert.equal(style.white,'pre');
+        assert.equal(style.type,style.expectedType);assert.equal(style.attribute,style.expectedAttribute);
+        assert.equal(style.contrast.length,11);
+        for(const token of style.contrast)assert(token.ratio>=4.5,engine+' washed syntax contrast '+JSON.stringify(token));
+      }
+    }
+    if(name==='index.html'){
       const listing=page.locator('.guavajam-media-unit-code:has([data-guavajam-media-scope="code-only"])');
       assert.equal(await listing.count(),1);
       assert.equal(await listing.locator('pre code').textContent(),Buffer.from(fixture.code_payload,'base64').toString().replace(/\n$/,''));
@@ -170,7 +236,18 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
   const accessible=await open(context,'index.html',360);
   await accessible.emulateMedia({forcedColors:'active'});
   assert(await accessible.locator('.guavajam-code pre').first().evaluate(n=>getComputedStyle(n).color===getComputedStyle(n.querySelector('code .kw')||n.querySelector('code')).color));
+  if(await accessible.evaluate(()=>matchMedia('(forced-colors: active)').matches))
+    assert(await accessible.locator('.guavajam-media-unit').evaluateAll(nodes=>nodes.every(n=>
+      getComputedStyle(n).backgroundColor===getComputedStyle(document.body).backgroundColor)));
+  if(await accessible.evaluate(()=>matchMedia('(forced-colors: active)').matches))
+    assert(await accessible.locator('.guavajam-transcript pre,.guavajam-media-description pre').evaluateAll(nodes=>nodes.every(n=>
+      getComputedStyle(n).backgroundColor===getComputedStyle(document.body).backgroundColor&&
+      getComputedStyle(n).color===getComputedStyle(n.querySelector('code .kw')||n.querySelector('code')).color)));
   await accessible.emulateMedia({forcedColors:'none',media:'print'});
+  assert(await accessible.locator('.guavajam-transcript pre,.guavajam-media-description pre').evaluateAll(nodes=>nodes.every(n=>
+    getComputedStyle(n).backgroundColor===getComputedStyle(document.body).backgroundColor)));
+  assert(await accessible.locator('.guavajam-media-unit').evaluateAll(nodes=>nodes.every(n=>
+    getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(n).padding==='0px')));
   assert.equal(await accessible.locator('.guavajam-code .guavajam-media-linkline').first().evaluate(n=>getComputedStyle(n).display),'none');
   assert.equal(await accessible.locator('.guavajam-code pre').first().evaluate(n=>getComputedStyle(n).breakInside),'auto');
   await accessible.close();
