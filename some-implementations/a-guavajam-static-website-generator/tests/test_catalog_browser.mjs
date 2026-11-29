@@ -77,6 +77,9 @@ try {
         await page.setViewportSize({width, height: 900});
         await page.goto(base + edition + 'read/index.html');
         const menu = page.getByRole('navigation', {name: 'Version links', exact: true});
+        // Three retained actions may fit at normal size. Enlarged text exercises
+        // the real horizontal lane at the narrowest viewport without filler links.
+        if (width === 320) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
         const pannable = await menu.evaluate(n => n.scrollWidth > n.clientWidth);
         if (width === 320) assert(pannable, 'narrow version links overflow within their own lane');
         const rows = await menu.locator('a').evaluateAll(ns => ns.map(n => n.getBoundingClientRect().top));
