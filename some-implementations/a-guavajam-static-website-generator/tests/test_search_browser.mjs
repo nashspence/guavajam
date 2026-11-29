@@ -88,6 +88,64 @@ try {
       await datesPage.goto(base+'?q=&from=1900-01-01&to=2099-01-01');await dateTotal(22);
       assert.equal(await from.inputValue(),'2026-11-01');assert.equal(await to.inputValue(),'2026-11-22');
       await datesContext.close();
+      // Touching a row facet should keep that row in place, whether the
+      // source was static HTML or an earlier query. No reveal opens above it.
+      {
+        const options={viewport:{width:390,height:844},hasTouch:true,isMobile:name!=='firefox'};
+        const touchContext=await browser.newContext(options),touch=await touchContext.newPage();
+        touch.setDefaultTimeout(15000);touch.on('pageerror',error=>errors.push(error.message));
+        const complete=(page,total)=>page.waitForFunction(total=>!document.querySelector('#guavajam-search-results').hidden&&!document.querySelector('#guavajam-search-results').hasAttribute('aria-busy')&&document.querySelector('#guavajam-search-status').textContent===total+' total',total);
+        const facet=(page,list,title,kind='tag')=>page.locator(list+' > li').filter({has:page.locator('h3 .guavajam-link-label').filter({hasText:new RegExp('^'+title+'$')})}).locator('.guavajam-'+kind+' > button').first();
+        const frame=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        await touch.goto(base);await touch.locator('#guavajam-search-toggle').tap();
+        let target=facet(touch,'#guavajam-static-list','Work 15');
+        await target.scrollIntoViewIfNeeded();const originalTop=(await target.boundingBox()).y;
+        await target.tap();await complete(touch,21);await frame(touch);
+        target=facet(touch,'#guavajam-search-results','Work 15');
+        assert(Math.abs((await target.boundingBox()).y-originalTop)<2,'A static row facet remains at its tapped vertical position');
+        assert(!await touch.locator('.guavajam-search-filters').evaluate(node=>node.open));
+        await target.tap();await complete(touch,22);await frame(touch);
+        target=facet(touch,'#guavajam-search-results','Work 15');
+        assert(Math.abs((await target.boundingBox()).y-originalTop)<2,'Removing the same filter keeps the searched row in place');
+        await touch.locator('.guavajam-disclosure-arrow').tap();
+        await target.scrollIntoViewIfNeeded();const openTop=(await target.boundingBox()).y;
+        await target.tap();await complete(touch,21);await frame(touch);
+        assert(await touch.locator('.guavajam-search-filters').evaluate(node=>node.open));
+        assert(Math.abs((await facet(touch,'#guavajam-search-results','Work 15').boundingBox()).y-openTop)<2,'An already-open reveal also keeps the tapped row stable');
+
+        // A one-result page can be shorter than the viewport. Respect its
+        // physical scroll bounds rather than adding blank layout space.
+        await touch.goto(base+'?q=&sort=oldest');await complete(touch,22);
+        target=facet(touch,'#guavajam-search-results','Work 02','subject');
+        await target.scrollIntoViewIfNeeded();const shortTop=(await target.boundingBox()).y;
+        await target.tap();await complete(touch,1);await frame(touch);
+        const bounded=await facet(touch,'#guavajam-search-results','Work 02','subject').evaluate((node,top)=>{
+          const docTop=node.getBoundingClientRect().top+scrollY;
+          const max=Math.max(0,document.documentElement.scrollHeight-innerHeight);
+          return Math.abs(scrollY-Math.max(0,Math.min(max,docTop-top)))<2;
+        },shortTop);
+        assert(bounded,'Short results use the closest position allowed by the document scroll range');
+        await touchContext.close();
+
+        // A later scroll wins while the search database is still loading.
+        // Playwright cannot send mouse wheels to mobile WebKit. Keep touch
+        // taps above mobile; use a touch-capable desktop context for this wheel.
+        const delayedContext=await browser.newContext({...options,isMobile:false}),delayed=await delayedContext.newPage();
+        delayed.setDefaultTimeout(15000);delayed.on('pageerror',error=>errors.push(error.message));
+        let release;const gate=new Promise(resolve=>{release=resolve;});
+        await delayedContext.route('**/*.sqlite.gz',async route=>{await gate;await route.continue();});
+        await delayed.goto(base);await delayed.locator('#guavajam-search-toggle').tap();
+        const download=delayed.waitForRequest(request=>/\.sqlite\.gz$/.test(new URL(request.url()).pathname));
+        target=facet(delayed,'#guavajam-static-list','Work 15');await target.scrollIntoViewIfNeeded();
+        await target.tap();await download;
+        const beforeScroll=await delayed.evaluate(()=>scrollY);
+        await delayed.mouse.wheel(0,240);await delayed.waitForTimeout(250);
+        const moved=await delayed.evaluate(()=>scrollY);assert(moved>beforeScroll+100);
+        release();await complete(delayed,21);await frame(delayed);
+        assert(Math.abs(await delayed.evaluate(()=>scrollY)-moved)<2,'An asynchronous result never pulls the reader back after a later scroll');
+        await delayedContext.close();
+      }
+
       // All four directories use the same closed search panel. Inspect
       // its heading toggle at phone widths without activating SQLite, plus
       // form typography for the controls available once it opens.

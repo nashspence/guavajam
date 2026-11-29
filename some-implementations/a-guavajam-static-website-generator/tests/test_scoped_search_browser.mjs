@@ -264,6 +264,8 @@ try {
       assert(!['transparent', 'rgba(0, 0, 0, 0)'].includes(selectedStyle));
       await selectedVersion.click(); await complete(page, 1);
       assert.equal(await selectedVersion.getAttribute('aria-pressed'), 'false');
+      assert(!await page.locator('details.guavajam-search-filters').evaluate(node=>node.open),'Inline metadata activation preserves a closed filter reveal');
+      await page.locator('.guavajam-disclosure-arrow').click();
       await metadataField(page,'Versions');
       const valuesPicker = await openPicker(page,'metadata-value');
       await valuesPicker.locator('.sp-status').filter({hasText:/^80 choices/}).waitFor();

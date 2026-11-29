@@ -156,7 +156,9 @@ button.guavajam-facet-type[aria-pressed="true"] {
 .guavajam-search-toggle:hover { color: var(--guavajam-link-hover); }
 .guavajam-list-divider { margin: .75rem 0 .45rem; }
 
-.guavajam-disclosure-summary { list-style: none; pointer-events: none; cursor: default; }
+/* Pointer feedback belongs to the arrow; native tap overlays must not dim the caption.
+   The shared :focus-visible rule still outlines native keyboard activation. */
+.guavajam-disclosure-summary { list-style: none; pointer-events: none; cursor: default; -webkit-tap-highlight-color: transparent; }
 .guavajam-disclosure-summary::-webkit-details-marker { display: none; }
 .guavajam-disclosure-arrow { display: inline-flex; align-items: center; justify-content: center; min-width: 1em; min-height: 1.5rem; margin-inline-end: var(--guavajam-icon-gap); vertical-align: -.2em; pointer-events: auto; cursor: pointer; color: var(--guavajam-link); }
 .guavajam-disclosure-arrow:hover { color: var(--guavajam-link-hover); }

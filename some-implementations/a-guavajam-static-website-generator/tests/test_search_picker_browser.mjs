@@ -249,6 +249,32 @@ try {
       }
       await page.locator('#guavajam-search-results button[data-field="Applies to"][data-value=""]').click();
       await page.waitForFunction(() => !new URL(location.href).searchParams.has('metadata'));
+      const touchContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:name!=='firefox'});
+      const touchPage=await touchContext.newPage();touchPage.setDefaultTimeout(15000);
+      touchPage.on('pageerror',error=>errors.push(error.message));
+      await touchPage.goto(base);await touchPage.locator('#guavajam-search-toggle').tap();
+      const summary=touchPage.locator('.guavajam-disclosure-summary'),caption=summary.locator('.guavajam-disclosure-label');
+      const arrow=summary.locator('.guavajam-disclosure-arrow');
+      for (const colorScheme of ['light','dark']) {
+        await touchPage.emulateMedia({colorScheme});
+        assert(await summary.evaluate(node=>[node,...node.children].every(item=>{
+          const color=getComputedStyle(item).getPropertyValue('-webkit-tap-highlight-color');
+          return !color || color==='transparent' || color==='rgba(0, 0, 0, 0)';
+        })),'Native touch feedback cannot paint over the disclosure caption');
+        const before={box:await caption.boundingBox(),pixels:await caption.screenshot()};
+        for (let n=0;n<2;n++) {
+          await arrow.tap();
+          assert.equal(await summary.locator('..').evaluate(node=>node.open),n===0);
+          assert.deepEqual(await caption.boundingBox(),before.box);
+          assert.deepEqual(await caption.screenshot(),before.pixels,'Opening and closing retain the caption pixels');
+        }
+        await touchPage.keyboard.press('Tab');await summary.focus();
+        assert(await summary.evaluate(node=>node.matches(':focus-visible')&&getComputedStyle(node).outlineStyle==='solid'&&parseFloat(getComputedStyle(node).outlineWidth)>=3),
+          'Keyboard users retain the visible native disclosure focus ring');
+        await touchPage.keyboard.press('Space');assert(await summary.locator('..').evaluate(node=>node.open));
+        await touchPage.keyboard.press('Enter');assert(!await summary.locator('..').evaluate(node=>node.open));
+      }
+      await touchContext.close();
       assert.deepEqual(errors,[]);
       reports.push({engine:name,passed:true,native_overlay:true,exact_literal_selection:true,bounded_option_pages:true,shared_row_filters:true,mobile_and_keyboard:true,accessibility:true});
       await context.close();
