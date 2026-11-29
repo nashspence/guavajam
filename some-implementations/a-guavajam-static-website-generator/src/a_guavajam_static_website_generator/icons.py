@@ -7,6 +7,8 @@ import json
 import re
 from urllib.parse import unquote, urlsplit
 
+from guavajam.asset_policy import AssetError, AssetPolicy, MIME as ASSET_IMAGE_MIME
+
 
 @cache
 def _artwork():
@@ -89,16 +91,30 @@ def normalize_site_origin(value):
     return parsed.scheme + '://' + parsed.netloc
 
 
-def finish_html(html, *, site_origin=None):
+def finish_html(html, *, site_origin=None, asset_origin=None):
     """Decorate links while preserving targets and separating navigation captions.
 
     Relative links stay local. When the site origin is supplied, same-origin
     absolute HTTP(S) links also stay local; without that information absolute
-    HTTP(S) links retain their existing external marker. Declared download
-    types take precedence over known suffixes.
+    HTTP(S) links retain their external marker unless the exact destination
+    is a canonical asset of this edition. Asset classification describes the
+    publication boundary, not browser origin, availability or download behavior.
+    Declared types take precedence over known suffixes.
     """
     site_origin = normalize_site_origin(site_origin)
     origin = urlsplit(site_origin) if site_origin is not None else None
+    policy = AssetPolicy(asset_origin) if asset_origin else None
+
+    def managed_mime(href):
+        if policy is None:
+            return ''
+        try:
+            _, extension = policy.parse(href)
+        except AssetError:
+            return ''
+        return (ASSET_IMAGE_MIME.get(extension) or
+                {'bin': 'application/octet-stream', 'vtt': 'text/vtt'}.get(extension) or
+                MIME_TYPES.get('.' + extension, 'application/octet-stream'))
 
     def external_http(target):
         if target.scheme not in {'http', 'https'} and not target.netloc:
@@ -167,27 +183,43 @@ def finish_html(html, *, site_origin=None):
             artwork = re.search(r'<svg class="guavajam-icon guavajam-icon-([a-z-]+)".*?</svg>', inner, re.S)
             if artwork and not nav: return
             href = attrs['href']; parsed = urlsplit(href)
-            names = ['external-link'] if external_http(parsed) else []
-            if parsed.scheme == 'mailto': names.append('mail')
+            asset_mime = managed_mime(href)
+            external = external_http(parsed) and not asset_mime
             download = 'download' in attrs
-            mime = attrs.get('type') or (link_mime(href) if download else '')
-            if download: names.append(download_icon(mime))
-            elif not names and parsed.scheme in {'', 'http', 'https'}: names.append('link')
-            if not names: return
+            file_resource = download or bool(asset_mime)
+            mime = attrs.get('type') or asset_mime or (link_mime(href) if download else '')
+            if external:
+                name = 'external-link'
+            elif parsed.scheme == 'mailto':
+                name = 'mail'
+            elif file_resource:
+                name = download_icon(mime)
+            elif artwork and nav:
+                name = artwork.group(1)
+            elif parsed.scheme in {'', 'http', 'https'}:
+                name = 'link'
+            else:
+                return
             if mime and 'type' not in attrs: attrs['type'] = mime
-            if download and mime and 'title' not in attrs: attrs['title'] = 'Download (' + mime + ')'
+            external_file = external and file_resource
+            if external_file:
+                attrs.setdefault('title', 'External file' + (' (' + mime + ')' if mime else ''))
+            elif download and mime:
+                attrs.setdefault('title', 'Download (' + mime + ')')
             if artwork:
                 inner = inner[:artwork.start()] + inner[artwork.end():]
             label = ' '.join(''.join(Text(inner).parts).split())
             if not label: return
             attrs['class'] = (attrs.get('class', '') + ' guavajam-icon-control').strip()
             attrs['data-guavajam-icon'] = ''
-            attrs.setdefault('aria-label', label + (' (' + mime + ')' if download and mime else ''))
+            annotation = mime if file_resource else ''
+            if external_file and not annotation:
+                annotation = 'file'
+            attrs.setdefault('aria-label', label + (' (' + annotation + ')' if annotation else '') +
+                             (', external file' if external_file else ''))
             attrs.setdefault('title', attrs['aria-label'])
-            if nav or heading:
-                names = [download_icon(mime) if download else artwork.group(1) if artwork else names[0]]
-            cues = ''.join(icon(name) + ' ' for name in names[:-1]) + link_icon(names[-1], 'Link')
-            suffix = ' <span class="guavajam-link-mime">(' + escape(mime) + ')</span>' if download and mime else ''
+            cues = link_icon(name, 'External file' if external_file else 'Link')
+            suffix = ' <span class="guavajam-link-mime">(' + escape(annotation) + ')</span>' if annotation else ''
             wrapper = 'guavajam-icon-label' if nav or heading or standalone else 'guavajam-text-link'
             replacement = ('<span class="' + wrapper + '"><a' + attributes(attrs) + '>' + cues +
                            '</a><span class="guavajam-link-label" aria-hidden="true">' +

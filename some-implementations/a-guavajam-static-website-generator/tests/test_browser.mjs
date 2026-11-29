@@ -66,6 +66,16 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
               [...line.querySelectorAll('a')].every(a=>a.getBoundingClientRect().width<=line.clientWidth+1)})()};
       }));
       assert.equal(units.length,2);
+      for (const [kind, mime] of [['video', 'video/mp4'], ['audio', 'audio/mpeg']]) {
+        const control = page.getByRole('link', {name: 'Download ' + kind + ' (' + mime + ')', exact: true});
+        assert.equal(await control.count(), 1);
+        assert.equal(await control.locator('svg').count(), 1);
+        assert.equal(await control.locator('svg.guavajam-icon-file-' + kind).count(), 1);
+        assert.equal(await control.getAttribute('type'), mime);
+        assert.equal(await control.getAttribute('download'), '');
+        assert((await control.getAttribute('href')).startsWith(fixture.origin + '/sha256/'));
+        assert.equal(await control.locator('..').locator('.guavajam-link-mime').textContent(), '(' + mime + ')');
+      }
       for(const unit of units){
         assert(unit.textAligned&&unit.surface&&unit.borderless&&unit.permalink&&unit.heading===unit.label,
           engine+' media reading surface: '+JSON.stringify(unit));
