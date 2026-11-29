@@ -139,6 +139,16 @@ try {
       assert.deepEqual(textLinks,{readable:true,unchanged:true},'CSS-free readers retain meaningful link text and exact targets');
       assert.equal(await page.locator('nav.guavajam-contents').count(), 0,
         'Contents has moved off the manuscript without changing the standalone renderer');
+      const provenanceLinks = page.locator('.guavajam-metadata-links');
+      assert.equal(await provenanceLinks.count(), 1);
+      assert.deepEqual(await provenanceLinks.locator('a').allTextContents(),
+        ['Source document','Canonical citation','Verification record','Source repository']);
+      assert(await provenanceLinks.evaluate(n=>{
+        const row=n.closest('.guavajam-metadata-field');
+        return row.querySelector('dt').textContent==='Links' && row===row.parentElement.lastElementChild &&
+          getComputedStyle(n).flexWrap==='wrap' && getComputedStyle(n).overflowX==='visible' &&
+          n.scrollWidth<=n.clientWidth+1;
+      }), 'issued provenance links stay in one wrapping final field');
       const downloadedSource = page.waitForEvent('download');
       await page.locator('.guavajam-reader-metadata a[href="source.gfm"][download]').click();
       const source = await downloadedSource;
@@ -155,7 +165,9 @@ try {
         assert.equal(await link.locator('svg.guavajam-icon-file-json[aria-hidden=true]').count(),1);
         assert.equal(await link.getAttribute('type'),'application/json');
         assert.equal(await link.getAttribute('download'),'');
-        assert.equal(await link.locator('..').locator('.guavajam-link-mime').textContent(),'(application/json)');
+        assert.equal(await link.locator('.guavajam-link-mime').count(),0);
+        assert.equal(await link.textContent(),filename==='SOURCE.json'?'Verification record':'Canonical citation');
+        assert((await link.getAttribute('title')).includes('application/json'));
         const downloading=page.waitForEvent('download');await link.click();const saved=await downloading;
         assert.equal(saved.suggestedFilename(),filename);
         assert.deepEqual(await fs.readFile(await saved.path()),await fs.readFile(path.join(root,edition,filename)));
@@ -238,6 +250,13 @@ try {
       assert.equal(await page.locator('h1').count(), 1);
       assert.equal(await page.locator('.guavajam-reader-metadata h1:not([id])').count(), 1);
       assert.equal(await page.locator('.guavajam-reader-metadata a[download][type="application/json"]').count(), 2);
+      const supportingLinks=page.locator('.guavajam-metadata-links');
+      assert.deepEqual(await supportingLinks.locator('a').allTextContents(),
+        ['Source document','Canonical citation','Verification record','Source repository','Manuscript']);
+      const manuscriptLink=supportingLinks.getByRole('link',{name:'Manuscript',exact:true});
+      assert.equal(await manuscriptLink.getAttribute('href'),'../index.html');
+      assert.equal(await manuscriptLink.getAttribute('download'),null);
+      assert.equal(await manuscriptLink.locator('svg.guavajam-icon-link').count(),1);
       assert.equal(await page.locator('.guavajam-reader-metadata .guavajam-metadata-field').filter({has:page.locator('dt', {hasText:/^Abstract$/})}).locator('dd').textContent(), 'Independently reviewed evidence for the manuscript.');
       assert.equal(await page.locator('.guavajam-reader-metadata h1').textContent(), 'Supporting note');
       assert.equal(await page.locator('.guavajam-navigation [aria-current=page]').textContent(), 'Supporting note');

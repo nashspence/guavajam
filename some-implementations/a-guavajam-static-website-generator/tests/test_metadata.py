@@ -1,5 +1,6 @@
 """Reader introductions retain verified facts, source identities and inheritance."""
 from html.parser import HTMLParser
+import re
 import unittest
 
 from a_guavajam_static_website_generator.icons import finish_html
@@ -7,7 +8,7 @@ from a_guavajam_static_website_generator.metadata import reader_metadata
 
 
 class MetadataTests(unittest.TestCase):
-    def render(self, facts, *, supporting=False, publication=None, fields=(), used=()):
+    def render(self, facts, *, supporting=False, publication=None, fields=(), used=(), issued=True):
         source = 'content/supporting/note.md' if supporting else 'content/manuscript.md'
         view = 'supporting/note.html' if supporting else 'index.html'
         return finish_html('<html><body>' + reader_metadata(
@@ -16,7 +17,7 @@ class MetadataTests(unittest.TestCase):
             metadata_anchor='metadata' if fields else None, used=used,
             issued={'published':'2026-11-21','message':'Amend <evidence>\n\nDetails',
                     'committer':{'name':'Morgan & Lee','email':'morgan@example.org'},
-                    'repository':'https://example.org/work.git'}) + '</body></html>')
+                    'repository':'https://example.org/work.git'} if issued else None) + '</body></html>')
 
     def test_reader_contains_bibliography_provenance_rights_and_locators(self):
         html = self.render({'title':'Shoreline <research>','author':'Mara & Lee','language':'en',
@@ -66,6 +67,73 @@ class MetadataTests(unittest.TestCase):
         self.assertLess(html.index('>Locators</h2>'),html.index('Declared metadata'))
         self.assertNotIn('>Document</h2>',html)
         self.assertNotIn('<script>',html)
+
+    def test_provenance_ends_in_one_purpose_only_link_list_for_each_reader(self):
+        class Links(HTMLParser):
+            def __init__(self, html):
+                super().__init__()
+                self.items, self.active = [], None
+                self.feed(html)
+            def handle_starttag(self, tag, attrs):
+                if tag == 'a':
+                    self.active = [dict(attrs), '']
+            def handle_data(self, data):
+                if self.active is not None:
+                    self.active[1] += data
+            def handle_endtag(self, tag):
+                if tag == 'a':
+                    self.items.append(self.active)
+                    self.active = None
+        for supporting in (False, True):
+            for issued in (False, True):
+                with self.subTest(supporting=supporting, issued=issued):
+                    html = self.render({'title':'Evidence','author':'Author'},
+                                       supporting=supporting, issued=issued)
+                    provenance = re.search(r'<section class="guavajam-metadata-branch" id="provenance".*?</section>',html,re.S)[0]
+                    self.assertEqual(1, provenance.count('<dt>Links</dt>'))
+                    for name in ('Source document','Canonical citation','Verification record','Source repository','Manuscript'):
+                        self.assertNotIn('<dt>' + name + '</dt>', provenance)
+                    self.assertTrue(provenance.endswith('</ul></dd></div></dl></section>'))
+                    row = re.search(r'<ul class="guavajam-metadata-links" role="list">(.*?)</ul>',provenance,re.S)[1]
+                    labels = ['Source document','Canonical citation']
+                    targets = ['note.gfm','note.citation.json'] if supporting else [
+                        'source.gfm','../CITATION.json' if issued else 'source.citation.json']
+                    types = ['text/markdown','application/json']
+                    formats = ['GFM','JSON']
+                    icons = ['file-text','file-json']
+                    if issued:
+                        prefix = '../../' if supporting else '../'
+                        labels += ['Verification record','Source repository']
+                        targets += [prefix+'SOURCE.json',prefix+'source.bundle']
+                        types += ['application/json','application/octet-stream']
+                        formats += ['JSON','Git bundle']
+                        icons += ['file-json','file-down']
+                        if supporting:
+                            labels.append('Manuscript')
+                            targets.append('../index.html')
+                            types.append(None)
+                            formats.append(None)
+                            icons.append('link')
+                    items = Links(row).items
+                    self.assertEqual(labels,[value for _,value in items])
+                    self.assertEqual(targets,[attrs['href'] for attrs,_ in items])
+                    self.assertEqual(types,[attrs.get('type') for attrs,_ in items])
+                    self.assertEqual([bool(mime) for mime in types],
+                                     ['download' in attrs for attrs,_ in items])
+                    self.assertEqual([label + (' (' + fmt + ')' if fmt else '')
+                                      for label,fmt in zip(labels,formats)],
+                                     [attrs['aria-label'] for attrs,_ in items])
+                    for name in icons:
+                        self.assertIn('guavajam-icon-' + name,row)
+                    self.assertNotIn('guavajam-link-mime',row)
+                    self.assertNotIn('guavajam-text-link',row)
+                    self.assertNotIn('guavajam-icon-fallback',row)
+                    if not supporting and issued:
+                        self.assertLess(provenance.index('<dt>Committer</dt>'),provenance.index('<dt>Links</dt>'))
+                        self.assertLess(provenance.index('<dt>Repository location</dt>'),provenance.index('<dt>Links</dt>'))
+                    self.assertIn('<dt>Source path</dt>',provenance)
+                    self.assertIn('<dt>Source SHA-256</dt>',provenance)
+                    self.assertEqual(html,finish_html(html))
 
     def test_generated_metadata_ids_avoid_source_ids(self):
         used={'provenance','provenance-2','provenance-3-heading','rights','locators','locators-heading','metadata'}
