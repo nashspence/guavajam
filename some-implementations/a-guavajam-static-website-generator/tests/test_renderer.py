@@ -100,6 +100,31 @@ class PortableViewTests(unittest.TestCase):
         with self.assertRaisesRegex(RenderError,'new or empty'):
             render(self.root,self.rev,self.output,preview=True)
 
+    def test_managed_media_and_plain_asset_links_use_file_icons_not_external_icons(self):
+        source = SRC + '\n[Image file](' + ORIGIN + '/sha256/' + 'b'*64 + '.webp) and ' \
+            '[Outside file](https://elsewhere.example/downloads/report.pdf).\n'
+        (self.root/'content/manuscript.md').write_text(source)
+        command(self.root,'git','add','-A')
+        command(self.root,'git','commit','-qm','Asset link boundary')
+        rev = command(self.root,'git','rev-parse','HEAD')
+        # A mutable checkout policy must not determine an older edition's cues.
+        (self.root/'content/asset-policy.json').write_text('{"origin":"https://different.example"}')
+        render(self.root,rev,self.output,preview=True)
+        html = (self.output/'index.html').read_text()
+        for href, name, mime, download in [
+            (ORIGIN + '/sha256/' + 'a'*64 + '.mp4', 'file-video', 'video/mp4', True),
+            (ORIGIN + '/sha256/' + 'b'*64 + '.webp', 'file-image', 'image/webp', False),
+            ('https://elsewhere.example/downloads/report.pdf', 'external-link', '', False),
+        ]:
+            match = re.search(r'<a href="' + re.escape(href) + r'"([^>]*)>(.*?)</a>', html, re.S)
+            self.assertIsNotNone(match, href)
+            attrs, control = match.groups()
+            self.assertEqual(download, bool(re.search(r'\sdownload(?:[=\s]|$)', attrs)))
+            self.assertEqual(1, control.count('<svg'))
+            self.assertIn('guavajam-icon-' + name, control)
+            if mime:
+                self.assertIn('type="' + mime + '"', attrs)
+
     def test_adjacent_transcript_retains_heading_and_citation_controls(self):
         from a_guavajam_static_website_generator.citation_pages import add_passage_links
         from a_guavajam_static_website_generator.citation_routes import citation_href
