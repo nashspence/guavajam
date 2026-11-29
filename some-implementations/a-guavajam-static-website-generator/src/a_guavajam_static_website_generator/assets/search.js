@@ -22,6 +22,12 @@ if (form) (async () => {
   const progressStatus = document.querySelector('#guavajam-search-progress-status');
   let highlights = new Map();
   const facetOrder = new WeakMap();
+  let facetPosition;
+  // Later input takes precedence over the position of an earlier facet tap.
+  const releaseFacetPosition = () => { if (facetPosition) facetPosition.cancelled = true; };
+  for (const name of ['pointerdown', 'touchstart', 'wheel', 'keydown'])
+    window.addEventListener(name, releaseFacetPosition, {capture: true, passive: true});
+  window.addEventListener('resize', releaseFacetPosition, {passive: true});
   const listing = document.querySelector('#guavajam-search-listing');
   const directory = form.dataset.directory || '';
   // A non-JS page never exposes an unusable search form. JavaScript reveals
@@ -62,6 +68,7 @@ if (form) (async () => {
   }
 
   function unavailable() {
+    facetPosition = undefined;
     const focused = document.activeElement;
     const lostFocus = document.hasFocus() && (results.contains(focused) || pagination.contains(focused) ||
       fallback.contains(focused) && focused.matches('button.guavajam-facet-type'));
@@ -132,6 +139,10 @@ if (form) (async () => {
   function facetSelection(event) {
     const button = event.target.closest('button.guavajam-facet-type[data-facet][data-value]');
     if (!button) return;
+    const record = button.closest('article')?.querySelector('h3 a[href]')?.href;
+    const position = event.detail > 0 && record ? {record, kind: button.dataset.facet,
+      field: button.dataset.field || '', value: button.dataset.value,
+      top: button.getBoundingClientRect().top, source: button} : undefined;
     if (button.dataset.facet === 'metadata') {
       const next = facetState.metadata.map(item => ({key: item.key, values: [...item.values]}));
       let filter = next.find(item => item.key === button.dataset.field);
@@ -143,19 +154,25 @@ if (form) (async () => {
       catch (error) { failure.textContent = error.message; failure.hidden = false; return; }
       facetState.metadata = selected;
       form.dispatchEvent(new Event('guavajam-metadata-change'));
-      form.querySelector('details.guavajam-search-filters').open = true;
-      updateFacetSelection(); execute(); return;
+    } else {
+      const select = button.dataset.facet === 'keyword' ? keyword : subject;
+      if (!select) return;
+      if (![...select.options].some(option => option.value === button.dataset.value))
+        option(select, {key: button.dataset.value, name: button.closest('.guavajam-facet').querySelector('.guavajam-facet-value').textContent, total: 1});
+      select.value = select.value === button.dataset.value ? '' : button.dataset.value;
     }
-    const select = button.dataset.facet === 'keyword' ? keyword : subject;
-    if (!select) return;
-    if (![...select.options].some(option => option.value === button.dataset.value))
-      option(select, {key: button.dataset.value, name: button.closest('.guavajam-facet').querySelector('.guavajam-facet-value').textContent, total: 1});
-    select.value = select.value === button.dataset.value ? '' : button.dataset.value;
-    form.querySelector('details.guavajam-search-filters').open = true;
-    updateFacetSelection(); execute();
+    facetPosition = position;
+    updateFacetSelection(); alignFacetPosition(button, position); execute();
   }
   fallback.addEventListener('click', facetSelection);
   results.addEventListener('click', facetSelection);
+
+  function alignFacetPosition(node, position = facetPosition) {
+    if (!position || position.cancelled || !node?.isConnected || !node.getClientRects().length) return;
+    const delta = node.getBoundingClientRect().top - position.top;
+    // The browser naturally clamps this to the new document's scroll range.
+    if (Math.abs(delta) > .5) window.scrollBy({top: delta, left: 0, behavior: 'instant'});
+  }
 
   function updateFacetSelection() {
     for (const button of document.querySelectorAll('button.guavajam-facet-type')) {
@@ -339,7 +356,8 @@ if (form) (async () => {
     return container;
   }
 
-  function renderRows({rows, total, page: current, pageSize, kind: resultKind, highlights: matched = []}) {
+  function renderRows({id, rows, total, page: current, pageSize, kind: resultKind, highlights: matched = []}) {
+    const position = facetPosition?.id === id ? facetPosition : undefined;
     highlights = new Map(matched);
     const focused = document.activeElement;
     const lostFocus = document.hasFocus() &&
@@ -451,13 +469,21 @@ if (form) (async () => {
     // Hand focus from replaced content or its pager to the new results. A
     // reply must never pull readers away from the query, filters, another tab,
     // or any destination they have reached while the worker was busy.
-    if (lostFocus) results.focus();
+    if (lostFocus) results.focus({preventScroll: !!position});
     back.disabled = current <= 1;
     next.disabled = current >= pages;
     back.removeAttribute('aria-disabled');
     next.removeAttribute('aria-disabled');
     results.removeAttribute('aria-busy');
     settled();
+    if (position) {
+      const row = [...results.children].find(node => node.querySelector('h3 a[href]')?.href === position.record);
+      const target = [...(row?.querySelectorAll('button.guavajam-facet-type') || [])].find(node =>
+        node.dataset.facet === position.kind && node.dataset.value === position.value &&
+        (node.dataset.field || '') === position.field);
+      alignFacetPosition(target, position);
+      if (facetPosition === position) facetPosition = undefined;
+    }
   }
 
   function pending() {
@@ -530,6 +556,7 @@ if (form) (async () => {
       const {attachFacets} = await facetModule;
       if (controller.signal.aborted || scope !== selected) return;
       await attachFacets(form, descriptor, selected, facetState, () => { updateFacetSelection(); execute(); }, controller.signal);
+      alignFacetPosition(facetPosition?.source);
     })().catch(error => {
       if (!controller.signal.aborted && scope === selected) {
         facetScope = undefined; controller.abort();
@@ -553,6 +580,7 @@ if (form) (async () => {
   }
 
   function stop({message = '', release = true} = {}) {
+    facetPosition = undefined;
     clearTimeout(timer); sequence++; queuedQuery = undefined;
     if (release) {
       worker?.terminate(); worker = undefined; workerEpoch++; activeQuery = undefined;
@@ -621,6 +649,10 @@ if (form) (async () => {
     pending(); cancelButton.hidden = false; retryButton.hidden = true;
     writeURL(method);
     const query = {action: 'search', id: ++sequence, scope, generation, ...state()};
+    if (facetPosition) {
+      if (facetPosition.id === undefined) facetPosition.id = query.id;
+      else facetPosition = undefined;
+    }
     if (activeQuery !== undefined) queuedQuery = query;
     else { activeQuery = query.id; worker.postMessage(query); }
   }
