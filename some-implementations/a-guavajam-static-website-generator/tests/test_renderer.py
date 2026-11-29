@@ -138,7 +138,7 @@ class PortableViewTests(unittest.TestCase):
         self.assertIn('class="guavajam-media-unit guavajam-media-unit-video" role="group" aria-label="Field recording"',html)
         section = re.search(r'<section class="guavajam-transcript" aria-labelledby="demo-transcript">(.*?)</section>',html,re.S)[1]
         self.assertIn('<h2 id="demo-transcript">',section)
-        self.assertIn('href="#demo-transcript"',section)
+        self.assertNotIn('guavajam-permalink',section.split('</h2>',1)[0])
         self.assertIn('<h3 id="transcript-detail">',section)
         self.assertIn('More transcript prose.',section)
         self.assertNotIn('next-section',section)
@@ -146,10 +146,27 @@ class PortableViewTests(unittest.TestCase):
         anchors = [{'anchor': anchor, 'position': position} for position, anchor in enumerate(
             ('opening','demonstration','demo-transcript','transcript-detail','next-section'))]
         cited = add_passage_links(html,'index.html','content/manuscript.md',anchors,0)
-        heading = re.search(r'<h2 id="demo-transcript">(.*?)</h2>',cited,re.S)[1]
-        self.assertRegex(heading,r'class="guavajam-permalink"[^>]*>.*?</a><a class="guavajam-passage-cite"')
-        self.assertIn('guavajam-icon-quote',heading)
-        self.assertIn('href="' + citation_href('content/manuscript.md',2,'demo-transcript') + '"',heading)
+        for anchor in ('demonstration','demo-transcript'):
+            heading = re.search(r'<h2 id="' + anchor + r'">(.*?)</h2>',cited,re.S)[1]
+            self.assertNotIn('guavajam-permalink',heading)
+            self.assertNotIn('guavajam-passage-cite',heading)
+            self.assertEqual(1,cited.count('id="' + anchor + '"'))
+        self.assertIn('guavajam-permalink',re.search(r'<h3 id="transcript-detail">(.*?)</h3>',cited,re.S)[1])
+        self.assertIn('guavajam-passage-cite',re.search(r'<h3 id="transcript-detail">(.*?)</h3>',cited,re.S)[1])
+        row = re.search(r'<ul class="guavajam-media-linkline"[^>]*>(.*?)</ul>',cited,re.S)[1]
+        self.assertEqual(['Cite video','Cite transcript','Video permalink','Transcript permalink',
+                          'Download video (video/mp4)'],re.findall(r'<a [^>]*aria-label="([^"]+)"',row))
+        self.assertEqual([citation_href('content/manuscript.md',1,'demonstration'),
+                          citation_href('content/manuscript.md',2,'demo-transcript'),
+                          '#demonstration','#demo-transcript',
+                          ORIGIN+'/sha256/'+'a'*64+'.mp4'],re.findall(r'<a [^>]*href="([^"]+)"',row))
+        self.assertEqual(2,row.count('guavajam-icon-quote'))
+        self.assertEqual(2,row.count('guavajam-icon-hash'))
+        self.assertEqual(1,row.count('guavajam-icon-file-video'))
+        self.assertIn('download type="video/mp4"',row)
+        draft_row = re.search(r'<ul class="guavajam-media-linkline"[^>]*>(.*?)</ul>',html,re.S)[1]
+        self.assertNotIn('guavajam-passage-cite',draft_row)
+        self.assertEqual(3,draft_row.count('<li>'))
 
     def test_draft_identity_is_rendered_only_as_one_metadata_citation(self):
         render(self.root, self.rev, self.output, preview=True)
@@ -261,20 +278,33 @@ class ContractTests(unittest.TestCase):
         def para():
             return {'t': 'Para', 'c': [{'t': 'Str', 'c': 'Text'}]}
 
-        def item(anchor):
-            return {'kind': 'audio', 'title': 'Recording', 'transcript': '#' + anchor}
+        def item(anchor, ident='recording'):
+            return {'id': ident, 'kind': 'audio', 'title': 'Recording', 'transcript': '#' + anchor}
 
         first, second = media(), media()
         cases = [
             ([first, para(), heading('transcript'), para()], {id(first): item('transcript')}),
-            ([first, heading('transcript'), para(), second], {id(first): item('transcript'), id(second): item('transcript')}),
+            ([first, heading('transcript'), para(), second], {id(first): item('transcript'), id(second): item('transcript', 'second')}),
             ([first, heading('transcript'), para(), heading('inner', 3), second, para(),
-              heading('other', 3), para()], {id(first): item('transcript'), id(second): item('other')}),
+              heading('other', 3), para()], {id(first): item('transcript'), id(second): item('other', 'second')}),
         ]
         for blocks, specs in cases:
             with self.subTest(blocks=blocks):
                 result = group_media_transcripts({'blocks': blocks}, specs)
                 self.assertEqual(blocks, result['blocks'])
+
+    def test_adjacent_but_differently_owned_media_preserves_heading_controls(self):
+        from a_guavajam_static_website_generator.presentation import group_media_transcripts
+        owner = {'t': 'Header', 'c': [2, ['actual-owner', [], []], [{'t': 'Str', 'c': 'Owner'}]]}
+        media = {'t': 'RawBlock', 'c': ['html', '<figure class="guavajam-media"></figure>']}
+        transcript = {'t': 'Header', 'c': [2, ['transcript', [], []], [{'t': 'Str', 'c': 'Transcript'}]]}
+        item = {'id': 'declared-elsewhere', 'kind': 'audio', 'title': 'Recording', 'transcript': '#transcript'}
+        result = group_media_transcripts({'blocks': [owner, media, transcript]}, {id(media): item})
+        self.assertIn(owner,result['blocks'])
+        self.assertIn(transcript,result['blocks'])
+        self.assertEqual('<figure class="guavajam-media"></figure>',media['c'][1])
+        self.assertTrue(any('guavajam-media-unit' in block['c'][1]
+                            for block in result['blocks'] if block['t'] == 'RawBlock'))
 
     def test_duplicate_unknown_and_untrusted_media_fields_fail(self):
         valid=json.loads(SRC.split('```guavajam-media\n',1)[1].split('\n```',1)[0])

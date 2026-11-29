@@ -272,9 +272,14 @@ export async function hoverControls(page) {
     });
     if (selector === '.guavajam-passage-cite') {
       assert.equal(await target.locator('svg.guavajam-icon-quote[aria-hidden=true]').count(), 1);
-      assert.match(await target.getAttribute('aria-label'), /^Cite committed source passage /);
-      assert.equal(await target.textContent(), 'Cite');
-      assert(await target.evaluate(n => Number(getComputedStyle(n).fontWeight) >= 600));
+      if(await target.evaluate(n=>!!n.closest('.guavajam-media-linkline'))){
+        assert.match(await target.getAttribute('aria-label'), /^Cite (video|audio|transcript)$/);
+        assert.equal(await target.textContent(),await target.getAttribute('aria-label'));
+      }else{
+        assert.match(await target.getAttribute('aria-label'), /^Cite committed source passage /);
+        assert.equal(await target.textContent(), 'Cite');
+        assert(await target.evaluate(n => Number(getComputedStyle(n).fontWeight) >= 600));
+      }
     }
     const before = await paint(); await target.hover();
     const after = await paint();

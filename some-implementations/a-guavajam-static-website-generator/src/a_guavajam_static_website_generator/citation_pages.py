@@ -19,13 +19,14 @@ from .citation_routes import (citation_fragment, citation_href, citation_page,
                               passage_json, passage_target, relative_href)
 from .pagination import PAGE_SIZE, iter_pages, _static_pager
 from .site import citation_control, page
-from .icons import link_icon
+from .icons import icon, link_icon
 
 
 def add_passage_links(html, view, source, anchors, start):
-    """Add a link only beside verified source permalinks, never renderer IDs.
+    """Add Cite links from verified source permalinks, never renderer IDs.
 
-    Preserve every other source-derived HTML byte and the existing cache.
+    Ordinary links stay beside their permalink; a media action list puts its
+    two explicit Cite links first. Preserve every other HTML byte and cache.
     """
     # Reader Cite links target only the central index; canonical identity
     # remains (revision, source, anchor), not a presentation URL.
@@ -37,31 +38,62 @@ def add_passage_links(html, view, source, anchors, start):
     void = set('area base br col embed hr img input link meta param source track wbr'.split())
 
     class Passages(HTMLParser):
+        media = None
+
         def handle_starttag(self, tag, attrs):
             attrs = dict(attrs)
+            classes = attrs.get('class', '').split()
             target = attrs.get('href', '')
             anchor = target[1:] if target.startswith('#') else None
-            cited = (tag == 'a' and 'guavajam-permalink' in attrs.get('class', '').split()
-                     and anchor in routes)
+            cited = (tag == 'a' and 'guavajam-permalink' in classes and anchor in routes)
+            media_list = tag == 'ul' and 'guavajam-media-linkline' in classes
+            if media_list:
+                if self.media is not None:
+                    raise CatalogError('citations: nested media action lists')
+                line, column = self.getpos()
+                self.media = (offsets[line - 1] + column + len(self.get_starttag_text()), [])
+            role = attrs.get('data-guavajam-media-target')
+            if role is not None and (not cited or self.media is None
+                                     or role not in {'video', 'audio', 'transcript'}):
+                raise CatalogError('citations: invalid media permalink')
             if tag not in void:
-                stack.append((tag, anchor if cited else None))
+                stack.append((tag, anchor if cited else None, role, media_list))
 
         def handle_endtag(self, tag):
             if tag in void:
                 return
             if not stack or stack[-1][0] != tag:
                 raise CatalogError('citations: unbalanced generated reading HTML')
-            _, anchor = stack.pop()
+            _, anchor, role, media_list = stack.pop()
             if anchor is not None:
                 if anchor in found:
                     raise CatalogError('citations: duplicate generated source permalink')
                 found.add(anchor)
-                line, column = self.getpos()
-                end = html.index('>', offsets[line - 1] + column) + 1
-                edits.append((end, '<a class="guavajam-passage-cite" lang="en" href="' +
-                              escape(routes[anchor], quote=True) +
-                              '" aria-label="Cite committed source passage ' + escape(anchor, quote=True) +
-                              '">' + link_icon('quote', 'Cite') + '</a>'))
+                if role is not None:
+                    self.media[1].append((anchor, role))
+                else:
+                    if self.media is not None:
+                        raise CatalogError('citations: unlabeled media permalink')
+                    line, column = self.getpos()
+                    end = html.index('>', offsets[line - 1] + column) + 1
+                    edits.append((end, '<a class="guavajam-passage-cite" lang="en" href="' +
+                                  escape(routes[anchor], quote=True) +
+                                  '" aria-label="Cite committed source passage ' + escape(anchor, quote=True) +
+                                  '">' + link_icon('quote', 'Cite') + '</a>'))
+            if media_list:
+                offset, targets = self.media
+                if tuple(role for _, role in targets) not in {('video', 'transcript'), ('audio', 'transcript')}:
+                    raise CatalogError('citations: media action list lost its distinct permalink pair')
+                links = []
+                for anchor, role in targets:
+                    label = 'Cite ' + role
+                    description = ('Cite the committed transcript section' if role == 'transcript'
+                                   else 'Cite the committed source section declaring the ' + role)
+                    links.append('<li><a class="guavajam-passage-cite" lang="en" href="' +
+                                 escape(routes[anchor], quote=True) + f'" aria-label="{label}" title="{description}">' +
+                                 icon('quote') + f'<span>{label}</span></a></li>')
+                edits.append((offset, ''.join(links)))
+                self.media = None
 
         def handle_startendtag(self, tag, attrs):
             self.handle_starttag(tag, attrs)
@@ -74,7 +106,7 @@ def add_passage_links(html, view, source, anchors, start):
     if stack or found != set(routes):
         raise CatalogError('citations: generated reading HTML lost a declared source permalink')
     parts, previous = [], 0
-    for offset, extra in edits:
+    for offset, extra in sorted(edits):
         parts.extend((html[previous:offset], extra))
         previous = offset
     return ''.join(parts) + html[previous:]

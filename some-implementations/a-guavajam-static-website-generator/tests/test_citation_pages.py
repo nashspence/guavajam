@@ -155,6 +155,27 @@ class CitationPageTests(unittest.TestCase):
         self.assertNotIn(citation_fragment('content/manuscript.md', 'z-opening'), html)
         self.assertEqual(5, len(Markup(html).entries))
 
+    def test_media_actions_require_distinct_verified_permalinks(self):
+        row = ('<ul class="guavajam-media-linkline"><li><a class="guavajam-permalink" '
+               'data-guavajam-media-target="video" href="#movie">Video permalink</a></li>'
+               '<li><a class="guavajam-permalink" data-guavajam-media-target="transcript" '
+               'href="#words">Transcript permalink</a></li><li><a href="asset.mp4" download>Download</a></li></ul>')
+        anchors = [{'anchor': 'movie', 'position': 0}, {'anchor': 'words', 'position': 1}]
+        result = add_passage_links(row, 'index.html', 'content/manuscript.md', anchors, 0)
+        self.assertIn('aria-label="Cite video"',result)
+        self.assertIn('aria-label="Cite transcript"',result)
+        self.assertLess(result.index('Cite video'),result.index('Cite transcript'))
+        self.assertLess(result.index('Cite transcript'),result.index('Video permalink'))
+        for invalid in (
+            row.replace('href="#words"','href="#movie"'),
+            row.replace('href="#words"','href="#missing"'),
+            row.replace('data-guavajam-media-target="transcript"','data-guavajam-media-target="audio"'),
+            row.replace('data-guavajam-media-target="transcript"',''),
+            row.replace('class="guavajam-media-linkline"',''),
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(CatalogError):
+                add_passage_links(invalid,'index.html','content/manuscript.md',anchors,0)
+
     def test_reader_insertion_preserves_source_and_ignores_generated_ids(self):
         html = ('<html><body><h1 id="main">Source &amp; title '
                 '<a href="#main" class="guavajam-permalink">¶</a></h1>\n'

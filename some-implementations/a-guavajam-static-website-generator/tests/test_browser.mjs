@@ -58,7 +58,12 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
           audioAligned: Math.abs(text.left-media.left)<1&&Math.abs(text.right-media.right)<1,
           surface: style.backgroundColor!==getComputedStyle(document.body).backgroundColor,
           borderless: style.borderTopWidth==='0px'&&style.borderLeftWidth==='0px'&&style.borderRadius==='0px',
-          permalink: !!heading.querySelector('.guavajam-permalink')};
+          permalink: !heading.querySelector('.guavajam-permalink'),
+          actions: [...unit.querySelectorAll('.guavajam-media-linkline a')].map(a=>a.getAttribute('aria-label')),
+          targets: [...unit.querySelectorAll('.guavajam-media-linkline .guavajam-permalink')].map(a=>a.getAttribute('href')),
+          wrap: (()=>{const line=unit.querySelector('.guavajam-media-linkline'),s=getComputedStyle(line);
+            return s.flexWrap==='wrap'&&s.overflowX==='visible'&&line.scrollWidth<=line.clientWidth+1&&
+              [...line.querySelectorAll('a')].every(a=>a.getBoundingClientRect().width<=line.clientWidth+1)})()};
       }));
       assert.equal(units.length,2);
       for (const [kind, mime] of [['video', 'video/mp4'], ['audio', 'audio/mpeg']]) {
@@ -75,6 +80,10 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
         assert(unit.textAligned&&unit.surface&&unit.borderless&&unit.permalink&&unit.heading===unit.label,
           engine+' media reading surface: '+JSON.stringify(unit));
         assert(unit.kind==='VIDEO'?unit.edges:unit.audioAligned,engine+' media alignment: '+JSON.stringify(unit));
+        const video=unit.kind==='VIDEO',label=video?'Video':'Audio',kind=label.toLowerCase();
+        assert.deepEqual(unit.actions,[label+' permalink','Transcript permalink','Download '+kind+' ('+(video?'video/mp4':'audio/mpeg')+')']);
+        assert.deepEqual(unit.targets,[video?'#movie':'#sound','#'+unit.heading]);
+        assert(unit.wrap,engine+' media actions must wrap without horizontal overflow');
       }
     }
     await page.evaluate(axe.source);const audit=await page.evaluate(()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));

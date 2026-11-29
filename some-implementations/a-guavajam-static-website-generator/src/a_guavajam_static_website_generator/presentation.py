@@ -7,7 +7,7 @@ import re
 from guavajam.asset_policy import AssetError
 from guavajam.source_ast import walk,plain_text
 from .navigation import manuscript_anchor as _anchor_from_block, contents_blocks, extract
-from .icons import inline_icon
+from .icons import icon, inline_icon
 
 FORMAL_LABEL = re.compile(
     r"^(Definition|Theorem|Proposition|Lemma|Corollary|Proof|Axiom|Remark|Example)"
@@ -94,10 +94,72 @@ def prepare_presentation_ast(ast: dict, navigation=None) -> dict:
     return wrap_reading_blocks(ast)
 
 
+def make_media(item, *, paired=False):
+    kind = item['kind']
+    attrs = f'controls playsinline preload="metadata" aria-label="{escape(item['title'], quote=True)}"' if kind == 'video' else f'controls crossorigin="anonymous" preload="none" aria-label="{escape(item['title'], quote=True)}"'
+    if kind == 'video':
+        attrs += ' crossorigin="anonymous" poster="' + escape(item['poster'], quote=True) + '"'
+    source = escape(item['src'], quote=True)
+    mime = 'video/mp4' if kind == 'video' else 'audio/mpeg'
+    out = ['<figure class="guavajam-media">', f'<{kind} {attrs} tabindex="0">',
+           f'<source src="{source}" type="{mime}">']
+    if 'captions' in item:
+        out.append('<track kind="captions" src="' + escape(item['captions'], quote=True) +
+                   '" srclang="' + escape(item['language'], quote=True) +
+                   '" label="' + escape(item['label'], quote=True) + '" default>')
+    out += [f'</{kind}>']
+    if kind == 'video':
+        out.append('<img class="guavajam-media-poster" src="' + escape(item['poster'], quote=True) + '" alt="">')
+    out.append(f'<figcaption><span class="guavajam-media-title">{escape(item["title"])}</span> ')
+    if paired:
+        out.append(_media_linkline(item, source, mime))
+    else:
+        out.append(f'<span class="guavajam-media-actions"><a href="{escape(item["transcript"], quote=True)}">Transcript</a> '
+                   f'<a href="{source}" download type="{mime}">Download {kind}</a></span>')
+    out.extend(['</figcaption>', '</figure>'])
+    return '\n'.join(out)
+
+
+def _media_linkline(item, source, mime):
+    """Draft and portable views have real permalinks, not speculative Cite routes."""
+    kind = item['kind']
+    def permalink(role, target):
+        label = role.capitalize() + ' permalink'
+        return (f'<li><a class="guavajam-permalink" data-guavajam-media-target="{role}" '
+                f'data-guavajam-icon="" lang="en" href="{escape(target, quote=True)}" '
+                f'aria-label="{label}">' + icon('hash') + f'<span>{label}</span></a></li>')
+    label = f'Download {kind} ({mime})'
+    download = (f'<li><a href="{source}" download type="{mime}" data-guavajam-icon="" '
+                f'lang="en" aria-label="{label}" title="{label}">' + icon('file-' + kind) +
+                f'<span>Download {kind} <span class="guavajam-link-mime">({mime})</span></span></a></li>')
+    return (f'<ul class="guavajam-media-linkline" role="list" lang="en" aria-label="{kind.capitalize()} and transcript links">' +
+            permalink(kind, '#' + item['id']) + permalink('transcript', item['transcript']) +
+            download + '</ul>')
+
+
+def _remove_heading_permalink(heading):
+    # Only remove the precise generated suffix, never an author-written link.
+    _, attr, title = heading['c']
+    link = title[-1] if title else {}
+    if (len(title) < 2 or title[-2] != {'t': 'Space'} or link.get('t') != 'Link'
+            or 'guavajam-permalink' not in link['c'][0][1]
+            or link['c'][2][0] != '#' + attr[0]):
+        raise AssetError('media actions: expected a generated source permalink')
+    del title[-2:]
+
+
 def group_media_transcripts(ast, media_blocks):
     """Group only adjacent, unambiguous media/transcript pairs after heading preparation."""
     blocks = ast['blocks']
     references = Counter(item['transcript'] for item in media_blocks.values())
+    media_ids = {item['id'] for item in media_blocks.values()}
+    owners = {}
+    owner = None
+    for block in blocks:
+        if block.get('t') == 'Header':
+            owner = block
+        if id(block) in media_blocks:
+            owners[id(block)] = owner
     result = []
     i = 0
     while i < len(blocks):
@@ -121,9 +183,19 @@ def group_media_transcripts(ast, media_blocks):
             result.append(block)
             i += 1
             continue
+        # A media id names a source section, not a generated figure or a time
+        # range. Move exactly one pair of controls only when that section
+        # actually owns this declaration and neither anchor has another role.
+        owner = owners[id(block)]
+        if (owner is not None and owner['c'][1][0] == item['id']
+                and references['#' + item['id']] == 0
+                and item['transcript'][1:] not in media_ids):
+            _remove_heading_permalink(owner)
+            _remove_heading_permalink(heading)
+            block['c'][1] = make_media(item, paired=True)
         # A Pandoc Div beginning with a Header can move the source ID onto a
-        # generated section. Explicit, renderer-owned boundaries keep the ID
-        # and both navigation controls on the actual heading.
+        # generated section. Explicit, renderer-owned boundaries keep IDs
+        # on the actual source headings even when their controls move.
         title = escape(item['title'], quote=True)
         anchor = escape(item['transcript'][1:], quote=True)
         kind = item['kind']
