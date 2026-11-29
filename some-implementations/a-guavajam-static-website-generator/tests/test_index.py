@@ -40,11 +40,11 @@ class IndexTests(unittest.TestCase):
     def test_collection_origin_changes_regenerate_cached_work_metadata(self):
         from test_site_origin import link_icons
         self.update(site_origin='https://github.com')
-        source = next((self.output / 'current/sources').glob('*/editions/*/metadata.html'))
+        source = next((self.output / 'current/sources').glob('*/editions/*/read/index.html'))
         urls = link_icons(source.read_text())
         generator = 'https://github.com/nashspence/guavajam'
         self.assertFalse(urls[generator])
-        self.assertFalse(urls['source.bundle'])
+        self.assertFalse(urls['../source.bundle'])
         self.assertFalse(any(url in urls for url in self.urls))
         selected = self.selected()
         self.assertTrue(self.update(site_origin='https://different.example')['changed'])

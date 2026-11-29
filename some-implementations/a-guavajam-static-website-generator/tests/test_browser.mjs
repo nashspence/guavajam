@@ -35,18 +35,17 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
    for(const [width,scheme,enlarge] of [[360,'light',false],[1280,'dark',false],[360,'light',true]]){
     const page=await open(context,name,width,scheme,enlarge);
     const shape=await page.evaluate(()=>({h1:document.querySelectorAll('h1').length,ids:[...document.querySelectorAll('[id]')].map(n=>n.id),width:document.documentElement.scrollWidth,viewport:innerWidth,scripts:document.scripts.length,main:document.querySelectorAll('main').length,csp:document.querySelector('meta[http-equiv="Content-Security-Policy"]').content}));
-    assert.equal(await page.locator('.guavajam-citation h1').count(),1);
-    assert.equal(await page.locator('.guavajam-citation a').count(),1);
-    assert.equal(await page.locator('.guavajam-citation a[download]').count(),1);
+    assert.equal(await page.locator('.guavajam-reader-metadata h1').count(),1);
+    assert.equal(await page.locator('.guavajam-reader-metadata a[download][type="application/json"]').count(),1);
     assert.equal(await page.locator('article.guavajam-edition > hr.guavajam-document-divider').count(),1);
     assert(await page.locator('.guavajam-document-divider').evaluate(n=>{
-      const style=getComputedStyle(n),citation=document.querySelector('.guavajam-citation');
+      const style=getComputedStyle(n);
       return style.borderTopWidth==='1px'&&style.borderTopStyle==='solid'&&
         style.borderTopColor===getComputedStyle(document.querySelector('footer')).borderTopColor&&
         !n.hasAttribute('id')&&!n.hasAttribute('tabindex');
     }),'the document divider shares the decorative rule color and creates no fragment or tab stop');
-    const titleFont=await page.locator('.guavajam-citation h1').evaluate(n=>getComputedStyle(n).font);
-    assert.equal(titleFont,await page.locator('.guavajam-citation-description').evaluate(n=>getComputedStyle(n).font));
+    const title=page.locator('.guavajam-reader-metadata h1');
+    assert.equal(await title.evaluate(n=>getComputedStyle(n).font),await title.locator('..').evaluate(n=>getComputedStyle(n).font));
     assert.equal(shape.h1,1);assert.equal(shape.main,1);assert.equal(shape.scripts,0);assert.equal(shape.ids.length,new Set(shape.ids).size);if(shape.width>shape.viewport+1){const overflow=await page.evaluate(()=>[...document.querySelectorAll('main *')].map(n=>({tag:n.tagName,id:n.id,cls:n.className?.baseVal??n.className,left:n.getBoundingClientRect().left,right:n.getBoundingClientRect().right})).filter(n=>n.right>innerWidth+1||n.left< -1).slice(0,12));assert.fail(`${engine} ${name} ${width} enlarged=${enlarge} overflows: ${JSON.stringify(overflow)}`);}assert(shape.csp.includes("script-src 'none'"));
     if(name==='index.html'){
       const units=await page.locator('.guavajam-media-unit').evaluateAll(nodes=>nodes.map(unit=>{
@@ -94,7 +93,7 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
    }
   }
   // Every fragment enters a fresh document with the same screen settings.
-  for(const [name,anchor] of [['index.html','eq-1'],['index.html','wide'],['index.html','transcript'],['index.html','audio-transcript'],['supporting/note.html','claim'],['supporting/note.metadata.html','declared'],['supporting/note.html','quote-heading'],['supporting/note.html','quote-body']]){
+  for(const [name,anchor] of [['index.html','eq-1'],['index.html','wide'],['index.html','transcript'],['index.html','audio-transcript'],['supporting/note.html','claim'],['supporting/note.html','document-metadata'],['supporting/note.html','quote-heading'],['supporting/note.html','quote-body']]){
    const page=await open(context,name,360,'light',true);await page.goto(pathToFileURL(path.join(root,name)).href+'#'+anchor);await page.waitForTimeout(100);
    const target=await page.locator('[id="'+anchor+'"]').evaluate(node=>{const rect=node.getBoundingClientRect(),mark=getComputedStyle(node,'::before');return {top:rect.top,bottom:rect.bottom,height:innerHeight,marker:mark.content,position:mark.position};});
    assert(target.top>=-1&&target.top<target.height-10&&target.bottom>0,`${engine} obscured fragment ${anchor}: ${JSON.stringify(target)}`);

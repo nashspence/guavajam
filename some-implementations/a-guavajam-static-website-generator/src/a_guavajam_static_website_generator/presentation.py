@@ -23,14 +23,6 @@ FORMAL_KINDS = frozenset({
 
 
 
-def abstract_html(text):
-    """One literal metadata abstract for work, signed reader and draft views."""
-    if not text:
-        return ''
-    return ('<div class="guavajam-abstract" role="group" aria-label="Abstract">'
-            '<p><strong>Abstract</strong></p><p>' + escape(text) + '</p></div>')
-
-
 def prepare_presentation_ast(ast: dict, navigation=None) -> dict:
     """Render explicit source anchors, formal headings and native contents navigation."""
     navigation = navigation if navigation is not None else extract(ast)

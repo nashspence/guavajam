@@ -145,33 +145,11 @@ def _build(repo, catalog, output, *, fingerprints, allowed_signers, view_cache,
                 view['files'][artifact.relative_to(reader).as_posix()] = hashlib.sha256(artifact.read_bytes()).hexdigest()
         publication_navigation(reader, view, sha, work_title=latest_title,
                                edition_number=position, published=edition['published'],
-                               in_collection=in_collection, site_origin=site_origin)
-        ed_label = edition_label(position)
-        # The manuscript itself is the version homepage. One metadata tree
-        # presents the verified bibliography, provenance, rights and locators.
-        edition_crumbs = ((('../../../../index.html', 'GuavaJam'),) if in_collection else ()) + (
-            ('../../index.html', latest_title), ('read/index.html', ed_label))
-        from .metadata import write_metadata
-        write_metadata(directory, facts=view['facts'], title=latest_title,
-                       ancestors=edition_crumbs, revision=sha,
-                       published=edition['published'], message=edition['message'],
-                       committer=metadata, repository=repository, site_origin=site_origin)
-        from .metadata import write_document_metadata
-        from .citation_routes import document_metadata, relative_href
-        from guavajam.supporting_metadata import split_frontmatter
-        for source, details in view['documents'].items():
-            if source == 'content/manuscript.md':
-                continue
-            facts, fields, _ = split_frontmatter((reader / source_download(details['view'])).read_text('utf-8'))
-            relative = document_metadata(details['view'])
-            destination = reader / relative
-            within_edition = destination.relative_to(directory).as_posix()
-            crumbs = tuple((relative_href(within_edition, href), label) for href, label in edition_crumbs)
-            crumbs += ((relative_href(relative, details['view']), facts['title']),)
-            write_document_metadata(destination, facts=facts, fields=fields, source=source, revision=sha,
-                                    source_sha256=details['source_sha256'], ancestors=crumbs, site_origin=site_origin)
-            view['files'][relative] = hashlib.sha256(destination.read_bytes()).hexdigest()
+                               in_collection=in_collection, site_origin=site_origin,
+                               issued={'published': edition['published'], 'message': edition['message'],
+                                       'committer': metadata, 'repository': repository})
         (reader / 'VIEW.json').write_bytes(encoded(view))
+        ed_label = edition_label(position)
         edition_rows.append((sha, ed_label, edition['published'], edition['message']))
     from .feed import write_work_feed
     write_work_feed(output, repo, catalog, repository=repository)

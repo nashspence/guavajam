@@ -116,7 +116,7 @@ class WorkSearchTests(unittest.TestCase):
         self.assertIn('data-static-heading="Versions"', home)
         history = (self.site / 'index.html').read_text()
         for revision in self.publisher.revisions:
-            self.assertIn('editions/' + revision + '/metadata.html#provenance', Links(history).links)
+            self.assertIn('editions/' + revision + '/read/index.html', Links(history).links)
             self.assertIn('editions/' + revision + '/read/index.html', Links(history).links)
         self.assertIn("script-src 'none'", home)
         self.assertNotIn('<script', home)
@@ -130,7 +130,7 @@ class WorkSearchTests(unittest.TestCase):
         self.assertNotIn('../documents.html', Links(supporting).links)
         manuscript = (reader / 'index.html').read_text()
         self.assertIn('documents.html', Links(manuscript).links)
-        self.assertIn('../metadata.html', Links(manuscript).links)
+        self.assertIn('../SOURCE.json', Links(manuscript).links)
         self.assertNotIn('../verify.html', Links(manuscript).links)
         self.assertNotIn('../license.html', Links(manuscript).links)
         view = json.loads((reader / 'VIEW.json').read_text())
@@ -175,12 +175,8 @@ class WorkSearchTests(unittest.TestCase):
                 target = urlsplit(passage['url'])
                 self.assertEqual('', target.scheme)
                 document = nav['documents'][passage['path']]
-                if passage['anchor'] == document.get('metadata_anchor'):
-                    self.assertEqual('', target.fragment)
-                    self.assertTrue(target.path.endswith('.metadata.html'))
-                else:
-                    self.assertEqual(passage['anchor'], unquote(target.fragment))
-                    self.assertIn(passage['anchor'], Links((self.site / unquote(target.path)).read_text()).ids)
+                self.assertEqual(passage['anchor'], unquote(target.fragment))
+                self.assertIn(passage['anchor'], Links((self.site / unquote(target.path)).read_text()).ids)
                 self.assertIn(passage['revision'], target.path)
                 self.assertTrue((self.site / unquote(target.path)).is_file())
             self.assert_body_tokens(db, 'passage_fts', passage_bodies)

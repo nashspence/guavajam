@@ -1,15 +1,21 @@
 """Check real browser PDFs with an independent text/layout engine."""
 from pathlib import Path
+import hashlib
 import fitz
 
-def verify(directory):
+def verify(directory,fixture):
     for name in ('index','note','lantern-current'):
         for paper,width,height in [('A4',595.28,841.89),('Letter',612,792)]:
             path=Path(directory)/(name+'-'+paper+'.pdf')
             with fitz.open(path) as document:
                 assert len(document)>0,path.name
                 text=''.join(page.get_text() for page in document)
-                assert 'Canonical source' in text,path.name
+                source='content/manuscript.md' if name=='index' else 'content/supporting/'+name+'.md'
+                source_bytes=(Path(fixture['root']).parent/'source'/source).read_bytes()
+                compact=''.join(text.split())
+                for expected in ('Git commit',fixture['revision'],'Source path',source,
+                                 'Source SHA-256',hashlib.sha256(source_bytes).hexdigest(),'Canonical citation'):
+                    assert ''.join(expected.split()) in compact,(path.name,expected)
                 if name=='index':
                     for expected in ('Recording transcript','Qualification movie','Column 11','Table 2'):
                         assert ''.join(expected.split()) in ''.join(text.split()),(path.name,expected)

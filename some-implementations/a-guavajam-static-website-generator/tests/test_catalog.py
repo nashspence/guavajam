@@ -1,5 +1,6 @@
 """Exact signed editions rendered from Git, with immutable downloads and citations."""
 import json
+import re
 import os
 from pathlib import Path
 import tempfile
@@ -22,33 +23,23 @@ class CatalogBuildTests(unittest.TestCase):
         return build_site(self.publisher.repo, output or self.output,
                           **self.publisher.trust, **options)
 
-    def test_reader_and_draft_share_literal_abstract(self):
-        import re
+    def test_reader_and_draft_share_one_literal_metadata_abstract(self):
         import yaml
         from a_guavajam_static_website_generator.renderer import render
-        from a_guavajam_static_website_generator.presentation import abstract_html
-        path = self.publisher.repo / 'content/manuscript.md'
-        _, header, body = path.read_text().split('---\n', 2)
-        facts = yaml.safe_load(header)
-        facts['abstract'] = 'Literal <claim> & *emphasis*.'
-        path.write_text('---\n' + yaml.safe_dump(facts, allow_unicode=True, sort_keys=False) + '---\n' + body)
-        revision = self.publisher.publish('Review the abstract')
-        self.build()
-        draft = self.root / 'draft'
-        render(self.publisher.repo, revision, draft, preview=True)
-        pattern = r'<div class="guavajam-abstract"[^>]*>.*?</div>'
-        for page in [self.output / 'editions' / revision / 'read/index.html', draft / 'index.html']:
-            markup = page.read_text()
-            blocks = re.findall(pattern, markup, re.S)
-            self.assertEqual([abstract_html(facts['abstract'])], blocks)
-            self.assertEqual(1, markup.count('<hr class="guavajam-document-divider">'))
-            self.assertLess(markup.index(blocks[0]), markup.index('<hr class="guavajam-document-divider">'))
-            self.assertLess(markup.index('<hr class="guavajam-document-divider">'), markup.index('id="opening"'))
-            self.assertNotIn('<claim>', markup)
-            if page != draft / 'index.html':
-                label = 'Version links'
-                self.assertLess(markup.index('aria-label="' + label + '"'), markup.index('<div class="guavajam-citation'))
-                self.assertLess(markup.index('<div class="guavajam-citation'), markup.index(blocks[0]))
+        path=self.publisher.repo/'content/manuscript.md'
+        _,header,body=path.read_text().split('---\n',2)
+        facts=yaml.safe_load(header);facts['abstract']='Literal <claim> & *emphasis*.'
+        path.write_text('---\n'+yaml.safe_dump(facts,allow_unicode=True,sort_keys=False)+'---\n'+body)
+        revision=self.publisher.publish('Review the abstract');self.build()
+        draft=self.root/'draft';render(self.publisher.repo,revision,draft,preview=True)
+        for page in [self.output/'editions'/revision/'read/index.html',draft/'index.html']:
+            markup=page.read_text()
+            fragment='<dt>Abstract</dt><dd>Literal &lt;claim&gt; &amp; *emphasis*.</dd>'
+            self.assertEqual(1,markup.count(fragment))
+            self.assertEqual(1,markup.count('<hr class="guavajam-document-divider">'))
+            self.assertLess(markup.index(fragment),markup.index('<hr class="guavajam-document-divider">'))
+            self.assertLess(markup.index('<hr class="guavajam-document-divider">'),markup.index('id="opening"'))
+            self.assertNotIn('<claim>',markup)
 
     def test_latest_comes_from_history_and_message_is_plain_text(self):
         first = self.publisher.revisions[0]
@@ -70,50 +61,42 @@ class CatalogBuildTests(unittest.TestCase):
         self.assertIn('href="editions/' + first + '/read/index.html"', history)
         self.assertLess(history.index('aria-label="v2"'), history.index('aria-label="v1"'))
         self.assertNotIn('>Documents</a>', landing)
-        self.assertIn('href="editions/' + second + '/metadata.html#provenance" aria-label="Metadata for v2"', history)
+        self.assertIn('href="editions/' + second + '/read/index.html" aria-label="Metadata for v2"', history)
         self.assertIn('guavajam-icon-info', history)
         self.assertIn('guavajam-icon-fallback">Metadata</span>', history)
-        edition = (self.output / 'editions' / second / 'metadata.html').read_text()
+        edition = (self.output / 'editions' / second / 'read/index.html').read_text()
         self.assertIn('Explain why &lt;script&gt;', edition)
         self.assertNotIn('<script>', edition)
         self.assertIn('2025-01-01', edition)
         self.assertNotIn('class="guavajam-byline"', edition)
         self.assertNotIn('<section class="guavajam-directory"', edition)
-        self.assertIn('href="SOURCE.json" download', edition)
-        self.assertIn('href="CITATION.json" download', edition)
+        self.assertIn('href="../SOURCE.json" download', edition)
+        self.assertIn('href="../CITATION.json" download', edition)
         self.assertNotIn('href="read/documents.html">Documents</a>', edition)
         reader = (self.output / 'editions' / second / 'read/index.html').read_text()
         self.assertRegex(reader, r'<a href="documents\.html"[^>]*><svg class="guavajam-icon guavajam-icon-files"')
-        self.assertRegex(reader, r'<a href="\.\./metadata\.html"[^>]*><svg class="guavajam-icon guavajam-icon-info"')
         self.assertNotIn('href="../verify.html"', reader)
         self.assertNotIn('href="../license.html"', reader)
         self.assertRegex(reader, r'<a href="passages.html"[^>]*><svg class="guavajam-icon guavajam-icon-book-open-text"')
 
 
-    def test_manuscript_body_does_not_repeat_the_top_citation(self):
-        import re
-        self.publisher.source('Unique manuscript title', 'Body begins with the observation.')
-        sha = self.publisher.publish('Review metadata-only manuscript')
-        self.build()
-        reader = self.output / 'editions' / sha / 'read'
-        html = (reader / 'index.html').read_text()
-        body = html.split('<body>', 1)[1]
-        citations = re.findall(r'<div class="guavajam-citation".*?</a></div>', body, re.S)
-        self.assertEqual(1, len(citations))
-        self.assertIn('Example Author. <h1 class="guavajam-citation-title"><cite>Unique manuscript title</cite></h1>.', citations[0])
-        remainder = body.replace(citations[0], '')
-        article = re.search(r'<article.*?</article>', body, re.S).group()
-        self.assertEqual(1, article.count('Unique manuscript title'))
-        self.assertIn(citations[0], article)
-        self.assertIn('aria-label="Unique manuscript title"', remainder)
-        self.assertNotIn('Example Author', remainder)
-        self.assertEqual(1, body.count('<h1'))
-        self.assertLess(body.index('<article'), body.index(citations[0]))
-        raw = (reader / 'source.gfm').read_text()
-        self.assertEqual(1, raw.count('Unique manuscript title'))
-        self.assertEqual(1, raw.count('Example Author'))
-        self.assertIn('## Opening', raw)
-        self.assertIn('name="citation_title" content="Unique manuscript title"', html)
+    def test_manuscript_body_does_not_repeat_its_metadata_introduction(self):
+        self.publisher.source('Unique manuscript title','Body begins with the observation.')
+        sha=self.publisher.publish('Review metadata-only manuscript');self.build()
+        reader=self.output/'editions'/sha/'read'
+        html=(reader/'index.html').read_text();body=html.split('<body>',1)[1]
+        metadata=re.search(r'<header class="guavajam-reader-metadata">.*?</header>',body,re.S)[0]
+        self.assertIn('<h1>Unique manuscript title</h1>',metadata)
+        self.assertIn('<dt>Author</dt><dd>Example Author</dd>',metadata)
+        article=re.search(r'<article.*?</article>',body,re.S)[0]
+        self.assertEqual(1,article.count('Unique manuscript title'))
+        self.assertIn(metadata,article)
+        self.assertNotIn('Example Author',body.replace(metadata,''))
+        self.assertEqual(1,body.count('<h1'))
+        raw=(reader/'source.gfm').read_text()
+        self.assertEqual(1,raw.count('Unique manuscript title'))
+        self.assertEqual(1,raw.count('Example Author'))
+        self.assertIn('## Opening',raw)
 
     def test_downloads_and_citations_are_exact_and_supporting_links_work(self):
         supporting = self.publisher.repo / 'content/supporting'; supporting.mkdir()

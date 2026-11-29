@@ -18,7 +18,7 @@ def present(ast, positions, navigation=None):
     result=[];turn=None
     for index,block in enumerate(ast['blocks']):
         if index == 0 or (block['t'] == 'Div' and 'guavajam-document-metadata' in block['c'][0][1]):
-            continue  # The citation owns the title; declared fields have their own page.
+            continue  # The reader introduction owns the title and declared fields.
         anchor=indexed.get(index)
         if block['t']=='Div' and 'guavajam-reviewed-turn-start' in block['c'][0][1]:
             turn=dict(block['c'][0][2]);turn['anchor']=anchor

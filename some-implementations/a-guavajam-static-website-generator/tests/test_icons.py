@@ -166,8 +166,8 @@ class IconTests(unittest.TestCase):
         self.assertIn('guavajam-icon-fallback">Versions</span>', templates)
         self.assertIn('guavajam-icon-fallback">Cite</span>', templates)
         self.assertIn('guavajam-icon-fallback">Metadata</span>', templates)
-        metadata = detail_link('/version/metadata.html#provenance', 'Metadata for v1', icon_name='info', fallback='Metadata')
-        self.assertEqual([('/version/metadata.html#provenance', 'Metadata')], TextClientLinks(metadata).links)
+        metadata = detail_link('/version/read/index.html', 'Metadata for v1', icon_name='info', fallback='Metadata')
+        self.assertEqual([('/version/read/index.html', 'Metadata')], TextClientLinks(metadata).links)
         self.assertIn('aria-label="Metadata for v1"', metadata)
         self.assertNotIn('<script', html + templates)
         from a_guavajam_static_website_generator.pagination import _static_pager

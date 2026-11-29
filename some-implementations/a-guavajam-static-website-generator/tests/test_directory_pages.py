@@ -105,7 +105,7 @@ class DirectoryPageTests(unittest.TestCase):
             self.assertLessEqual(len(rows), PAGE_SIZE)
             old.extend(rows)
             self.assertIn('id="guavajam-search-prev"', markup)
-            self.assertIn('href="editions/' + self.editions[-1][0] + '/metadata.html#provenance"', history_pages[0].read_text())
+            self.assertIn('href="editions/' + self.editions[-1][0] + '/read/index.html"', history_pages[0].read_text())
             self.assertIn('guavajam-record-list { list-style: none', markup)
             self.assertIn('data-static-heading="Versions"', markup)
             self.assertIn(f'Page {number} of 2', markup)

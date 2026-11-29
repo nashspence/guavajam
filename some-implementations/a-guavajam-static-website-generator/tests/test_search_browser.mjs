@@ -383,7 +383,7 @@ try {
       assert((await page.request.get(new URL(bibliographyTarget,page.url()).href)).ok());
       const destination = await context.newPage();
       await destination.goto(new URL(bibliographyTarget,page.url()).href);
-      assert((await destination.locator('article').textContent()).includes('Bibliographyselector'));
+      assert((await destination.locator('.guavajam-reader-metadata').textContent()).includes('Bibliographyselector'));
       assert.equal(new URL(destination.url()).hash,'');
       await destination.close();
       await query('cafe collection', 1); // eligible latest bibliography fields combine in one work record
@@ -626,8 +626,10 @@ try {
       await plain.locator('#guavajam-static-list h3 a').first().click();
       assert(plain.url().startsWith(base + 'sources/'));
       assert.equal(await plain.locator('h1').count(), 1);
-      assert.equal(await plain.locator('.guavajam-citation').count(), 1);
-      assert.equal(await plain.locator('.guavajam-citation cite').count(), 1);
+      assert.equal(await plain.locator('article > .guavajam-reader-metadata').count(), 1);
+      assert.equal(await plain.locator('.guavajam-reader-metadata h1').count(), 1);
+      assert.equal(await plain.locator('article > .guavajam-citation').count(), 0);
+      assert.equal(await plain.locator('.guavajam-reader-metadata a[href="../CITATION.json"][download]').count(), 1);
       await disabled.close();
 
       for (const broken of ['sqlite3.wasm', 'database', 'decompression']) {

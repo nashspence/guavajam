@@ -140,7 +140,7 @@ def _history_row(edition, *, links_prefix):
             '</h3><p class="guavajam-meta guavajam-scrollline" tabindex="0" aria-label="Version date and source"><time datetime="' + escape(date, quote=True) +
             '">' + escape(date) + '</time> · <code title="' + escape(revision, quote=True) +
             '">' + escape(revision[:12]) + '</code>' +
-            detail_link(links_prefix + revision + '/metadata.html#provenance', 'Metadata for ' + label,
+            detail_link(links_prefix + revision + '/read/index.html', 'Metadata for ' + label,
                         icon_name='info', fallback='Metadata') + '</p>' +
             '<p class="guavajam-message">' + escape(subject) + '</p>')
     if details.strip():

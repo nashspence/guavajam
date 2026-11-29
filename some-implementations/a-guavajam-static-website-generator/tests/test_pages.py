@@ -39,9 +39,9 @@ class PagesTests(unittest.TestCase):
         output = self.root / 'origin-site'
         build_pages(self.index, self.trust, output, self.previous, self.root / 'origin-state.json',
                     site_origin='https://example.org')
-        metadata = next((output / 'sources').glob('*/editions/*/metadata.html'))
-        self.assertFalse(link_icons(metadata.read_text())['source.bundle'])
-        self.assertTrue((metadata.parent / 'source.bundle').is_file())
+        metadata = next((output / 'sources').glob('*/editions/*/read/index.html'))
+        self.assertFalse(link_icons(metadata.read_text())['../source.bundle'])
+        self.assertTrue((metadata.parent.parent / 'source.bundle').is_file())
 
     def test_static_pages_and_checkpoint_are_separate_and_reverifiable(self):
         policy = read_trust(self.trust)[self.url]
