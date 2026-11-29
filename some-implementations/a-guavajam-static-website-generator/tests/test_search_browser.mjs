@@ -119,7 +119,7 @@ try {
         await touch.locator('#guavajam-search-toggle').tap();
         await facet(touch,'#guavajam-search-results','Work 15').tap();await complete(touch,22);
         assert(await touch.locator('#guavajam-index-search').evaluate(n=>n.hidden),'Closing Search leaves row filtering available');
-        await touch.goto(base);
+        await touch.goto(base+'page/2.html');
         await facet(touch,'#guavajam-static-list','Work 02','subject').tap();await complete(touch,1);
         assert(new URL(touch.url()).searchParams.get('subject'));
         assert(await touch.locator('#guavajam-index-search').evaluate(n=>n.hidden),'A direct subject tap keeps Search closed');
