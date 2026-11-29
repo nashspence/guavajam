@@ -176,6 +176,34 @@ class CitationPageTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(CatalogError):
                 add_passage_links(invalid,'index.html','content/manuscript.md',anchors,0)
 
+    def test_image_action_scopes_require_exact_verified_roles(self):
+        def row(scope, roles):
+            links = ''.join(f'<li><a class="guavajam-permalink" data-guavajam-media-target="{role}" '
+                            f'href="#{anchor}">{role}</a></li>' for role, anchor in roles)
+            return f'<ul class="guavajam-media-linkline" data-guavajam-media-scope="{scope}">' + links + '</ul>'
+        anchors = [{'anchor': 'figure', 'position': 0}, {'anchor': 'words', 'position': 1}]
+        for scope, roles, count in (
+            ('image-unanchored', [], 0),
+            ('image-only', [('image','figure')], 1),
+            ('image-described', [('image','figure'),('description','words')], 2),
+        ):
+            with self.subTest(scope=scope):
+                records = [record for record in anchors if record['anchor'] in dict(roles).values()]
+                html = row(scope, roles)
+                result = add_passage_links(html,'index.html','content/manuscript.md',records,0)
+                self.assertEqual(count,result.count('class="guavajam-passage-cite"'))
+        for scope, roles in (
+            ('image-described',[('image','figure')]),
+            ('image-only',[('description','figure')]),
+            ('image-unanchored',[('image','figure')]),
+            ('av',[('image','figure')]),
+            ('invalid',[]),
+            ('image-described',[('image','figure'),('description','figure')]),
+            ('image-described',[('image','figure'),('description','missing')]),
+        ):
+            with self.subTest(scope=scope, roles=roles), self.assertRaises(CatalogError):
+                add_passage_links(row(scope,roles),'index.html','content/manuscript.md',anchors,0)
+
     def test_reader_insertion_preserves_source_and_ignores_generated_ids(self):
         html = ('<html><body><h1 id="main">Source &amp; title '
                 '<a href="#main" class="guavajam-permalink">¶</a></h1>\n'

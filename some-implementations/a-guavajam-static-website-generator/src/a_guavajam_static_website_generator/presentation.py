@@ -104,7 +104,7 @@ def make_media(item, *, paired=False):
         out.append('<img class="guavajam-media-poster" src="' + escape(item['poster'], quote=True) + '" alt="">')
     out.append(f'<figcaption><span class="guavajam-media-title">{escape(item["title"])}</span> ')
     if paired:
-        out.append(_media_linkline(item, source, mime))
+        out.append(_media_linkline(item, mime))
     else:
         out.append(f'<span class="guavajam-media-actions"><a href="{escape(item["transcript"], quote=True)}">Transcript</a> '
                    f'<a href="{source}" download type="{mime}">Download {kind}</a></span>')
@@ -112,22 +112,30 @@ def make_media(item, *, paired=False):
     return '\n'.join(out)
 
 
-def _media_linkline(item, source, mime):
-    """Draft and portable views have real permalinks, not speculative Cite routes."""
+def _media_linkline(item, mime):
     kind = item['kind']
+    return media_action_list(kind, item['src'], mime,
+                             [(kind, '#' + item['id']), ('transcript', item['transcript'])])
+
+
+def media_action_list(kind, source, mime, targets, *, filename='', scope='av'):
+    """The same wrapped, independently labeled apparatus for every medium."""
     def permalink(role, target):
         label = role.capitalize() + ' permalink'
         return (f'<li><a class="guavajam-permalink" data-guavajam-media-target="{role}" '
                 f'data-guavajam-icon="" lang="en" href="{escape(target, quote=True)}" '
                 f'aria-label="{label}">' + icon('hash') + f'<span>{label}</span></a></li>')
     label = f'Download {kind} ({mime})'
-    download = (f'<li><a href="{source}" download type="{mime}" data-guavajam-icon="" '
-                f'lang="en" aria-label="{label}" title="{label}">' + icon('file-' + kind) +
+    download = (f'<li><a href="{escape(source, quote=True)}" download' +
+                (f'="{escape(filename, quote=True)}"' if filename else '') +
+                f' type="{mime}" data-guavajam-icon="" lang="en" aria-label="{label}" title="{label}">' +
+                icon('file-' + kind) +
                 f'<span>Download {kind} <span class="guavajam-link-mime">({mime})</span></span></a></li>')
-    return (f'<ul class="guavajam-media-linkline" role="list" lang="en" aria-label="{kind.capitalize()} and transcript links">' +
-            permalink(kind, '#' + item['id']) + permalink('transcript', item['transcript']) +
-            download + '</ul>')
-
+    description = (' and transcript' if scope == 'av' else
+                   ' and visual description' if scope == 'image-described' else '')
+    scope_attr = '' if scope == 'av' else f' data-guavajam-media-scope="{scope}"'
+    return (f'<ul class="guavajam-media-linkline" role="list" lang="en" aria-label="{kind.capitalize()}{description} links"{scope_attr}>' +
+            ''.join(permalink(role, target) for role, target in targets) + download + '</ul>')
 
 def _remove_heading_permalink(heading):
     # Only remove the precise generated suffix, never an author-written link.
@@ -198,6 +206,131 @@ def group_media_transcripts(ast, media_blocks):
             *blocks[i + 1:end],
             {'t': 'RawBlock', 'c': ['html', '</section></div>']},
         ])
+        i = end
+    ast['blocks'] = result
+    return ast
+
+
+
+def _standalone_image(block):
+    # Only a native, unlinked, top-level Markdown image is a display object.
+    if block.get('t') in {'Para', 'Plain'} and len(block['c']) == 1:
+        image = block['c'][0]
+        if image.get('t') == 'Image' and plain_text(image['c'][1]):
+            return image
+    return None
+
+
+def _description_link(block):
+    # An explicit, visible ordinary GFM link opts in. Never infer a relationship
+    # from the wording or proximity of a heading alone.
+    if block.get('t') in {'Para', 'Plain'} and len(block['c']) == 1:
+        node = block['c'][0]
+        if node.get('t') == 'Link' and plain_text(node['c'][1]) == 'Visual description':
+            target, title = node['c'][2]
+            if target.startswith('#') and not title:
+                return target[1:]
+    return None
+
+
+def present_manuscript_images(ast, media_items, download_for):
+    """Wrap standalone GFM images without inventing citation identities.
+
+    A dedicated anchored section contains only its image, optionally followed
+    by the explicit Visual description link to the immediately following
+    distinct anchored prose section. Ambiguous relationships stay ordinary.
+    """
+    blocks = ast['blocks']
+    reserved = {value for item in media_items
+                for value in (item['id'], item['transcript'][1:])}
+    references = Counter(target for block in blocks
+                         if (target := _description_link(block)))
+    # Existing AV units already own their entire transcript span.
+    inside_media = set()
+    inside = False
+    for index, block in enumerate(blocks):
+        if block.get('t') == 'RawBlock' and block['c'][0] == 'html':
+            html = block['c'][1]
+            if html.startswith('<div class="guavajam-media-unit '):
+                inside = True
+            if html == '</section></div>':
+                inside_media.add(index)
+                inside = False
+                continue
+        if inside:
+            inside_media.add(index)
+
+    def heading_at(index):
+        if 0 <= index < len(blocks) and blocks[index].get('t') == 'Header':
+            return blocks[index]
+        return None
+
+    def section_end(index):
+        level = blocks[index]['c'][0]
+        end = index + 1
+        while end < len(blocks):
+            next_heading = heading_at(end)
+            if next_heading is not None and next_heading['c'][0] <= level:
+                break
+            end += 1
+        return end
+
+    def raw(html):
+        return {'t': 'RawBlock', 'c': ['html', html]}
+
+    result = []
+    i = 0
+    while i < len(blocks):
+        block = blocks[i]
+        image = None if i in inside_media else _standalone_image(block)
+        if image is None:
+            result.append(block)
+            i += 1
+            continue
+        owner = heading_at(i - 1)
+        owner_id = owner['c'][1][0] if owner is not None else ''
+        owned = bool(owner_id and owner_id not in reserved
+                     and owner_id not in references and i - 1 not in inside_media)
+        target = _description_link(blocks[i + 1]) if i + 1 < len(blocks) else None
+        description = heading_at(i + 2) if target else None
+        paired = False
+        end = i + 1
+        if (owned and target and references[target] == 1 and target not in reserved
+                and description is not None and description['c'][1][0] == target
+                and description['c'][0] >= 2 and target != owner_id):
+            candidate_end = section_end(i + 2)
+            contents = blocks[i + 3:candidate_end]
+            # Avoid nested media units, a second image, or a conflicting anchor.
+            paired = (any(child.get('t') in {'Para', 'Plain'} and plain_text(child) for child in contents)
+                      and not any(child.get('t') == 'RawBlock'
+                                  or child.get('t') == 'Header' and child['c'][1][0] in reserved
+                                  or any(node['t'] == 'Image' for node in walk(child))
+                                  for child in contents)
+                      and not any(index in inside_media for index in range(i + 2, candidate_end)))
+            if paired:
+                end = candidate_end
+        dedicated = owned and (paired or i + 1 == len(blocks) or heading_at(i + 1) is not None)
+        targets = []
+        if dedicated:
+            _remove_heading_permalink(owner)
+            targets.append(('image', '#' + owner_id))
+        if paired:
+            _remove_heading_permalink(description)
+            targets.append(('description', '#' + target))
+        scope = 'image-described' if paired else 'image-only' if dedicated else 'image-unanchored'
+        source, mime, filename = download_for(image)
+        # GFM's optional image title can identify the figure visibly; alt text
+        # stays on the actual native image, not copied into a second paragraph.
+        caption = image['c'][2][1]
+        title = f'<span class="guavajam-media-title">{escape(caption)}</span>' if caption else ''
+        actions = media_action_list('image', source, mime, targets, filename=filename, scope=scope)
+        result.extend([raw('<div class="guavajam-media-unit guavajam-media-unit-image">'),
+                       raw('<figure class="guavajam-media guavajam-image">'),
+                       block, raw('<figcaption>' + title + actions + '</figcaption></figure>')])
+        if paired:
+            result.extend([raw(f'<section class="guavajam-media-description" aria-labelledby="{escape(target, quote=True)}">'),
+                           *blocks[i + 2:end], raw('</section>')])
+        result.append(raw('</div>'))
         i = end
     ast['blocks'] = result
     return ast

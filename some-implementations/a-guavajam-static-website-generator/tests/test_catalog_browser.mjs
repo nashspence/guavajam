@@ -112,7 +112,7 @@ try {
       for(const control of await page.locator('.guavajam-permalink').all()){
         assert.equal(await control.locator('svg.guavajam-icon-hash[aria-hidden=true]').count(),1);
         if(await control.getAttribute('data-guavajam-media-target')){
-          assert.match((await control.textContent()).trim(), /^(Video|Audio|Transcript) permalink$/);
+          assert.match((await control.textContent()).trim(), /^(Video|Audio|Transcript|Image|Description) permalink$/);
           assert.equal(await control.getAttribute('aria-label'),(await control.textContent()).trim());
           continue;
         }

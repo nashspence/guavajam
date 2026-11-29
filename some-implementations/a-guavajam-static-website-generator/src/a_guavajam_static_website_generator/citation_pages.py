@@ -51,10 +51,13 @@ def add_passage_links(html, view, source, anchors, start):
                 if self.media is not None:
                     raise CatalogError('citations: nested media action lists')
                 line, column = self.getpos()
-                self.media = (offsets[line - 1] + column + len(self.get_starttag_text()), [])
+                scope = attrs.get('data-guavajam-media-scope', 'av')
+                if scope not in {'av', 'image-unanchored', 'image-only', 'image-described'}:
+                    raise CatalogError('citations: invalid media action scope')
+                self.media = (offsets[line - 1] + column + len(self.get_starttag_text()), [], scope)
             role = attrs.get('data-guavajam-media-target')
             if role is not None and (not cited or self.media is None
-                                     or role not in {'video', 'audio', 'transcript'}):
+                                     or role not in {'video', 'audio', 'transcript', 'image', 'description'}):
                 raise CatalogError('citations: invalid media permalink')
             if tag not in void:
                 stack.append((tag, anchor if cited else None, role, media_list))
@@ -81,18 +84,24 @@ def add_passage_links(html, view, source, anchors, start):
                                   '" aria-label="Cite committed source passage ' + escape(anchor, quote=True) +
                                   '">' + link_icon('quote', 'Cite') + '</a>'))
             if media_list:
-                offset, targets = self.media
-                if tuple(role for _, role in targets) not in {('video', 'transcript'), ('audio', 'transcript')}:
-                    raise CatalogError('citations: media action list lost its distinct permalink pair')
+                offset, targets, scope = self.media
+                expected = {'av': {('video', 'transcript'), ('audio', 'transcript')},
+                            'image-unanchored': {()}, 'image-only': {('image',)},
+                            'image-described': {('image', 'description')}}
+                if tuple(role for _, role in targets) not in expected[scope]:
+                    raise CatalogError('citations: media action list lost its verified permalink targets')
                 links = []
                 for anchor, role in targets:
                     label = 'Cite ' + role
-                    description = ('Cite the committed transcript section' if role == 'transcript'
-                                   else 'Cite the committed source section declaring the ' + role)
+                    description = {'transcript': 'Cite the committed transcript section',
+                                   'description': 'Cite the committed visual description section',
+                                   'image': 'Cite the committed source section containing the image'}.get(
+                                       role, 'Cite the committed source section declaring the ' + role)
                     links.append('<li><a class="guavajam-passage-cite" lang="en" href="' +
                                  escape(routes[anchor], quote=True) + f'" aria-label="{label}" title="{description}">' +
                                  icon('quote') + f'<span>{label}</span></a></li>')
-                edits.append((offset, ''.join(links)))
+                if links:
+                    edits.append((offset, ''.join(links)))
                 self.media = None
 
         def handle_startendtag(self, tag, attrs):

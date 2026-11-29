@@ -17,7 +17,9 @@ def verify(directory,fixture):
                                  'Source SHA-256',hashlib.sha256(source_bytes).hexdigest(),'Canonical citation'):
                     assert ''.join(expected.split()) in compact,(path.name,expected)
                 if name=='index':
-                    for expected in ('Recording transcript','Qualification movie','Column 11','Table 2'):
+                    raster_sizes={(image[2],image[3]) for page in document for image in page.get_images(full=True)}
+                    assert (1200,600) in raster_sizes,(path.name,'source image missing from print')
+                    for expected in ('Recording transcript','Qualification movie','Qualification image','A large blue rectangle occupies the figure.','Column 11','Table 2'):
                         assert ''.join(expected.split()) in ''.join(text.split()),(path.name,expected)
                 if name=='lantern-current':assert len(text)>20000,path.name
                 for page in document:

@@ -74,6 +74,36 @@ try{
       const csp=await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
       assert.match(csp,/media-src[^;]*'self'/);
       const requests=[];page.on('request',request=>requests.push(request.url()));
+      // Same-origin session rewriting makes real image downloads possible
+      // without exposing storage credentials or changing the committed bytes.
+      const imageUnits=page.locator('.guavajam-media-unit-image');
+      assert.equal(await imageUnits.count(),3);
+      for(const unit of await imageUnits.all()){
+        const image=unit.locator('img'),src=await image.getAttribute('src');
+        const download=unit.getByRole('link',{name:/^Download image \(image\//});
+        const href=await download.getAttribute('href');
+        let expected;
+        if(src.startsWith('/_assets/')){
+          assert.equal(href,src,'managed retrieval follows the same session-bound image route');
+          expected=Buffer.from(fixture.assets['/'+src.slice('/_assets/'.length)].body,'base64');
+          const reads=storageReads;
+          const outsider=await browser.newContext();
+          assert.equal((await outsider.request.get(new URL(href,origin).href)).status(),404);
+          assert.equal(storageReads,reads,'anonymous image retrieval never reaches storage');
+          await outsider.close();
+        }else{
+          assert(src.startsWith('data:image/svg+xml;base64,'));
+          assert(href.startsWith('downloads/'));
+          expected=Buffer.from(src.split(',')[1],'base64');
+        }
+        const waiting=page.waitForEvent('download');await download.click();const saved=await waiting;
+        assert.equal(await saved.failure(),null);
+        assert.deepEqual(await fs.readFile(await saved.path()),expected);
+        assert.match(saved.suggestedFilename(),/^[0-9a-f]{64}\.(png|svg)$/);
+        assert.equal(page.url(),origin+'/','image retrieval retains the reader and session');
+        assert.equal(await unit.locator('.guavajam-passage-cite').count(),0,'drafts invent no issued image citations');
+      }
+      console.log(engine+' private image downloads preserve exact bytes and session isolation.');
       for(const selector of ['video','audio']){
         const media=page.locator(selector);await media.scrollIntoViewIfNeeded();
         assert((await media.locator('source').getAttribute('src')).startsWith('/_assets/'));
