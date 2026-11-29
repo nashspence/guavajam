@@ -552,6 +552,34 @@ figure.guavajam-turn:target > figcaption.guavajam-turn-attribution { color: var(
   gap: .1rem .85rem;
 }
 .guavajam-media-unit > .guavajam-media figcaption a + a { margin-inline-start: 0; }
+/* The paired media apparatus is a finite list, not a scrollable toolbar.
+   Keep the whole label clickable and let long items reflow with enlarged text. */
+.guavajam-media-linkline {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: .1rem .85rem; list-style: none;
+  margin: 0; padding: 0; min-width: 0;
+  font: .86rem/1.55 system-ui, sans-serif;
+  color: var(--guavajam-muted);
+}
+.guavajam-media-linkline li { flex: none; margin: 0; min-width: 0; max-width: 100%; }
+.guavajam-media-linkline a, .guavajam-media-linkline a:visited {
+  display: inline-flex; align-items: baseline; justify-content: flex-start;
+  gap: var(--guavajam-icon-gap); margin: 0; padding-block: .15rem;
+  min-inline-size: 0; min-block-size: 24px; max-width: 100%;
+  color: var(--guavajam-muted); font: inherit; font-weight: 400;
+  white-space: normal; overflow-wrap: anywhere; text-decoration: none;
+}
+.guavajam-media-linkline a > span { min-width: 0; overflow-wrap: anywhere; }
+.guavajam-media-linkline a .guavajam-icon { color: var(--guavajam-link); align-self: center; }
+.guavajam-media-linkline a:hover, .guavajam-media-linkline a:visited:hover { color: var(--guavajam-ink); }
+.guavajam-media-linkline a:hover .guavajam-icon { color: var(--guavajam-link-hover); }
+@media (forced-colors: active) {
+  .guavajam-media-linkline a, .guavajam-media-linkline a:visited,
+  .guavajam-media-linkline a .guavajam-icon { color: LinkText; }
+}
+@media print {
+  .guavajam-media-linkline { display: none; }
+}
 /* Video reaches the surface edges; native audio remains on the text measure. */
 @media screen {
   .guavajam-media-unit-video { padding-block-start: 0; }
