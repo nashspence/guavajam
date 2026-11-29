@@ -121,7 +121,8 @@ def publication_navigation(reader, view, revision, *, work_title, edition_number
                                 text, count=1)
         if relative != 'documents.html':
             text = add_passage_links(text, relative, source,
-                                     source_navigation['documents'][source]['anchors'], starts[source])
+                                     [record for record in source_navigation['documents'][source]['anchors']
+                                      if record['anchor'] != view['documents'][source].get('metadata_anchor')], starts[source])
         if replaced != 1:
             raise CatalogError('work navigation: expected one generated document article')
         text = text.replace('<div class="guavajam-source-identity">',

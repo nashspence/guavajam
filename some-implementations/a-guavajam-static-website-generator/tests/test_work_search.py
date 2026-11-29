@@ -174,9 +174,15 @@ class WorkSearchTests(unittest.TestCase):
                 passage_bodies.append((passage['id'], anchor['text']))
                 target = urlsplit(passage['url'])
                 self.assertEqual('', target.scheme)
-                self.assertEqual(passage['anchor'], unquote(target.fragment))
+                document = nav['documents'][passage['path']]
+                if passage['anchor'] == document.get('metadata_anchor'):
+                    self.assertEqual('', target.fragment)
+                    self.assertTrue(target.path.endswith('.metadata.html'))
+                else:
+                    self.assertEqual(passage['anchor'], unquote(target.fragment))
+                    self.assertIn(passage['anchor'], Links((self.site / unquote(target.path)).read_text()).ids)
                 self.assertIn(passage['revision'], target.path)
-                self.assertIn(passage['anchor'], Links((self.site / unquote(target.path)).read_text()).ids)
+                self.assertTrue((self.site / unquote(target.path)).is_file())
             self.assert_body_tokens(db, 'passage_fts', passage_bodies)
             latest = [row for row in passages if row['revision'] == self.latest]
             main = {row['anchor']: row for row in latest if row['path'] == 'content/manuscript.md'}

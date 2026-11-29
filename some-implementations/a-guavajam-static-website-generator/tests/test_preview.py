@@ -41,7 +41,7 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual([sha], self.draft.git('rev-list', '--parents', '-n', '1', sha).split())
         manifest = build_preview(self.draft.repo, 'refs/heads/first-draft', self.output)
         routes = {path.relative_to(self.output).as_posix() for path in self.output.rglob('*.html')}
-        self.assertEqual({'index.html', 'documents.html', 'supporting/note.html'}, routes)
+        self.assertEqual({'index.html', 'documents.html', 'supporting/note.html', 'supporting/note.metadata.html'}, routes)
         for route in routes:
             text = (self.output / route).read_text()
             self.assertEqual(1, text.count('<html class="guavajam-preview-new-page"'))

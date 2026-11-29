@@ -117,6 +117,15 @@ def write_document_metadata(target, *, facts, fields, source, revision, source_s
     """Present a supporting document's own facts and literal declared metadata."""
     target = Path(target)
     reader = target.with_name(target.name.removesuffix('.metadata.html') + '.html')
+    body = document_metadata_body(facts=facts, fields=fields, source=source, revision=revision,
+                                  source_sha256=source_sha256, view=reader.name, edition=True)
+    target.write_text(page(facts['title'] + ' — Metadata', body, ancestors=ancestors,
+                           breadcrumb_current='Metadata', site_origin=site_origin), encoding='utf-8')
+
+
+def document_metadata_body(*, facts, fields, source, revision, source_sha256, view, edition):
+    """One escaped literal metadata presentation for readers, sites and previews."""
+    reader = Path(view)
     download = reader.with_suffix('.gfm').name
     cited = reader.with_suffix('.citation.json').name
     document = _field('Title', facts['title'])
@@ -130,12 +139,11 @@ def write_document_metadata(target, *, facts, fields, source, revision, source_s
     provenance = (_field('Git commit', revision, css='guavajam-metadata-identity') +
                   _field('Source path', source) + _field('Source SHA-256', source_sha256) +
                   _linked_field('Source document', download, source, download=True) +
-                  _linked_field('Canonical citation', cited, cited, download=True) +
-                  _linked_field('Verification record', '../../SOURCE.json', 'SOURCE.json', download=True) +
-                  _linked_field('Edition metadata', '../../metadata.html', 'Edition metadata') +
-                  _linked_field('Source repository', '../../source.bundle', 'Git bundle', download=True))
-    body = (_group('Document', 'document', document) +
+                  _linked_field('Canonical citation', cited, cited, download=True))
+    if edition:
+        provenance += (_linked_field('Verification record', '../../SOURCE.json', 'SOURCE.json', download=True) +
+                       _linked_field('Edition metadata', '../../metadata.html', 'Edition metadata') +
+                       _linked_field('Source repository', '../../source.bundle', 'Git bundle', download=True))
+    return (_group('Document', 'document', document) +
             _group('Declared metadata', 'declared', declared, empty='No document metadata declared.') +
             _group('Provenance', 'provenance', provenance))
-    target.write_text(page(facts['title'] + ' — Metadata', body, ancestors=ancestors,
-                           breadcrumb_current='Metadata', site_origin=site_origin), encoding='utf-8')

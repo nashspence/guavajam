@@ -37,7 +37,7 @@ SCHEMA = """
         document_id INTEGER PRIMARY KEY REFERENCES documents(id),
         content_id INTEGER REFERENCES source_contents(id),
         citation_frame_id INTEGER REFERENCES citation_frames(id),
-        citation_key TEXT, json_prefix TEXT
+        citation_key TEXT, json_prefix TEXT, metadata_anchor TEXT, metadata_url TEXT
     );
     CREATE TABLE passage_shapes (
         id INTEGER PRIMARY KEY, sha256 TEXT UNIQUE, anchor TEXT, title TEXT,
@@ -54,7 +54,7 @@ SCHEMA = """
     CREATE INDEX occurrences_by_edition ON passage_occurrences(edition_id,id);
     CREATE VIEW passages AS SELECT
         p.id,p.edition_id,p.document_id,p.work_id,s.anchor,s.title,s.kind,s.level,s.position,s.parent,s.scope,
-        d.url || '#' || s.anchor AS url,
+        CASE WHEN s.anchor=dc.metadata_anchor THEN dc.metadata_url ELSE d.url || '#' || s.anchor END AS url,
         'editions/' || e.revision || '/read/' ||
           CASE WHEN p.citation_position<{page_size} THEN 'passages.html'
           ELSE 'passages/page/' || (p.citation_position/{page_size}+1) || '.html' END ||
@@ -172,8 +172,10 @@ def add_document(connection, identifier, source, document, edition, position, fa
         (key, json.dumps(presentation['description'], ensure_ascii=False),
          json.dumps(presentation['source'], ensure_ascii=False), presentation['label'])).lastrowid
     prefix = passage_json(document['view'], 'placeholder').rsplit('/', 1)[0] + '/'
-    connection.execute('INSERT INTO document_contents VALUES (?,?,?,?,?)',
-                       (identifier, content_id, frame, citation_fragment(source, ''), prefix))
+    url = connection.execute('SELECT url FROM documents WHERE id=?', (identifier,)).fetchone()[0]
+    connection.execute('INSERT INTO document_contents VALUES (?,?,?,?,?,?,?)',
+                       (identifier, content_id, frame, citation_fragment(source, ''), prefix,
+                        document.get('metadata_anchor'), url.removesuffix('.html') + '.metadata.html'))
 
 
 def add_passage(connection, edition_id, document_id, work_id, record, citation_position):

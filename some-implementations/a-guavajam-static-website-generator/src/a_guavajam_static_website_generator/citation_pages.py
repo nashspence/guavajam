@@ -16,7 +16,7 @@ from guavajam.catalog import CatalogError, encoded
 from guavajam.publication_commit import citation
 
 from .citation_routes import (citation_fragment, citation_href, citation_page,
-                              passage_json, relative_href)
+                              passage_json, passage_target, relative_href)
 from .pagination import PAGE_SIZE, iter_pages, _static_pager
 from .site import citation_control, page
 from .icons import link_icon
@@ -145,7 +145,7 @@ def build_citation_pages(output, editions, *, collection, runtime, downloads, si
                     write(json_file, encoded(cited))
                     body += ('<li class="guavajam-citation-entry" id="' +
                              citation_fragment(source, anchor) + '" tabindex="-1">'
-                             '<article><h3><a href="' + escape(relative(reader) + '#' + anchor, quote=True) + '">' +
+                             '<article><h3><a href="' + escape(relative(passage_target(document, anchor)), quote=True) + '">' +
                              escape(record['title'] or '#' + anchor) + '</a></h3>' +
                              citation_control(cited, relative(json_file), title=title, authors=authors,
                                               published=published, edition_number=position,

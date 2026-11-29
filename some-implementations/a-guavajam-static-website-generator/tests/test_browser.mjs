@@ -56,7 +56,7 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
    }
   }
   // Every fragment enters a fresh document with the same screen settings.
-  for(const [name,anchor] of [['index.html','eq-1'],['index.html','wide'],['supporting/note.html','claim'],['supporting/note.html','document-metadata'],['supporting/note.html','quote-heading'],['supporting/note.html','quote-body']]){
+  for(const [name,anchor] of [['index.html','eq-1'],['index.html','wide'],['supporting/note.html','claim'],['supporting/note.metadata.html','declared'],['supporting/note.html','quote-heading'],['supporting/note.html','quote-body']]){
    const page=await open(context,name,360,'light',true);await page.goto(pathToFileURL(path.join(root,name)).href+'#'+anchor);await page.waitForTimeout(100);
    const target=await page.locator('[id="'+anchor+'"]').evaluate(node=>{const rect=node.getBoundingClientRect(),mark=getComputedStyle(node,'::before');return {top:rect.top,bottom:rect.bottom,height:innerHeight,marker:mark.content,position:mark.position};});
    assert(target.top>=-1&&target.top<target.height-10&&target.bottom>0,`${engine} obscured fragment ${anchor}: ${JSON.stringify(target)}`);
