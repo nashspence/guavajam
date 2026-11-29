@@ -104,6 +104,19 @@ try{
         assert.equal(await unit.locator('.guavajam-passage-cite').count(),0,'drafts invent no issued image citations');
       }
       console.log(engine+' private image downloads preserve exact bytes and session isolation.');
+      const codeDownload=page.getByRole('link',{name:'Download code (text/plain)',exact:true});
+      assert.equal(await codeDownload.count(),1);
+      const codeHref=await codeDownload.getAttribute('href');
+      const outsider=await browser.newContext();
+      assert.equal((await outsider.request.get(new URL(codeHref,origin).href)).status(),404);await outsider.close();
+      const codeWaiting=page.waitForEvent('download');await codeDownload.click();const codeSaved=await codeWaiting;
+      assert.equal(await codeSaved.failure(),null);
+      assert.deepEqual(await fs.readFile(await codeSaved.path()),Buffer.from(fixture.code_payload,'base64'));
+      assert.match(codeSaved.suggestedFilename(),/^[0-9a-f]{64}\.txt$/);
+      assert.equal(page.url(),origin+'/');
+      assert.equal(await page.locator('[data-guavajam-media-scope="code-only"] .guavajam-passage-cite').count(),0);
+      console.log(engine+' private code downloads preserve committed bytes and session isolation.');
+
       for(const selector of ['video','audio']){
         const media=page.locator(selector);await media.scrollIntoViewIfNeeded();
         assert((await media.locator('source').getAttribute('src')).startsWith('/_assets/'));

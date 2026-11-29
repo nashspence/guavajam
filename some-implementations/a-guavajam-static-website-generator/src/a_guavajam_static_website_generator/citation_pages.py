@@ -52,12 +52,12 @@ def add_passage_links(html, view, source, anchors, start):
                     raise CatalogError('citations: nested media action lists')
                 line, column = self.getpos()
                 scope = attrs.get('data-guavajam-media-scope', 'av')
-                if scope not in {'av', 'image-unanchored', 'image-only', 'image-described'}:
+                if scope not in {'av', 'image-unanchored', 'image-only', 'image-described', 'code-only'}:
                     raise CatalogError('citations: invalid media action scope')
                 self.media = (offsets[line - 1] + column + len(self.get_starttag_text()), [], scope)
             role = attrs.get('data-guavajam-media-target')
             if role is not None and (not cited or self.media is None
-                                     or role not in {'video', 'audio', 'transcript', 'image', 'description'}):
+                                     or role not in {'video', 'audio', 'transcript', 'image', 'description', 'code'}):
                 raise CatalogError('citations: invalid media permalink')
             if tag not in void:
                 stack.append((tag, anchor if cited else None, role, media_list))
@@ -87,7 +87,7 @@ def add_passage_links(html, view, source, anchors, start):
                 offset, targets, scope = self.media
                 expected = {'av': {('video', 'transcript'), ('audio', 'transcript')},
                             'image-unanchored': {()}, 'image-only': {('image',)},
-                            'image-described': {('image', 'description')}}
+                            'image-described': {('image', 'description')}, 'code-only': {('code',)}}
                 if tuple(role for _, role in targets) not in expected[scope]:
                     raise CatalogError('citations: media action list lost its verified permalink targets')
                 links = []
@@ -95,7 +95,8 @@ def add_passage_links(html, view, source, anchors, start):
                     label = 'Cite ' + role
                     description = {'transcript': 'Cite the committed transcript section',
                                    'description': 'Cite the committed visual description section',
-                                   'image': 'Cite the committed source section containing the image'}.get(
+                                   'image': 'Cite the committed source section containing the image',
+                                   'code': 'Cite the committed source section containing the code listing'}.get(
                                        role, 'Cite the committed source section declaring the ' + role)
                     links.append('<li><a class="guavajam-passage-cite" lang="en" href="' +
                                  escape(routes[anchor], quote=True) + f'" aria-label="{label}" title="{description}">' +

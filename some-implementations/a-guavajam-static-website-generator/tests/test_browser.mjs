@@ -130,6 +130,20 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
       }),'native image proportions and transparent pixels are preserved');
       assert.equal(await page.locator('.guavajam-media-unit-image:has([data-guavajam-media-scope="image-unanchored"])').count(),1);
     }
+    if(name==='index.html'){
+      const listing=page.locator('.guavajam-media-unit-code:has([data-guavajam-media-scope="code-only"])');
+      assert.equal(await listing.count(),1);
+      assert.equal(await listing.locator('pre code').textContent(),Buffer.from(fixture.code_payload,'base64').toString().replace(/\n$/,''));
+      const style=await listing.locator('pre').evaluate(n=>({paper:getComputedStyle(n).backgroundColor,
+        reading:getComputedStyle(document.body).backgroundColor,border:getComputedStyle(n).borderTopWidth,
+        text:getComputedStyle(n).color,ink:getComputedStyle(document.body).color,white:getComputedStyle(n.querySelector('code')).whiteSpace}));
+      assert.equal(style.paper,style.reading);assert.equal(style.text,style.ink);assert.equal(style.border,'0px');assert.equal(style.white,'pre');
+      assert.equal(await listing.locator('pre a svg, pre button').count(),0,'code remains selectable source without generated controls');
+      assert.deepEqual(await listing.locator('.guavajam-media-linkline a').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['Code permalink','Download code (text/plain)']);
+      assert(await listing.locator('.guavajam-media-linkline').evaluate(n=>getComputedStyle(n).flexWrap==='wrap'&&n.scrollWidth<=n.clientWidth+1));
+      await listing.locator('pre').focus();assert.equal(await listing.locator('pre').evaluate(n=>n===document.activeElement),true);
+      if(engine==='chromium'&&width===360&&!enlarge)await listing.screenshot({path:path.join(output,'code-'+scheme+'.png')});
+    }
     await page.evaluate(axe.source);const audit=await page.evaluate(()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));
     assert.deepEqual(audit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[],`${engine} accessibility ${name}`);
     reports.push({engine,name,width,scheme,enlarge,ids:shape.ids.length,violations:0});
@@ -138,13 +152,20 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
    }
   }
   // Every fragment enters a fresh document with the same screen settings.
-  for(const [name,anchor] of [['index.html','eq-1'],['index.html','wide'],['index.html','transcript'],['index.html','audio-transcript'],['index.html','image-figure'],['index.html','image-words'],['supporting/note.html','claim'],['supporting/note.html','document-metadata'],['supporting/note.html','quote-heading'],['supporting/note.html','quote-body']]){
+  for(const [name,anchor] of [['index.html','eq-1'],['index.html','wide'],['index.html','transcript'],['index.html','audio-transcript'],['index.html','image-figure'],['index.html','image-words'],['index.html','code-listing'],['supporting/note.html','claim'],['supporting/note.html','document-metadata'],['supporting/note.html','quote-heading'],['supporting/note.html','quote-body']]){
    const page=await open(context,name,360,'light',true);await page.goto(pathToFileURL(path.join(root,name)).href+'#'+anchor);await page.waitForTimeout(100);
    const target=await page.locator('[id="'+anchor+'"]').evaluate(node=>{const rect=node.getBoundingClientRect(),mark=getComputedStyle(node,'::before');return {top:rect.top,bottom:rect.bottom,height:innerHeight,marker:mark.content,position:mark.position};});
    assert(target.top>=-1&&target.top<target.height-10&&target.bottom>0,`${engine} obscured fragment ${anchor}: ${JSON.stringify(target)}`);
    if(anchor==='quote-heading'||anchor==='quote-body')assert.notEqual(target.marker,'none',`${engine} missing quotation target marker`);
    await page.close();
   }
+  const accessible=await open(context,'index.html',360);
+  await accessible.emulateMedia({forcedColors:'active'});
+  assert(await accessible.locator('.guavajam-code pre').first().evaluate(n=>getComputedStyle(n).color===getComputedStyle(n.querySelector('code .kw')||n.querySelector('code')).color));
+  await accessible.emulateMedia({forcedColors:'none',media:'print'});
+  assert.equal(await accessible.locator('.guavajam-code .guavajam-media-linkline').first().evaluate(n=>getComputedStyle(n).display),'none');
+  assert.equal(await accessible.locator('.guavajam-code pre').first().evaluate(n=>getComputedStyle(n).breakInside),'auto');
+  await accessible.close();
   const page=await open(context,'index.html',360);await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').textContent(),'Skip to content');await page.keyboard.press('Enter');assert.equal(await page.locator(':focus').evaluate(n=>n.tagName),'MAIN');
   const code=page.locator('pre').filter({hasText:'long_identifier'});await code.focus();const before=await code.evaluate(n=>n.scrollLeft);await page.keyboard.press('ArrowRight');await page.waitForTimeout(200);assert((await code.evaluate(n=>n.scrollLeft))>before,engine+' code overflow is not keyboard scrollable');
   // Bring native controls into view before playback; WebKit may suspend offscreen video.

@@ -130,7 +130,7 @@ def media_action_list(kind, source, mime, targets, *, filename='', scope='av'):
                 (f'="{escape(filename, quote=True)}"' if filename else '') +
                 f' type="{mime}" data-guavajam-icon="" lang="en" aria-label="{label}" title="{label}">' +
                 icon('file-' + kind) +
-                f'<span>Download {kind} <span class="guavajam-link-mime">({mime})</span></span></a></li>')
+                f'<span>Download {kind} <span class="guavajam-link-mime">({mime})</span></span></a></li>') if source is not None else ''
     description = (' and transcript' if scope == 'av' else
                    ' and visual description' if scope == 'image-described' else '')
     scope_attr = '' if scope == 'av' else f' data-guavajam-media-scope="{scope}"'
@@ -233,6 +233,24 @@ def _description_link(block):
     return None
 
 
+def media_unit_indices(blocks):
+    """Existing objects own their bodies, including description code/images."""
+    indices = set()
+    inside = False
+    for index, block in enumerate(blocks):
+        if block.get('t') == 'RawBlock' and block['c'][0] == 'html':
+            html = block['c'][1]
+            if html.startswith('<div class="guavajam-media-unit '):
+                inside = True
+            if inside and html in {'</section></div>', '</div>', '</div></div>'}:
+                indices.add(index)
+                inside = False
+                continue
+        if inside:
+            indices.add(index)
+    return indices
+
+
 def present_manuscript_images(ast, media_items, download_for):
     """Wrap standalone GFM images without inventing citation identities.
 
@@ -245,20 +263,7 @@ def present_manuscript_images(ast, media_items, download_for):
                 for value in (item['id'], item['transcript'][1:])}
     references = Counter(target for block in blocks
                          if (target := _description_link(block)))
-    # Existing AV units already own their entire transcript span.
-    inside_media = set()
-    inside = False
-    for index, block in enumerate(blocks):
-        if block.get('t') == 'RawBlock' and block['c'][0] == 'html':
-            html = block['c'][1]
-            if html.startswith('<div class="guavajam-media-unit '):
-                inside = True
-            if html == '</section></div>':
-                inside_media.add(index)
-                inside = False
-                continue
-        if inside:
-            inside_media.add(index)
+    inside_media = media_unit_indices(blocks)
 
     def heading_at(index):
         if 0 <= index < len(blocks) and blocks[index].get('t') == 'Header':

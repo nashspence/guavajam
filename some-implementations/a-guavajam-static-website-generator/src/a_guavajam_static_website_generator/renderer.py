@@ -188,6 +188,11 @@ def _transform(ast, *, path, sha, repo, origin, supporting, downloads, metadata_
             # Managed images have already passed _href's exact origin/type check.
             return source, IMAGE[PurePosixPath(urlsplit(source).path).suffix[1:]], ''
         ast = present_manuscript_images(ast, items, image_download)
+        from .code_listings import present_code_listings
+        def code_download(raw):
+            name = downloads.add(raw)
+            return 'downloads/' + name, name.removesuffix('.bin') + '.txt'
+        ast = present_code_listings(ast, source, code_download)
     return ast,items,anchors,front,navigation
 
 
