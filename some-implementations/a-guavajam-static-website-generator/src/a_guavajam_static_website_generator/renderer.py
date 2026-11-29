@@ -198,7 +198,8 @@ def _transform(ast, *, path, sha, repo, origin, supporting, downloads, metadata_
             url=node['c'][2][0]
             if url.startswith('#') and unquote(url[1:]) not in anchors :raise RenderError('unresolved explicit source fragment')
             node['c'][2][0]=_href(url,kind=node['t'],path=path,sha=sha,repo=repo,origin=origin,supporting=supporting,downloads=downloads,source_root=source_root,metadata_anchors=metadata_anchors)
-            if node['t'] == 'Link' and '/downloads/' in '/' + node['c'][2][0]:
+            # Only the generator's relative content-addressed export is a local download.
+            if node['t'] == 'Link' and re.fullmatch(r'(?:\.\./)?downloads/[0-9a-f]{64}\.bin', node['c'][2][0]):
                 node['c'][0][2].append(['download', ''])
                 if mime := link_mime(url): node['c'][0][2].append(['type', mime])
     return ast,items,anchors,front,navigation
@@ -255,7 +256,8 @@ def _html(*, title, language, revision_sha, path, body, css, origin, preview, fa
             '\n</article></main><footer>'+rights+'<p>' +
             ('The committed Git revision identifies the draft source. ' if preview
              else 'The Git revision is the edition identity. ') +
-            'This HTML is an optional, disposable presentation, not a separately issued edition.</p></footer></body></html>\n', site_origin=site_origin)
+            'This HTML is an optional, disposable presentation, not a separately issued edition.</p></footer></body></html>\n',
+            site_origin=site_origin, asset_origin=origin)
 
 
 def _snapshot_blob(root, path, maximum):

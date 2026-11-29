@@ -46,8 +46,10 @@ class IconTests(unittest.TestCase):
         self.assertEqual([attrs['href'] for tag, attrs in Tags(original).tags if tag == 'a'],
                          [attrs['href'] for tag, attrs in tags if tag == 'a'])
         self.assertEqual(2, result.count('guavajam-icon-external-link'))
-        for name in ['mail','file-text','file-audio','file-down']:
+        for name in ['mail','file-text','file-down']:
             self.assertEqual(1, result.count('guavajam-icon-' + name))
+        self.assertNotIn('guavajam-icon-file-audio', result)
+        self.assertEqual(6, sum(tag == 'svg' for tag, _ in tags))
         self.assertIn('Report <span class="guavajam-link-mime">(application/pdf)</span>', result)
         self.assertIn('Recording <span class="guavajam-link-mime">(audio/mpeg)</span>', result)
         self.assertNotIn('application/octet-stream', result)
@@ -56,10 +58,11 @@ class IconTests(unittest.TestCase):
         self.assertIn('class="guavajam-text-link"', result)
         self.assertIn('aria-label="Local"', result)
         self.assertEqual(['Paper','Email the author','Report (application/pdf)',
-                          'Recording (audio/mpeg)','Supplement','Local'],
+                          'Recording (audio/mpeg), external file','Supplement','Local'],
                          [a['aria-label'] for tag,a in tags if tag=='a'])
         self.assertIn('</a><span class="guavajam-link-label" aria-hidden="true">Paper</span>',result)
-        self.assertEqual(['Link']*6,[text.strip() for _,text in TextClientLinks(result).links])
+        self.assertEqual(['Link']*3 + ['External file'] + ['Link']*2,
+                         [text.strip() for _,text in TextClientLinks(result).links])
         for tag, attrs in tags:
             if tag == 'svg':
                 self.assertEqual('true', attrs['aria-hidden']);self.assertEqual('false', attrs['focusable'])
@@ -67,6 +70,54 @@ class IconTests(unittest.TestCase):
         self.assertIn('Permission to use, copy, modify', result)
         self.assertIn('Cole Bemis', result)
         self.assertNotIn('<script', result)
+
+    def test_publication_asset_boundary_and_one_icon_per_link(self):
+        origin = 'https://media.example.org'
+        base = origin + '/sha256/' + 'a'*64
+        external = 'https://elsewhere.example/sha256/' + 'a'*64 + '.mp4'
+        cases = [
+            (base + '.mp4', ' download type="video/mp4"', 'file-video', 'video/mp4'),
+            (base + '.mp3', '', 'file-audio', 'audio/mpeg'),
+            (base + '.svg', '', 'file-image', 'image/svg+xml'),
+            (base + '.vtt', '', 'file-text', 'text/vtt'),
+            (base + '.bin', '', 'file-down', 'application/octet-stream'),
+            (external, ' download type="video/mp4"', 'external-link', 'video/mp4'),
+            ('https://site.example/report.pdf', ' download', 'file-text', 'application/pdf'),
+            ('https://elsewhere.example/opaque', ' download', 'external-link', 'file'),
+            (origin + '/unmanaged.mp4', '', 'external-link', ''),
+            (base + '.mp4?download=1', '', 'external-link', ''),
+            (base + '.mp4#part', '', 'external-link', ''),
+            (base.replace('/sha256/', '/SHA256/') + '.mp4', '', 'external-link', ''),
+            (base.replace('media.example.org', 'media.example.org.evil.test') + '.mp4',
+             '', 'external-link', ''),
+        ]
+        for href, attributes, expected, annotation in cases:
+            for opening, closing in [('<p>', '</p>'), ('<h2>', '</h2>'),
+                                     ('<nav class="guavajam-navigation">', '</nav>')]:
+                with self.subTest(href=href, context=opening):
+                    source = opening + '<a href="' + href + '"' + attributes + '>Resource</a>' + closing
+                    result = finish_html(source, site_origin='https://site.example', asset_origin=origin)
+                    tags = Tags(result).tags
+                    anchor, = [a for tag, a in tags if tag == 'a']
+                    artwork, = [a for tag, a in tags if tag == 'svg']
+                    self.assertEqual('guavajam-icon guavajam-icon-' + expected, artwork['class'])
+                    self.assertEqual(href, anchor['href'])
+                    self.assertEqual(' download' in attributes, 'download' in anchor)
+                    self.assertEqual(result, finish_html(result), 'wrapping must remain idempotent')
+                    if annotation:
+                        self.assertIn('guavajam-link-mime">(' + annotation + ')</span>', result)
+                    else:
+                        self.assertNotIn('guavajam-link-mime', result)
+                    if expected == 'external-link' and ' download' in attributes:
+                        self.assertTrue(anchor['aria-label'].endswith(', external file'))
+                        self.assertEqual([(href, 'External file')], TextClientLinks(result).links)
+        self.assertIn('guavajam-icon-external-link',
+                      finish_html('<a href="' + base + '.mp4" download>Video</a>'))
+        self.assertIn('guavajam-icon-external-link',
+                      finish_html('<a href="' + base + '.mp4">Video</a>', asset_origin='https://old.example'))
+        explicit = finish_html('<a href="' + external + '" download title="Title" aria-label="Name">Video</a>')
+        self.assertIn('title="Title"', explicit)
+        self.assertIn('aria-label="Name"', explicit)
 
     def test_footnote_superscripts_and_return_links_keep_the_native_presentation(self):
         source = ('<p>Text<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref">'
