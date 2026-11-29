@@ -44,6 +44,9 @@ def make_fixture(directory):
     source+='\n<a id="small-figure"></a>\n## Small figure\n\n![A small SVG rectangle](assets/preview.svg)\n'
     source+='\n<a id="wide"></a>\n## Wide structures\n\n```python\nlong_identifier = "'+'x'*240+'"\n```\n\n'
     source+='| '+' | '.join('Column '+str(i) for i in range(12))+' |\n| '+' | '.join('---' for _ in range(12))+' |\n| '+' | '.join('A long measured value' for _ in range(12))+' |\n\n: Table 2 — Wide measurements\n'
+    code_payload='def identity(value):\n    """A selectable, statically highlighted listing."""\n    return value\n'
+    code_payload+='\n'.join('# pagination line '+str(i) for i in range(80))+'\n# listing ends here\n'
+    source+='\n<a id="code-listing"></a>\n## Code listing\n\n~~~python\n'+code_payload+'~~~\n'
     (work/'manuscript.md').write_text(source)
     git('add','-A');git('commit','-qm','Qualification source')
     sha=git('rev-parse','HEAD')
@@ -59,6 +62,6 @@ def make_fixture(directory):
     private=directory/'private'
     manifest=build_preview(repo,sha,private,store=store)
     fixture={'root':str(output),'origin':ORIGIN,'assets':assets,'revision':sha,
-             'preview_root':str(private),'preview_manifest':manifest}
+             'preview_root':str(private),'preview_manifest':manifest,'code_payload':base64.b64encode(code_payload.encode()).decode()}
     (directory/'fixture.json').write_text(json.dumps(fixture))
     return fixture

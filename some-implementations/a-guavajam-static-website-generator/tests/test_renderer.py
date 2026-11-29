@@ -168,6 +168,31 @@ class PortableViewTests(unittest.TestCase):
         self.assertNotIn('guavajam-passage-cite',draft_row)
         self.assertEqual(3,draft_row.count('<li>'))
 
+    def test_dedicated_code_uses_source_identity_and_exact_committed_payload(self):
+        from a_guavajam_static_website_generator.citation_pages import add_passage_links
+        from a_guavajam_static_website_generator.citation_routes import citation_href
+        import hashlib
+        payload=b'def identity(value):\r\n    return value  \r\n'
+        source=SRC.encode()+b'\r\n<a id="listing"></a>\r\n## Listing\r\n\r\n~~~python\r\n'+payload+b'~~~\r\n'
+        (self.root/'content/manuscript.md').write_bytes(source)
+        command(self.root,'git','add','-A');command(self.root,'git','commit','-qm','Dedicated code listing')
+        rev=command(self.root,'git','rev-parse','HEAD')
+        render(self.root,rev,self.output,preview=True)
+        html=(self.output/'index.html').read_text()
+        digest=hashlib.sha256(payload).hexdigest()
+        self.assertEqual(payload,(self.output/'downloads'/(digest+'.bin')).read_bytes())
+        self.assertEqual(source,(self.output/'source.gfm').read_bytes())
+        self.assertIn('download="'+digest+'.txt" type="text/plain"',html)
+        self.assertIn('class="sourceCode python"',html)
+        self.assertNotIn('Cite code',html)
+        anchors=[{'anchor':a,'position':i} for i,a in enumerate(('opening','demonstration','demo-transcript','listing'))]
+        cited=add_passage_links(html,'index.html','content/manuscript.md',anchors,0)
+        row=re.search(r'<ul class="guavajam-media-linkline"[^>]*data-guavajam-media-scope="code-only">(.*?)</ul>',cited,re.S)[1]
+        self.assertEqual(['Cite code','Code permalink','Download code (text/plain)'],re.findall(r'<a [^>]*aria-label="([^"\n]+)"',row))
+        self.assertEqual([citation_href('content/manuscript.md',3,'listing'),'#listing','downloads/'+digest+'.bin'],re.findall(r'<a [^>]*href="([^"\n]+)"',row))
+        self.assertNotIn('guavajam-permalink',re.search(r'<h2 id="listing">(.*?)</h2>',cited,re.S)[1])
+        self.assertEqual(1,cited.count('id="listing"'))
+
     def test_standalone_images_keep_native_gfm_and_verified_section_identities(self):
         from a_guavajam_static_website_generator.citation_pages import add_passage_links
         from a_guavajam_static_website_generator.citation_routes import citation_href

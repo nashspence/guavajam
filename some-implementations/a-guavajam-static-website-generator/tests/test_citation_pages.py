@@ -176,7 +176,7 @@ class CitationPageTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(CatalogError):
                 add_passage_links(invalid,'index.html','content/manuscript.md',anchors,0)
 
-    def test_image_action_scopes_require_exact_verified_roles(self):
+    def test_media_action_scopes_require_exact_verified_roles(self):
         def row(scope, roles):
             links = ''.join(f'<li><a class="guavajam-permalink" data-guavajam-media-target="{role}" '
                             f'href="#{anchor}">{role}</a></li>' for role, anchor in roles)
@@ -185,6 +185,7 @@ class CitationPageTests(unittest.TestCase):
         for scope, roles, count in (
             ('image-unanchored', [], 0),
             ('image-only', [('image','figure')], 1),
+            ('code-only', [('code','figure')], 1),
             ('image-described', [('image','figure'),('description','words')], 2),
         ):
             with self.subTest(scope=scope):
@@ -197,6 +198,9 @@ class CitationPageTests(unittest.TestCase):
             ('image-only',[('description','figure')]),
             ('image-unanchored',[('image','figure')]),
             ('av',[('image','figure')]),
+            ('code-only', []),
+            ('code-only', [('image','figure')]),
+            ('code-only', [('code','figure'),('code','words')]),
             ('invalid',[]),
             ('image-described',[('image','figure'),('description','figure')]),
             ('image-described',[('image','figure'),('description','missing')]),

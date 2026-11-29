@@ -11,16 +11,16 @@
   --guavajam-prose-rule: #c5c5c5;
   --guavajam-icon-gap: .3em;
   --guavajam-tint: #f0eee9;
-  /* VS Code Light+ editor colors, adapted to Pandoc's Skylighting tokens. */
-  --guavajam-code-paper: #fff;
-  --guavajam-code-ink: #000;
+  /* Static Skylighting tokens on the same paper as the surrounding prose. */
+  --guavajam-code-paper: var(--guavajam-paper);
+  --guavajam-code-ink: var(--guavajam-ink);
   --guavajam-code-keyword: #0000ff;
   --guavajam-code-control: #af00db;
   --guavajam-code-type: #267f99;
   --guavajam-code-function: #795e26;
   --guavajam-code-string: #a31515;
   --guavajam-code-comment: #008000;
-  --guavajam-code-number: #098658;
+  --guavajam-code-number: #087c50;
   --guavajam-code-variable: #001080;
   --guavajam-code-constant: #0070c1;
   --guavajam-code-attribute: #e50000;
@@ -231,17 +231,17 @@ pre {
   max-width: 100%;
   overflow-x: auto;
   padding: .8rem 1rem;
-  border: 1px solid var(--guavajam-border);
+  border: 0;
   background: var(--guavajam-code-paper);
   color: var(--guavajam-code-ink);
-  border-radius: .15rem;
+  border-radius: 0;
   line-height: 1.45;
 }
 pre code { font-size: 1em; white-space: pre; overflow-wrap: normal; }
 
 /* Pandoc/Skylighting emits these spans at build time for language-tagged
    fences. Keep untagged blocks neutral and inline code on the reading palette.
-   VS Code uses richer TextMate scopes: several categories map approximately. */
+   Token colors must retain readable contrast against reading paper. */
 code.sourceCode :is(.kw, .im, .pp) { color: var(--guavajam-code-keyword); }
 code.sourceCode .cf { color: var(--guavajam-code-control); }
 code.sourceCode :is(.dt, .an, .in, .ot) { color: var(--guavajam-code-type); }
@@ -253,7 +253,7 @@ code.sourceCode .va { color: var(--guavajam-code-variable); }
 code.sourceCode .cn { color: var(--guavajam-code-constant); }
 code.sourceCode .at { color: var(--guavajam-code-attribute); }
 code.sourceCode :is(.al, .er, .wa) { color: var(--guavajam-code-error); }
-/* .op and .ex intentionally inherit the plain editor foreground. */
+/* .op and .ex intentionally inherit the reading foreground. */
 
 /* Keep real table semantics; the focusable wrapper scrolls on narrow screens. */
 .guavajam-scroll { max-width: 100%; overflow-x: auto; }
@@ -397,9 +397,9 @@ figure.guavajam-turn:target > figcaption.guavajam-turn-attribution { color: var(
     --guavajam-rule: #202020;
     --guavajam-prose-rule: #383838;
     --guavajam-tint: #25292c;
-    /* VS Code Dark+ editor colors; Dark+ inherits the Dark editor surface. */
-    --guavajam-code-paper: #1e1e1e;
-    --guavajam-code-ink: #d4d4d4;
+    /* The same static syntax palette on dark reading paper. */
+    --guavajam-code-paper: var(--guavajam-paper);
+    --guavajam-code-ink: var(--guavajam-ink);
     --guavajam-code-keyword: #569cd6;
     --guavajam-code-control: #c586c0;
     --guavajam-code-type: #4ec9b0;
@@ -478,8 +478,8 @@ figure.guavajam-turn:target > figcaption.guavajam-turn-attribution { color: var(
     --guavajam-rule: #666;
     --guavajam-prose-rule: #666;
     --guavajam-tint: #f5f5f5;
-    --guavajam-code-paper: #fff;
-    --guavajam-code-ink: #000;
+    --guavajam-code-paper: var(--guavajam-paper);
+    --guavajam-code-ink: var(--guavajam-ink);
   }
   /* Monochrome print is readable even when browsers omit backgrounds. */
   code.sourceCode span[class] { color: inherit; }
@@ -668,3 +668,11 @@ figure.guavajam-turn:target > figcaption.guavajam-turn-attribution { color: var(
   .guavajam-metadata-field { grid-template-columns: minmax(0, 1fr); row-gap: .1rem; }
 }
 .guavajam-reader-metadata .guavajam-metadata-field h1 { margin: 0; font: inherit; }
+
+/* Native pre owns scrolling; the shared object surface owns the apparatus. */
+.guavajam-code > pre, .guavajam-code > div.sourceCode > pre { margin: 0; }
+.guavajam-code > div.sourceCode { margin: 0; }
+.guavajam-code > .guavajam-media-linkline { margin-block-start: .55rem; }
+@media print {
+  .guavajam-code pre, .guavajam-code div.sourceCode { break-inside: auto; }
+}
