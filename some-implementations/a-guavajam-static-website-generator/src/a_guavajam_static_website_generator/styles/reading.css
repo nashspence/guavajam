@@ -676,3 +676,26 @@ figure.guavajam-turn:target > figcaption.guavajam-turn-attribution { color: var(
 @media print {
   .guavajam-code pre, .guavajam-code div.sourceCode { break-inside: auto; }
 }
+
+/* Provenance resources are one ordinary metadata value. As with the media
+   action line, each complete link wraps naturally; no new enclosure or scroll. */
+.guavajam-metadata-links {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem 1rem;
+  list-style: none; padding: 0; margin: 0; min-width: 0; white-space: normal;
+}
+.guavajam-metadata-links li { flex: none; margin: 0; min-width: 0; max-width: 100%; }
+.guavajam-metadata-links a, .guavajam-metadata-links a:visited {
+  display: inline-flex; align-items: baseline; gap: var(--guavajam-icon-gap);
+  max-width: 100%; min-inline-size: 0; min-block-size: 24px; padding-block: .1rem;
+  color: var(--guavajam-ink); font: inherit; text-decoration: none;
+  white-space: normal; overflow-wrap: anywhere;
+}
+.guavajam-metadata-links a > span { min-width: 0; overflow-wrap: anywhere; }
+.guavajam-metadata-links .guavajam-icon { align-self: center; color: var(--guavajam-link); }
+.guavajam-metadata-links a:hover .guavajam-icon,
+.guavajam-metadata-links a:focus-visible .guavajam-icon { color: var(--guavajam-link-hover); }
+@media (forced-colors: active) {
+  .guavajam-metadata-links a, .guavajam-metadata-links a:visited,
+  .guavajam-metadata-links a .guavajam-icon { color: LinkText; }
+  .guavajam-metadata-links a:focus-visible { outline-color: Highlight; }
+}
