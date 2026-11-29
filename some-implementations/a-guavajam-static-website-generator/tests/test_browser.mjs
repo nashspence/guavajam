@@ -37,6 +37,19 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
     const shape=await page.evaluate(()=>({h1:document.querySelectorAll('h1').length,ids:[...document.querySelectorAll('[id]')].map(n=>n.id),width:document.documentElement.scrollWidth,viewport:innerWidth,scripts:document.scripts.length,main:document.querySelectorAll('main').length,csp:document.querySelector('meta[http-equiv="Content-Security-Policy"]').content}));
     assert.equal(await page.locator('.guavajam-reader-metadata h1').count(),1);
     assert.equal(await page.locator('.guavajam-reader-metadata a[download][type="application/json"]').count(),1);
+    const metadataLinks=page.locator('.guavajam-metadata-links');
+    assert.equal(await metadataLinks.count(),1);
+    assert.deepEqual(await metadataLinks.locator('a').allTextContents(),['Source document','Canonical citation']);
+    assert(await metadataLinks.evaluate(n=>{
+      const style=getComputedStyle(n),row=n.closest('.guavajam-metadata-field');
+      const box=n.getBoundingClientRect();
+      return row.querySelector('dt').textContent==='Links' && row===row.parentElement.lastElementChild &&
+        style.flexWrap==='wrap' && style.overflowX==='visible' && n.scrollWidth<=n.clientWidth+1 &&
+        [...n.querySelectorAll('a')].every(a=>{
+          const r=a.getBoundingClientRect();
+          return r.left>=box.left-1 && r.right<=box.right+1 && r.height>=23;
+        });
+    }),engine+' portable metadata links wrap and stay in their final field');
     assert.equal(await page.locator('article.guavajam-edition > hr.guavajam-document-divider').count(),1);
     assert(await page.locator('.guavajam-document-divider').evaluate(n=>{
       const style=getComputedStyle(n);

@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 from guavajam.bibliography import ordered_authors
 
 from .citation_routes import relative_href, source_download
-from .icons import link_icon
+from .icons import download_icon, icon, link_icon, link_mime
 
 
 SUBJECT_FIELDS = (
@@ -24,10 +24,25 @@ def _field(label, value, *, css='', heading=False):
             '<dt>' + escape(label) + '</dt><dd>' + content + '</dd></div>')
 
 
-def _linked_field(label, href, text, *, download=False):
-    return ('<div class="guavajam-metadata-field"><dt>' + escape(label) + '</dt><dd><a href="' +
-            escape(href, quote=True) + '"' + (' download' if download else '') + '>' +
-            escape(text) + '</a></dd></div>')
+def _metadata_link(label, href, *, download=False, format_name=''):
+    """Purpose-only visible names; preserve exact destinations and file types."""
+    mime = link_mime(href) if download else ''
+    attrs = (' download type="' + escape(mime, quote=True) + '"' if download else '')
+    accessible = label + (' (' + format_name + ')' if format_name else '')
+    title = label + (' (' + mime + ')' if mime else '')
+    # The whole label is the link, including in CSS-free clients. Do not let
+    # generic prose decoration reintroduce a visible MIME suffix.
+    return ('<li><a href="' + escape(href, quote=True) + '"' + attrs +
+            ' data-guavajam-icon="" lang="en" aria-label="' + escape(accessible, quote=True) +
+            '" title="' + escape(title, quote=True) + '">' +
+            icon(download_icon(mime) if download else 'link') +
+            '<span>' + escape(label) + '</span></a></li>')
+
+
+def _links_field(links):
+    return ('<div class="guavajam-metadata-field"><dt>Links</dt><dd>'
+            '<ul class="guavajam-metadata-links" role="list">' +
+            ''.join(links) + '</ul></dd></div>')
 
 
 def reader_metadata(*, facts, publication, source, revision, source_sha256, view,
@@ -86,11 +101,12 @@ def reader_metadata(*, facts, publication, source, revision, source_sha256, view
     cited = str(PurePosixPath(download).with_suffix('.citation.json'))
     if manuscript and issued:
         cited = relative_href(view, '../CITATION.json')
-    provenance += (_field('Source path', source) + _field('Source SHA-256', source_sha256) +
-                   _linked_field('Source document', download, source, download=True) +
-                   _linked_field('Canonical citation', cited, PurePosixPath(cited).name, download=True))
+    provenance += _field('Source path', source) + _field('Source SHA-256', source_sha256)
+    links = [_metadata_link('Source document', download, download=True, format_name='GFM'),
+             _metadata_link('Canonical citation', cited, download=True, format_name='JSON')]
     if issued:
-        provenance += _linked_field('Verification record', relative_href(view, '../SOURCE.json'), 'SOURCE.json', download=True)
+        links.append(_metadata_link('Verification record', relative_href(view, '../SOURCE.json'),
+                                    download=True, format_name='JSON'))
         if manuscript:
             committer = issued['committer']
             if committer['name']:
@@ -98,11 +114,13 @@ def reader_metadata(*, facts, publication, source, revision, source_sha256, view
                 if committer['email']:
                     identity = '<a href="mailto:' + escape(committer['email'], quote=True) + '">' + identity + '</a>'
                 provenance += '<div class="guavajam-metadata-field"><dt>Committer</dt><dd>' + identity + '</dd></div>'
-        else:
-            provenance += _linked_field('Manuscript', relative_href(view, 'index.html'), 'Manuscript')
-        provenance += _linked_field('Source repository', relative_href(view, '../source.bundle'), 'Git bundle', download=True)
+        links.append(_metadata_link('Source repository', relative_href(view, '../source.bundle'),
+                                    download=True, format_name='Git bundle'))
         if manuscript and issued['repository']:
             provenance += _field('Repository location', issued['repository'])
+        if not manuscript:
+            links.append(_metadata_link('Manuscript', relative_href(view, 'index.html')))
+    provenance += _links_field(links)
 
     rights = _field('Rights', publication.get('rights') or 'No rights statement declared')
     locators = ([('Subject', item) for item in publication.get('subjects', ())] +
