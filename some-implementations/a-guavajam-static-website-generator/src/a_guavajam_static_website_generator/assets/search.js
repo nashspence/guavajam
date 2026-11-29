@@ -78,7 +78,7 @@ if (form) (async () => {
     settled();
     worker?.terminate(); worker = undefined; workerEpoch++; routingController?.abort();
     activeQuery = queuedQuery = undefined;
-    demoteStaticFacets();
+    disclosure.hidden = false; toggle.setAttribute('aria-expanded', 'true');
     if (listing) listing.hidden = false;
     summary.textContent = staticStatus;
     failure.hidden = false;
@@ -129,13 +129,6 @@ if (form) (async () => {
     updateFacetSelection();
   }
 
-  function demoteStaticFacets() {
-    for (const button of fallback.querySelectorAll('button.guavajam-facet-type[data-facet]')) {
-      const span = document.createElement('span'); span.className = 'guavajam-facet-type';
-      span.textContent = button.textContent; button.replaceWith(span);
-    }
-  }
-
   function facetSelection(event) {
     const button = event.target.closest('button.guavajam-facet-type[data-facet][data-value]');
     if (!button) return;
@@ -151,7 +144,10 @@ if (form) (async () => {
       filter.values = filter.values.includes(value) ? filter.values.filter(item => item !== value) : [...filter.values, value];
       const selected = next.filter(item => item.values.length);
       try { serializeMetadata(selected); }
-      catch (error) { failure.textContent = error.message; failure.hidden = false; return; }
+      catch (error) {
+        disclosure.hidden = false; toggle.setAttribute('aria-expanded', 'true');
+        failure.textContent = error.message; failure.hidden = false; return;
+      }
       facetState.metadata = selected;
       form.dispatchEvent(new Event('guavajam-metadata-change'));
     } else {
@@ -771,12 +767,8 @@ if (form) (async () => {
   toggle.addEventListener('click', () => {
     disclosure.hidden = !disclosure.hidden;
     toggle.setAttribute('aria-expanded', String(!disclosure.hidden));
-    if (disclosure.hidden) {
-      demoteStaticFacets(); form.dispatchEvent(new Event('guavajam-facets-hide'));
-    } else {
-      promoteStaticFacets();
-      if (scope === 'collection') loadFacets();
-    }
+    if (disclosure.hidden) form.dispatchEvent(new Event('guavajam-facets-hide'));
+    else if (scope === 'collection') loadFacets();
     if (disclosure.hidden && scope === 'history') { stop(); executed = false; }
   });
 
@@ -809,12 +801,13 @@ if (form) (async () => {
         if (control.max && control.value > control.max) control.value = control.max;
       }
     }
-    updateFacetSelection();
+    // Row labels are deliberate search triggers even with the panel closed.
+    // Promotion installs controls only; it never loads a corpus or its runtime.
+    promoteStaticFacets();
     const requested = Number(parameters.get('page'));
     page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1;
     if (parameters.has('scope') || parameters.has('q')) {
       disclosure.hidden = false; toggle.setAttribute('aria-expanded', 'true');
-      promoteStaticFacets();
     }
     if (!disclosure.hidden && scope === 'collection') loadFacets();
     if (parameters.has('q') && (scope !== 'history' || executableHistory()))

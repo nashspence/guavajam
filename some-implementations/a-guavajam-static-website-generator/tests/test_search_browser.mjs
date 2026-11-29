@@ -97,21 +97,32 @@ try {
         const complete=(page,total)=>page.waitForFunction(total=>!document.querySelector('#guavajam-search-results').hidden&&!document.querySelector('#guavajam-search-results').hasAttribute('aria-busy')&&document.querySelector('#guavajam-search-status').textContent===total+' total',total);
         const facet=(page,list,title,kind='tag')=>page.locator(list+' > li').filter({has:page.locator('h3 .guavajam-link-label').filter({hasText:new RegExp('^'+title+'$')})}).locator('.guavajam-'+kind+' > button').first();
         const frame=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-        await touch.goto(base);await touch.locator('#guavajam-search-toggle').tap();
+        await touch.goto(base);
+        assert(await touch.locator('#guavajam-index-search').evaluate(n=>n.hidden));
         let target=facet(touch,'#guavajam-static-list','Work 15');
         await target.scrollIntoViewIfNeeded();const originalTop=(await target.boundingBox()).y;
         await target.tap();await complete(touch,21);await frame(touch);
         target=facet(touch,'#guavajam-search-results','Work 15');
         assert(Math.abs((await target.boundingBox()).y-originalTop)<2,'A static row facet remains at its tapped vertical position');
         assert(!await touch.locator('.guavajam-search-filters').evaluate(node=>node.open));
+        assert(await touch.locator('#guavajam-index-search').evaluate(n=>n.hidden),'A direct tag tap keeps Search closed');
         await target.tap();await complete(touch,22);await frame(touch);
         target=facet(touch,'#guavajam-search-results','Work 15');
         assert(Math.abs((await target.boundingBox()).y-originalTop)<2,'Removing the same filter keeps the searched row in place');
+        await touch.locator('#guavajam-search-toggle').tap();
         await touch.locator('.guavajam-disclosure-arrow').tap();
         await target.scrollIntoViewIfNeeded();const openTop=(await target.boundingBox()).y;
         await target.tap();await complete(touch,21);await frame(touch);
         assert(await touch.locator('.guavajam-search-filters').evaluate(node=>node.open));
         assert(Math.abs((await facet(touch,'#guavajam-search-results','Work 15').boundingBox()).y-openTop)<2,'An already-open reveal also keeps the tapped row stable');
+
+        await touch.locator('#guavajam-search-toggle').tap();
+        await facet(touch,'#guavajam-search-results','Work 15').tap();await complete(touch,22);
+        assert(await touch.locator('#guavajam-index-search').evaluate(n=>n.hidden),'Closing Search leaves row filtering available');
+        await touch.goto(base);
+        await facet(touch,'#guavajam-static-list','Work 02','subject').tap();await complete(touch,1);
+        assert(new URL(touch.url()).searchParams.get('subject'));
+        assert(await touch.locator('#guavajam-index-search').evaluate(n=>n.hidden),'A direct subject tap keeps Search closed');
 
         // A one-result page can be shorter than the viewport. Respect its
         // physical scroll bounds rather than adding blank layout space.
@@ -134,7 +145,7 @@ try {
         delayed.setDefaultTimeout(15000);delayed.on('pageerror',error=>errors.push(error.message));
         let release;const gate=new Promise(resolve=>{release=resolve;});
         await delayedContext.route('**/*.sqlite.gz',async route=>{await gate;await route.continue();});
-        await delayed.goto(base);await delayed.locator('#guavajam-search-toggle').tap();
+        await delayed.goto(base);
         const download=delayed.waitForRequest(request=>/\.sqlite\.gz$/.test(new URL(request.url()).pathname));
         target=facet(delayed,'#guavajam-static-list','Work 15');await target.scrollIntoViewIfNeeded();
         await target.tap();await download;
@@ -144,6 +155,28 @@ try {
         release();await complete(delayed,21);await frame(delayed);
         assert(Math.abs(await delayed.evaluate(()=>scrollY)-moved)<2,'An asynchronous result never pulls the reader back after a later scroll');
         await delayedContext.close();
+      }
+
+      // Keyboard activation uses the same cold-start path and preserves URL
+      // history without requiring the query panel to open first.
+      {
+        const keyboardContext=await browser.newContext(),keys=await keyboardContext.newPage(),downloads=[];
+        keys.on('pageerror',error=>errors.push(error.message));
+        keys.on('request',request=>downloads.push(request.url()));
+        await keys.goto(base);
+        const first=keys.locator('#guavajam-static-list .guavajam-tag button').first();await first.waitFor();
+        assert(!downloads.some(url=>/(?:\.wasm|\.sqlite(?:\.gz)?|search-worker\.js)(?:\?|$)/.test(url)));
+        const value=await first.getAttribute('data-value');await first.focus();await keys.keyboard.press('Enter');
+        await keys.waitForFunction(()=>!document.querySelector('#guavajam-search-results').hidden&&!document.querySelector('#guavajam-search-results').hasAttribute('aria-busy'));
+        assert.equal(new URL(keys.url()).searchParams.get('keyword'),value);
+        assert(await keys.locator('#guavajam-index-search').evaluate(n=>n.hidden));
+        assert.notEqual(await keys.locator(':focus').evaluate(n=>n.tagName),'BODY');
+        await keys.goBack();await keys.locator('#guavajam-static-list').waitFor({state:'visible'});
+        assert(!new URL(keys.url()).searchParams.has('keyword'));
+        assert(await keys.locator('#guavajam-static-list .guavajam-tag button').count()>0);
+        await keys.goForward();await keys.waitForFunction(()=>!document.querySelector('#guavajam-search-results').hidden&&!document.querySelector('#guavajam-search-results').hasAttribute('aria-busy'));
+        assert.equal(new URL(keys.url()).searchParams.get('keyword'),value);
+        await keyboardContext.close();
       }
 
       // All four directories use the same closed search panel. Inspect
@@ -315,8 +348,8 @@ try {
       assert.equal(await page.locator('#guavajam-works-heading').textContent(), 'Works');
       assert.equal(await page.locator('#guavajam-search-spinner').isVisible(), false);
       assert.equal(await page.locator('#guavajam-static-list .guavajam-facet').count() > 0, true);
-      assert.equal(await page.locator('#guavajam-static-list button.guavajam-facet-type').count(), 0,
-        'no inert metadata controls before SQLite is enabled');
+      assert(await page.locator('#guavajam-static-list button.guavajam-facet-type').count()>0,
+        'row filters are available without loading SQLite or opening Search');
       assert.equal(await page.locator('#guavajam-static-list').evaluate(node =>
         node.textContent.includes('Committed by')), false);
       assert.equal(loaded.some(url => /(?:\.wasm|\.sqlite(?:\.gz)?|search-worker\.js)(?:\?|$)/.test(url)), false,
@@ -645,11 +678,14 @@ try {
         }
         const fallback = await failure.newPage();
         await fallback.goto(base);
-        await fallback.locator('#guavajam-search-toggle').click();
-        await fallback.locator('#guavajam-search button[type=submit]').click();
+        await fallback.locator('#guavajam-static-list .guavajam-tag button').first().click();
         await fallback.waitForFunction(() => document.querySelector('#guavajam-search-message').textContent.includes('incomplete'));
         assert.equal(await fallback.locator('#guavajam-static-list').isVisible(), true);
         assert.equal(await fallback.locator('#guavajam-static-list > li').count(), 20);
+        assert(await fallback.getByRole('button',{name:'Retry search',exact:true}).isVisible(),'A failed direct filter reveals recovery controls');
+        assert(await fallback.locator('#guavajam-static-list .guavajam-tag button').count()>0);
+        await fallback.locator('#guavajam-search-toggle').click();
+        assert(await fallback.locator('#guavajam-static-list .guavajam-tag button').count()>0,'Labels remain available after closing failed search');
         await failure.close();
       }
       // An open page may outlive an atomic deployment which removes its old
