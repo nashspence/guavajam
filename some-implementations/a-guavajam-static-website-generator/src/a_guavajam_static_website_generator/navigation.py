@@ -212,7 +212,8 @@ def reader_navigation(path):
     supporting = '/supporting/' in path
     prefix = '../' if supporting else ''
     return ('<nav class="guavajam-document-nav" aria-label="Edition documents">' +
-            ('<a href="../index.html">Manuscript</a> · ' if supporting else '') +
+            ('<a href="../index.html">Manuscript</a> · <a href="' +
+             path.rsplit('/', 1)[1].removesuffix('.md') + '.metadata.html">Metadata</a> · ' if supporting else '') +
             '<a href="' + prefix + 'documents.html">All documents in this edition</a></nav>')
 
 

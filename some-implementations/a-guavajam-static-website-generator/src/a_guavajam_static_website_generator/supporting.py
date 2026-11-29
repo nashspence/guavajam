@@ -2,6 +2,13 @@ from guavajam.source_ast import walk, plain_text
 from guavajam.supporting_gfm import timestamp_label
 from .icons import link_icon, inline_icon
 
+def metadata_anchor(ast, positions):
+    """The core's verified metadata identity belongs to the metadata surface."""
+    return next((anchor for anchor, index in positions.items()
+                 if ast['blocks'][index]['t'] == 'Div'
+                 and 'guavajam-document-metadata' in ast['blocks'][index]['c'][0][1]), None)
+
+
 def present(ast, positions, navigation=None):
     """Put source anchors on their own semantic elements, preserving quoted turns."""
     from html import escape
@@ -10,8 +17,8 @@ def present(ast, positions, navigation=None):
     indexed={position:key for key,position in positions.items()}
     result=[];turn=None
     for index,block in enumerate(ast['blocks']):
-        if index == 0:
-            continue  # The citation presents the metadata title.
+        if index == 0 or (block['t'] == 'Div' and 'guavajam-document-metadata' in block['c'][0][1]):
+            continue  # The citation owns the title; declared fields have their own page.
         anchor=indexed.get(index)
         if block['t']=='Div' and 'guavajam-reviewed-turn-start' in block['c'][0][1]:
             turn=dict(block['c'][0][2]);turn['anchor']=anchor
@@ -29,19 +36,13 @@ def present(ast, positions, navigation=None):
                     or plain_text(block).startswith(('Model: ','Thinking effort: ')))
                 if metadata:block['c']=block['c'][0]['c']
                 cls='guavajam-passage-datetime' if metadata else 'guavajam-supporting-element'
-                if block['t']=='Div' and 'guavajam-document-metadata' in block['c'][0][1]:
-                    block['c'][0][0]=anchor;block['c'][0][2].extend([['role','group'],['aria-label','Document metadata']])
-                    block['c'][1].insert(0,{'t':'Para','c':[{'t':'Str','c':'Document metadata'},{'t':'Space'},link]})
-                else:
-                    if block['t'] in {'Para','Plain'}:block['c'].extend([{'t':'Space'},link]);children=[block]
-                    else:children=[block,{'t':'Para','c':[link]}]
-                    block={'t':'Div','c':[[anchor,[cls],[]],children]}
+                if block['t'] in {'Para','Plain'}:block['c'].extend([{'t':'Space'},link]);children=[block]
+                else:children=[block,{'t':'Para','c':[link]}]
+                block={'t':'Div','c':[[anchor,[cls],[]],children]}
         result.append(block)
     contents = contents_blocks(navigation['anchors'], positions)
     if contents:
-        # Keep the literal document metadata beside its title, ahead of the TOC.
-        insertion = 1 if result and result[0].get('t') == 'Div' and 'guavajam-document-metadata' in result[0]['c'][0][1] else 0
-        result[insertion:insertion] = contents
+        result[:0] = contents
     ast['blocks']=result
     for node in walk(ast['blocks']):
         if node['t']=='Span' and 'data-guavajam-datetime' in dict(node['c'][0][2]):

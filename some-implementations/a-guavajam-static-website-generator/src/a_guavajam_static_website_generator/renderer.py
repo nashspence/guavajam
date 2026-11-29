@@ -92,7 +92,7 @@ def _make_media(item):
     return '\n'.join(out)
 
 
-def _href(url, *, kind, path, sha, repo, origin, supporting, downloads, source_root):
+def _href(url, *, kind, path, sha, repo, origin, supporting, downloads, source_root, metadata_anchors):
     parsed = urlsplit(url)
     if parsed.scheme:
         if parsed.scheme == 'mailto' and kind == 'Link' and parsed.netloc == '' and parsed.path and not parsed.query:
@@ -109,6 +109,8 @@ def _href(url, *, kind, path, sha, repo, origin, supporting, downloads, source_r
     if local.startswith(('/', '\\')) or '\\' in local or '\x00' in local:
         raise RenderError('ambiguous decoded local link')
     if not local:
+        if fragment and metadata_anchors.get(path) == fragment:
+            return PurePosixPath(path).stem + '.metadata.html'
         if fragment and re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*',fragment): return '#' + fragment
         raise RenderError('invalid local fragment')
     relative = PurePosixPath(path).parent
@@ -127,6 +129,8 @@ def _href(url, *, kind, path, sha, repo, origin, supporting, downloads, source_r
             href = ('../' if '/supporting/' in path else '') + 'index.html'
         else:
             href = ('supporting/' if path.endswith('/manuscript.md') else '') + PurePosixPath(dest).stem + '.html'
+        if fragment and metadata_anchors.get(dest) == fragment:
+            return href.removesuffix('.html') + '.metadata.html'
         return href + (('#' + fragment) if fragment else '')
     if kind == 'Image' and dest.startswith('content/assets/'):
         ext = PurePosixPath(dest).suffix.removeprefix('.')
@@ -142,7 +146,7 @@ def _href(url, *, kind, path, sha, repo, origin, supporting, downloads, source_r
     raise RenderError('unresolved local link outside the committed publication content')
 
 
-def _transform(ast, *, path, sha, repo, origin, supporting, downloads, media=True, source=None, source_root=None):
+def _transform(ast, *, path, sha, repo, origin, supporting, downloads, metadata_anchors, media=True, source=None, source_root=None):
     from guavajam.validate_sources import validate_front_matter,validate_work_fields,validate_pandoc_front_matter,inspect_manuscript_syntax,walk
     from guavajam.table_captions import normalize_table_captions
     from .presentation import abstract_html, prepare_presentation_ast
@@ -177,6 +181,8 @@ def _transform(ast, *, path, sha, repo, origin, supporting, downloads, media=Tru
         front, fields, _ = split_frontmatter(source)
         navigation=extract(ast,positions)
         navigation['metadata'] = fields
+        if anchor := metadata_anchors.get(path):
+            navigation['metadata_anchor'] = anchor
         if front.get('abstract'):
             navigation['text'] = front['abstract'] + ' ' + navigation['text']
         ast=present(ast,positions,navigation)
@@ -188,14 +194,14 @@ def _transform(ast, *, path, sha, repo, origin, supporting, downloads, media=Tru
         if node['t'] in ('Link','Image'):
             url=node['c'][2][0]
             if url.startswith('#') and unquote(url[1:]) not in anchors :raise RenderError('unresolved explicit source fragment')
-            node['c'][2][0]=_href(url,kind=node['t'],path=path,sha=sha,repo=repo,origin=origin,supporting=supporting,downloads=downloads,source_root=source_root)
+            node['c'][2][0]=_href(url,kind=node['t'],path=path,sha=sha,repo=repo,origin=origin,supporting=supporting,downloads=downloads,source_root=source_root,metadata_anchors=metadata_anchors)
             if node['t'] == 'Link' and '/downloads/' in '/' + node['c'][2][0]:
                 node['c'][0][2].append(['download', ''])
                 if mime := link_mime(url): node['c'][0][2].append(['type', mime])
     return ast,items,anchors,front,navigation
 
 
-def _html(*, title, language, revision_sha, path, body, css, origin, preview, facts=None, details=None, navigation='', site_origin=None):
+def _html(*, title, language, revision_sha, path, body, css, origin, preview, facts=None, details=None, navigation='', site_origin=None, indexable=True):
     if not re.fullmatch(r'[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*', language):
         language = 'en'
     if preview:
@@ -209,7 +215,7 @@ def _html(*, title, language, revision_sha, path, body, css, origin, preview, fa
            "script-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'")
     # Only issued source documents belong in search results. Keep directories
     # and unsigned previews crawlable so robots can read their noindex rule.
-    robots = 'index, follow' if not preview and RECORD.fullmatch(path) else 'noindex, follow'
+    robots = 'index, follow' if indexable and not preview and RECORD.fullmatch(path) else 'noindex, follow'
     facts=facts or {};head=['<meta name="robots" content="' + robots + '">']
     if facts:
         from guavajam.bibliography import ordered_authors
@@ -300,6 +306,8 @@ def _render_snapshot(root, files, sha, output, *, preview, site_origin, supporti
             raise RenderError('invalid canonical HTTPS asset policy') from None
     else:
         origin = ''
+    from .supporting import metadata_anchor
+    metadata_anchors, metadata_bytes = {}, 0
     for relative in files:
         path = relative.as_posix()
         if not RECORD.fullmatch(path) or '/supporting/' not in path:
@@ -307,6 +315,11 @@ def _render_snapshot(root, files, sha, output, *, preview, site_origin, supporti
         raw = _snapshot_blob(root, path, 8 * 1024 * 1024)
         ast, positions = parse_gfm_record(raw.decode('utf-8'), policy=AssetPolicy(origin) if origin else None)
         supporting.add(path, ast, positions)
+        if anchor := metadata_anchor(ast, positions):
+            metadata_bytes += len(path.encode('utf-8')) + len(anchor.encode('utf-8')) + 256
+            if metadata_bytes > 64 * 1024 * 1024:
+                raise RenderError('document metadata routes exceed the 64-MiB operation budget')
+            metadata_anchors[path] = anchor
         del ast
     _, body, line, _ = validate_front_matter(Path(manuscript), source.decode('utf-8'))
     info, _ = inspect_manuscript_syntax(Path(manuscript), body, line)
@@ -336,7 +349,7 @@ def _render_snapshot(root, files, sha, output, *, preview, site_origin, supporti
         ast = json.loads(pandoc(source)) if path == manuscript else None
         ast, items, anchors, meta, navigation = _transform(
             ast, path=path, sha=sha, repo=None, origin=origin, supporting=supporting,
-            downloads=downloads, media=path == manuscript, source=source.decode('utf-8'), source_root=root)
+            downloads=downloads, metadata_anchors=metadata_anchors, media=path == manuscript, source=source.decode('utf-8'), source_root=root)
         from .identities import writer_prefix, restore_source_ids
         prefix = writer_prefix(anchors)
         body = pandoc(json.dumps(ast, ensure_ascii=False).encode('utf-8'),
@@ -353,6 +366,8 @@ def _render_snapshot(root, files, sha, output, *, preview, site_origin, supporti
         detail = {'title': title, 'language': language, 'anchors': sorted(anchors),
                   'view': dest, 'source_sha256': hashlib.sha256(source).hexdigest(),
                   **({'abstract': meta['abstract']} if meta.get('abstract') else {})}
+        if anchor := metadata_anchors.get(path):
+            detail['metadata_anchor'] = anchor
         documents[path] = detail
         summary_bytes += len(encoded(detail)) + len(path.encode('utf-8')) + 256
         if summary_bytes > 64 * 1024 * 1024:
@@ -365,6 +380,19 @@ def _render_snapshot(root, files, sha, output, *, preview, site_origin, supporti
         download = source_download(dest)
         write(download, source)
         write(str(PurePosixPath(download).with_suffix('.citation.json')), encoded(citation(record, document=path)))
+        if path != manuscript:
+            from .metadata import document_metadata_body
+            from .citation_routes import document_metadata
+            metadata_body = document_metadata_body(facts=meta, fields=navigation['metadata'], source=path,
+                revision=sha, source_sha256=detail['source_sha256'], view=dest, edition=False)
+            metadata_page = _html(title=title + ' — Metadata', language=language, revision_sha=sha,
+                path=path, body=metadata_body, css=css + '\n' +
+                    (Path(__file__).parent / 'styles/catalog.css').read_text('utf-8'),
+                origin=origin, preview=preview, indexable=False,
+                facts=manuscript_facts, details=detail, site_origin=site_origin,
+                navigation='<nav class="guavajam-document-nav" aria-label="Document links"><a href="' +
+                    escape(PurePosixPath(dest).name, quote=True) + '">Document</a></nav>')
+            write(document_metadata(dest), metadata_page.encode('utf-8'))
         del navigation, source, body
     directory = _html(title='Documents in this edition', language='en', revision_sha=sha,
         path='', body='<h1>Documents in this edition</h1>' + document_directory({'documents': documents}),

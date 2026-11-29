@@ -90,13 +90,16 @@ def write_document(root, canonical, preview, source, document):
 
 def _validate(document, details):
     if any(document.get(key) != details.get(key) for key in
-           ('title', 'language', 'view', 'source_sha256', 'abstract')):
+           ('title', 'language', 'view', 'source_sha256', 'abstract', 'metadata_anchor')):
         raise CatalogError('search: navigation document identity mismatch')
     if not isinstance(document.get('text'), str) or len(document['text'].encode('utf-8')) > MAX_DOCUMENT_BYTES:
         raise CatalogError('search: document text exceeds indexing bounds')
     anchors = document.get('anchors')
     if not isinstance(anchors, list) or not isinstance(document.get('blocks'), list):
         raise CatalogError('search: missing ordered navigation anchors or source blocks')
+    metadata_anchor = document.get('metadata_anchor')
+    if metadata_anchor is not None and (not document.get('metadata') or metadata_anchor not in details['anchors']):
+        raise CatalogError('search: metadata route differs from its declared source identity')
     seen = {}
     for position, anchor in enumerate(anchors):
         identifier = anchor.get('anchor')

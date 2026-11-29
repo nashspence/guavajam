@@ -63,8 +63,15 @@ A repeatable procedure.
 <a id="closing-text"></a>
 
 A bounded conclusion.
+
+<a id="fields-reference"></a>
+
+See [the declared fields](#metadata).
 """)
         (supporting / 'plain.md').write_text('---\ntitle: Plain note\n---\n\n<a id="observation"></a>\n\nAn unsectioned observation.\n')
+        manuscript = self.publisher.repo / 'content/manuscript.md'
+        with manuscript.open('a') as stream:
+            stream.write('\n<a id="fields-reference"></a>\n## Evidence fields\n\nSee [the supporting metadata](supporting/note.md#metadata).\n')
         self.revision = self.publisher.publish('Add reviewed supporting evidence')
         self.publisher.git('switch', '-c', 'private-draft')
         (self.publisher.repo / 'draft.txt').write_text('A draft outside the selected edition.')
@@ -120,6 +127,46 @@ A bounded conclusion.
         self.assertIn('href="../../source.bundle" download', html)
         self.assertIn('href="note.html"', html)
         self.assertIn('No document metadata declared.', (self.read / 'supporting/plain.metadata.html').read_text())
+
+    def test_declared_fields_have_one_readable_page_and_source_links_resolve_there(self):
+        note = (self.read / 'supporting/note.html').read_text()
+        metadata = (self.read / 'supporting/note.metadata.html').read_text()
+        self.assertNotIn('id="metadata"', note)
+        self.assertNotIn('guavajam-document-metadata', note)
+        for value in ('literal evidence', 'North &amp; South', 'Estuary'):
+            self.assertNotIn(value, note)
+            self.assertIn(value, metadata)
+        for name, target in [('index.html', 'supporting/note.metadata.html'),
+                             ('supporting/note.html', 'note.metadata.html')]:
+            html = (self.read / name).read_text()
+            links = [attrs.get('href') for tag, attrs in Tags(html).tags if tag == 'a']
+            self.assertIn(target, links)
+            self.assertNotIn(target.removesuffix('.metadata.html') + '.html#metadata', links)
+        self.assertIn('id="section-overview"', note)
+        self.assertIn('id="overview-text"', note)
+        self.assertEqual(self.publisher.git('show', self.revision + ':content/supporting/note.md') + '\n',
+                         (self.read / 'supporting/note.gfm').read_text())
+
+    def test_metadata_passage_links_use_the_same_page_in_static_and_sqlite_lists(self):
+        import sqlite3
+        from a_guavajam_static_website_generator.citation_routes import citation_fragment
+        expected = 'editions/' + self.revision + '/read/supporting/note.metadata.html'
+        for database in (self.output / 'history.sqlite', self.edition / 'search/passages.sqlite'):
+            with sqlite3.connect(database) as connection:
+                rows = connection.execute("SELECT p.url,p.citation_json FROM passages p "
+                    "JOIN documents d ON d.id=p.document_id JOIN editions e ON e.id=p.edition_id "
+                    "WHERE e.revision=? AND d.path='content/supporting/note.md' AND p.anchor='metadata'",
+                    (self.revision,)).fetchall()
+                self.assertEqual(1, len(rows))
+                self.assertEqual(expected, rows[0][0])
+                self.assertIn(['code', '#metadata'], json.loads(rows[0][1])['source'])
+        identifier = citation_fragment('content/supporting/note.md', 'metadata')
+        pages = [self.read / 'passages.html', *self.read.glob('passages/page/*.html')]
+        entry = next(re.search(r'<li[^>]*id="' + identifier + r'".*?</li>', page.read_text(), re.S)[0]
+                     for page in pages if 'id="' + identifier + '"' in page.read_text())
+        links = [attrs.get('href') for tag, attrs in Tags(entry).tags if tag == 'a']
+        self.assertIn('supporting/note.metadata.html', links)
+        self.assertNotIn('supporting/note.html#metadata', links)
 
     def test_repository_download_restores_the_exact_edition_without_private_branches(self):
         for revision in self.publisher.revisions:
