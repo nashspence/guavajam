@@ -151,6 +151,23 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
       }
     }
     if(name==='index.html'){
+      const washed=page.locator(':is(.guavajam-transcript[aria-labelledby="transcript"],.guavajam-media-description[aria-labelledby="image-words"]) pre');
+      assert.equal(await washed.count(),2);
+      for(const block of await washed.all()){
+        const style=await block.evaluate(n=>{
+          const s=getComputedStyle(n),root=getComputedStyle(document.documentElement);
+          const light=matchMedia('(prefers-color-scheme: light)').matches;
+          return {background:s.backgroundColor,border:s.borderTopWidth,white:getComputedStyle(n.querySelector('code')).whiteSpace,
+            type:s.getPropertyValue('--guavajam-code-type').trim(),attribute:s.getPropertyValue('--guavajam-code-attribute').trim(),
+            expectedType:light?'#24758d':root.getPropertyValue('--guavajam-code-type').trim(),
+            expectedAttribute:light?'#dc0000':root.getPropertyValue('--guavajam-code-attribute').trim()};
+        });
+        assert.equal(style.background,'rgba(0, 0, 0, 0)',engine+' code must share the surrounding wash');
+        assert.equal(style.border,'0px');assert.equal(style.white,'pre');
+        assert.equal(style.type,style.expectedType);assert.equal(style.attribute,style.expectedAttribute);
+      }
+    }
+    if(name==='index.html'){
       const listing=page.locator('.guavajam-media-unit-code:has([data-guavajam-media-scope="code-only"])');
       assert.equal(await listing.count(),1);
       assert.equal(await listing.locator('pre code').textContent(),Buffer.from(fixture.code_payload,'base64').toString().replace(/\n$/,''));
@@ -185,7 +202,13 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
   if(await accessible.evaluate(()=>matchMedia('(forced-colors: active)').matches))
     assert(await accessible.locator('.guavajam-media-unit').evaluateAll(nodes=>nodes.every(n=>
       getComputedStyle(n).backgroundColor===getComputedStyle(document.body).backgroundColor)));
+  if(await accessible.evaluate(()=>matchMedia('(forced-colors: active)').matches))
+    assert(await accessible.locator('.guavajam-transcript pre,.guavajam-media-description pre').evaluateAll(nodes=>nodes.every(n=>
+      getComputedStyle(n).backgroundColor===getComputedStyle(document.body).backgroundColor&&
+      getComputedStyle(n).color===getComputedStyle(n.querySelector('code .kw')||n.querySelector('code')).color)));
   await accessible.emulateMedia({forcedColors:'none',media:'print'});
+  assert(await accessible.locator('.guavajam-transcript pre,.guavajam-media-description pre').evaluateAll(nodes=>nodes.every(n=>
+    getComputedStyle(n).backgroundColor===getComputedStyle(document.body).backgroundColor)));
   assert(await accessible.locator('.guavajam-media-unit').evaluateAll(nodes=>nodes.every(n=>
     getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(n).padding==='0px')));
   assert.equal(await accessible.locator('.guavajam-code .guavajam-media-linkline').first().evaluate(n=>getComputedStyle(n).display),'none');

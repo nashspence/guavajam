@@ -534,11 +534,21 @@ figure.guavajam-turn:target > figcaption.guavajam-turn-attribution { color: var(
 @media screen {
   .guavajam-media-unit:where(:has(> :is(.guavajam-transcript, .guavajam-media-description))) {
     --guavajam-media-inset: .65rem;
+    /* Code is ink on the surrounding paper, not an opaque nested surface. */
+    --guavajam-code-paper: transparent;
     margin-inline: calc(-1 * var(--guavajam-media-inset));
     padding-inline: var(--guavajam-media-inset);
     padding-block: var(--guavajam-media-inset) .9rem;
     background: var(--guavajam-media-paper);
     background: color-mix(in srgb, var(--guavajam-paper), var(--guavajam-ink) 5%);
+  }
+}
+/* These two light-mode tokens need slightly more contrast on the wash.
+   Keep the ordinary paper palette and the entire dark palette unchanged. */
+@media screen and (prefers-color-scheme: light) {
+  .guavajam-media-unit:where(:has(> :is(.guavajam-transcript, .guavajam-media-description))) {
+    --guavajam-code-type: #24758d;
+    --guavajam-code-attribute: #dc0000;
   }
 }
 @media (prefers-color-scheme: dark) {

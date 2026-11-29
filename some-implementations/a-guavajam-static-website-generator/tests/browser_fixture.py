@@ -38,9 +38,11 @@ def make_fixture(directory):
         source+='\n<a id="'+ident+'"></a>\n## '+ident.title()+'\n\n```guavajam-media\n'+json.dumps(declaration,indent=2)+'\n```\n'
         label, description = ('Recording transcript', 'A short synthetic recording contains silence and changing color. The caption describes the qualification scene.') if ident=='movie' else ('Audio transcript', 'A short synthetic sound recording for native playback qualification.')
         source+='\n<a id="'+transcript+'"></a>\n## '+label+'\n\n'+description+'\n'
+        if ident=='movie':
+            source+='\n~~~python\nvalue = 42\nprint(value)\n~~~\n'
     Image.new('RGB',(1200,600),(45,90,130)).save(media/'figure.png')
     figure=asset('figure.png',(media/'figure.png').read_bytes(),'image/png')
-    source+='\n<a id="image-figure"></a>\n## Figure\n\n![A blue rectangle]('+figure+' "Qualification image")\n\n[Visual description](#image-words)\n\n<a id="image-words"></a>\n### Image description\n\nA large blue rectangle occupies the figure.\n'
+    source+='\n<a id="image-figure"></a>\n## Figure\n\n![A blue rectangle]('+figure+' "Qualification image")\n\n[Visual description](#image-words)\n\n<a id="image-words"></a>\n### Image description\n\nA large blue rectangle occupies the figure.\n\n~~~\nwidth: 1200\nheight: 600\n~~~\n'
     source+='\n<a id="small-figure"></a>\n## Small figure\n\n![A small SVG rectangle](assets/preview.svg)\n'
     source+='\n<a id="wide"></a>\n## Wide structures\n\n```python\nlong_identifier = "'+'x'*240+'"\n```\n\n'
     source+='| '+' | '.join('Column '+str(i) for i in range(12))+' |\n| '+' | '.join('---' for _ in range(12))+' |\n| '+' | '.join('A long measured value' for _ in range(12))+' |\n\n: Table 2 — Wide measurements\n'
