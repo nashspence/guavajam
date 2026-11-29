@@ -81,11 +81,11 @@ try {
     try {
       const context = await browser.newContext({viewport: {width: 390, height: 844}});
       await context.addInitScript(() => {
-        window.scopeErrors = [];
+        window.scopeErrors = []; window.scopeWorkerStarts = 0;
         const OriginalWorker = window.Worker;
         window.Worker = class extends OriginalWorker {
           constructor(...args) {
-            super(...args);
+            super(...args); window.scopeWorkerStarts++;
             this.addEventListener('message', event => {
               if (event.data?.ok === false) window.scopeErrors.push(event.data);
             });
@@ -254,10 +254,14 @@ try {
       // icon-only paging and literal selection with visible document facets.
       await page.goto(documentsURL);
       const literalFacet = page.locator('#guavajam-static-section .guavajam-facet[data-field="Software version"]');
-      assert.equal(await literalFacet.locator('button').count(), 0);
-      await open(page);
+      await literalFacet.locator('button').waitFor();
+      assert(await page.locator('#guavajam-index-search').evaluate(n=>n.hidden));
+      const beforeDirect=await page.evaluate(()=>window.scopeWorkerStarts);
+      assert.equal(beforeDirect,0,'Document labels do not initialize a search worker before activation');
       await literalFacet.locator('button').click();
       await complete(page, 1);
+      assert(await page.locator('#guavajam-index-search').evaluate(n=>n.hidden),'Document metadata filters without opening Search');
+      assert((await page.evaluate(()=>window.scopeWorkerStarts))>beforeDirect,'Direct metadata activation deliberately initializes its corpus');
       const selectedVersion = page.locator('#guavajam-search-results button[data-field="Software version"]');
       assert.equal(await selectedVersion.getAttribute('aria-pressed'), 'true');
       const selectedStyle = await selectedVersion.evaluate(node => getComputedStyle(node).backgroundColor);
@@ -265,6 +269,7 @@ try {
       await selectedVersion.click(); await complete(page, 1);
       assert.equal(await selectedVersion.getAttribute('aria-pressed'), 'false');
       assert(!await page.locator('details.guavajam-search-filters').evaluate(node=>node.open),'Inline metadata activation preserves a closed filter reveal');
+      await open(page);
       await page.locator('.guavajam-disclosure-arrow').click();
       await metadataField(page,'Versions');
       const valuesPicker = await openPicker(page,'metadata-value');
