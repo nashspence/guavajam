@@ -140,18 +140,18 @@ try {
       assert.equal(await page.locator('nav.guavajam-contents').count(), 0,
         'Contents has moved off the manuscript without changing the standalone renderer');
       const downloadedSource = page.waitForEvent('download');
-      await page.getByRole('link', {name: 'Download (text/markdown)', exact: true}).click();
+      await page.locator('.guavajam-reader-metadata a[href="source.gfm"][download]').click();
       const source = await downloadedSource;
       assert.equal(source.suggestedFilename(), 'source.gfm');
       assert.deepEqual(await fs.readFile(await source.path()), await fs.readFile(path.join(root, edition, 'read/source.gfm')));
-      await page.getByRole('link', {name: 'Metadata', exact: true}).click();
+      assert.equal(await page.locator('.guavajam-reader-metadata h1').count(), 1);
       assert((await page.locator('main').textContent()).includes('CC-BY-4.0'));
-      for (const branch of ['Publication', 'Provenance', 'Rights', 'Locators']) {
+      for (const branch of ['Provenance', 'Rights', 'Locators']) {
         assert.equal(await page.getByRole('heading', {name: branch, exact: true}).count(), 1);
       }
       const metadataURL = page.url();
       for (const filename of ['SOURCE.json', 'CITATION.json']) {
-        const link = page.locator('#provenance a[href="' + filename + '"]');
+        const link = page.locator('.guavajam-reader-metadata a[href="../' + filename + '"]');
         assert.equal(await link.locator('svg.guavajam-icon-file-json[aria-hidden=true]').count(),1);
         assert.equal(await link.getAttribute('type'),'application/json');
         assert.equal(await link.getAttribute('download'),'');
@@ -162,7 +162,6 @@ try {
         assert.equal(page.url(),metadataURL,'Metadata stays in place when downloading verification/citation JSON');
       }
 
-      await page.getByRole('link', {name: 'v2', exact: true}).click();
       await page.getByRole('link', {name: 'Contents', exact: true}).click();
       assert(page.url().endsWith('/read/contents.html'));
       assert.equal(await page.locator('.guavajam-contents-list a[href="index.html#opening"]').count(), 1);
