@@ -118,6 +118,39 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
       assert.equal(await page.locator('.guavajam-media-unit-image:has([data-guavajam-media-scope="image-unanchored"])').count(),1);
     }
     if(name==='index.html'){
+      // Geometry follows an actual adjacent textual counterpart, never
+      // media type, caption, or the presence of a citation/download list.
+      const surfaces=await page.locator('.guavajam-media-unit').evaluateAll(nodes=>nodes.map(unit=>{
+        const bounds=unit.getBoundingClientRect(),reading=unit.closest('article').getBoundingClientRect(),s=getComputedStyle(unit);
+        const paired=!!unit.querySelector(':scope > :is(.guavajam-transcript,.guavajam-media-description)');
+        const pre=unit.querySelector(':scope > .guavajam-code > pre, :scope > .guavajam-code > div.sourceCode > pre');
+        const line=unit.querySelector('.guavajam-media-linkline');
+        const img=unit.querySelector(':scope > .guavajam-image img');
+        const aligned=b=>Math.abs(b.left-reading.left)<1&&Math.abs(b.right-reading.right)<1;
+        const transparent=s.backgroundColor==='rgba(0, 0, 0, 0)';
+        const code=pre&&{aligned:aligned(pre.getBoundingClientRect()),
+          padding:getComputedStyle(pre).padding,
+          paper:getComputedStyle(pre).backgroundColor===getComputedStyle(document.body).backgroundColor};
+        return {kind:unit.className,paired,transparent,
+          wash:!transparent&&s.backgroundColor!==getComputedStyle(document.body).backgroundColor,
+          aligned:aligned(bounds),extends:bounds.left<reading.left&&bounds.right>reading.right,
+          padding:s.padding,code,
+          imageFits:!img||img.getBoundingClientRect().width<=reading.width+1,
+          links:!line||aligned(line.getBoundingClientRect())};
+      }));
+      assert(surfaces.some(unit=>unit.paired)&&surfaces.some(unit=>!unit.paired),'exercise both association states');
+      assert(surfaces.some(unit=>unit.code)&&surfaces.some(unit=>unit.code===null&&!unit.paired),'exercise standalone code and images');
+      for(const unit of surfaces){
+        const message=engine+' association-only wash: '+JSON.stringify(unit);
+        assert(unit.links,message);
+        if(unit.paired)assert(unit.wash&&unit.extends,message);
+        else{
+          assert(unit.transparent&&unit.aligned&&unit.padding==='0px'&&unit.imageFits,message);
+          if(unit.code)assert(unit.code.aligned&&unit.code.padding==='0px'&&unit.code.paper,message);
+        }
+      }
+    }
+    if(name==='index.html'){
       const listing=page.locator('.guavajam-media-unit-code:has([data-guavajam-media-scope="code-only"])');
       assert.equal(await listing.count(),1);
       assert.equal(await listing.locator('pre code').textContent(),Buffer.from(fixture.code_payload,'base64').toString().replace(/\n$/,''));
@@ -149,7 +182,12 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
   const accessible=await open(context,'index.html',360);
   await accessible.emulateMedia({forcedColors:'active'});
   assert(await accessible.locator('.guavajam-code pre').first().evaluate(n=>getComputedStyle(n).color===getComputedStyle(n.querySelector('code .kw')||n.querySelector('code')).color));
+  if(await accessible.evaluate(()=>matchMedia('(forced-colors: active)').matches))
+    assert(await accessible.locator('.guavajam-media-unit').evaluateAll(nodes=>nodes.every(n=>
+      getComputedStyle(n).backgroundColor===getComputedStyle(document.body).backgroundColor)));
   await accessible.emulateMedia({forcedColors:'none',media:'print'});
+  assert(await accessible.locator('.guavajam-media-unit').evaluateAll(nodes=>nodes.every(n=>
+    getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)'&&getComputedStyle(n).padding==='0px')));
   assert.equal(await accessible.locator('.guavajam-code .guavajam-media-linkline').first().evaluate(n=>getComputedStyle(n).display),'none');
   assert.equal(await accessible.locator('.guavajam-code pre').first().evaluate(n=>getComputedStyle(n).breakInside),'auto');
   await accessible.close();
