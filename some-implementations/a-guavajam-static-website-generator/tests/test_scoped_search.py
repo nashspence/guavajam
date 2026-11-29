@@ -152,12 +152,7 @@ class ScopedSearchTests(unittest.TestCase):
                 self.assertIn(['code', revision], citation['source'])
                 self.assertIn(['code', source], citation['source'])
                 self.assertIn(['code', '#' + anchor], citation['source'])
-                if url.endswith('.metadata.html'):
-                    from a_guavajam_static_website_generator.navigation_manifest import load_navigation
-                    nav = load_navigation(self.work / 'editions' / revision / 'read')
-                    self.assertEqual(anchor, nav['documents'][source]['metadata_anchor'])
-                else:
-                    self.assertTrue(url.endswith('#' + anchor))
+                self.assertTrue(url.endswith('#' + anchor))
                 self.assertEqual(64, len(digest))
             # Native scope-specific ranking oracle built from those exact history occurrences.
             fields = 'title,authors,abstract,labels,body,git'

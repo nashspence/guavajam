@@ -601,8 +601,6 @@ figure.guavajam-turn:target > figcaption.guavajam-turn-attribution { color: var(
   }
   .guavajam-transcript { break-inside: auto; }
 }
-.guavajam-source-identity { border-block: 1px solid var(--guavajam-border); padding: .6rem 0; margin-bottom: 1.5rem; font: .85rem/1.5 system-ui,sans-serif; }
-.guavajam-source-identity code { overflow-wrap: anywhere; }
 @media print {
   .guavajam-media audio, .guavajam-media video { display: none; }
   .guavajam-media-poster { display: block; }
@@ -622,3 +620,40 @@ figure.guavajam-turn:target > figcaption.guavajam-turn-attribution { color: var(
 }
 .guavajam-icon.guavajam-icon-quote { fill: currentColor; stroke: none; }
 .guavajam-link-mime { font: .8em/1.4 system-ui, sans-serif; }
+
+/* Bibliographic metadata is one readable outline: titled branches with
+   narrower indented leaves, not three competing record pages or UI cards. */
+.guavajam-metadata-branch { margin: 1.65rem 0; scroll-margin-top: 1rem; }
+.guavajam-metadata-branch h2 { font: 600 1.16rem/1.45 system-ui, sans-serif; margin: 0 0 .65rem; }
+.guavajam-metadata-fields {
+  border-inline-start: 2px solid var(--guavajam-border);
+  padding-inline-start: 1rem; margin: 0; min-width: 0;
+}
+.guavajam-metadata-field {
+  display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
+  column-gap: 1rem; padding: .4rem 0; min-width: 0;
+}
+.guavajam-metadata-field dt { color: var(--guavajam-muted); font: 600 .82rem/1.5 system-ui, sans-serif; }
+.guavajam-metadata-field dd {
+  margin: 0; font: .95rem/1.6 system-ui, sans-serif; overflow-wrap: anywhere;
+  white-space: pre-wrap; min-width: 0;
+}
+.guavajam-metadata-locators { list-style: none; padding: 0; margin: 0; }
+.guavajam-metadata-locators > li { margin: 0 0 .95rem; }
+.guavajam-metadata-leaf {
+  border-inline-start: 2px solid var(--guavajam-border);
+  padding: .15rem 0 .2rem 1rem; min-width: 0;
+}
+.guavajam-metadata-kind {
+  margin: 0 0 .05rem; color: var(--guavajam-muted);
+  font: 700 .74rem/1.5 system-ui, sans-serif; letter-spacing: .025em;
+}
+.guavajam-metadata-leaf h3 {
+  font: 600 1.04rem/1.45 system-ui, sans-serif; margin: 0 0 .25rem;
+  overflow-wrap: anywhere;
+}
+.guavajam-metadata-leaf .guavajam-metadata-fields { margin: .35rem 0 0 .35rem; }
+@media (max-width: 580px) {
+  .guavajam-metadata-field { grid-template-columns: minmax(0, 1fr); row-gap: .1rem; }
+}
+.guavajam-reader-metadata .guavajam-metadata-field h1 { margin: 0; font: inherit; }

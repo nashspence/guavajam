@@ -84,7 +84,7 @@ class PortableViewTests(unittest.TestCase):
         text = (self.output/'index.html').read_text()
         self.assertIn('Unsigned proposed edition, not issued.',text)
         self.assertNotIn('UNSIGNED PREVIEW',text)
-        self.assertIn('Git SHA-1 '+self.rev,text)
+        self.assertIn('<dt>Git commit</dt><dd>'+self.rev,text)
         self.assertEqual(1,text.count('id="opening"'))
         self.assertIn('href="supporting/note.html#claim"',text)
         self.assertIn('<video controls playsinline',text)
@@ -168,24 +168,21 @@ class PortableViewTests(unittest.TestCase):
         self.assertNotIn('guavajam-passage-cite',draft_row)
         self.assertEqual(3,draft_row.count('<li>'))
 
-    def test_draft_identity_is_rendered_only_as_one_metadata_citation(self):
+    def test_draft_identity_is_rendered_once_in_the_metadata_introduction(self):
         render(self.root, self.rev, self.output, preview=True)
-        html = (self.output / 'index.html').read_text()
-        body = html.split('<body>', 1)[1]
-        citations = re.findall(r'<div class="guavajam-citation".*?</a></div>', body, re.S)
-        self.assertEqual(1, len(citations))
-        self.assertIn('Example Author. <h1 class="guavajam-citation-title"><cite>Field Notes</cite></h1>.', citations[0])
-        self.assertIn('role="group" aria-label="Git source citation"', citations[0])
-        self.assertIn('Download draft source identity JSON', citations[0])
-        self.assertNotIn('Field Notes', body.replace(citations[0], ''))
-        self.assertNotIn('Example Author', body.replace(citations[0], ''))
-        self.assertEqual(1, body.count('<h1'))
-        self.assertLess(body.index('<article'), body.index(citations[0]))
-        self.assertLess(body.index(citations[0]), body.index('</article>'))
-        self.assertIn('Unsigned proposed edition, not issued.', body)
-        citation = json.loads((self.output / 'source.citation.json').read_text())
-        self.assertEqual(self.rev, citation['revision'])
-        self.assertEqual('guavajam.source-citation.v1', citation['schema'])
+        html=(self.output/'index.html').read_text()
+        body=html.split('<body>',1)[1]
+        header=re.search(r'<header class="guavajam-reader-metadata">(.*?)</header>',body,re.S)[1]
+        self.assertIn('<dt>Title</dt><dd><h1>Field Notes</h1></dd>',header)
+        self.assertIn('<dt>Author</dt><dd>Example Author</dd>',header)
+        self.assertNotIn('Field Notes',body.replace(header,''))
+        self.assertNotIn('Example Author',body.replace(header,''))
+        self.assertEqual(1,body.count('<h1'))
+        self.assertLess(body.index(header),body.index('<hr class="guavajam-document-divider">'))
+        self.assertIn('Unsigned proposed edition, not issued.',body)
+        citation=json.loads((self.output/'source.citation.json').read_text())
+        self.assertEqual(self.rev,citation['revision'])
+        self.assertEqual('guavajam.source-citation.v1',citation['schema'])
 
     def test_revision_is_never_a_branch_or_floating_tag(self):
         for wrong in ('HEAD','main','v1','A'*40,'a'*39,'a'*41):

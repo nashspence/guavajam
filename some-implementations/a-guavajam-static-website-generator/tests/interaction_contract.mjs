@@ -121,12 +121,12 @@ export async function navigationCues(page) {
     assert.equal(await menu.getAttribute('aria-label'), supporting ? 'Document links' : 'Version links');
     const stem = await page.evaluate(() => location.pathname.split('/').at(-1).replace(/\.html$/, ''));
     const tools = supporting
-      ? [[stem + '.contents.html','list-tree','Contents'],[stem + '.metadata.html','info','Metadata']]
+      ? [[stem + '.contents.html','list-tree','Contents']]
       : [['contents.html','list-tree','Contents'],['documents.html','files','Documents'],
-         ['passages.html','book-open-text','Passages'],['../metadata.html','info','Metadata']];
-    // Each supporting document has its own tools; both menus retain one GFM download.
-    assert.equal(await menu.locator('a').count(), tools.length + 1);
-    assert.equal(await menu.locator('a[download][type="text/markdown"]').count(), 1);
+         ['passages.html','book-open-text','Passages']];
+    // Each document has its own tools; source downloads belong to provenance.
+    assert.equal(await menu.locator('a').count(), tools.length);
+    assert.equal(await menu.locator('a[download]').count(), 0);
     for (const [href,name,label] of tools) {
       const link=menu.locator('a[href="'+href+'"]');
       assert.equal(await link.locator('svg.guavajam-icon-'+name+'[aria-hidden=true][focusable=false]').count(),1);
@@ -454,7 +454,7 @@ export async function listControlLayout(page) {
     assert.equal(await link.getAttribute('href'),'https://github.com/nashspence/guavajam');
     assert.equal(await link.locator('svg.guavajam-icon-external-link[aria-hidden=true]').count(),1);
   }
-  for (const link of await page.locator('.guavajam-editions:visible a[href*="/metadata.html#provenance"]').all()) {
+  for (const link of await page.locator('.guavajam-editions:visible a[aria-label^="Metadata for "][href*="/read/index.html"]').all()) {
     assert.match(await link.getAttribute('aria-label'), /^Metadata for v[0-9]+$/);
     assert.equal(await link.locator('svg.guavajam-icon-info[aria-hidden=true][focusable=false]').count(), 1);
     assert.equal(await link.locator('.guavajam-icon-fallback').textContent(), 'Metadata');

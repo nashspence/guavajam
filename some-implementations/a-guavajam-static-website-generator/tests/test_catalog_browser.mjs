@@ -35,10 +35,10 @@ const edition = `editions/${revision}/`;
 const first = `editions/${fixture.revisions[0]}/`;
 const passages = position => 'read/' + (position < 20 ? 'passages.html' : `passages/page/${Math.floor(position / 20) + 1}.html`);
 const fragment = (source, anchor) => 'citation:' + createHash('sha256').update(source).digest('hex').slice(0, 20) + ':' + anchor;
-const pages = ['index.html', edition + 'metadata.html', edition + 'read/index.html',
+const pages = ['index.html', edition + 'read/index.html',
   edition + 'read/contents.html', edition + 'read/documents.html',
   edition + 'read/supporting/note.html', edition + 'read/supporting/note.contents.html',
-  edition + 'read/supporting/note.metadata.html', edition + passages(0), edition + passages(40),
+  edition + passages(0), edition + passages(40),
   edition + passages(80), first + 'read/index.html'];
 const engines = {chromium, firefox, webkit};
 const selected = (process.env.GUAVAJAM_BROWSER_ENGINES || 'chromium,firefox,webkit').split(',');
@@ -70,9 +70,9 @@ try {
       assert(page.url().endsWith('/read/index.html'));
       assert.equal(await page.locator('.guavajam-version-menu').count(), 1);
       assert(await page.locator('.guavajam-version-menu').evaluate(node =>
-        Boolean(node.compareDocumentPosition(document.querySelector('main .guavajam-citation')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+        Boolean(node.compareDocumentPosition(document.querySelector('main .guavajam-reader-metadata')) & Node.DOCUMENT_POSITION_FOLLOWING)));
       assert.deepEqual((await page.locator('.guavajam-version-menu .guavajam-link-label').allTextContents()).map(s => s.trim()),
-        ['Contents', 'Documents', 'Passages', 'Metadata', 'Download (text/markdown)']);
+        ['Contents', 'Documents', 'Passages']);
       for (const width of [320, 360, 390, 430, 500]) {
         await page.setViewportSize({width, height: 900});
         await page.goto(base + edition + 'read/index.html');
@@ -234,25 +234,21 @@ try {
       }
       await page.goto(base + edition + 'read/supporting/note.html');
       assert.equal(await page.locator('h1').count(), 1);
-      assert.equal(await page.locator('.guavajam-citation h1:not([id])').count(), 1);
-      assert.equal(await page.locator('.guavajam-citation a').count(), 1);
-      assert.equal(await page.locator('.guavajam-citation a[download]').count(), 1);
-      assert.equal(await page.getByRole('group', {name: 'Abstract', exact: true}).locator('p').last().textContent(), 'Independently reviewed evidence for the manuscript.');
-      assert.equal(await page.locator('.guavajam-citation h1 cite').textContent(), 'Supporting note');
+      assert.equal(await page.locator('.guavajam-reader-metadata h1:not([id])').count(), 1);
+      assert.equal(await page.locator('.guavajam-reader-metadata a[download][type="application/json"]').count(), 2);
+      assert.equal(await page.locator('.guavajam-reader-metadata .guavajam-metadata-field').filter({has:page.locator('dt', {hasText:/^Abstract$/})}).locator('dd').textContent(), 'Independently reviewed evidence for the manuscript.');
+      assert.equal(await page.locator('.guavajam-reader-metadata h1').textContent(), 'Supporting note');
       assert.equal(await page.locator('.guavajam-navigation [aria-current=page]').textContent(), 'Supporting note');
       assert.equal(await page.getByRole('link', {name: 'Cite this document'}).count(), 0);
       const tools = page.getByRole('navigation', {name: 'Document links', exact: true});
       assert.deepEqual(await tools.locator('a').evaluateAll(ns => ns.map(n => n.getAttribute('href'))),
-                       ['note.contents.html', 'note.metadata.html', 'note.gfm']);
+                       ['note.contents.html']);
       await tools.getByRole('link', {name: 'Contents', exact: true}).click();
       assert(page.url().endsWith('/read/supporting/note.contents.html'));
       assert.equal(await page.getByRole('heading', {name: 'Table of Contents', exact: true}).count(), 1);
       await page.getByRole('link', {name: 'Supporting note', exact: true}).click();
-      await page.getByRole('navigation', {name: 'Document links', exact: true}).getByRole('link', {name: 'Metadata', exact: true}).click();
-      assert(page.url().endsWith('/read/supporting/note.metadata.html'));
       assert.equal(await page.locator('.guavajam-metadata-field .guavajam-text-link').count(), 0);
       assert.equal(await page.locator('.guavajam-metadata-field a[href="note.gfm"][download]').count(), 1);
-      await page.getByRole('link', {name: 'Supporting note', exact: true}).click();
       await page.getByRole('link', {name: 'Cite committed source passage supporting-tail'}).click();
       assert(page.url().endsWith('/read/passages/page/5.html#' + fragment('content/supporting/note.md', 'supporting-tail')));
       const support = page.locator('[id="' + fragment('content/supporting/note.md', 'supporting-tail') + '"]');
@@ -260,9 +256,9 @@ try {
       assert(cited.includes('content/supporting/note.md'));
       await support.locator('h3 a').click();
       assert(page.url().endsWith('/read/supporting/note.html#supporting-tail'));
-      await page.goto(base + edition + 'metadata.html');
+      await page.goto(base + edition + 'read/index.html');
       assert.equal(await page.locator('.guavajam-metadata-field .guavajam-text-link').count(), 0);
-      const repositoryDownload = page.locator('.guavajam-metadata-field a[href="source.bundle"][download]');
+      const repositoryDownload = page.locator('.guavajam-metadata-field a[href="../source.bundle"][download]');
       const repositoryEvent = page.waitForEvent('download');
       await repositoryDownload.focus(); await repositoryDownload.press('Enter');
       const bundle = await repositoryEvent;

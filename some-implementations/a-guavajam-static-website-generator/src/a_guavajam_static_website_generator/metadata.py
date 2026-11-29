@@ -1,31 +1,27 @@
-"""One readable metadata tree derived from a signed version's verified facts.
-
-This is a static presentation of authoritative Git and front-matter records.
-Neither the page nor its links issue a second publication or citation identity.
-"""
+"""One metadata introduction shared by portable, draft and published readers."""
 from __future__ import annotations
 
 from html import escape
-from pathlib import Path
+from pathlib import PurePosixPath
 
 from guavajam.bibliography import ordered_authors
 
-from .site import page
+from .citation_routes import relative_href, source_download
+from .icons import link_icon
 
 
 SUBJECT_FIELDS = (
-    ('subject_scheme', 'Scheme'),
-    ('classification_code', 'Classification code'),
-    ('scheme_uri', 'Scheme URI'),
-    ('value_uri', 'Value URI'),
-    ('language', 'Language'),
+    ('subject_scheme', 'Scheme'), ('classification_code', 'Classification code'),
+    ('scheme_uri', 'Scheme URI'), ('value_uri', 'Value URI'), ('language', 'Language'),
 )
 
 
-def _field(label, value, *, css=''):
-    """Only escaped, verified values enter metadata; callers own fixed links."""
+def _field(label, value, *, css='', heading=False):
+    content = escape(str(value))
+    if heading:
+        content = '<h1>' + content + '</h1>'
     return ('<div class="guavajam-metadata-field' + (' ' + css if css else '') + '">'
-            '<dt>' + escape(label) + '</dt><dd>' + escape(str(value)) + '</dd></div>')
+            '<dt>' + escape(label) + '</dt><dd>' + content + '</dd></div>')
 
 
 def _linked_field(label, href, text, *, download=False):
@@ -34,65 +30,88 @@ def _linked_field(label, href, text, *, download=False):
             escape(text) + '</a></dd></div>')
 
 
-def _group(name, identifier, content, *, empty=None):
-    fields = ('<dl class="guavajam-metadata-fields">' + content + '</dl>' if content or empty is None
-              else '<p>' + escape(empty) + '</p>')
-    return ('<section class="guavajam-metadata-branch" id="' + identifier + '" '
-            'aria-labelledby="' + identifier + '-heading"><h2 id="' + identifier + '-heading">' +
-            escape(name) + '</h2>' + fields + '</section>')
+def reader_metadata(*, facts, publication, source, revision, source_sha256, view,
+                    fields=(), metadata_anchor=None, used=(), issued=None):
+    """Present only supplied verified facts; draft readers invent no issuance record.
 
-
-def write_metadata(directory, *, facts, title, ancestors, revision, published, message,
-                   committer, repository, site_origin=None):
-    """Present bibliography, provenance, rights, and locators on a single page.
-
-    Retain the same edition-specific JSON records, source declarations, and
-    author ordering as the previous separate pages. Metadata is bounded by
-    GuavaJam's signed front-matter contract; it needs no SQLite or HTML paging.
+    Generated section IDs avoid source IDs. The declared-metadata source anchor
+    remains on that section with exactly one source permalink for citation tools.
     """
-    directory = Path(directory)
-    authors = ordered_authors(facts)
-    publication = _field('Title', title)
-    for number, author in enumerate(authors, 1):
-        publication += _field('Author' if len(authors) == 1 else f'Author {number}', author['name'])
-        if author.get('orcid'):
-            publication += _field('ORCID', author['orcid'])
-    if facts.get('language'):
-        publication += _field('Language', facts['language'])
-    if facts.get('schema_type'):
-        publication += _field('Type', facts['schema_type'])
+    used = set(used)
+
+    def fresh(base):
+        identifier, number = base, 1
+        while identifier in used:
+            number += 1
+            identifier = base + '-' + str(number)
+        used.add(identifier)
+        return identifier
+
+    def group(name, identifier, content, *, empty=None, source_anchor=False):
+        identifier = identifier if source_anchor else fresh(identifier)
+        heading = fresh(identifier + '-heading')
+        control = (' <a class="guavajam-permalink" lang="en" href="#' + escape(identifier, quote=True) +
+                   '" aria-label="Permalink to declared metadata">' + link_icon('hash', 'Permalink') + '</a>'
+                   if source_anchor else '')
+        body = ('<dl class="guavajam-metadata-fields">' + content + '</dl>' if content or empty is None
+                else '<p>' + escape(empty) + '</p>')
+        return ('<section class="guavajam-metadata-branch" id="' + escape(identifier, quote=True) +
+                '" aria-labelledby="' + heading + '"><h2 id="' + heading + '">' +
+                escape(name) + control + '</h2>' + body + '</section>')
+
+    manuscript = source == 'content/manuscript.md'
+    introduction = _field('Title', facts['title'], heading=True)
+    if manuscript:
+        authors = ordered_authors(facts)
+        for number, author in enumerate(authors, 1):
+            introduction += _field('Author' if len(authors) == 1 else f'Author {number}', author['name'])
+            if author.get('orcid'):
+                introduction += _field('ORCID', author['orcid'])
+        for key, label in [('language', 'Language'), ('schema_type', 'Type')]:
+            if facts.get(key):
+                introduction += _field(label, facts[key])
     if facts.get('abstract'):
-        publication += _field('Abstract', facts['abstract'])
-    for kind, value in sorted(facts.get('identifiers', {}).items()):
-        publication += _field(kind.upper(), value)
+        introduction += _field('Abstract', facts['abstract'])
+    if manuscript:
+        for kind, value in sorted(facts.get('identifiers', {}).items()):
+            introduction += _field(kind.upper(), value)
 
-    provenance = (_field('Git commit', revision, css='guavajam-metadata-identity') +
-                  '<div class="guavajam-metadata-field"><dt>Publication date</dt>'
-                  '<dd><time datetime="' + escape(published, quote=True) + '">' +
-                  escape(published) + '</time></dd></div>' +
-                  _field('Commit message', message, css='guavajam-message') +
-                  _linked_field('Verification record', 'SOURCE.json', 'SOURCE.json', download=True) +
-                  _linked_field('Canonical citation', 'CITATION.json', 'CITATION.json', download=True))
-    if committer['name']:
-        identity = escape(committer['name'])
-        if committer['email']:
-            identity = ('<a href="mailto:' + escape(committer['email'], quote=True) + '">' +
-                        identity + '</a>')
-        provenance += ('<div class="guavajam-metadata-field"><dt>Committer</dt><dd>' +
-                       identity + '</dd></div>')
-    provenance += _linked_field('Source repository', 'source.bundle', 'Git bundle', download=True)
-    if repository:
-        provenance += _field('Repository location', repository)
+    provenance = _field('Git commit', revision, css='guavajam-metadata-identity')
+    if manuscript and issued:
+        date = issued['published']
+        provenance += ('<div class="guavajam-metadata-field"><dt>Publication date</dt>'
+                       '<dd><time datetime="' + escape(date, quote=True) + '">' + escape(date) + '</time></dd></div>' +
+                       _field('Commit message', issued['message'], css='guavajam-message'))
+    download = relative_href(view, source_download(view))
+    cited = str(PurePosixPath(download).with_suffix('.citation.json'))
+    if manuscript and issued:
+        cited = relative_href(view, '../CITATION.json')
+    provenance += (_field('Source path', source) + _field('Source SHA-256', source_sha256) +
+                   _linked_field('Source document', download, source, download=True) +
+                   _linked_field('Canonical citation', cited, PurePosixPath(cited).name, download=True))
+    if issued:
+        provenance += _linked_field('Verification record', relative_href(view, '../SOURCE.json'), 'SOURCE.json', download=True)
+        if manuscript:
+            committer = issued['committer']
+            if committer['name']:
+                identity = escape(committer['name'])
+                if committer['email']:
+                    identity = '<a href="mailto:' + escape(committer['email'], quote=True) + '">' + identity + '</a>'
+                provenance += '<div class="guavajam-metadata-field"><dt>Committer</dt><dd>' + identity + '</dd></div>'
+        else:
+            provenance += _linked_field('Manuscript', relative_href(view, 'index.html'), 'Manuscript')
+        provenance += _linked_field('Source repository', relative_href(view, '../source.bundle'), 'Git bundle', download=True)
+        if manuscript and issued['repository']:
+            provenance += _field('Repository location', issued['repository'])
 
-    rights = _field('Rights', facts.get('rights') or 'No rights statement declared')
-    locators = ([('Subject', item) for item in facts.get('subjects', ())] +
-                [('Tag', item) for item in facts.get('keywords', ())])
+    rights = _field('Rights', publication.get('rights') or 'No rights statement declared')
+    locators = ([('Subject', item) for item in publication.get('subjects', ())] +
+                [('Tag', item) for item in publication.get('keywords', ())])
     locator_body = '<ol class="guavajam-metadata-locators">'
     for kind, item in locators:
         name = item['subject'] if kind == 'Subject' else item
-        locator_body += ('<li><article class="guavajam-metadata-leaf">'
-                         '<p class="guavajam-metadata-kind">' + kind + '</p>'
-                         '<h3>' + escape(name) + '</h3>')
+        locator_body += ('<li><article class="guavajam-metadata-leaf"><p class="guavajam-metadata-kind">' +
+                         kind + '</p><h3>' + escape(name) + '</h3>')
         if kind == 'Subject':
             details = ''.join(_field(label, item[key]) for key, label in SUBJECT_FIELDS if item.get(key))
             if details:
@@ -102,48 +121,17 @@ def write_metadata(directory, *, facts, title, ancestors, revision, published, m
     if not locators:
         locator_body += '<p>No subjects or tags declared.</p>'
 
-    body = (_group('Publication', 'publication', publication) +
-            _group('Provenance', 'provenance', provenance) +
-            _group('Rights', 'rights', rights) +
-            '<section class="guavajam-metadata-branch" id="locators" aria-labelledby="locators-heading">'
-            '<h2 id="locators-heading">Locators</h2>' + locator_body + '</section>')
-    (directory / 'metadata.html').write_text(
-        page(title + ' — Metadata', body, ancestors=tuple(ancestors),
-             breadcrumb_current='Metadata', site_origin=site_origin), encoding='utf-8')
-
-
-def write_document_metadata(target, *, facts, fields, source, revision, source_sha256,
-                            ancestors, site_origin=None):
-    """Present a supporting document's own facts and literal declared metadata."""
-    target = Path(target)
-    reader = target.with_name(target.name.removesuffix('.metadata.html') + '.html')
-    body = document_metadata_body(facts=facts, fields=fields, source=source, revision=revision,
-                                  source_sha256=source_sha256, view=reader.name, edition=True)
-    target.write_text(page(facts['title'] + ' — Metadata', body, ancestors=ancestors,
-                           breadcrumb_current='Metadata', site_origin=site_origin), encoding='utf-8')
-
-
-def document_metadata_body(*, facts, fields, source, revision, source_sha256, view, edition):
-    """One escaped literal metadata presentation for readers, sites and previews."""
-    reader = Path(view)
-    download = reader.with_suffix('.gfm').name
-    cited = reader.with_suffix('.citation.json').name
-    document = _field('Title', facts['title'])
-    if facts.get('abstract'):
-        document += _field('Abstract', facts['abstract'])
-    declared = ''
-    for label, value in fields:
-        content = ('<ul>' + ''.join('<li>' + escape(item) + '</li>' for item in value) + '</ul>'
-                   if isinstance(value, list) else escape(value))
-        declared += ('<div class="guavajam-metadata-field"><dt>' + escape(label) + '</dt><dd>' + content + '</dd></div>')
-    provenance = (_field('Git commit', revision, css='guavajam-metadata-identity') +
-                  _field('Source path', source) + _field('Source SHA-256', source_sha256) +
-                  _linked_field('Source document', download, source, download=True) +
-                  _linked_field('Canonical citation', cited, cited, download=True))
-    if edition:
-        provenance += (_linked_field('Verification record', '../../SOURCE.json', 'SOURCE.json', download=True) +
-                       _linked_field('Edition metadata', '../../metadata.html', 'Edition metadata') +
-                       _linked_field('Source repository', '../../source.bundle', 'Git bundle', download=True))
-    return (_group('Document', 'document', document) +
-            _group('Declared metadata', 'declared', declared, empty='No document metadata declared.') +
-            _group('Provenance', 'provenance', provenance))
+    body = ('<dl class="guavajam-metadata-fields">' + introduction + '</dl>' +
+            group('Provenance', 'provenance', provenance) + group('Rights', 'rights', rights))
+    identifier = fresh('locators'); heading = fresh(identifier + '-heading')
+    body += ('<section class="guavajam-metadata-branch" id="' + identifier + '" aria-labelledby="' + heading +
+             '"><h2 id="' + heading + '">Locators</h2>' + locator_body + '</section>')
+    if not manuscript:
+        declared = ''
+        for label, value in fields:
+            content = ('<ul>' + ''.join('<li>' + escape(item) + '</li>' for item in value) + '</ul>'
+                       if isinstance(value, list) else escape(value))
+            declared += '<div class="guavajam-metadata-field"><dt>' + escape(label) + '</dt><dd>' + content + '</dd></div>'
+        body += group('Declared metadata', metadata_anchor or 'declared', declared,
+                      empty='No document metadata declared.', source_anchor=bool(metadata_anchor))
+    return '<header class="guavajam-reader-metadata">' + body + '</header>'

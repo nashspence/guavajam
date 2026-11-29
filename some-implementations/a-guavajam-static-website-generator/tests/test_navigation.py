@@ -175,7 +175,7 @@ class NavigationTests(unittest.TestCase):
         for name, digest in self.view['files'].items():
             self.assertEqual(digest, hashlib.sha256((self.output / name).read_bytes()).hexdigest())
         self.assertEqual({'index.html', 'supporting/unlinked.html', 'documents.html', 'NAV.json', 'source.citation.json', 'source.gfm',
-                              'supporting/unlinked.gfm', 'supporting/unlinked.citation.json', 'supporting/unlinked.metadata.html'},
+                              'supporting/unlinked.gfm', 'supporting/unlinked.citation.json'},
                          {name for name in self.view['files'] if not name.startswith('navigation/')})
         self.assertEqual(2, sum(name.startswith('navigation/') for name in self.view['files']))
         for name in ('index.html', 'supporting/unlinked.html', 'documents.html'):

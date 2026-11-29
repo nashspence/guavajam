@@ -15,20 +15,18 @@ from .search_index import create_index, emit_browser_assets
 def document_menu(view):
     """Share the reader's compact icon menu without linking another document's tools."""
     from .icons import icon
-    from .citation_routes import document_contents, document_metadata, relative_href, source_download
+    from .citation_routes import document_contents, relative_href
     links = [(document_contents(view), 'list-tree', 'Contents')]
     if view == 'index.html':
         links += [('documents.html', 'files', 'Documents'), ('passages.html', 'book-open-text', 'Passages')]
-    links += [(document_metadata(view), 'info', 'Metadata')]
     label = 'Version links' if view == 'index.html' else 'Document links'
     return ('<nav class="guavajam-actions guavajam-version-menu" aria-label="' + label + '" tabindex="0">' +
             ''.join('<a href="' + escape(relative_href(view, target), quote=True) + '">' + icon(name) + text + '</a>'
-                    for target, name, text in links) +
-            '<a href="' + escape(relative_href(view, source_download(view)), quote=True) + '" download>Download</a></nav>')
+                    for target, name, text in links) + '</nav>')
 
 def publication_navigation(reader, view, revision, *, work_title, edition_number,
-                           published="", in_collection=False, site_origin=None):
-    """Site-owned readers get an unobtrusive breadcrumb and exact Git citation.
+                           published="", in_collection=False, site_origin=None, issued=None):
+    """Site-owned readers get a breadcrumb and verified inline publication metadata.
 
     No source content or reusable render-cache copy is changed. Generated
     reading pages remain fully script-free.
@@ -55,7 +53,7 @@ def publication_navigation(reader, view, revision, *, work_title, edition_number
             parts.append('<li><a href="' + root + '../../index.html">GuavaJam</a></li>')
         parts.append('<li><a href="' + root + 'index.html">' + escape(work_title) + '</a></li>')
         if relative == 'index.html':
-            # The manuscript's bibliographic identity appears in its citation.
+            # The manuscript's bibliographic identity appears in its metadata.
             parts.append('<li><span aria-current="page">' +
                          escape(edition_label(edition_number)) + '</span></li>')
         else:
@@ -95,9 +93,23 @@ def publication_navigation(reader, view, revision, *, work_title, edition_number
             # search artifact. Standalone renders remain unchanged.
             text = text.replace('<h1>Documents in this edition</h1>', '', 1)
         if relative != 'documents.html':
-            from .citation import document_citation
-            text = text.replace(document_citation(revision, view['facts'], source=source,
-                                details=view['documents'][source]), '', 1)
+            from guavajam.supporting_metadata import split_frontmatter
+            from .citation_routes import source_download
+            from .metadata import reader_metadata
+            from .identities import element_ids
+            details = view['documents'][source]
+            facts, fields = view['facts'], ()
+            if source != 'content/manuscript.md':
+                facts, fields, _ = split_frontmatter((reader / source_download(relative)).read_text('utf-8'))
+            pattern = r'<header class="guavajam-reader-metadata">.*?</header>'
+            without_metadata, count = re.subn(pattern, '', text, count=1, flags=re.S)
+            if count != 1:
+                raise CatalogError('work navigation: expected one metadata introduction')
+            metadata_html = reader_metadata(facts=facts, publication=view['facts'], source=source,
+                revision=revision, source_sha256=details['source_sha256'], view=relative,
+                fields=fields, metadata_anchor=details.get('metadata_anchor'),
+                used=set(element_ids(without_metadata)) | set(details['anchors']), issued=issued)
+            text = re.sub(pattern, lambda _: metadata_html, text, count=1, flags=re.S)
         if relative != 'documents.html':
             # The native TOC moves to Contents on the site-owned reader only.
             # The standalone renderer and its immutable cache keep their own TOC.
@@ -114,21 +126,16 @@ def publication_navigation(reader, view, revision, *, work_title, edition_number
             text = re.sub(r'<nav\b[^>]*class="guavajam-document-nav"[^>]*>.*?</nav>',
                           '', text, count=1, flags=re.S)
             menu = document_menu(relative)
-        # Keep the document's title/citation within its article, with the route
-        # menu still immediately above it.
+        # The route menu precedes the document's metadata and source content.
         text, replaced = re.subn(r'<article class="guavajam-edition"[^>]*>',
-                                lambda match: menu + match.group(0) + citation_html,
+                                lambda match: menu + match.group(0) + (citation_html if relative == 'documents.html' else ''),
                                 text, count=1)
         if relative != 'documents.html':
             text = add_passage_links(text, relative, source,
-                                     [record for record in source_navigation['documents'][source]['anchors']
-                                      if record['anchor'] != view['documents'][source].get('metadata_anchor')], starts[source])
+                                     source_navigation['documents'][source]['anchors'], starts[source])
         if replaced != 1:
             raise CatalogError('work navigation: expected one generated document article')
-        text = text.replace('<div class="guavajam-source-identity">',
-                            '<div class="guavajam-source-identity" hidden>', 1)
-        # Replace renderer-only rights/identity boilerplate in the published
-        # site-owned copy. The signed rights statement has a License page.
+        # The site owns its footer; the source metadata remains in the reader.
         from .site import generator_footer
         text, replaced = re.subn(r'<footer>.*?</footer>', generator_footer(), text, count=1, flags=re.S)
         if replaced != 1:

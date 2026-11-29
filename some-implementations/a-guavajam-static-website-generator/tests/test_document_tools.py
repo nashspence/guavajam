@@ -90,10 +90,10 @@ See [the declared fields](#metadata).
         menu = re.search(r'<nav class="guavajam-actions guavajam-version-menu" aria-label="Document links"[^>]*>(.*?)</nav>', html, re.S)
         self.assertIsNotNone(menu)
         links = [attrs for tag, attrs in Tags(menu[1]).tags if tag == 'a']
-        self.assertEqual(['note.contents.html', 'note.metadata.html', 'note.gfm'], [link['href'] for link in links])
-        self.assertEqual(['Contents', 'Metadata', 'Download (text/markdown)'], [link['aria-label'] for link in links])
-        self.assertIn('download', links[-1])
-        self.assertLess(menu.start(), html.index('<div class="guavajam-citation"'))
+        self.assertEqual(['note.contents.html'], [link['href'] for link in links])
+        self.assertEqual(['Contents'], [link['aria-label'] for link in links])
+        self.assertFalse(any('download' in link for link in links))
+        self.assertLess(menu.start(), html.index('<header class="guavajam-reader-metadata"'))
         self.assertNotIn('class="guavajam-contents"', html)
         for link in links:
             self.assertTrue((self.read / 'supporting' / link['href']).is_file())
@@ -115,7 +115,7 @@ See [the declared fields](#metadata).
         self.assertNotIn('<script', html)
 
     def test_document_metadata_keeps_literal_fields_separate_from_edition_provenance(self):
-        html = (self.read / 'supporting/note.metadata.html').read_text()
+        html = (self.read / 'supporting/note.html').read_text()
         for text in ('Evidence note', 'Independent observations supporting the manuscript.',
                      '&lt;script&gt;literal evidence&lt;/script&gt;', 'North &amp; South', 'Estuary',
                      self.revision, 'content/supporting/note.md'):
@@ -123,34 +123,34 @@ See [the declared fields](#metadata).
         self.assertNotIn('<script>', html)
         self.assertIn('href="note.citation.json" download', html)
         self.assertIn('href="../../SOURCE.json" download', html)
-        self.assertIn('href="../../metadata.html"', html)
         self.assertIn('href="../../source.bundle" download', html)
-        self.assertIn('href="note.html"', html)
-        self.assertIn('No document metadata declared.', (self.read / 'supporting/plain.metadata.html').read_text())
+        self.assertIn('No document metadata declared.', (self.read / 'supporting/plain.html').read_text())
 
-    def test_declared_fields_have_one_readable_page_and_source_links_resolve_there(self):
+    def test_declared_fields_stay_in_the_reader_introduction_and_source_links_resolve(self):
         note = (self.read / 'supporting/note.html').read_text()
-        metadata = (self.read / 'supporting/note.metadata.html').read_text()
-        self.assertNotIn('id="metadata"', note)
-        self.assertNotIn('guavajam-document-metadata', note)
+        header, body = note.split('<hr class="guavajam-document-divider">', 1)
+        self.assertIn('id="metadata"', header)
+        self.assertNotIn('guavajam-document-metadata', body)
         for value in ('literal evidence', 'North &amp; South', 'Estuary'):
-            self.assertNotIn(value, note)
-            self.assertIn(value, metadata)
-        for name, target in [('index.html', 'supporting/note.metadata.html'),
-                             ('supporting/note.html', 'note.metadata.html')]:
+            self.assertIn(value, header)
+            self.assertNotIn(value, body)
+        self.assertLess(header.index('>Rights</h2>'), header.index('>Locators</h2>'))
+        self.assertLess(header.index('>Locators</h2>'), header.index('Declared metadata'))
+        for name, target in [('index.html', 'supporting/note.html#metadata'),
+                             ('supporting/note.html', '#metadata')]:
             html = (self.read / name).read_text()
             links = [attrs.get('href') for tag, attrs in Tags(html).tags if tag == 'a']
             self.assertIn(target, links)
-            self.assertNotIn(target.removesuffix('.metadata.html') + '.html#metadata', links)
-        self.assertIn('id="section-overview"', note)
-        self.assertIn('id="overview-text"', note)
-        self.assertEqual(self.publisher.git('show', self.revision + ':content/supporting/note.md') + '\n',
-                         (self.read / 'supporting/note.gfm').read_text())
+        self.assertIn('id="section-overview"', body)
+        self.assertIn('id="overview-text"', body)
+        self.assertEqual([], list(self.output.rglob('*metadata.html')))
+        source = self.publisher.git('show', self.revision + ':content/supporting/note.md')
+        self.assertEqual(source, (self.read / 'supporting/note.gfm').read_text().rstrip())
 
     def test_metadata_passage_links_use_the_same_page_in_static_and_sqlite_lists(self):
         import sqlite3
         from a_guavajam_static_website_generator.citation_routes import citation_fragment
-        expected = 'editions/' + self.revision + '/read/supporting/note.metadata.html'
+        expected = 'editions/' + self.revision + '/read/supporting/note.html#metadata'
         for database in (self.output / 'history.sqlite', self.edition / 'search/passages.sqlite'):
             with sqlite3.connect(database) as connection:
                 rows = connection.execute("SELECT p.url,p.citation_json FROM passages p "
@@ -165,14 +165,13 @@ See [the declared fields](#metadata).
         entry = next(re.search(r'<li[^>]*id="' + identifier + r'".*?</li>', page.read_text(), re.S)[0]
                      for page in pages if 'id="' + identifier + '"' in page.read_text())
         links = [attrs.get('href') for tag, attrs in Tags(entry).tags if tag == 'a']
-        self.assertIn('supporting/note.metadata.html', links)
-        self.assertNotIn('supporting/note.html#metadata', links)
+        self.assertIn('supporting/note.html#metadata', links)
 
     def test_repository_download_restores_the_exact_edition_without_private_branches(self):
         for revision in self.publisher.revisions:
             edition = self.output / 'editions' / revision
-            html = (edition / 'metadata.html').read_text()
-            self.assertIn('href="source.bundle" download', html)
+            html = (edition / 'read/index.html').read_text()
+            self.assertIn('href="../source.bundle" download', html)
             self.assertNotIn('href="https://publication.example/work.git"', html)
             self.assertIn('https://publication.example/work.git', html)
             restored = self.root / ('restored-' + revision)
@@ -187,8 +186,8 @@ See [the declared fields](#metadata).
 
     def test_generated_document_pages_are_in_the_hashed_view_inventory(self):
         view = json.loads((self.read / 'VIEW.json').read_text())
-        for name in ('supporting/note.contents.html', 'supporting/note.metadata.html',
-                     'supporting/plain.contents.html', 'supporting/plain.metadata.html'):
+        for name in ('supporting/note.contents.html', 'supporting/note.html',
+                     'supporting/plain.contents.html', 'supporting/plain.html'):
             self.assertEqual(hashlib.sha256((self.read / name).read_bytes()).hexdigest(), view['files'][name])
 
 

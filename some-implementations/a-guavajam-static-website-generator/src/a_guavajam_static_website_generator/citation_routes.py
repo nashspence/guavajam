@@ -62,12 +62,5 @@ def document_contents(view):
 
 
 def passage_target(document, anchor):
-    """Metadata source citations open their page; body citations open fragments."""
-    if anchor == document.get('metadata_anchor'):
-        return document_metadata(document['view'])
+    """Every verified source passage opens its document's original fragment."""
     return document['view'] + '#' + anchor
-
-
-def document_metadata(view):
-    path = PurePosixPath(view)
-    return '../metadata.html' if view == 'index.html' else str(path.with_name(path.stem + '.metadata.html'))

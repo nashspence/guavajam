@@ -46,8 +46,8 @@ class PresentationTests(unittest.TestCase):
         self.assertIn('Example Author',html);self.assertIn(sha,html);self.assertNotIn('<script',html)
         self.assertTrue(any(tag=='pre' and attrs.get('tabindex')=='0' for tag,attrs in page.attrs))
         note=Page((self.out/'supporting/note.html').read_text());self.assertIn('claim',note.ids)
-        self.assertNotIn('document-metadata',note.ids)
-        self.assertIn('note.metadata.html',note.links)
+        self.assertIn('document-metadata',note.ids)
+        self.assertIn('#document-metadata',note.links)
     def test_ordered_authors_and_literal_abstract_are_visible_and_escaped(self):
         manuscript=self.work/'manuscript.md';text=manuscript.read_text();_,header,body=text.split('---\n',2);facts=yaml.safe_load(header);del facts['author']
         facts['authors']=[{'name':'Zoë <Z>','orcid':'0000-0002-1825-0097'},{'name':'李 *literal*'}]
@@ -57,7 +57,7 @@ class PresentationTests(unittest.TestCase):
         html,_=self.build();self.assertIn('Zoë &lt;Z&gt;',html);self.assertIn('李 *literal*',html);self.assertNotIn('<script>',html);self.assertIn('A literal &lt;script&gt;claim&lt;/script&gt;.',html)
         self.assertLess(html.index('Zoë &lt;Z&gt;'),html.index('李 *literal*'))
         self.assertIn('itemscope itemtype="https://schema.org/ScholarlyArticle"',html)
-        self.assertIn('Rights: all-rights-reserved',html)
+        self.assertIn('<dt>Rights</dt><dd>all-rights-reserved</dd>',html)
     def test_both_lantern_branches_keep_all_source_anchors_attributed_quotes_and_times(self):
         for name in ['lantern-current.gfm.md','lantern-alternate.gfm.md']:
             with self.subTest(name=name):
@@ -67,10 +67,10 @@ class PresentationTests(unittest.TestCase):
                 from a_guavajam_static_website_generator.supporting import metadata_anchor
                 ast,anchors=parse_gfm_record(source)
                 metadata=metadata_anchor(ast,anchors)
-                self.assertTrue((set(anchors)-{metadata})<=set(page.ids));self.assertEqual(len(page.ids),len(set(page.ids)))
+                self.assertTrue(set(anchors)<=set(page.ids));self.assertEqual(len(page.ids),len(set(page.ids)))
                 if metadata:
-                    self.assertNotIn(metadata,page.ids)
-                    self.assertIn('note.metadata.html',page.links)
+                    self.assertIn(metadata,page.ids)
+                    self.assertIn('#'+metadata,page.links)
                 self.assertIn('guavajam-turn-quotation',text);self.assertIn('guavajam-turn-attribution',text);self.assertEqual(source.count('<time datetime='),text.count('<time datetime='))
                 self.assertGreater(page.tags.count('math'),10);self.assertGreater(page.tags.count('table'),1)
                 import shutil;shutil.rmtree(self.out)
@@ -78,11 +78,11 @@ class PresentationTests(unittest.TestCase):
         fields='title: "A submitter title"\nSource: "<script>literal</script>"\nuser_account: "example-user"\ndate_created: 2026-11-08\n'
         note=self.work/'supporting/note.md';note.write_text('---\ntitle: Supporting note\nmetadata:\n'+''.join('  '+line+'\n' for line in fields.splitlines())+'---\n\n<a name="details"></a>\n\n<a name="claim"></a>\n\nA claim.\n\n<a name="code"></a>\n\nLiteral source.\n')
         html,_=self.build();text=(self.out/'supporting/note.html').read_text();page=Page(text)
-        self.assertNotIn('details',page.ids)
-        self.assertNotIn('example-user',text)
-        self.assertNotIn('literal&lt;/script&gt;',text)
-        self.assertIn('note.metadata.html',page.links)
-        metadata=(self.out/'supporting/note.metadata.html').read_text()
+        self.assertIn('details',page.ids)
+        self.assertIn('example-user',text)
+        self.assertIn('literal&lt;/script&gt;',text)
+        self.assertIn('#details',page.links)
+        metadata=text
         self.assertIn('example-user',metadata);self.assertIn('&lt;script&gt;literal&lt;/script&gt;',metadata)
         self.assertIn('2026-11-08',metadata)
         self.assertIn('name="robots" content="noindex, follow"',metadata)
@@ -92,7 +92,7 @@ class PresentationTests(unittest.TestCase):
         self.assertIn('Supporting note',text)
     def test_derived_output_digests_bind_every_emitted_html_page(self):
         self.build();manifest=json.loads((self.out/'VIEW.json').read_text());import hashlib
-        self.assertEqual({'index.html','supporting/note.html','documents.html','NAV.json','source.citation.json','source.gfm','supporting/note.citation.json','supporting/note.gfm','supporting/note.metadata.html'},{name for name in manifest['files'] if not name.startswith('navigation/')})
+        self.assertEqual({'index.html','supporting/note.html','documents.html','NAV.json','source.citation.json','source.gfm','supporting/note.citation.json','supporting/note.gfm'},{name for name in manifest['files'] if not name.startswith('navigation/')})
         for name,digest in manifest['files'].items():self.assertEqual(digest,hashlib.sha256((self.out/name).read_bytes()).hexdigest())
 
     def test_semantic_time_and_tooltip_preserve_literal_source_values(self):

@@ -1,91 +1,95 @@
-"""One version metadata tree retains all verified front matter and provenance."""
-from pathlib import Path
-import tempfile
+"""Reader introductions retain verified facts, source identities and inheritance."""
+from html.parser import HTMLParser
 import unittest
 
-from a_guavajam_static_website_generator.metadata import write_metadata
+from a_guavajam_static_website_generator.icons import finish_html
+from a_guavajam_static_website_generator.metadata import reader_metadata
 
 
 class MetadataTests(unittest.TestCase):
-    def setUp(self):
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name) / 'sources' / 'fieldwork' / 'editions' / ('a' * 40)
-        self.root.mkdir(parents=True)
-        self.crumbs = (('../../../../index.html', 'GuavaJam'),
-                       ('../../index.html', 'Shoreline <research>'),
-                       ('read/index.html', 'v9'))
+    def render(self, facts, *, supporting=False, publication=None, fields=(), used=()):
+        source = 'content/supporting/note.md' if supporting else 'content/manuscript.md'
+        view = 'supporting/note.html' if supporting else 'index.html'
+        return finish_html('<html><body>' + reader_metadata(
+            facts=facts, publication=publication or facts, source=source, revision='a'*40,
+            source_sha256='b'*64, view=view, fields=fields,
+            metadata_anchor='metadata' if fields else None, used=used,
+            issued={'published':'2026-11-21','message':'Amend <evidence>\n\nDetails',
+                    'committer':{'name':'Morgan & Lee','email':'morgan@example.org'},
+                    'repository':'https://example.org/work.git'}) + '</body></html>')
 
-    def render(self, facts):
-        write_metadata(self.root, facts=facts, title='Shoreline <research>', ancestors=self.crumbs,
-                       revision='a' * 40, published='2026-11-21', message='Amend <evidence>\n\nDetails',
-                       committer={'name': 'Morgan & Lee', 'email': 'morgan@example.org'},
-                       repository='https://example.org/work.git')
-        return (self.root / 'metadata.html').read_text()
-
-    def test_one_page_contains_publication_provenance_rights_and_locators(self):
-        html = self.render({'title': 'Shoreline <research>', 'author': 'Mara & Lee', 'language': 'en',
-                            'rights': 'CC-BY-4.0', 'abstract': 'Precise <claims> & interpretation.',
-                            'identifiers': {'doi': '10.1234/example'}, 'subjects': [
-            {'subject': 'Coast & sea', 'subject_scheme': 'Fields <international>',
-             'scheme_uri': 'https://example.invalid/schema?x=1&y=2',
-             'value_uri': 'urn:example:coast', 'classification_code': 'D4', 'language': 'en'},
-            {'subject': 'Coast & sea', 'subject_scheme': 'Local taxonomy'}],
-            'keywords': ['Sediments', 'Hydrology & marine']})
-        for section in ('Publication', 'Provenance', 'Rights', 'Locators'):
-            self.assertIn(f'<h2 id="{section.lower()}-heading">{section}</h2>', html)
-        self.assertIn('Shoreline &lt;research&gt;', html)
-        self.assertIn('Mara &amp; Lee', html)
-        self.assertIn('Precise &lt;claims&gt; &amp; interpretation.', html)
-        self.assertIn('10.1234/example', html)
-        self.assertIn('<dt>Rights</dt><dd>CC-BY-4.0</dd>', html)
-        self.assertIn('Git commit</dt><dd>' + 'a' * 40, html)
-        self.assertIn('Amend &lt;evidence&gt;', html)
-        self.assertIn('href="SOURCE.json" download', html)
-        self.assertIn('SOURCE.json <span class="guavajam-link-mime">(application/json)</span>', html)
-        self.assertIn('href="CITATION.json" download',html)
-        self.assertIn('CITATION.json <span class="guavajam-link-mime">(application/json)</span>',html)
-        self.assertEqual(2, html.count('guavajam-icon-file-json'))
-        self.assertEqual(2, html.count('type="application/json"'))
-        self.assertIn('href="mailto:morgan@example.org"',html)
-        self.assertIn('aria-label="Morgan &amp; Lee"',html)
-        self.assertIn('>Morgan &amp; Lee</span>',html)
+    def test_reader_contains_bibliography_provenance_rights_and_locators(self):
+        html = self.render({'title':'Shoreline <research>','author':'Mara & Lee','language':'en',
+            'rights':'CC-BY-4.0','abstract':'Precise <claims> & interpretation.',
+            'identifiers':{'doi':'10.1234/example'}, 'subjects':[
+                {'subject':'Coast & sea','subject_scheme':'Fields <international>',
+                 'scheme_uri':'https://example.invalid/schema?x=1&y=2',
+                 'value_uri':'urn:example:coast','classification_code':'D4','language':'en'},
+                {'subject':'Coast & sea','subject_scheme':'Local taxonomy'}],
+            'keywords':['Sediments','Hydrology & marine']})
+        for section in ('Provenance','Rights','Locators'):
+            self.assertIn(f'<h2 id="{section.lower()}-heading">{section}</h2>',html)
+        self.assertIn('<dt>Title</dt><dd><h1>Shoreline &lt;research&gt;</h1></dd>',html)
+        for value in ['Mara &amp; Lee','Precise &lt;claims&gt; &amp; interpretation.',
+                      '10.1234/example','CC-BY-4.0','a'*40,'b'*64,'Amend &lt;evidence&gt;',
+                      'Fields &lt;international&gt;','Hydrology &amp; marine']:
+            self.assertIn(value,html)
+        for target in ['../SOURCE.json','../CITATION.json','../source.bundle','source.gfm']:
+            self.assertIn('href="'+target+'" download',html)
+        self.assertEqual(2,html.count('guavajam-icon-file-json'))
         self.assertIn('guavajam-icon-mail',html)
-        self.assertIn('href="source.bundle" download', html)
-        self.assertNotIn('href="https://example.org/work.git"', html)
-        self.assertEqual(4, html.count('<li><article class="guavajam-metadata-leaf">'))
-        self.assertEqual(2, html.count('<p class="guavajam-metadata-kind">Subject</p>'))
-        self.assertEqual(2, html.count('<p class="guavajam-metadata-kind">Tag</p>'))
-        self.assertIn('<h3>Coast &amp; sea</h3>', html)
-        self.assertIn('Fields &lt;international&gt;', html)
-        self.assertIn('https://example.invalid/schema?x=1&amp;y=2', html)
-        self.assertIn('<dt>Classification code</dt><dd>D4</dd>', html)
-        self.assertIn('Hydrology &amp; marine', html)
-        self.assertIn('href="read/index.html"', html)
-        self.assertIn('aria-label="v9"', html)
-        self.assertIn('aria-label="Breadcrumb"', html)
-        self.assertIn('<h1 aria-current="page">Metadata</h1>', html)
-        self.assertEqual(1, html.count('<h1 '))
-        self.assertNotIn('<script', html)
-        self.assertIn("script-src 'none'", html)
-        for old in ('locators.html', 'verify.html', 'license.html'):
-            self.assertFalse((self.root / old).exists())
+        self.assertIn('aria-label="Morgan &amp; Lee"',html)
+        self.assertEqual(4,html.count('<li><article class="guavajam-metadata-leaf">'))
+        self.assertIn('<dt>Classification code</dt><dd>D4</dd>',html)
+        self.assertEqual(1,html.count('<h1>'))
+        self.assertNotIn('>Publication</h2>',html)
+        self.assertNotIn('>Document</h2>',html)
+        self.assertNotIn('<script',html)
 
-    def test_locators_are_one_unpaged_list_with_source_order_and_type(self):
-        html = self.render({'author': 'Someone', 'subjects': [
-            {'subject': f'Field-{i:02d}', 'value_uri': f'urn:field:{i}'} for i in range(35)],
-            'keywords': [f'Label-{i:02d}' for i in range(18)]})
-        self.assertEqual(53, html.count('<li><article class="guavajam-metadata-leaf">'))
-        self.assertLess(html.index('<h3>Field-00</h3>'), html.index('<h3>Label-00</h3>'))
-        self.assertNotIn('Directory pages', html)
-        self.assertFalse((self.root / 'metadata/page/2.html').exists())
+    def test_supporting_facts_inherit_rights_and_locators_with_declared_fields_last(self):
+        publication={'title':'Manuscript','author':'Author','rights':'CC-BY-4.0',
+                     'keywords':['observations'],'subjects':[{'subject':'Evidence'}]}
+        html=self.render({'title':'Evidence note','abstract':'Independent observations.'},
+            supporting=True, publication=publication,
+            fields=[('Scope','<script>literal</script>'),('Stations',['North & South','Estuary'])])
+        for value in ['Evidence note','Independent observations.','CC-BY-4.0','observations','Evidence',
+                      '&lt;script&gt;literal&lt;/script&gt;','North &amp; South','Estuary']:
+            self.assertIn(value,html)
+        self.assertIn('id="metadata"',html)
+        self.assertIn('href="#metadata"',html)
+        self.assertIn('href="../../SOURCE.json" download',html)
+        self.assertIn('href="../../source.bundle" download',html)
+        self.assertIn('href="note.citation.json" download',html)
+        self.assertIn('href="note.gfm" download',html)
+        self.assertLess(html.index('>Provenance</h2>'),html.index('>Rights</h2>'))
+        self.assertLess(html.index('>Rights</h2>'),html.index('>Locators</h2>'))
+        self.assertLess(html.index('>Locators</h2>'),html.index('Declared metadata'))
+        self.assertNotIn('>Document</h2>',html)
+        self.assertNotIn('<script>',html)
 
-    def test_empty_locators_and_undeclared_rights_have_meaningful_text(self):
-        html = self.render({'author': 'Someone', 'subjects': [], 'keywords': []})
-        self.assertIn('No subjects or tags declared.', html)
-        self.assertIn('No rights statement declared', html)
-        self.assertEqual(0, html.count('<li><article class="guavajam-metadata-leaf">'))
+    def test_generated_metadata_ids_avoid_source_ids(self):
+        used={'provenance','provenance-2','provenance-3-heading','rights','locators','locators-heading','metadata'}
+        html=self.render({'title':'Evidence'},supporting=True,fields=[('Field','value')],used=used)
+        class IDs(HTMLParser):
+            def __init__(self):super().__init__();self.ids=[]
+            def handle_starttag(self,tag,attrs):
+                if identifier:=dict(attrs).get('id'):self.ids.append(identifier)
+        parsed=IDs();parsed.feed(html)
+        self.assertEqual(len(parsed.ids),len(set(parsed.ids)))
+        self.assertEqual({'metadata'},set(parsed.ids)&used)
+        self.assertEqual(1,html.count('href="#metadata"'))
+
+    def test_locators_retain_one_unpaged_list_and_source_order(self):
+        html=self.render({'title':'Evidence','author':'Someone','subjects':[
+            {'subject':f'Field-{i:02d}','value_uri':f'urn:field:{i}'} for i in range(35)],
+            'keywords':[f'Label-{i:02d}' for i in range(18)]})
+        self.assertEqual(53,html.count('<li><article class="guavajam-metadata-leaf">'))
+        self.assertLess(html.index('<h3>Field-00</h3>'),html.index('<h3>Label-00</h3>'))
+
+    def test_empty_values_have_meaningful_text(self):
+        html=self.render({'title':'Evidence'},supporting=True)
+        for text in ['No subjects or tags declared.','No rights statement declared','No document metadata declared.']:
+            self.assertIn(text,html)
 
 
-if __name__ == '__main__':
-    unittest.main()
+if __name__=='__main__':unittest.main()

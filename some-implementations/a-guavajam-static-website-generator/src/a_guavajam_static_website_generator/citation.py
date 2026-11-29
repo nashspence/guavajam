@@ -1,7 +1,6 @@
 """Readable metadata and exact Git identities, shared by every generated surface."""
 from html import escape
 from .icons import link_icon
-from guavajam.bibliography import ordered_authors, author_text
 
 
 def edition_label(position):
@@ -62,17 +61,3 @@ def citation_control(record, href, *, heading=False, **options):
             '<a href="' + escape(data['href'], quote=True) + '" download type="application/json" '
             'data-guavajam-icon="" aria-label="' + data['label'] + '" '
             'title="Download citation JSON (application/json)">' + link_icon('file-json', 'Download JSON') + '</a></div>')
-
-
-def document_citation(revision, facts, *, source='content/manuscript.md', details=None, preview=False):
-    record = {'schema': 'guavajam.source-citation.v1', 'hash_algorithm': 'sha1',
-              'revision': revision, 'manuscript': 'content/manuscript.md'}
-    supporting = source != record['manuscript']
-    details = details or {}
-    if supporting:
-        record['document'] = source
-    href = source.rsplit('/', 1)[-1][:-3] + '.citation.json' if supporting else 'source.citation.json'
-    return citation_control(record, href, heading=True, title=facts['title'],
-                            document_title=details.get('title', '') if supporting else '',
-                            authors=author_text(ordered_authors(facts), identifiers=False),
-                            provisional=preview)
