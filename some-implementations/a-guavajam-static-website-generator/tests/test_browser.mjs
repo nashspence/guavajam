@@ -48,7 +48,7 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
     assert.equal(await title.evaluate(n=>getComputedStyle(n).font),await title.locator('..').evaluate(n=>getComputedStyle(n).font));
     assert.equal(shape.h1,1);assert.equal(shape.main,1);assert.equal(shape.scripts,0);assert.equal(shape.ids.length,new Set(shape.ids).size);if(shape.width>shape.viewport+1){const overflow=await page.evaluate(()=>[...document.querySelectorAll('main *')].map(n=>({tag:n.tagName,id:n.id,cls:n.className?.baseVal??n.className,left:n.getBoundingClientRect().left,right:n.getBoundingClientRect().right})).filter(n=>n.right>innerWidth+1||n.left< -1).slice(0,12));assert.fail(`${engine} ${name} ${width} enlarged=${enlarge} overflows: ${JSON.stringify(overflow)}`);}assert(shape.csp.includes("script-src 'none'"));
     if(name==='index.html'){
-      const units=await page.locator('.guavajam-media-unit').evaluateAll(nodes=>nodes.map(unit=>{
+      const units=await page.locator(':is(.guavajam-media-unit-video,.guavajam-media-unit-audio)').evaluateAll(nodes=>nodes.map(unit=>{
         const transcript=unit.querySelector('.guavajam-transcript'),heading=transcript.firstElementChild;
         const player=unit.querySelector('audio,video'),rect=unit.getBoundingClientRect(),text=transcript.getBoundingClientRect(),media=player.getBoundingClientRect(),article=unit.closest('article').getBoundingClientRect(),style=getComputedStyle(unit);
         return {kind:player.tagName,heading:heading.id,label:transcript.getAttribute('aria-labelledby'),
@@ -85,6 +85,33 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
         assert(unit.wrap,engine+' media actions must wrap without horizontal overflow');
       }
     }
+    if(name==='index.html'){
+      const images=page.locator('.guavajam-media-unit-image');
+      assert.equal(await images.count(),3);
+      const pair=page.locator('.guavajam-media-unit-image:has(.guavajam-media-description)');
+      assert.equal(await pair.count(),1);
+      const photo=pair.locator('img');
+      await photo.evaluate(n=>n.decode());
+      assert.equal(await photo.getAttribute('alt'),'A blue rectangle');
+      const geometry=await pair.evaluate(unit=>{
+        const image=unit.querySelector('img'),description=unit.querySelector('.guavajam-media-description');
+        const a=unit.getBoundingClientRect(),b=image.getBoundingClientRect(),c=description.getBoundingClientRect();
+        const article=unit.closest('article').getBoundingClientRect();
+        const line=unit.querySelector('.guavajam-media-linkline');
+        return {edge:Math.abs(a.left-b.left)<1&&Math.abs(a.right-b.right)<1,
+          text:Math.abs(c.left-article.left)<1&&Math.abs(c.right-article.right)<1,
+          wrap:getComputedStyle(line).flexWrap==='wrap'&&line.scrollWidth<=line.clientWidth+1,
+          labels:[...line.querySelectorAll('a')].map(n=>n.getAttribute('aria-label')),
+          targets:[...line.querySelectorAll('.guavajam-permalink')].map(n=>n.getAttribute('href'))};
+      });
+      assert(geometry.edge&&geometry.text&&geometry.wrap,engine+' image geometry '+JSON.stringify(geometry));
+      assert.deepEqual(geometry.labels,['Image permalink','Description permalink','Download image (image/png)']);
+      assert.deepEqual(geometry.targets,['#image-figure','#image-words']);
+      const small=page.locator('.guavajam-media-unit-image:has([data-guavajam-media-scope="image-only"]) img');
+      await small.evaluate(n=>n.decode());
+      assert(await small.evaluate(n=>n.getBoundingClientRect().width<=n.naturalWidth+1),'small SVG is not upscaled');
+      assert.equal(await page.locator('.guavajam-media-unit-image:has([data-guavajam-media-scope="image-unanchored"])').count(),1);
+    }
     await page.evaluate(axe.source);const audit=await page.evaluate(()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));
     assert.deepEqual(audit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[],`${engine} accessibility ${name}`);
     reports.push({engine,name,width,scheme,enlarge,ids:shape.ids.length,violations:0});
@@ -93,7 +120,7 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
    }
   }
   // Every fragment enters a fresh document with the same screen settings.
-  for(const [name,anchor] of [['index.html','eq-1'],['index.html','wide'],['index.html','transcript'],['index.html','audio-transcript'],['supporting/note.html','claim'],['supporting/note.html','document-metadata'],['supporting/note.html','quote-heading'],['supporting/note.html','quote-body']]){
+  for(const [name,anchor] of [['index.html','eq-1'],['index.html','wide'],['index.html','transcript'],['index.html','audio-transcript'],['index.html','image-figure'],['index.html','image-words'],['supporting/note.html','claim'],['supporting/note.html','document-metadata'],['supporting/note.html','quote-heading'],['supporting/note.html','quote-body']]){
    const page=await open(context,name,360,'light',true);await page.goto(pathToFileURL(path.join(root,name)).href+'#'+anchor);await page.waitForTimeout(100);
    const target=await page.locator('[id="'+anchor+'"]').evaluate(node=>{const rect=node.getBoundingClientRect(),mark=getComputedStyle(node,'::before');return {top:rect.top,bottom:rect.bottom,height:innerHeight,marker:mark.content,position:mark.position};});
    assert(target.top>=-1&&target.top<target.height-10&&target.bottom>0,`${engine} obscured fragment ${anchor}: ${JSON.stringify(target)}`);

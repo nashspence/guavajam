@@ -273,7 +273,7 @@ export async function hoverControls(page) {
     if (selector === '.guavajam-passage-cite') {
       assert.equal(await target.locator('svg.guavajam-icon-quote[aria-hidden=true]').count(), 1);
       if(await target.evaluate(n=>!!n.closest('.guavajam-media-linkline'))){
-        assert.match(await target.getAttribute('aria-label'), /^Cite (video|audio|transcript)$/);
+        assert.match(await target.getAttribute('aria-label'), /^Cite (video|audio|transcript|image|description)$/);
         assert.equal(await target.textContent(),await target.getAttribute('aria-label'));
       }else{
         assert.match(await target.getAttribute('aria-label'), /^Cite committed source passage /);

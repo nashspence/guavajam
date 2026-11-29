@@ -123,7 +123,7 @@ def _href(url, *, kind, path, sha, repo, origin, supporting, downloads, source_r
 def _transform(ast, *, path, sha, repo, origin, supporting, downloads, metadata_anchors, media=True, source=None, source_root=None):
     from guavajam.validate_sources import validate_front_matter,validate_work_fields,validate_pandoc_front_matter,inspect_manuscript_syntax,walk
     from guavajam.table_captions import normalize_table_captions
-    from .presentation import prepare_presentation_ast, group_media_transcripts, make_media
+    from .presentation import prepare_presentation_ast, group_media_transcripts, make_media, present_manuscript_images
     from .navigation import extract
     if media:
         front,body,line,errors=validate_front_matter(Path(path),source)
@@ -172,6 +172,22 @@ def _transform(ast, *, path, sha, repo, origin, supporting, downloads, metadata_
             if node['t'] == 'Link' and re.fullmatch(r'(?:\.\./)?downloads/[0-9a-f]{64}\.bin', node['c'][2][0]):
                 node['c'][0][2].append(['download', ''])
                 if mime := link_mime(url): node['c'][0][2].append(['type', mime])
+    if media:
+        def image_download(image):
+            source = image['c'][2][0]
+            if source.startswith('data:'):
+                # The exact already-resolved local image bytes use the existing
+                # bounded content-addressed download registry, not a second
+                # copy of the data URI in the HTML or a mutable checkout path.
+                header, encoded_image = source.split(',', 1)
+                mime = header.removeprefix('data:').removesuffix(';base64')
+                raw_image = base64.b64decode(encoded_image, validate=True)
+                name = downloads.add(raw_image)
+                ext = next(ext for ext, value in IMAGE.items() if value == mime)
+                return 'downloads/' + name, mime, name.removesuffix('.bin') + '.' + ext
+            # Managed images have already passed _href's exact origin/type check.
+            return source, IMAGE[PurePosixPath(urlsplit(source).path).suffix[1:]], ''
+        ast = present_manuscript_images(ast, items, image_download)
     return ast,items,anchors,front,navigation
 
 

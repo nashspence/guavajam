@@ -534,9 +534,9 @@ figure.guavajam-turn:target > figcaption.guavajam-turn-attribution { color: var(
   .guavajam-media-unit { --guavajam-media-paper: #0c0c0c; }
 }
 .guavajam-media-unit > .guavajam-media { margin: 0; }
-.guavajam-media-unit > .guavajam-transcript { padding-block-start: .95rem; }
-.guavajam-media-unit > .guavajam-transcript > :last-child { margin-block-end: 0; }
-.guavajam-media-unit > .guavajam-transcript > :is(h2,h3,h4,h5,h6):first-child {
+.guavajam-media-unit > :is(.guavajam-transcript,.guavajam-media-description) { padding-block-start: .95rem; }
+.guavajam-media-unit > :is(.guavajam-transcript,.guavajam-media-description) > :last-child { margin-block-end: 0; }
+.guavajam-media-unit > :is(.guavajam-transcript,.guavajam-media-description) > :is(h2,h3,h4,h5,h6):first-child {
   margin-block: 0 .7rem;
   font-size: 1.07rem;
   line-height: 1.35;
@@ -580,6 +580,17 @@ figure.guavajam-turn:target > figcaption.guavajam-turn-attribution { color: var(
 @media print {
   .guavajam-media-linkline { display: none; }
 }
+/* Large images may reach the surface edges, but do not upscale a small
+   illustration or paint over transparent pixels. Keep captions on the text measure. */
+.guavajam-image > p { margin: 0; }
+.guavajam-image > p > img, .guavajam-image > img {
+  display: block; width: auto; max-width: 100%; height: auto; margin-inline: auto;
+}
+@media screen {
+  .guavajam-media-unit-image > .guavajam-image > p {
+    margin-inline: calc(-1 * var(--guavajam-media-inset));
+  }
+}
 /* Video reaches the surface edges; native audio remains on the text measure. */
 @media screen {
   .guavajam-media-unit-video { padding-block-start: 0; }
@@ -599,7 +610,7 @@ figure.guavajam-turn:target > figcaption.guavajam-turn-attribution { color: var(
     padding: 0;
     break-inside: auto;
   }
-  .guavajam-transcript { break-inside: auto; }
+  .guavajam-transcript, .guavajam-media-description { break-inside: auto; }
 }
 @media print {
   .guavajam-media audio, .guavajam-media video { display: none; }

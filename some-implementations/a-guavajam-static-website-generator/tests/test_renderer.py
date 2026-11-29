@@ -168,6 +168,126 @@ class PortableViewTests(unittest.TestCase):
         self.assertNotIn('guavajam-passage-cite',draft_row)
         self.assertEqual(3,draft_row.count('<li>'))
 
+    def test_standalone_images_keep_native_gfm_and_verified_section_identities(self):
+        from a_guavajam_static_website_generator.citation_pages import add_passage_links
+        from a_guavajam_static_website_generator.citation_routes import citation_href
+        import hashlib
+        remote = ORIGIN + '/sha256/' + 'd'*64 + '.svg'
+        local = b'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><rect width="100" height="50" fill="navy"/></svg>\n'
+        assets = self.root/'content/assets'
+        assets.mkdir()
+        (assets/'diagram.svg').write_bytes(local)
+        source = SRC + f'''
+<a id="diagram"></a>
+## Diagram
+
+![A blue radius]({remote} "Radius and velocity")
+
+[Visual description](#diagram-words)
+
+<a id="diagram-words"></a>
+### Explanation
+
+The radius is perpendicular to the velocity.
+
+<a id="small"></a>
+## Small image
+
+![A small rectangle](assets/diagram.svg)
+
+<a id="mixed"></a>
+## Surrounding prose
+
+An inline ![inline marker]({remote}) within a sentence.
+
+> ![quoted image]({remote})
+
+![A contextual image]({remote})
+
+Ordinary manuscript prose.
+'''
+        (self.root/'content/manuscript.md').write_text(source)
+        command(self.root,'git','add','-A')
+        command(self.root,'git','commit','-qm','Native image figures')
+        rev = command(self.root,'git','rev-parse','HEAD')
+        render(self.root,rev,self.output,preview=True)
+        html = (self.output/'index.html').read_text()
+        self.assertEqual(3,html.count('class="guavajam-media-unit guavajam-media-unit-image"'))
+        self.assertIn('alt="A blue radius"',html)
+        self.assertIn('alt="inline marker"',html)
+        self.assertIn('alt="quoted image"',html)
+        self.assertIn('<span class="guavajam-media-title">Radius and velocity</span>',html)
+        self.assertNotIn('<span class="guavajam-media-title">A small rectangle</span>',html)
+        self.assertIn('<section class="guavajam-media-description" aria-labelledby="diagram-words">',html)
+        self.assertEqual(local,(self.output/'downloads'/(hashlib.sha256(local).hexdigest()+'.bin')).read_bytes())
+        self.assertEqual(source.encode(),(self.output/'source.gfm').read_bytes())
+        anchors = [{'anchor': anchor, 'position': i} for i, anchor in enumerate(
+            ('opening','demonstration','demo-transcript','diagram','diagram-words','small','mixed'))]
+        cited = add_passage_links(html,'index.html','content/manuscript.md',anchors,0)
+        def row(scope):
+            return re.search(r'<ul class="guavajam-media-linkline"[^>]*data-guavajam-media-scope="' + scope + r'">(.*?)</ul>',cited,re.S)[1]
+        described = row('image-described')
+        self.assertEqual(['Cite image','Cite description','Image permalink','Description permalink',
+                          'Download image (image/svg+xml)'],re.findall(r'<a [^>]*aria-label="([^"]+)"',described))
+        self.assertEqual([citation_href('content/manuscript.md',3,'diagram'),
+                          citation_href('content/manuscript.md',4,'diagram-words'),
+                          '#diagram','#diagram-words',remote],re.findall(r'<a [^>]*href="([^"]+)"',described))
+        self.assertEqual(['Cite image','Image permalink','Download image (image/svg+xml)'],
+                         re.findall(r'<a [^>]*aria-label="([^"]+)"',row('image-only')))
+        self.assertIn('download="' + hashlib.sha256(local).hexdigest() + '.svg"',row('image-only'))
+        self.assertEqual(['Download image (image/svg+xml)'],
+                         re.findall(r'<a [^>]*aria-label="([^"]+)"',row('image-unanchored')))
+        for anchor in ('diagram','diagram-words','small'):
+            self.assertEqual(1,cited.count('id="' + anchor + '"'))
+            self.assertNotIn('guavajam-permalink',re.search(r'<h[23] id="' + anchor + r'">(.*?)</h[23]>',cited,re.S)[1])
+        self.assertIn('guavajam-permalink',re.search(r'<h2 id="mixed">(.*?)</h2>',cited,re.S)[1])
+
+    def test_unlinked_adjacent_description_and_shared_description_stay_separate(self):
+        remote = ORIGIN + '/sha256/' + 'd'*64 + '.png'
+        source = SRC + f'''
+<a id="first-image"></a>
+## First image
+
+![First]({remote})
+
+<a id="unlinked"></a>
+## Visual description
+
+Not an explicitly linked description.
+
+<a id="second-image"></a>
+## Second image
+
+![Second]({remote})
+
+[Visual description](#shared)
+
+<a id="shared"></a>
+## Shared description
+
+Text about multiple images.
+
+<a id="third-image"></a>
+## Third image
+
+![Third]({remote})
+
+[Visual description](#shared)
+'''
+        (self.root/'content/manuscript.md').write_text(source)
+        command(self.root,'git','add','-A')
+        command(self.root,'git','commit','-qm','Ambiguous image descriptions')
+        rev = command(self.root,'git','rev-parse','HEAD')
+        render(self.root,rev,self.output,preview=True)
+        html = (self.output/'index.html').read_text()
+        self.assertNotIn('data-guavajam-media-scope="image-described"',html)
+        self.assertEqual(1,html.count('data-guavajam-media-scope="image-only"'))
+        self.assertEqual(2,html.count('data-guavajam-media-scope="image-unanchored"'))
+        for anchor in ('unlinked','second-image','shared','third-image'):
+            heading = re.search(r'<h2 id="' + anchor + r'">(.*?)</h2>',html,re.S)[1]
+            self.assertIn('guavajam-permalink',heading)
+        self.assertGreaterEqual(html.count('href="#shared"'),3)
+
     def test_draft_identity_is_rendered_once_in_the_metadata_introduction(self):
         render(self.root, self.rev, self.output, preview=True)
         html=(self.output/'index.html').read_text()
