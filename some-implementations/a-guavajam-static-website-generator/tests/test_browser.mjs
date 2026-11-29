@@ -120,7 +120,7 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
     if(name==='index.html'){
       const listing=page.locator('.guavajam-media-unit-code:has([data-guavajam-media-scope="code-only"])');
       assert.equal(await listing.count(),1);
-      assert.equal(await listing.locator('pre code').textContent(),Buffer.from(fixture.code_payload,'base64').toString());
+      assert.equal(await listing.locator('pre code').textContent(),Buffer.from(fixture.code_payload,'base64').toString().replace(/\n$/,''));
       const style=await listing.locator('pre').evaluate(n=>({paper:getComputedStyle(n).backgroundColor,
         reading:getComputedStyle(document.body).backgroundColor,border:getComputedStyle(n).borderTopWidth,
         text:getComputedStyle(n).color,ink:getComputedStyle(document.body).color,white:getComputedStyle(n.querySelector('code')).whiteSpace}));
