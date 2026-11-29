@@ -181,11 +181,27 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
           return {background:s.backgroundColor,border:s.borderTopWidth,white:getComputedStyle(n.querySelector('code')).whiteSpace,
             type:s.getPropertyValue('--guavajam-code-type').trim(),attribute:s.getPropertyValue('--guavajam-code-attribute').trim(),
             expectedType:light?'#24758d':root.getPropertyValue('--guavajam-code-type').trim(),
-            expectedAttribute:light?'#dc0000':root.getPropertyValue('--guavajam-code-attribute').trim()};
+            expectedAttribute:light?'#dc0000':root.getPropertyValue('--guavajam-code-attribute').trim(),
+            contrast:(()=>{
+              const context=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+              function luminance(color){
+                context.fillStyle=color;context.fillRect(0,0,1,1);
+                const rgb=[...context.getImageData(0,0,1,1).data].slice(0,3).map(c=>c/255);
+                const linear=rgb.map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+                return linear.reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0);
+              }
+              const paper=luminance(getComputedStyle(n.closest('.guavajam-media-unit')).backgroundColor);
+              return ['keyword','control','type','function','string','comment','number','variable','constant','attribute','error'].map(name=>{
+                const ink=luminance(s.getPropertyValue('--guavajam-code-'+name).trim()),a=Math.max(ink,paper),b=Math.min(ink,paper);
+                return {name,ratio:(a+.05)/(b+.05)};
+              });
+            })()};
         });
         assert.equal(style.background,'rgba(0, 0, 0, 0)',engine+' code must share the surrounding wash');
         assert.equal(style.border,'0px');assert.equal(style.white,'pre');
         assert.equal(style.type,style.expectedType);assert.equal(style.attribute,style.expectedAttribute);
+        assert.equal(style.contrast.length,11);
+        for(const token of style.contrast)assert(token.ratio>=4.5,engine+' washed syntax contrast '+JSON.stringify(token));
       }
     }
     if(name==='index.html'){
