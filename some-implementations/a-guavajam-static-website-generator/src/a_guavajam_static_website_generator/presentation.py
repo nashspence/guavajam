@@ -1,5 +1,6 @@
 """Semantic HTML presentation of source headings, contents, overflow and code."""
 from __future__ import annotations
+from collections import Counter
 from html import escape
 from html.parser import HTMLParser
 import re
@@ -91,6 +92,51 @@ def prepare_presentation_ast(ast: dict, navigation=None) -> dict:
         ast.setdefault("meta", {})["guavajam_has_contents"] = {"t": "MetaBool", "c": True}
     ast["blocks"]=new
     return wrap_reading_blocks(ast)
+
+
+def group_media_transcripts(ast, media_blocks):
+    """Group only adjacent, unambiguous media/transcript pairs after heading preparation."""
+    blocks = ast['blocks']
+    references = Counter(item['transcript'] for item in media_blocks.values())
+    result = []
+    i = 0
+    while i < len(blocks):
+        block = blocks[i]
+        item = media_blocks.get(id(block))
+        heading = blocks[i + 1] if i + 1 < len(blocks) else None
+        if (item is None or references[item['transcript']] != 1 or heading is None
+                or heading.get('t') != 'Header'
+                or heading['c'][1][0] != item['transcript'][1:]):
+            result.append(block)
+            i += 1
+            continue
+        level = heading['c'][0]
+        end = i + 2
+        while end < len(blocks):
+            following = blocks[end]
+            if following.get('t') == 'Header' and following['c'][0] <= level:
+                break
+            end += 1
+        if any(id(child) in media_blocks for child in blocks[i + 2:end]):
+            result.append(block)
+            i += 1
+            continue
+        # A Pandoc Div beginning with a Header can move the source ID onto a
+        # generated section. Explicit, renderer-owned boundaries keep the ID
+        # and both navigation controls on the actual heading.
+        title = escape(item['title'], quote=True)
+        anchor = escape(item['transcript'][1:], quote=True)
+        kind = item['kind']
+        result.extend([
+            {'t': 'RawBlock', 'c': ['html', f'<div class="guavajam-media-unit guavajam-media-unit-{kind}" role="group" aria-label="{title}">']},
+            block,
+            {'t': 'RawBlock', 'c': ['html', f'<section class="guavajam-transcript" aria-labelledby="{anchor}">']},
+            *blocks[i + 1:end],
+            {'t': 'RawBlock', 'c': ['html', '</section></div>']},
+        ])
+        i = end
+    ast['blocks'] = result
+    return ast
 
 
 def prepare_code_focus(rendered: str) -> str:

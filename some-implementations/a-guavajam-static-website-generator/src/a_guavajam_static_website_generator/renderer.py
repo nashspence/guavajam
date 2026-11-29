@@ -86,9 +86,9 @@ def _make_media(item):
     out += [f'</{kind}>']
     if kind == 'video':
         out.append('<img class="guavajam-media-poster" src="' + escape(item['poster'], quote=True) + '" alt="">')
-    out += [f'<figcaption>{escape(item["title"])} '
-            f'<a href="{escape(item["transcript"], quote=True)}">Transcript</a> '
-            f'<a href="{source}" download type="{mime}">Download {kind}</a></figcaption>', '</figure>']
+    out += [f'<figcaption><span class="guavajam-media-title">{escape(item["title"])}</span> '
+            f'<span class="guavajam-media-actions"><a href="{escape(item["transcript"], quote=True)}">Transcript</a> '
+            f'<a href="{source}" download type="{mime}">Download {kind}</a></span></figcaption>', '</figure>']
     return '\n'.join(out)
 
 
@@ -149,7 +149,7 @@ def _href(url, *, kind, path, sha, repo, origin, supporting, downloads, source_r
 def _transform(ast, *, path, sha, repo, origin, supporting, downloads, metadata_anchors, media=True, source=None, source_root=None):
     from guavajam.validate_sources import validate_front_matter,validate_work_fields,validate_pandoc_front_matter,inspect_manuscript_syntax,walk
     from guavajam.table_captions import normalize_table_captions
-    from .presentation import abstract_html, prepare_presentation_ast
+    from .presentation import abstract_html, prepare_presentation_ast, group_media_transcripts
     from .navigation import extract
     if media:
         front,body,line,errors=validate_front_matter(Path(path),source)
@@ -166,12 +166,15 @@ def _transform(ast, *, path, sha, repo, origin, supporting, downloads, metadata_
         if errors:raise RenderError('; '.join(errors))
         items=declarations(ast,origin,anchors)
         navigation=extract(ast)
+        media_blocks = {}
         for block in ast['blocks']:
             if block.get('t')=='CodeBlock' and 'guavajam-media' in block['c'][0][1]:
                 from guavajam.media import decode
                 item=decode(block['c'][1],origin)
                 block.clear();block.update(t='RawBlock',c=['html',_make_media(item)])
+                media_blocks[id(block)] = item
         ast=prepare_presentation_ast(ast,navigation)
+        ast=group_media_transcripts(ast, media_blocks)
     else:
         from guavajam.supporting_gfm import parse_gfm_record
         from .supporting import present

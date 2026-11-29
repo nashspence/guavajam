@@ -100,6 +100,32 @@ class PortableViewTests(unittest.TestCase):
         with self.assertRaisesRegex(RenderError,'new or empty'):
             render(self.root,self.rev,self.output,preview=True)
 
+    def test_adjacent_transcript_retains_heading_and_citation_controls(self):
+        from a_guavajam_static_website_generator.citation_pages import add_passage_links
+        from a_guavajam_static_website_generator.citation_routes import citation_href
+        source = SRC + '\n<a id="transcript-detail"></a>\n### Detail\n\nMore transcript prose.\n\n<a id="next-section"></a>\n## Next section\n\nOrdinary manuscript prose.\n'
+        (self.root/'content/manuscript.md').write_text(source)
+        command(self.root,'git','add','-A')
+        command(self.root,'git','commit','-qm','Transcript boundaries')
+        rev = command(self.root,'git','rev-parse','HEAD')
+        render(self.root,rev,self.output,preview=True)
+        html = (self.output/'index.html').read_text()
+        self.assertIn('class="guavajam-media-unit guavajam-media-unit-video" role="group" aria-label="Field recording"',html)
+        section = re.search(r'<section class="guavajam-transcript" aria-labelledby="demo-transcript">(.*?)</section>',html,re.S)[1]
+        self.assertIn('<h2 id="demo-transcript">',section)
+        self.assertIn('href="#demo-transcript"',section)
+        self.assertIn('<h3 id="transcript-detail">',section)
+        self.assertIn('More transcript prose.',section)
+        self.assertNotIn('next-section',section)
+        self.assertEqual(1,html.count('id="demo-transcript"'))
+        anchors = [{'anchor': anchor, 'position': position} for position, anchor in enumerate(
+            ('opening','demonstration','demo-transcript','transcript-detail','next-section'))]
+        cited = add_passage_links(html,'index.html','content/manuscript.md',anchors,0)
+        heading = re.search(r'<h2 id="demo-transcript">(.*?)</h2>',cited,re.S)[1]
+        self.assertRegex(heading,r'class="guavajam-permalink"[^>]*>.*?</a><a class="guavajam-passage-cite"')
+        self.assertIn('guavajam-icon-quote',heading)
+        self.assertIn('href="' + citation_href('content/manuscript.md',2,'demo-transcript') + '"',heading)
+
     def test_draft_identity_is_rendered_only_as_one_metadata_citation(self):
         render(self.root, self.rev, self.output, preview=True)
         html = (self.output / 'index.html').read_text()
@@ -198,6 +224,33 @@ class PortableViewTests(unittest.TestCase):
 
 
 class ContractTests(unittest.TestCase):
+    def test_media_grouping_preserves_nonadjacent_shared_and_overlapping_sections(self):
+        from a_guavajam_static_website_generator.presentation import group_media_transcripts
+
+        def media():
+            return {'t': 'RawBlock', 'c': ['html', '<figure class="guavajam-media"></figure>']}
+
+        def heading(anchor, level=2):
+            return {'t': 'Header', 'c': [level, [anchor, [], []], [{'t': 'Str', 'c': anchor}]]}
+
+        def para():
+            return {'t': 'Para', 'c': [{'t': 'Str', 'c': 'Text'}]}
+
+        def item(anchor):
+            return {'kind': 'audio', 'title': 'Recording', 'transcript': '#' + anchor}
+
+        first, second = media(), media()
+        cases = [
+            ([first, para(), heading('transcript'), para()], {id(first): item('transcript')}),
+            ([first, heading('transcript'), para(), second], {id(first): item('transcript'), id(second): item('transcript')}),
+            ([first, heading('transcript'), para(), heading('inner', 3), second, para(),
+              heading('other', 3), para()], {id(first): item('transcript'), id(second): item('other')}),
+        ]
+        for blocks, specs in cases:
+            with self.subTest(blocks=blocks):
+                result = group_media_transcripts({'blocks': blocks}, specs)
+                self.assertEqual(blocks, result['blocks'])
+
     def test_duplicate_unknown_and_untrusted_media_fields_fail(self):
         valid=json.loads(SRC.split('```guavajam-media\n',1)[1].split('\n```',1)[0])
         self.assertEqual('video',decode(json.dumps(valid),ORIGIN)['kind'])
