@@ -48,6 +48,25 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
     const titleFont=await page.locator('.guavajam-citation h1').evaluate(n=>getComputedStyle(n).font);
     assert.equal(titleFont,await page.locator('.guavajam-citation-description').evaluate(n=>getComputedStyle(n).font));
     assert.equal(shape.h1,1);assert.equal(shape.main,1);assert.equal(shape.scripts,0);assert.equal(shape.ids.length,new Set(shape.ids).size);if(shape.width>shape.viewport+1){const overflow=await page.evaluate(()=>[...document.querySelectorAll('main *')].map(n=>({tag:n.tagName,id:n.id,cls:n.className?.baseVal??n.className,left:n.getBoundingClientRect().left,right:n.getBoundingClientRect().right})).filter(n=>n.right>innerWidth+1||n.left< -1).slice(0,12));assert.fail(`${engine} ${name} ${width} enlarged=${enlarge} overflows: ${JSON.stringify(overflow)}`);}assert(shape.csp.includes("script-src 'none'"));
+    if(name==='index.html'){
+      const units=await page.locator('.guavajam-media-unit').evaluateAll(nodes=>nodes.map(unit=>{
+        const transcript=unit.querySelector('.guavajam-transcript'),heading=transcript.firstElementChild;
+        const player=unit.querySelector('audio,video'),rect=unit.getBoundingClientRect(),text=transcript.getBoundingClientRect(),media=player.getBoundingClientRect(),article=unit.closest('article').getBoundingClientRect(),style=getComputedStyle(unit);
+        return {kind:player.tagName,heading:heading.id,label:transcript.getAttribute('aria-labelledby'),
+          edges: Math.abs(rect.left-media.left)<1&&Math.abs(rect.right-media.right)<1&&Math.abs(rect.top-media.top)<1,
+          textAligned: Math.abs(text.left-article.left)<1&&Math.abs(text.right-article.right)<1,
+          audioAligned: Math.abs(text.left-media.left)<1&&Math.abs(text.right-media.right)<1,
+          surface: style.backgroundColor!==getComputedStyle(document.body).backgroundColor,
+          borderless: style.borderTopWidth==='0px'&&style.borderLeftWidth==='0px'&&style.borderRadius==='0px',
+          permalink: !!heading.querySelector('.guavajam-permalink')};
+      }));
+      assert.equal(units.length,2);
+      for(const unit of units){
+        assert(unit.textAligned&&unit.surface&&unit.borderless&&unit.permalink&&unit.heading===unit.label,
+          engine+' media reading surface: '+JSON.stringify(unit));
+        assert(unit.kind==='VIDEO'?unit.edges:unit.audioAligned,engine+' media alignment: '+JSON.stringify(unit));
+      }
+    }
     await page.evaluate(axe.source);const audit=await page.evaluate(()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));
     assert.deepEqual(audit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[],`${engine} accessibility ${name}`);
     reports.push({engine,name,width,scheme,enlarge,ids:shape.ids.length,violations:0});
@@ -56,7 +75,7 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
    }
   }
   // Every fragment enters a fresh document with the same screen settings.
-  for(const [name,anchor] of [['index.html','eq-1'],['index.html','wide'],['supporting/note.html','claim'],['supporting/note.metadata.html','declared'],['supporting/note.html','quote-heading'],['supporting/note.html','quote-body']]){
+  for(const [name,anchor] of [['index.html','eq-1'],['index.html','wide'],['index.html','transcript'],['index.html','audio-transcript'],['supporting/note.html','claim'],['supporting/note.metadata.html','declared'],['supporting/note.html','quote-heading'],['supporting/note.html','quote-body']]){
    const page=await open(context,name,360,'light',true);await page.goto(pathToFileURL(path.join(root,name)).href+'#'+anchor);await page.waitForTimeout(100);
    const target=await page.locator('[id="'+anchor+'"]').evaluate(node=>{const rect=node.getBoundingClientRect(),mark=getComputedStyle(node,'::before');return {top:rect.top,bottom:rect.bottom,height:innerHeight,marker:mark.content,position:mark.position};});
    assert(target.top>=-1&&target.top<target.height-10&&target.bottom>0,`${engine} obscured fragment ${anchor}: ${JSON.stringify(target)}`);

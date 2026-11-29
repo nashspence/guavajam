@@ -33,9 +33,11 @@ def make_fixture(directory):
     Image.new('RGB',(64,36),(20,80,120)).save(media/'poster.png');poster=asset('poster.png',(media/'poster.png').read_bytes(),'image/png')
     track=asset('captions.vtt',b'WEBVTT\n\n00:00:00.000 --> 00:00:01.500\nA short synthetic qualification recording.\n','text/vtt')
     for ident,spec in [('movie',{'kind':'video','src':movie,'poster':poster,'captions':track,'language':'en','label':'English'}),('sound',{'kind':'audio','src':sound})]:
-        declaration={'id':ident,'title':'Qualification '+ident,'transcript':'#transcript',**spec}
+        transcript='transcript' if ident=='movie' else 'audio-transcript'
+        declaration={'id':ident,'title':'Qualification '+ident,'transcript':'#'+transcript,**spec}
         source+='\n<a id="'+ident+'"></a>\n## '+ident.title()+'\n\n```guavajam-media\n'+json.dumps(declaration,indent=2)+'\n```\n'
-    source+='\n<a id="transcript"></a>\n## Recording transcript\n\nA short synthetic recording contains silence and changing color. The caption describes the qualification scene.\n'
+        label, description = ('Recording transcript', 'A short synthetic recording contains silence and changing color. The caption describes the qualification scene.') if ident=='movie' else ('Audio transcript', 'A short synthetic sound recording for native playback qualification.')
+        source+='\n<a id="'+transcript+'"></a>\n## '+label+'\n\n'+description+'\n'
     source+='\n<a id="wide"></a>\n## Wide structures\n\n```python\nlong_identifier = "'+'x'*240+'"\n```\n\n'
     source+='| '+' | '.join('Column '+str(i) for i in range(12))+' |\n| '+' | '.join('---' for _ in range(12))+' |\n| '+' | '.join('A long measured value' for _ in range(12))+' |\n\n: Table 2 — Wide measurements\n'
     (work/'manuscript.md').write_text(source)
