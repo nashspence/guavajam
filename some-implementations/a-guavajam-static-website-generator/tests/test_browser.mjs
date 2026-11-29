@@ -50,6 +50,14 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
           return r.left>=box.left-1 && r.right<=box.right+1 && r.height>=23;
         });
     }),engine+' portable metadata links wrap and stay in their final field');
+    if(name==='index.html'&&width===360&&!enlarge){
+      const link=metadataLinks.locator('a').first(),before=await link.locator('svg').evaluate(n=>getComputedStyle(n).color);
+      await link.hover();
+      assert.notEqual(await link.locator('svg').evaluate(n=>getComputedStyle(n).color),before);
+      assert.equal(await link.locator('span').evaluate(n=>getComputedStyle(n).textDecorationLine),'none');
+      await link.focus();await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');
+      assert(await link.evaluate(n=>n===document.activeElement&&getComputedStyle(n).outlineStyle!=='none'));
+    }
     assert.equal(await page.locator('article.guavajam-edition > hr.guavajam-document-divider').count(),1);
     assert(await page.locator('.guavajam-document-divider').evaluate(n=>{
       const style=getComputedStyle(n);

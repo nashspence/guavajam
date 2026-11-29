@@ -694,7 +694,6 @@ figure.guavajam-turn:target > figcaption.guavajam-turn-attribution { color: var(
 .guavajam-metadata-links .guavajam-icon { align-self: center; color: var(--guavajam-link); }
 .guavajam-metadata-links a:hover .guavajam-icon,
 .guavajam-metadata-links a:focus-visible .guavajam-icon { color: var(--guavajam-link-hover); }
-.guavajam-metadata-links a:hover > span { text-decoration: underline; text-underline-offset: .16em; }
 @media (forced-colors: active) {
   .guavajam-metadata-links a, .guavajam-metadata-links a:visited,
   .guavajam-metadata-links a .guavajam-icon { color: LinkText; }
