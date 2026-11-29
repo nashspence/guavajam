@@ -18,7 +18,7 @@ def make_fixture(directory):
     source=(RESOURCES / 'templates/work/manuscript.md').read_text()
     import re
     source=re.sub(r'https://media\.example\.org/sha256/[^\s]+\.svg','assets/preview.svg',source)
-    (work/'assets/preview.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><rect width="100" height="50" fill="navy"/></svg>\n')
+    (work/'assets/preview.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50"><rect width="50" height="25" fill="navy"/></svg>\n')
     (work/'supporting/note.md').write_text((RESOURCES / 'templates/work/supporting/note.md').read_text())
     for branch in ('current','alternate'):
         (work/'supporting'/('lantern-'+branch+'.md')).write_text((FIXTURES/'chatgpt'/('lantern-'+branch+'.gfm.md')).read_text())

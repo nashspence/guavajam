@@ -288,6 +288,30 @@ Text about multiple images.
             self.assertIn('guavajam-permalink',heading)
         self.assertGreaterEqual(html.count('href="#shared"'),3)
 
+    def test_image_downloads_share_the_bounded_deduplicated_registry_atomically(self):
+        assets=self.root/'content/assets';assets.mkdir()
+        paragraphs=[]
+        for number in range(257):
+            (assets/f'tile-{number}.svg').write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">'
+                f'<rect width="1" height="1" fill="#{number:06x}"/></svg>')
+            paragraphs.append(f'![Tile {number}](assets/tile-{number}.svg)')
+        prefix=SRC+'\n<a id="tiles"></a>\n## Tiles\n\n'
+        (self.root/'content/manuscript.md').write_text(prefix+'\n\n'.join(paragraphs)+'\n')
+        command(self.root,'git','add','-A');command(self.root,'git','commit','-qm','Image output budget')
+        revision=command(self.root,'git','rev-parse','HEAD')
+        with self.assertRaisesRegex(RenderError,'256-file/256-MiB'):
+            render(self.root,revision,self.output,preview=True)
+        self.assertFalse(self.output.exists(),'a refused image export never publishes partial readers')
+        # Repeated uses add no duplicate downloads, even at the exact boundary.
+        source=prefix+'\n\n'.join(paragraphs[:256]+[paragraphs[0]])+'\n'
+        (self.root/'content/manuscript.md').write_text(source)
+        command(self.root,'git','add','-A');command(self.root,'git','commit','-qm','Deduplicated image output')
+        revision=command(self.root,'git','rev-parse','HEAD')
+        render(self.root,revision,self.output,preview=True)
+        self.assertEqual(256,len(list((self.output/'downloads').iterdir())))
+        self.assertEqual(source.encode(),(self.output/'source.gfm').read_bytes())
+
     def test_draft_identity_is_rendered_once_in_the_metadata_introduction(self):
         render(self.root, self.rev, self.output, preview=True)
         html=(self.output/'index.html').read_text()

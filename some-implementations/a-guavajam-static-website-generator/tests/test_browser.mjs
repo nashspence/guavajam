@@ -110,6 +110,11 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
       const small=page.locator('.guavajam-media-unit-image:has([data-guavajam-media-scope="image-only"]) img');
       await small.evaluate(n=>n.decode());
       assert(await small.evaluate(n=>n.getBoundingClientRect().width<=n.naturalWidth+1),'small SVG is not upscaled');
+      for(const image of await images.locator('img').all())assert(await image.evaluate(n=>{
+        const b=n.getBoundingClientRect(),s=getComputedStyle(n);
+        return b.width<=n.naturalWidth+1&&Math.abs(b.width/b.height-n.naturalWidth/n.naturalHeight)<.02&&
+          s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.filter==='none'&&s.opacity==='1'&&s.mixBlendMode==='normal';
+      }),'native image proportions and transparent pixels are preserved');
       assert.equal(await page.locator('.guavajam-media-unit-image:has([data-guavajam-media-scope="image-unanchored"])').count(),1);
     }
     await page.evaluate(axe.source);const audit=await page.evaluate(()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));
