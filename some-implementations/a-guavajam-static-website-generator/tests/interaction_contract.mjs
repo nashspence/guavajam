@@ -475,6 +475,13 @@ export async function listControlLayout(page) {
 }
 
 export async function listHeadingOverflow(page) {
+  const nativePan = async (predicate, message) => {
+    for (let attempt = 0; attempt < 40; attempt++) {
+      if (await predicate()) return;
+      await page.waitForTimeout(50);
+    }
+    assert.fail(message);
+  };
   const header=page.locator('.guavajam-list-header'), lane=header.locator('.guavajam-list-count');
   const status=lane.locator('#guavajam-search-status'), feed=header.locator('.guavajam-feed-link');
   const saved=await status.textContent();
@@ -513,7 +520,7 @@ export async function listHeadingOverflow(page) {
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await lane.focus();
     await lane.press('ArrowLeft');
-    await page.waitForFunction(()=>document.querySelector('.guavajam-list-count').scrollLeft<0);
+    await nativePan(() => lane.evaluate(n=>n.scrollLeft<0), 'native left-arrow panning reaches leading count digits');
     // Let the native key-scroll animation finish before moving to its other edge.
     await page.waitForTimeout(300);
     assert.deepEqual((await geometry()).fixed,short.fixed,'keyboard panning moves only the count text');
@@ -521,7 +528,8 @@ export async function listHeadingOverflow(page) {
     const left=await geometry();
     assert(Math.abs(left.textLeft-left.laneLeft)<1.5,'the leading digits are reachable');
     await lane.press('ArrowRight');
-    await page.waitForFunction(offset=>document.querySelector('.guavajam-list-count').scrollLeft>offset+1,left.offset);
+    await nativePan(() => lane.evaluate((n,offset)=>n.scrollLeft>offset+1,left.offset), 'native right-arrow panning reaches trailing count digits');
+    await page.waitForTimeout(300);
     if(await feed.count()) {
       await page.keyboard.press('Tab');
       assert(await feed.evaluate(n=>n===document.activeElement),'RSS follows the count in the native Tab order');
