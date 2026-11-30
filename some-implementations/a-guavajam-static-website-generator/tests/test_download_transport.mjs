@@ -35,7 +35,7 @@ before(async () => {
     let payload = url.pathname === '/raw' ? raw :
       url.pathname === '/bad-header' ? badGzip :
       url.pathname === '/truncated' ? compressed.subarray(0, -7) : compressed;
-    if (url.pathname === '/corrupt-digest') { payload = payload.slice(); payload[4] ^= 1; }
+    if (url.pathname === '/corrupt-digest') { payload = Buffer.from(payload); payload[4] ^= 1; }
     const headers = {'Content-Type': 'application/octet-stream'};
     if (url.pathname !== '/chunked') headers['Content-Length'] = payload.length;
     if (url.pathname === '/http-gzip') headers['Content-Encoding'] = 'gzip';

@@ -850,7 +850,7 @@ if (form) (async () => {
   let departed = false;
   window.addEventListener('pagehide', () => {
     departed = true;
-    if (!executed) cancelPreparation();
+    cancelPreparation();
   });
   const canPrepare = () => !departed && document.visibilityState === 'visible' &&
     scope !== 'history' && scope === initialScope && workerEpoch === initialEpoch &&

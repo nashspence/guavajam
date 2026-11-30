@@ -87,7 +87,7 @@ try {
         await waitTotal(total, kind);
         if (/[\p{L}\p{N}]/u.test(term)) await searchEvidence(page);
       };
-      const runtimeLoads = () => loaded.filter(url => /(?:\.wasm|\.sqlite(?:\.gz)?|search-worker\.js)(?:\?|$)/.test(url)).length;
+      const runtimeLoads = () => loaded.filter(url => /(?:\.wasm|sqlite3\.mjs|search-worker\.js)(?:\?|$)/.test(url)).length;
       await page.goto(base + fixture.work);
       assert.equal(await page.locator('#guavajam-index-search').count(), 1);
       assert.equal((await page.locator('a[href="browse/index.html"]').count()), 0);
