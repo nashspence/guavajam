@@ -24,7 +24,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = 'http://127.0.0.1:' + server.address().port + '/', reports = [];
 const engines = {chromium, firefox, webkit};
 const selectedEngines = (process.env.GUAVAJAM_BROWSER_ENGINES || 'chromium,firefox,webkit').split(',');
-const heavy = url => /(?:\.wasm|sqlite3\.mjs|search-worker\.js|\.sqlite(?:\.gz)?)(?:\?|$)/.test(url);
+const heavy = url => /(?:\.wasm|sqlite3\.mjs|search-worker\.js)(?:\?|$)/.test(url);
 async function openFilters(page) {
   await page.locator('#guavajam-search-toggle').click();
   await page.locator('.guavajam-disclosure-arrow').click();

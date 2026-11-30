@@ -165,7 +165,7 @@ try {
         keys.on('request',request=>downloads.push(request.url()));
         await keys.goto(base);
         const first=keys.locator('#guavajam-static-list .guavajam-tag button').first();await first.waitFor();
-        assert(!downloads.some(url=>/(?:\.wasm|\.sqlite(?:\.gz)?|search-worker\.js)(?:\?|$)/.test(url)));
+        assert(!downloads.some(url=>/(?:\.wasm|sqlite3\.mjs|search-worker\.js)(?:\?|$)/.test(url)));
         const value=await first.getAttribute('data-value');await first.focus();await keys.keyboard.press('Enter');
         await keys.waitForFunction(()=>!document.querySelector('#guavajam-search-results').hidden&&!document.querySelector('#guavajam-search-results').hasAttribute('aria-busy'));
         assert.equal(new URL(keys.url()).searchParams.get('keyword'),value);
@@ -186,7 +186,7 @@ try {
       const parityPage = await parityContext.newPage();
       const parityDownloads = [];
       parityContext.on('request', request => {
-        if (/(?:\.wasm|\.sqlite(?:\.gz)?|search-worker\.js)(?:\?|$)/.test(request.url()))
+        if (/(?:\.wasm|sqlite3\.mjs|search-worker\.js)(?:\?|$)/.test(request.url()))
           parityDownloads.push(request.url());
       });
       await parityPage.goto(base + 'sources/work-02/index.html');
@@ -351,15 +351,15 @@ try {
         'row filters are available without loading SQLite or opening Search');
       assert.equal(await page.locator('#guavajam-static-list').evaluate(node =>
         node.textContent.includes('Committed by')), false);
-      assert.equal(loaded.some(url => /(?:\.wasm|\.sqlite(?:\.gz)?|search-worker\.js)(?:\?|$)/.test(url)), false,
-        'the collection does not download its database or runtime before search is enabled');
+      assert.equal(loaded.some(url => /(?:\.wasm|sqlite3\.mjs|search-worker\.js)(?:\?|$)/.test(url)), false,
+        'the collection does not initialize SQLite before a deliberate search');
       // Page two has real static links and can activate the same SQLite
       // worker, including relative URLs rooted one directory higher.
       await page.locator('.guavajam-static-pages a[rel=next]').click();
       assert(page.url().endsWith('/page/2.html'));
       assert.equal(await page.locator('#guavajam-static-list > li').count(), fixture.works - 20);
       assert.equal(await page.locator('form#guavajam-search').getAttribute('data-root'), '../');
-      assert.equal(loaded.some(url => /(?:\.wasm|\.sqlite(?:\.gz)?|search-worker\.js)(?:\?|$)/.test(url)), false);
+      assert.equal(loaded.some(url => /(?:\.wasm|sqlite3\.mjs|search-worker\.js)(?:\?|$)/.test(url)), false);
       await page.locator('#guavajam-search-toggle').click();
         await page.locator('#guavajam-search button[type=submit]').click();
       await waitTotal(fixture.works);

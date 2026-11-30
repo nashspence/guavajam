@@ -9,7 +9,7 @@ setup: ## Install this implementation and GuavaJam using pinned workspace tools.
 	mise exec -- uv sync --locked --package a-guavajam-static-website-generator --group dev
 test: ## Run generator contracts with workspace-only fixtures.
 	@$(PYTHON) ../../tools/run_tests.py a-guavajam-static-website-generator
-	@mise exec -- node --test tests/test_download_transport.mjs tests/test_search_hash.mjs tests/test_search_chunks.mjs tests/test_search_state.mjs
+	@mise exec -- node --test tests/test_download_transport.mjs tests/test_search_hash.mjs tests/test_search_chunks.mjs tests/test_search_state.mjs tests/test_search_prefetch.mjs
 test-deployment-config: ## Verify this implementation's Compose and image contracts.
 	@$(PYTHON) -m unittest discover -s ../../tests/deployment -p test_configuration.py -v
 preview-docker: ## REPO=path [PORT=8082 S3_ENV=private-read.env]; launch a disposable complete website preview.

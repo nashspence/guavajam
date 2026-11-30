@@ -60,3 +60,20 @@ export function readMetadataURL(url) {
     return parse(new TextDecoder('utf-8', {fatal: true}).decode(bytes));
   } catch { return []; }
 }
+
+// A query waits for settled text, independently of worker readiness. Initialization
+// can overlap this debounce, and IME composition never commits intermediate text.
+export function createTypingGate(settled) {
+  let timer, composing = false;
+  function clear() { clearTimeout(timer); timer = undefined; }
+  return {
+    get waiting() { return composing || timer !== undefined; },
+    get composing() { return composing; },
+    clear,
+    compose(active) { clear(); composing = active; },
+    schedule() {
+      clear();
+      if (!composing) timer = setTimeout(() => { timer = undefined; settled(); }, 200);
+    }
+  };
+}

@@ -1,5 +1,6 @@
 /* Bounded static downloads: native decompression writes directly into WASM memory. */
 import {Sha256} from './search-hash.js';
+import {preparedResponse} from './search-prefetch.js';
 
 const MAX_DATABASE_BYTES = 256 * 1024 * 1024;
 const SQLITE_HEADER = new TextEncoder().encode('SQLite format 3\0');
@@ -72,7 +73,7 @@ async function peek(stream) {
 }
 
 export async function loadDatabase(sqlite3, {
-  database, databaseSize, transferSize, encoding, sha256, transferSha256, retry = false, baseURL = import.meta.url
+  database, databaseSize, transferSize, encoding, sha256, transferSha256, retry = false, prefetched, baseURL = import.meta.url
 }) {
   const started = performance.now();
   for (const digest of [sha256, transferSha256]) if (digest !== undefined && !/^[a-f0-9]{64}$/.test(digest))
@@ -89,7 +90,8 @@ export async function loadDatabase(sqlite3, {
   const immutable = !url.search && !url.hash &&
     /\/(?:index|versions|documents|passages|history)\.[a-f0-9]{64}\.sqlite\.gz$/.test(url.pathname);
   const cache = retry ? 'reload' : immutable ? 'force-cache' : 'no-cache';
-  const response = await fetch(url, {cache, mode: 'same-origin', redirect: 'error'});
+  const prepared = preparedResponse(prefetched, {encoding, transferSize: compressedSize, retry});
+  const response = prepared ?? await fetch(url, {cache, mode: 'same-origin', redirect: 'error'});
   if (!response.ok || !response.body) {
     await response.body?.cancel().catch(() => {});
     throw new Error('Cannot fetch the local search database');
@@ -100,7 +102,8 @@ export async function loadDatabase(sqlite3, {
     throw new Error('Search database exceeds the transfer limit');
   }
   const metrics = {headersMs: performance.now() - started, responseBytes: 0,
-    decodedBytes: 0, largestChunkBytes: 0, jsFullBufferBytes: 0, copyMs: 0, cache};
+    decodedBytes: 0, largestChunkBytes: 0, jsFullBufferBytes: 0, copyMs: 0,
+    cache: prepared ? 'prepared' : cache, preparedBytes: prefetched?.byteLength || 0};
   let readable = response.body, reader, db, pointer;
   try {
     const prefix = await peek(readable);
@@ -168,7 +171,7 @@ export async function loadDatabase(sqlite3, {
     metrics.totalMs = performance.now() - started;
     metrics.allocatedBytes = size + 20;
     metrics.wasmHeapBytes = sqlite3.wasm.heap8u().byteLength;
-    metrics.transferredBytes = gzip || encoding === undefined ? metrics.responseBytes : null;
+    metrics.transferredBytes = prepared ? 0 : gzip || encoding === undefined ? metrics.responseBytes : null;
     metrics.contentLength = contentLength;
     return {db, metrics};
   } catch (error) {

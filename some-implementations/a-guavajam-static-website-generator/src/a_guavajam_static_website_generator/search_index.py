@@ -74,7 +74,7 @@ def _runtime_files():
     module_name = 'index.mjs' if specified else 'sqlite3.mjs'
     files = {'sqlite3.mjs': source / module_name, 'sqlite3.wasm': source / 'sqlite3.wasm',
              **{name: assets / name for name in
-                ('search.js', 'search-worker.js', 'search-download.js', 'search-facets.js', 'search-picker.js', 'search-options.js', 'search-hash.js', 'search-chunks.js', 'search-limits.js', 'search-state.js', 'fflate.mjs', 'fflate-LICENSE.txt', 'sqlite3-LICENSE.txt')}}
+                ('search.js', 'search-worker.js', 'search-download.js', 'search-prefetch.js', 'search-facets.js', 'search-picker.js', 'search-options.js', 'search-hash.js', 'search-chunks.js', 'search-limits.js', 'search-state.js', 'fflate.mjs', 'fflate-LICENSE.txt', 'sqlite3-LICENSE.txt')}}
     if not all(path.is_file() for path in files.values()):
         if specified or os.environ.get('GUAVAJAM_REQUIRE_SEARCH') == '1':
             raise CatalogError('search: missing pinned SQLite WASM runtime assets')
