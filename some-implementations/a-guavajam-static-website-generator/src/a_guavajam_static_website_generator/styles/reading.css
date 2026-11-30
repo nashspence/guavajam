@@ -10,6 +10,7 @@
   --guavajam-rule: #dfdfdf;
   --guavajam-prose-rule: #c5c5c5;
   --guavajam-icon-gap: .3em;
+  --guavajam-inline-icon-offset: -.08em;
   --guavajam-tint: #f0eee9;
   /* Static Skylighting tokens on the same paper as the surrounding prose. */
   --guavajam-code-paper: var(--guavajam-paper);
@@ -30,6 +31,13 @@
   --guavajam-match-ink: #f2f2f2;
   --guavajam-match-hover-ink: #fff;
   font: 1.0625rem/1.6 system-ui, sans-serif;
+}
+
+/* CSS middle centers on half the x-height. For inline controls, move
+   toward the capital-letter center, using the surrounding font's metrics.
+   The em fallback keeps older engines on the same optical alignment rule. */
+@supports (inset-block-start: calc((1ex - 1cap) / 2)) {
+  :root { --guavajam-inline-icon-offset: calc((1ex - 1cap) / 2); }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -91,14 +99,22 @@ div.guavajam-citation {
 /* Only the icon activates a prose link; its dotted rule groups the whole label. */
 a, a:visited { color: var(--guavajam-link); font-weight: 600; text-decoration: none; }
 a:hover, a:visited:hover { color: var(--guavajam-link-hover); }
-.guavajam-icon-label { display: inline-flex; align-items: baseline; gap: var(--guavajam-icon-gap); color: var(--guavajam-ink); }
+.guavajam-icon-label { display: inline-flex; align-items: center; gap: var(--guavajam-icon-gap); color: var(--guavajam-ink); }
+/* A leading icon belongs to the first line, not the middle of a wrapped
+   caption. Keep the existing minimum target and follow larger line heights. */
+.guavajam-icon-label > .guavajam-icon-control {
+  align-self: flex-start; min-block-size: max(1.5rem, 1lh);
+}
 .guavajam-link-label { color: var(--guavajam-ink); min-width: 0; }
 .guavajam-text-link {
   border-block-end: 1px dotted var(--guavajam-prose-rule); padding-block-end: .1em;
   box-decoration-break: clone; -webkit-box-decoration-break: clone;
 }
 .guavajam-text-link .guavajam-link-label { color: inherit; }
-.guavajam-text-link > .guavajam-icon-control { min-width: .9em; min-height: 1em; margin-inline-end: .2em; }
+.guavajam-text-link > .guavajam-icon-control {
+  min-width: .9em; min-height: 1em; margin-inline-end: .2em;
+  vertical-align: middle; inset-block-start: var(--guavajam-inline-icon-offset);
+}
 .guavajam-text-link > .guavajam-icon-control > .guavajam-icon { inline-size: .9em; block-size: .9em; }
 .guavajam-icon-control {
   position: relative; display: inline-flex; align-items: center; justify-content: flex-start;
@@ -202,6 +218,16 @@ input[type="date"]:focus-within,
   font: 600 .85rem/1 system-ui, sans-serif;
   text-decoration: none;
   vertical-align: middle;
+}
+/* The surrounding heading or prose supplies the font metrics; the pinned
+   small artwork and its interactive box retain their original dimensions.
+   Media action links have their own already-centered labeled layout. */
+.guavajam-edition :is(h2,h3,h4,h5,h6,p,figcaption) > .guavajam-permalink {
+  position: relative; font-family: inherit; font-size: inherit;
+  inset-block-start: var(--guavajam-inline-icon-offset);
+}
+.guavajam-edition :is(h2,h3,h4,h5,h6,p,figcaption) > .guavajam-permalink > .guavajam-icon {
+  font-size: .85rem;
 }
 /* The targeted heading/paragraph owns the tint. Painting an independent
    2.75rem rectangle behind the link icon obscures the continuous passage highlight. */

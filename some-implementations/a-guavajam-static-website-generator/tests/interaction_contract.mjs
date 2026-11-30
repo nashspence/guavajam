@@ -49,6 +49,81 @@ export async function textLinkCues(page) {
 }
 
 
+// The SVG viewport is a stable geometry proxy, not the ink bounds of
+// individual glyphs. Leading controls belong to the first text line;
+// trailing controls belong to the last line when they share that line.
+export async function iconTextAlignment(page) {
+  const failures = await page.evaluate(() => {
+    const failures = [];
+    const visible = node => node && node.getClientRects().length &&
+      node.getBoundingClientRect().height > 0;
+    const center = rect => rect.top + rect.height / 2;
+    const textRects = (root, before = null) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const rects = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (before && !(node.compareDocumentPosition(before) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
+        if (!node.textContent.trim() || node.parentElement.closest('.guavajam-icon-fallback, svg, [hidden]')) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        rects.push(...[...range.getClientRects()].filter(r => r.width > 0 && r.height > 0));
+      }
+      return rects;
+    };
+    const check = (name, icon, line, fontSize, extra = 0, inline = false) => {
+      if (!visible(icon) || !line) return;
+      const rect = icon.getBoundingClientRect();
+      // At enlarged sizes adjacent lines' glyph/viewport boxes can overlap.
+      // An icon whose center is outside the last text line wrapped separately.
+      if (inline && (center(rect) <= line.top || center(rect) >= line.bottom)) return;
+      const delta = Math.abs(center(rect) - center(line));
+      // Font metrics and text rectangles vary across browser engines.
+      const limit = Math.max(1.5, fontSize * .10) + extra;
+      if (delta > limit) failures.push({name, delta, limit, icon: icon.parentElement.outerHTML.slice(0, 240), lineTop: line.top, lineBottom: line.bottom, iconTop: rect.top, iconBottom: rect.bottom});
+    };
+    for (const pair of document.querySelectorAll('.guavajam-icon-label')) {
+      if (!visible(pair) || getComputedStyle(pair).display !== 'inline-flex') continue;
+      const control = pair.querySelector(':scope > .guavajam-icon-control');
+      const label = pair.querySelector(':scope > .guavajam-link-label');
+      if (!visible(control) || !visible(label)) continue;
+      const style = getComputedStyle(label), rects = textRects(label);
+      if (getComputedStyle(pair).alignItems !== 'center' || getComputedStyle(control).alignSelf !== 'flex-start')
+        failures.push({name: 'first-line icon-label alignment'});
+      const lineHeight = parseFloat(style.lineHeight);
+      const wrapped = rects.length > 1 && rects.at(-1).top > rects[0].top + 1;
+      // Preserve the existing minimum target even for short text lines.
+      const extra = wrapped && Number.isFinite(lineHeight) ?
+        Math.max(0, (control.getBoundingClientRect().height - lineHeight) / 2) : 0;
+      check('leading caption', control.querySelector('svg'), rects[0], parseFloat(style.fontSize), extra);
+    }
+    for (const heading of document.querySelectorAll('.guavajam-edition :is(h2,h3,h4,h5,h6)')) {
+      const controls = [...heading.querySelectorAll(':scope > :is(.guavajam-permalink,.guavajam-passage-cite)')];
+      if (!controls.length || !visible(heading)) continue;
+      const font = getComputedStyle(heading).fontSize;
+      const line = textRects(heading, controls[0]).at(-1);
+      for (const control of controls.filter(visible)) {
+        if (getComputedStyle(control).fontSize !== font)
+          failures.push({name: 'inline control uses surrounding font metrics'});
+        check('trailing heading control', control.querySelector('svg'), line, parseFloat(font), 0, true);
+      }
+    }
+    if (!matchMedia('print').matches) for (const header of document.querySelectorAll('.guavajam-list-header')) {
+      if (!visible(header)) continue;
+      const heading = header.querySelector('h2');
+      if (!visible(heading)) continue;
+      if (getComputedStyle(header).alignItems !== 'center') failures.push({name: 'shared heading center'});
+      const y = center(heading.getBoundingClientRect());
+      for (const child of header.querySelectorAll('.guavajam-search-toggle-slot svg, .guavajam-search-spinner, .guavajam-search-cancel-slot svg, .guavajam-feed-link svg, #guavajam-search-status')) {
+        if (!visible(child)) continue;
+        const delta = Math.abs(center(child.getBoundingClientRect()) - y);
+        if (delta > 1) failures.push({name: 'shared heading feedback/control axis', delta});
+      }
+    }
+    return failures;
+  });
+  assert.deepEqual(failures, [], 'icons align to their own text line and shared heading axis');
+}
+
 export async function readerDetailLayout(page) {
   const report=await page.evaluate(()=>{
     const failures=[];
@@ -351,6 +426,7 @@ export async function searchFeedbackGeometry(page, initial = false) {
 // shared by Works, Versions, Documents and Passages, including historical hits.
 export async function searchEvidence(page) {
   await textLinkCues(page);
+  await iconTextAlignment(page);
   for(const label of await page.locator('.guavajam-excerpt-label:visible').all()) {
     if((await label.textContent()).trim()!=='LinkDocument text match') continue;
     const href=await label.locator('a').getAttribute('href');
@@ -402,6 +478,7 @@ export async function recordLinkAlignment(page) {
 
 export async function listControlLayout(page) {
   await recordLinkAlignment(page);
+  await iconTextAlignment(page);
   const field = page.locator('form#guavajam-search input[name=q]');
   if (await field.isVisible()) {
     const input = await field.boundingBox();
