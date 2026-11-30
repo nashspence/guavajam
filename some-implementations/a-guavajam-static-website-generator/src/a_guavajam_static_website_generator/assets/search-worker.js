@@ -274,6 +274,8 @@ self.onmessage = async event => {
         opfs: true, 'opfs-vfs': true, 'opfs-wl': true, 'opfs-sahpool': true, kvvfs: true
       }}};
       const chunked = event.data.encoding === 'sqlite-chunks';
+      if (event.data.prefetched !== undefined && (chunked || scope === 'history'))
+        throw new Error('This search scope cannot adopt a prepared artifact');
       const wasmMemory = chunked ? new WebAssembly.Memory({initial: 128, maximum: SEARCH_BUDGETS.wasmHeap / 65536}) : undefined;
       sqlite3 = await sqlite3InitModule({locateFile: name => new URL(name, import.meta.url).href,
         ...(wasmMemory ? {wasmMemory} : {})});
@@ -286,7 +288,8 @@ self.onmessage = async event => {
         db = chunkTransport.db;
       } else db = (await loadDatabase(sqlite3, {database: database.href,
         databaseSize: event.data.databaseSize, transferSize: event.data.transferSize,
-        encoding: event.data.encoding, sha256: event.data.sha256, transferSha256: event.data.transferSha256, retry: event.data.retry === true})).db;
+        encoding: event.data.encoding, sha256: event.data.sha256, transferSha256: event.data.transferSha256, retry: event.data.retry === true,
+        prefetched: event.data.prefetched})).db;
       if (db.selectValue("SELECT value FROM metadata WHERE key='schema'") !== 'guavajam.search.v1' ||
           db.selectValue("SELECT value FROM metadata WHERE key='scope'") !== scope ||
           event.data.revision && db.selectValue("SELECT value FROM metadata WHERE key='revision'") !== event.data.revision) {

@@ -72,6 +72,8 @@ def prepare(directory, *, storage_manifest=None, names=('production', 'materiali
         'sqlite3.mjs': runtime / 'index.mjs', 'sqlite3.wasm': runtime / 'sqlite3.wasm',
         'search-hash.js': ROOT / 'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search-hash.js',
         'search-download.js': ROOT / 'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search-download.js',
+        'search-prefetch.js': ROOT / 'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search-prefetch.js',
+        'search-limits.js': ROOT / 'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search-limits.js',
         'search_download_worker.mjs': Path(__file__).with_name('search_download_worker.mjs'),
     }.items():
         shutil.copyfile(source, site / name)

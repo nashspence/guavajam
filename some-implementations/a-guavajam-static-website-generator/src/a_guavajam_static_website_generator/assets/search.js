@@ -35,7 +35,7 @@ if (form) (async () => {
   const nativeHref = databaseDownload?.getAttribute('href');
   const divider = document.querySelector('.guavajam-list-divider');
   // A non-JS page never exposes an unusable search form. JavaScript reveals
-  // only the heading icon; a deliberate search requests its selected corpus.
+  // only the heading icon; a deliberate search initializes its selected corpus.
   const reload = document.createElement('button');
   reload.id = 'guavajam-search-reload';
   reload.type = 'button';
@@ -58,7 +58,7 @@ if (form) (async () => {
   failure.setAttribute('role', 'status'); failure.hidden = true; disclosure.append(failure);
   let activeQuery, queuedQuery;
   let worker, ready = false, loading = false, initialized = false, page = 1, sequence = 0, attempts = 0, timer;
-  let executed = false;
+  let executed = false, preparation;
   const initial = new URL(document.URL).searchParams;
 
   function settled() {
@@ -71,6 +71,7 @@ if (form) (async () => {
   }
 
   function unavailable() {
+    cancelPreparation();
     facetPosition = undefined;
     const focused = document.activeElement;
     const lostFocus = document.hasFocus() && (results.contains(focused) || pagination.contains(focused) ||
@@ -540,6 +541,7 @@ if (form) (async () => {
   }
 
   function stop({message = '', release = true} = {}) {
+    cancelPreparation();
     facetPosition = undefined;
     clearTimeout(timer); sequence++; queuedQuery = undefined;
     if (release) {
@@ -622,6 +624,19 @@ if (form) (async () => {
     else { activeQuery = query.id; worker.postMessage(query); }
   }
 
+  function ordinaryDescriptor() {
+    return {
+      database: new URL(form.dataset.database, document.baseURI).href,
+      databaseSize: Number(form.dataset.databaseSize), transferSize: Number(form.dataset.databaseTransferSize),
+      encoding: form.dataset.databaseEncoding, sha256: form.dataset.databaseSha256,
+      transferSha256: form.dataset.databaseTransferSha256, expectedGeneration: form.dataset.generation
+    };
+  }
+
+  function cancelPreparation() {
+    preparation?.download.cancel(); preparation = undefined;
+  }
+
   async function initialize() {
     if (ready || loading) return;
     loading = true;
@@ -630,12 +645,7 @@ if (form) (async () => {
     progressStatus.textContent = 'Loading local search…';
     const epoch = ++workerEpoch, selected = scope;
     try {
-      let descriptor = {
-        database: new URL(form.dataset.database, document.baseURI).href,
-        databaseSize: Number(form.dataset.databaseSize), transferSize: Number(form.dataset.databaseTransferSize),
-        encoding: form.dataset.databaseEncoding, sha256: form.dataset.databaseSha256,
-        transferSha256: form.dataset.databaseTransferSha256, expectedGeneration: form.dataset.generation
-      };
+      let descriptor = ordinaryDescriptor();
       if (scope === 'history') {
         routingController = new AbortController();
         const data = await historyDescriptor(routingController.signal);
@@ -668,9 +678,21 @@ if (form) (async () => {
         } else renderRows(data);
       };
       worker.onerror = () => { if (worker === active && workerEpoch === epoch) unavailable(); };
+      // The explicit search takes over at most one matching speculative
+      // transfer. The existing epoch/worker guards also cover a pending take.
+      let prefetched;
+      const candidate = preparation;
+      if (candidate) {
+        if (!attempts && scope !== 'history' &&
+            Object.keys(descriptor).every(key => descriptor[key] === candidate.descriptor[key])) {
+          prefetched = await candidate.download.take();
+        } else candidate.download.cancel();
+        if (preparation === candidate) preparation = undefined;
+      }
+      if (worker !== active || workerEpoch !== epoch || scope !== selected) return;
       worker.postMessage({action: 'init', id: 0, scope, ...descriptor,
         revision: ['documents', 'passages'].includes(scope) ? edition.value : undefined,
-        retry: attempts++ > 0});
+        retry: attempts++ > 0, ...(prefetched ? {prefetched} : {})}, prefetched ? [prefetched] : []);
     } catch (error) {
       if (workerEpoch === epoch && scope === selected && error.name !== 'AbortError') unavailable();
     }
@@ -771,7 +793,7 @@ if (form) (async () => {
       }
     }
     // Row labels are deliberate search triggers even with the panel closed.
-    // Promotion installs controls only; it never loads a corpus or its runtime.
+    // Promotion installs controls only; preparation is independent of this path.
     promoteStaticFacets();
     const requested = Number(parameters.get('page'));
     page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1;
@@ -792,4 +814,30 @@ if (form) (async () => {
     toggle.hidden = false;
     if (focused) (disclosure.hidden ? toggle : databaseDownload).focus();
   } else toggle.hidden = false;
+
+  // Prepare only the initially restored ordinary scope, after essential page
+  // resources. Do not reopen a canceled search or speculate after a scope
+  // change, an explicit query, a hidden load or navigation.
+  const initialEpoch = workerEpoch, initialScope = scope;
+  let departed = false;
+  window.addEventListener('pagehide', () => {
+    departed = true;
+    if (!executed) cancelPreparation();
+  });
+  const canPrepare = () => !departed && document.visibilityState === 'visible' &&
+    scope !== 'history' && scope === initialScope && workerEpoch === initialEpoch &&
+    !executed && !worker && !loading && form.dataset.databaseEncoding === 'gzip';
+  async function prepare() {
+    if (!canPrepare()) return;
+    try {
+      const {prepareSearchDownload} = await import(
+        new URL('search-prefetch.js', new URL(form.dataset.worker, document.baseURI)));
+      if (!canPrepare()) return;
+      const descriptor = ordinaryDescriptor();
+      const download = prepareSearchDownload(scope, descriptor);
+      if (download) preparation = {descriptor, download};
+    } catch { /* Speculation must never alter the ordinary search experience. */ }
+  }
+  if (document.readyState === 'complete') void prepare();
+  else window.addEventListener('load', prepare, {once: true});
 })();

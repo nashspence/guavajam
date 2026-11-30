@@ -6,6 +6,8 @@ import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {loadDatabase} from '../src/a_guavajam_static_website_generator/assets/search-download.js';
 
+import {prepareSearchDownload} from '../src/a_guavajam_static_website_generator/assets/search-prefetch.js';
+
 const raw = new Uint8Array(1024);
 raw.set(new TextEncoder().encode('SQLite format 3\0'));
 const header = new DataView(raw.buffer);
@@ -224,4 +226,30 @@ test('encoded and decoded digest failures release every owned buffer', async () 
     assert.equal(api.allocations.size, 0);
     assert.equal(api.stats.allocated, api.stats.freed);
   }
+});
+
+test('one adopted compressed transfer passes the unchanged SQLite stream and digest checks', async () => {
+  const before = requests.length;
+  const preparation = prepareSearchDownload('versions', descriptor(), {baseURL: base, connection: {}});
+  assert(preparation);
+  const buffer = await preparation.take();
+  const prefetched = structuredClone(buffer, {transfer: [buffer]});
+  assert.equal(buffer.byteLength, 0);
+  const api = sqlite();
+  const {db, metrics} = await loadDatabase(api, {...descriptor(), prefetched});
+  assert.deepEqual(db.bytes, raw);
+  assert(db.readOnly);
+  assert.equal(metrics.preparedBytes, compressed.length);
+  assert.equal(metrics.transferredBytes, 0);
+  assert.equal(metrics.jsFullBufferBytes, 0);
+  assert.deepEqual(requests.slice(before), ['/' + filename]);
+  db.close();
+  assert.equal(api.allocations.size, 0);
+  for (const change of [{sha256: 'f'.repeat(64)}, {transferSha256: 'f'.repeat(64)}]) {
+    const failing = sqlite();
+    await assert.rejects(loadDatabase(failing, {...descriptor(), prefetched, ...change}), /SHA-256/);
+    assert.equal(failing.allocations.size, 0);
+    assert.equal(failing.stats.allocated, failing.stats.freed);
+  }
+  assert.deepEqual(requests.slice(before), ['/' + filename]);
 });
