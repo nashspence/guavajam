@@ -384,7 +384,7 @@ if (form) (async () => {
           appendText(abstract, row.abstract); article.append(abstract);
         }
         if (resultKind === 'passages' && !row.excerpt) {
-          const context = document.createElement('p'); context.className = 'guavajam-meta';
+          const context = document.createElement('p'); context.className = 'guavajam-meta guavajam-scrollline'; context.tabIndex = 0;
           context.textContent = [scope === 'history' ? `v${row.position + 1}` : '', row.document_title].filter(Boolean).join(' · ');
           article.append(context);
         }

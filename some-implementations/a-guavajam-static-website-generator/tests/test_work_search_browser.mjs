@@ -198,7 +198,7 @@ try {
       await page.locator('select[name=sort]').selectOption('relevance');
       await waitTotal(2, 'passages');
       await query('Quotientwave', 3, 'passages');
-      assert((await page.locator('#guavajam-search-results').textContent()).includes('content/supporting/correspondence.md'));
+      assert((await page.locator('#guavajam-search-results').textContent()).includes('Reviewed correspondence'));
 
       // A match on signed metadata must show the native FTS highlight and
       // identify that context, rather than quoting an unrelated passage body.

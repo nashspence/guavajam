@@ -68,7 +68,7 @@ try {
       assert(await page.locator('.guavajam-version-menu').evaluate(node =>
         Boolean(node.compareDocumentPosition(document.querySelector('main .guavajam-reader-metadata')) & Node.DOCUMENT_POSITION_FOLLOWING)));
       assert.deepEqual((await page.locator('.guavajam-version-menu .guavajam-link-label').allTextContents()).map(s => s.trim()),
-        ['Contents', 'Documents', 'Passages']);
+        ['Contents', 'Documents', 'Search']);
       for (const width of [320, 360, 390, 430, 500]) {
         await page.setViewportSize({width, height: 900});
         await page.goto(base + edition + 'read/index.html');
@@ -211,20 +211,26 @@ try {
       assert.equal(await page.locator('#guavajam-static-section').count(),0);
       assert.equal(await page.getByRole('heading',{name:'Passages',exact:true}).count(),1);
       await sqliteDownload(page,'passages');
+      // Each source-link journey has its own reading tab, independent of
+      // download requests made by the other source-link journeys.
       for (const anchor of fixture.citationAnchors) {
-        await page.goto(base + edition + 'read/index.html#' + anchor);
-        const citeLink=page.getByRole('link',{name:'Download passage citation (JSON): '+anchor,exact:true});
-        assert.equal(await citeLink.locator('svg.guavajam-icon-file-json').count(),1);
-        const url=page.url(),waiting=page.waitForEvent('download');
-        await citeLink.focus();await citeLink.press('Enter');const file=await waiting;
-        assert.equal(await file.failure(),null);assert.equal(page.url(),url);
-        const bytes=await fs.readFile(await file.path());
-        const response=await page.request.get(new URL(await citeLink.getAttribute('href'),page.url()).href);
-        assert.deepEqual(bytes,await response.body());
-        const canonical=JSON.parse(bytes);assert.equal(canonical.revision,revision);
-        assert.equal(canonical.anchor,anchor);assert(!Object.hasOwn(canonical,'url'));
-        assert.equal(canonical.recommended_string.split('\n').length,2);
-        assert(canonical.recommended_string.endsWith('content/manuscript.md · #'+anchor));
+        const sourcePage=await context.newPage();sourcePage.setDefaultTimeout(15000);
+        try {
+          await sourcePage.goto(base + edition + 'read/index.html#' + anchor);
+          const citeLink=sourcePage.getByRole('link',{name:'Download passage citation (JSON): '+anchor,exact:true});
+          assert.equal(await citeLink.locator('svg.guavajam-icon-file-json').count(),1);
+          const href=new URL(await citeLink.getAttribute('href'),sourcePage.url()).href;
+          const response=await sourcePage.request.get(href);assert.equal(response.status(),200,'Citation target '+anchor);
+          assert.match(response.headers()['content-type'],/^application\/json(?:;|$)/);
+          const url=sourcePage.url(),waiting=sourcePage.waitForEvent('download');
+          await citeLink.focus();await citeLink.press('Enter');const file=await waiting;
+          assert.equal(await file.failure(),null);assert.equal(sourcePage.url(),url);
+          const bytes=await fs.readFile(await file.path());assert.deepEqual(bytes,await response.body());
+          const canonical=JSON.parse(bytes);assert.equal(canonical.revision,revision);
+          assert.equal(canonical.anchor,anchor);assert(!Object.hasOwn(canonical,'url'));
+          assert.equal(canonical.recommended_string.split('\n').length,2);
+          assert(canonical.recommended_string.endsWith('content/manuscript.md · #'+anchor));
+        } finally {await sourcePage.close();}
       }
       await page.goto(base + edition + 'read/supporting/note.html');
       assert.equal(await page.locator('h1').count(), 1);
