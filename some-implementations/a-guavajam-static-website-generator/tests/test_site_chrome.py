@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 from a_guavajam_static_website_generator.site import citation_control, committer_identity, page
-from a_guavajam_static_website_generator.directory_pages import _history_row
+from a_guavajam_static_website_generator.directory_pages import _history_row, search_listing_open
 from a_guavajam_static_website_generator.work_search import publication_navigation
 from a_guavajam_static_website_generator.navigation import reader_navigation
 from navigation_fixture import write_navigation
@@ -83,6 +83,29 @@ class ChromeTests(unittest.TestCase):
         self.assertIn('<div class="guavajam-citation"', html)
         self.assertIn('href="note.citation.json" download', html)
         self.assertIn('class="guavajam-icon-fallback">Download JSON</span>', html)
+
+    def test_list_count_is_the_keyboard_scroll_target_with_or_without_search(self):
+        for title, feed in [('Works', 'feed.atom'), ('Versions', 'feed.atom'),
+                            ('Documents', None), ('Passages', None)]:
+            for controls, database in [('', None), ('', 'index.sqlite'),
+                                       ('<form></form>', 'index.sqlite')]:
+                with self.subTest(title=title, controls=bool(controls), database=database):
+                    html = search_listing_open(title, 1234567, controls=controls,
+                                               feed_href=feed, database_href=database)
+                    nodes = Controls(html).nodes
+                    header = next(attrs for _, attrs in nodes
+                                  if attrs.get('class') == 'guavajam-list-header guavajam-scrollline')
+                    self.assertNotIn('tabindex', header)
+                    lanes = [attrs for _, attrs in nodes
+                             if attrs.get('class') == 'guavajam-list-count guavajam-scrollline']
+                    self.assertEqual(lanes, [{'class': 'guavajam-list-count guavajam-scrollline',
+                                              'tabindex': '0', 'role': 'group', 'aria-label': 'List count'}])
+                    self.assertIn('id="guavajam-search-status" role="status" aria-live="polite">'
+                                  '1234567 total</p></div>', html)
+                    if feed:
+                        self.assertIn('1234567 total</p></div><a class="guavajam-feed-link"', html)
+                    else:
+                        self.assertNotIn('class="guavajam-feed-link"', html)
 
     def test_shared_list_chrome_scrolls_without_visible_scrollbars(self):
         styles = (Path(__file__).resolve().parents[1] / 'src/a_guavajam_static_website_generator/styles/catalog.css').read_text()

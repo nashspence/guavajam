@@ -5,7 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
-import {instrumentSearch, openSearchFilters, searchEvidence, fixedPageHorizontalScroll, searchHighlightContrast, sqliteDownload} from './interaction_contract.mjs';
+import {instrumentSearch, openSearchFilters, searchEvidence, fixedPageHorizontalScroll, searchHighlightContrast, sqliteDownload, listHeadingOverflow} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
 assert(fixturePath && output, 'Use some-implementations/a-guavajam-static-website-generator/tests/run_work_search_browser.py');
@@ -240,12 +240,13 @@ try {
       // Native download is available with JavaScript disabled and with a
       // script initialization failure, and remains exact for every corpus.
       for(const scripts of [false,true]){
-        const native=await browser.newContext({javaScriptEnabled:scripts});
+        const native=await browser.newContext({javaScriptEnabled:scripts,viewport:{width:390,height:844}});
         if(scripts)await native.route('**/search.js',route=>route.abort());
         const plain=await native.newPage();
         for(const [url,scope] of [[passagesURL,'passages'],[documentsURL,'documents'],[base+fixture.work,'versions']]){
           await plain.goto(url);await sqliteDownload(plain,scope);
           assert.equal(await plain.locator('#guavajam-index-search').isVisible(),false);
+          await listHeadingOverflow(plain);
         }
         await native.close();
       }

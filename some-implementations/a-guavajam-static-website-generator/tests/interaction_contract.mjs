@@ -83,10 +83,12 @@ export async function readerDetailLayout(page) {
       if(search) {
         const toggle=header.querySelector('#guavajam-search-toggle'), spinner=header.querySelector('.guavajam-search-progress');
         const heading=header.querySelector('h2'), total=header.querySelector('#guavajam-search-status');
+        const lane=header.querySelector('.guavajam-list-count');
         const cancel=header.querySelector('.guavajam-search-cancel-slot');
         if(!toggle || !toggle.querySelector('svg.guavajam-icon-search') || !spinner ||
            spinner.previousElementSibling!==heading || !cancel || spinner.nextElementSibling!==cancel ||
-           cancel.nextElementSibling!==total || !cancel.querySelector('#guavajam-search-cancel.guavajam-page-control') ||
+           !lane || !total || cancel.nextElementSibling!==lane || total.parentElement!==lane ||
+           !cancel.querySelector('#guavajam-search-cancel.guavajam-page-control') ||
            !header.contains(toggle) || (!search.hidden &&
            (search.getBoundingClientRect().top<header.getBoundingClientRect().bottom ||
             (!rule.hidden && search.getBoundingClientRect().bottom>rule.getBoundingClientRect().top))))
@@ -427,15 +429,24 @@ export async function listControlLayout(page) {
   }
   for (const header of await page.locator('.guavajam-list-header:visible').all()) {
     const inline=await header.evaluate(n => {
-      const a=n.querySelector('h2').getBoundingClientRect(), b=n.querySelector('p').getBoundingClientRect();
-      return b.left >= a.right && b.top < a.bottom && a.top < b.bottom &&
-        getComputedStyle(n).overflowX === 'auto' && getComputedStyle(n).whiteSpace === 'nowrap';
+      const lane=n.querySelector('.guavajam-list-count'), status=n.querySelector('#guavajam-search-status');
+      const feed=n.querySelector('.guavajam-feed-link'), a=n.querySelector('h2').getBoundingClientRect();
+      const b=lane.getBoundingClientRect(), css=getComputedStyle(n), countCSS=getComputedStyle(lane);
+      const range=document.createRange(); range.selectNodeContents(status);
+      const end=feed ? feed.getBoundingClientRect().right : b.right;
+      return lane.parentElement===n && status.parentElement===lane &&
+        b.left >= a.right && b.top < a.bottom && a.top < b.bottom &&
+        css.overflowX === 'auto' && css.whiteSpace === 'nowrap' &&
+        countCSS.overflowX === 'auto' && countCSS.scrollbarWidth === 'none' &&
+        countCSS.direction === 'rtl' && getComputedStyle(status).direction === 'ltr' &&
+        (n.scrollWidth > n.clientWidth || Math.abs(end - n.getBoundingClientRect().right + parseFloat(css.paddingRight)) < 1.5) &&
+        (lane.scrollLeft !== 0 || Math.abs(range.getBoundingClientRect().right - b.right) < 1.5);
     });
-    assert(inline, 'list heading and status share one horizontal scroll lane');
+    assert(inline, 'list heading and count share a baseline; count and feed use the right-hand measure');
     assert(await header.evaluate(n=>{
       const heading=n.querySelector('h2'),status=n.querySelector('p');
       return heading.textContent===heading.dataset.staticHeading && /^\d+ total$/.test(status.textContent);
-    }),'list identity stays stable; its adjacent status reports only the current total');
+    }),'list identity stays stable; its status reports only the current total');
 
   }
   for (const control of await page.locator('.guavajam-pagination a[rel], .guavajam-pagination button').all()) {
@@ -464,24 +475,77 @@ export async function listControlLayout(page) {
 }
 
 export async function listHeadingOverflow(page) {
-  const header=page.locator('.guavajam-list-header'), status=header.locator('#guavajam-search-status');
+  const header=page.locator('.guavajam-list-header'), lane=header.locator('.guavajam-list-count');
+  const status=lane.locator('#guavajam-search-status'), feed=header.locator('.guavajam-feed-link');
   const saved=await status.textContent();
-  const feed=header.locator('.guavajam-feed-link');
-  if(await feed.count()) await feed.focus();
+  const previous=await page.evaluateHandle(() => document.activeElement);
+  const geometry=()=>header.evaluate(n=>{
+    const lane=n.querySelector('.guavajam-list-count'), status=lane.querySelector('p');
+    const range=document.createRange(); range.selectNodeContents(status);
+    const bounds=node=>{
+      const r=node.getBoundingClientRect();
+      return [r.x+scrollX,r.y+scrollY,r.width,r.height].map(value=>Math.round(value*10)/10);
+    };
+    const text=range.getBoundingClientRect(), box=lane.getBoundingClientRect();
+    return {fixed:[n,...n.children].map(bounds), textLeft:text.left, textRight:text.right,
+      laneLeft:box.left, laneRight:box.right, outerScroll:n.scrollLeft,
+      outerOverflow:n.scrollWidth-n.clientWidth, offset:lane.scrollLeft,
+      overflow:lane.scrollWidth-lane.clientWidth, scrollbar:getComputedStyle(lane).scrollbarWidth};
+  });
   try {
+    // Synthetic counts exercise growth independently of asynchronous search.
+    await status.evaluate(n=>n.textContent='12 total');
+    await lane.evaluate(n=>n.scrollLeft=0);
+    const short=await geometry();
+    assert.equal(short.outerOverflow,0);
+    assert(Math.abs(short.textRight-short.laneRight)<1.5,'a short count starts at the right edge of its lane');
+    await status.evaluate(n=>n.textContent='1234567 total');
+    const larger=await geometry();
+    assert(larger.textLeft<short.textLeft && Math.abs(larger.textRight-short.textRight)<1.5,
+      'additional digits grow leftwards');
+    assert.deepEqual(larger.fixed,short.fixed,'count growth does not move controls or the feed');
+    await status.evaluate(n=>n.textContent='1234567890'.repeat(32)+' total');
+    const long=await geometry();
+    assert(long.overflow>0 && long.scrollbar==='none' && long.offset===0);
+    assert(Math.abs(long.textRight-long.laneRight)<1.5,'overflow starts at the right-hand end');
+    assert.equal(long.outerOverflow,0,'only the count overflows at ordinary widths');
+    assert.deepEqual(long.fixed,short.fixed);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await lane.focus();
+    await lane.press('ArrowLeft');
+    await page.waitForFunction(()=>document.querySelector('.guavajam-list-count').scrollLeft<0);
+    // Let the native key-scroll animation finish before moving to its other edge.
+    await page.waitForTimeout(300);
+    assert.deepEqual((await geometry()).fixed,short.fixed,'keyboard panning moves only the count text');
+    await lane.evaluate(n=>n.scrollLeft=-n.scrollWidth);
+    const left=await geometry();
+    assert(Math.abs(left.textLeft-left.laneLeft)<1.5,'the leading digits are reachable');
+    await lane.press('ArrowRight');
+    await page.waitForFunction(offset=>document.querySelector('.guavajam-list-count').scrollLeft>offset+1,left.offset);
+    if(await feed.count()) {
+      await page.keyboard.press('Tab');
+      assert(await feed.evaluate(n=>n===document.activeElement),'RSS follows the count in the native Tab order');
+    }
+    assert.deepEqual((await geometry()).fixed,short.fixed,'the feed and reserved feedback slots never pan with the count');
+    await status.evaluate(n=>n.textContent='12 total');
+    const contracted=await geometry();
+    assert.equal(contracted.offset,0,'a short count naturally returns to the right edge');
+    assert(Math.abs(contracted.textRight-short.textRight)<1.5);
+    assert.deepEqual(contracted.fixed,short.fixed);
     await status.evaluate(n=>n.textContent='9'.repeat(320)+' total');
-    assert(await header.evaluate(n=>n.scrollWidth > n.clientWidth && getComputedStyle(n).scrollbarWidth === 'none'));
-    assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth + 1));
-    await header.focus();await header.press('ArrowRight');await page.waitForTimeout(100);
-    assert(await header.evaluate(n=>n.scrollLeft>0),'long list counts are keyboard-scrollable');
     await page.emulateMedia({media:'print'});
-    assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth + 1),
+    assert(await lane.evaluate(n=>getComputedStyle(n).overflowX==='visible' &&
+      getComputedStyle(n.firstElementChild).whiteSpace==='normal' && n.scrollWidth<=n.clientWidth+1),
+      'printed counts wrap rather than clip their digits');
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),
       'long list counts wrap within the printed column');
-    await page.emulateMedia({media:'screen'});
   } finally {
     await page.emulateMedia({media:'screen'});
     await status.evaluate((n,text)=>n.textContent=text,saved);
+    await lane.evaluate(n=>n.scrollLeft=0);
     await header.evaluate(n=>n.scrollLeft=0);
+    await previous.evaluate(n=>n?.focus({preventScroll:true}));
+    await previous.dispose();
   }
 }
 
