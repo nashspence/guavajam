@@ -84,6 +84,26 @@ try {
       const context = await browser.newContext({viewport: {width: 390, height: 844}});
       await context.addInitScript(() => {
         window.scopeErrors = []; window.scopeWorkerStarts = 0; window.scopeQueries = [];
+        // Observe the consumer's actual end-of-stream, rather than an
+        // unbounded protocol response-finished notification from Playwright.
+        window.scopePreparedDownloads = 0;
+        const originalFetch = window.fetch;
+        window.fetch = async (...args) => {
+          const response = await originalFetch(...args);
+          if (response.url.endsWith('.sqlite.gz') && response.body) {
+            const getReader = response.body.getReader.bind(response.body);
+            response.body.getReader = (...options) => {
+              const reader = getReader(...options), read = reader.read.bind(reader);
+              reader.read = async (...options) => {
+                const chunk = await read(...options);
+                if (chunk.done) window.scopePreparedDownloads++;
+                return chunk;
+              };
+              return reader;
+            };
+          }
+          return response;
+        };
         const OriginalWorker = window.Worker;
         window.Worker = class extends OriginalWorker {
           constructor(...args) {
@@ -117,7 +137,8 @@ try {
           response.url().endsWith('.sqlite.gz'));
         await page.goto(url);
         const prepared = await preparing;
-        assert.equal(await prepared.finished(), null);
+        assert.equal(prepared.status(), 200);
+        await page.waitForFunction(() => window.scopePreparedDownloads === 1);
         assert.equal(await page.evaluate(() => window.scopeWorkerStarts), 0, scope + ': preparation starts no worker');
         assert.equal(requests.filter(runtimeRequest).length, 0, scope + ': no WASM on page load');
         assert(await page.locator('#guavajam-search-spinner').isHidden());

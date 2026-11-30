@@ -31,7 +31,7 @@ def main(browser_script='test_scoped_search_browser.mjs'):
         descriptor = fixture.root / 'scoped-browser-fixture.json'
         descriptor.write_text(json.dumps(manifest))
         return subprocess.run(['node', str(Path(__file__).with_name(browser_script)),
-                               str(descriptor), str(args.output)], check=False).returncode
+                               str(descriptor), str(args.output)], check=False, timeout=600).returncode
     finally:
         fixture.doClassCleanups()
 
