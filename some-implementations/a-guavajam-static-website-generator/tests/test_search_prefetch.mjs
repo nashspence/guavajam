@@ -93,9 +93,17 @@ test('prepared response is one bounded compressed stream, not a retry or a decod
   const bytes = Uint8Array.from(compressed).buffer;
   const response = preparedResponse(bytes, descriptor);
   assert.equal(Number(response.headers.get('content-length')), bytes.byteLength);
-  const reader = response.body.getReader(), first = await reader.read();
-  assert.equal(first.value.buffer, bytes, 'the adapter does not copy the transferred buffer');
-  assert((await reader.read()).done);
+  const reader = response.body.getReader();
+  let offset = 0;
+  while (true) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    assert.equal(value.buffer, bytes, 'the adapter does not copy the transferred buffer');
+    assert.equal(value.byteOffset, offset);
+    assert(value.byteLength <= 64 * 1024);
+    offset += value.byteLength;
+  }
+  assert.equal(offset, bytes.byteLength);
   for (const options of [{...descriptor, retry: true}, {...descriptor, encoding: 'sqlite-chunks'},
       {...descriptor, transferSize: bytes.byteLength + 1}])
     assert.throws(() => preparedResponse(bytes, options), /Invalid prepared/);
@@ -104,21 +112,91 @@ test('prepared response is one bounded compressed stream, not a retry or a decod
   assert.equal(preparedResponse(undefined, descriptor), undefined);
 });
 
-test('a stalled speculative request has a finite lifetime', async t => {
+test('a stalled speculative request has a finite inactivity lifetime', async t => {
   t.mock.timers.enable({apis: ['setTimeout']});
   let aborted = false;
   const prepared = prepareSearchDownload('passages', descriptor, {...opts,
     fetcher: (_, {signal}) => new Promise((resolve, reject) => signal.addEventListener('abort', () => {
       aborted = true; reject(signal.reason);
     }, {once: true}))});
-  t.mock.timers.tick(SEARCH_BUDGETS.speculativeMilliseconds);
+  t.mock.timers.tick(SEARCH_BUDGETS.speculativeIdleMilliseconds);
   assert.equal(await prepared.take(), undefined); assert(aborted);
   aborted = false;
   const adopted = prepareSearchDownload('passages', descriptor, {...opts,
     fetcher: (_, {signal}) => new Promise((resolve, reject) => signal.addEventListener('abort', () => {
       aborted = true; reject(signal.reason);
     }, {once: true}))});
-  const take = adopted.take(); t.mock.timers.tick(SEARCH_BUDGETS.speculativeMilliseconds);
+  const take = adopted.take(); t.mock.timers.tick(SEARCH_BUDGETS.speculativeIdleMilliseconds);
   assert(!aborted, 'an activated search owns its normal cancellation lifetime');
   adopted.cancel(); assert.equal(await take, undefined); assert(aborted);
+});
+
+test('the 32 MiB compressed bound is inclusive, with no speculative fetch beyond it', async () => {
+  const limit = SEARCH_BUDGETS.speculativeTransfer;
+  assert.equal(limit, 32 * 1024 ** 2);
+  // Eligibility and byte-bound witness; authenticity is checked by the
+  // existing loader, not by speculative retrieval.
+  const bytes = new Uint8Array(limit);
+  bytes.set([0x1f, 0x8b]);
+  let calls = 0;
+  const options = {...opts, fetcher: async () => { calls++; return new Response(bytes); }};
+  const candidate = {...descriptor, transferSize: limit};
+  assert.equal(prepareSearchDownload('passages', {...candidate, transferSize: limit + 1}, options), undefined);
+  assert.equal(calls, 0);
+  const result = await prepareSearchDownload('passages', candidate, options).take();
+  assert.equal(result.byteLength, limit);
+  assert.equal(calls, 1);
+  const stream = preparedResponse(result, candidate).body.getReader();
+  let total = 0;
+  while (true) {
+    const {done, value} = await stream.read();
+    if (done) break;
+    assert.equal(value.buffer, result);
+    assert(value.byteLength <= 64 * 1024);
+    total += value.byteLength;
+  }
+  assert.equal(total, limit);
+});
+
+test('continuous nonempty progress survives multiple idle intervals before activation', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const idle = SEARCH_BUDGETS.speculativeIdleMilliseconds;
+  let stream, signal;
+  const prepared = prepareSearchDownload('passages', descriptor, {...opts, fetcher: async (_, options) => {
+    signal = options.signal;
+    return new Response(new ReadableStream({start(controller) { stream = controller; }}));
+  }});
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  await flush();
+  const third = Math.floor(compressed.length / 3);
+  for (const chunk of [compressed.subarray(0, third), compressed.subarray(third, 2 * third), compressed.subarray(2 * third)]) {
+    t.mock.timers.tick(idle - 1);
+    stream.enqueue(chunk);
+    await flush();
+    assert(!signal.aborted);
+  }
+  stream.close(); await flush();
+  t.mock.timers.tick(idle * 2);
+  assert(!signal.aborted, 'completion disarms the watchdog');
+  assert.deepEqual(Buffer.from(await prepared.take()), compressed);
+});
+
+test('a partial body stalls after its last nonempty chunk; empty chunks cannot extend its budget', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const idle = SEARCH_BUDGETS.speculativeIdleMilliseconds;
+  let stream, signal, canceled = false;
+  const prepared = prepareSearchDownload('passages', descriptor, {...opts, fetcher: async (_, options) => {
+    signal = options.signal;
+    return new Response(new ReadableStream({start(controller) { stream = controller; }, cancel() { canceled = true; }}));
+  }});
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  await flush();
+  t.mock.timers.tick(idle - 1);
+  stream.enqueue(compressed.subarray(0, 2)); await flush();
+  t.mock.timers.tick(idle - 1);
+  assert(!signal.aborted, 'body progress reset the idle interval');
+  stream.enqueue(new Uint8Array(0)); await flush();
+  t.mock.timers.tick(1); await flush();
+  assert(signal.aborted); assert(canceled, 'the stalled body reader is released');
+  assert.equal(await prepared.take(), undefined);
 });

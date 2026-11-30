@@ -4,5 +4,5 @@ export const SEARCH_BUDGETS = Object.freeze({
   decoded: 32 * 1024 ** 2, compressed: 8 * 1024 ** 2,
   requests: 32768, transfer: 512 * 1024 ** 2, queryMilliseconds: 300000,
   sqliteHeap: 96 * 1024 ** 2, wasmHeap: 128 * 1024 ** 2,
-  speculativeTransfer: 1024 ** 2, speculativeMilliseconds: 10000
+  speculativeTransfer: 32 * 1024 ** 2, speculativeIdleMilliseconds: 10000
 });
