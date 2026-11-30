@@ -218,6 +218,17 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
 .guavajam-listing { border: 0; padding-top: 0; min-width: 0; width: 100%; }
 .guavajam-list-header { display: flex; align-items: center; font-size: 1.15rem; gap: var(--guavajam-icon-gap); margin-block: .65rem .45rem; }
 .guavajam-list-header > * { flex: none; margin: 0; }
+/* Like the breadcrumb, start at the right-hand end of an overflowing LTR
+   count. The nested lane uses the remaining space without moving the heading,
+   feedback slots or feed. The outer scrollline still handles extreme zoom. */
+.guavajam-list-header > .guavajam-list-count {
+  flex: 1 1 0; min-inline-size: 2.75rem; margin: 0; padding: 0;
+  direction: rtl; display: flex;
+}
+.guavajam-list-count > .guavajam-meta {
+  flex: none; min-inline-size: 100%; margin: 0;
+  direction: ltr; text-align: end;
+}
 .guavajam-feed-link {
   position: relative; display: inline-flex; align-items: center; justify-content: center; align-self: center;
   width: 1.35rem; height: 1.5rem; color: var(--guavajam-link);
@@ -248,6 +259,12 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
   .guavajam-record-list h3 .guavajam-icon-label > .guavajam-icon-control { min-block-size: 1.5rem; }
   .guavajam-facets, .guavajam-actions, .guavajam-list-header { flex-wrap: wrap; }
   .guavajam-list-header > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  .guavajam-list-header > .guavajam-list-count {
+    direction: ltr; min-inline-size: 0; display: block;
+  }
+  .guavajam-list-count > .guavajam-meta {
+    min-inline-size: 0; white-space: normal; overflow-wrap: anywhere;
+  }
   .guavajam-facet { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
   .guavajam-site .guavajam-navigation { direction: ltr; overflow: visible; border: 0; }
   .guavajam-site .guavajam-navigation ol { width: auto; white-space: normal; }
