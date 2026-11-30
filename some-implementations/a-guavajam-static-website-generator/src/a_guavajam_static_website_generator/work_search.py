@@ -18,14 +18,14 @@ def document_menu(view):
     from .citation_routes import document_contents, relative_href
     links = [(document_contents(view), 'list-tree', 'Contents')]
     if view == 'index.html':
-        links += [('documents.html', 'files', 'Documents'), ('passages.html', 'book-open-text', 'Passages')]
+        links += [('documents.html', 'files', 'Documents'), ('search.html', 'search', 'Search')]
     label = 'Version links' if view == 'index.html' else 'Document links'
     return ('<nav class="guavajam-actions guavajam-version-menu" aria-label="' + label + '" tabindex="0">' +
             ''.join('<a href="' + escape(relative_href(view, target), quote=True) + '">' + icon(name) + text + '</a>'
                     for target, name, text in links) + '</nav>')
 
 def publication_navigation(reader, view, revision, *, work_title, edition_number,
-                           published="", in_collection=False, site_origin=None, issued=None):
+                           published="", in_collection=False, site_origin=None, issued=None, proof):
     """Site-owned readers get a breadcrumb and verified inline publication metadata.
 
     No source content or reusable render-cache copy is changed. Generated
@@ -34,12 +34,12 @@ def publication_navigation(reader, view, revision, *, work_title, edition_number
     from .site import citation_control, edition_label
     from .icons import icon
     from .citation_pages import add_passage_links
-    from .citation_routes import relative_href, source_offsets
+    from .citation_routes import relative_href, passage_json
+    from guavajam.publication_commit import citation
     from guavajam.bibliography import ordered_authors, author_text
     authors = author_text(ordered_authors(view["facts"]), identifiers=False)
     from .navigation_manifest import load_navigation
     source_navigation = load_navigation(reader, view)
-    starts = source_offsets(source_navigation)
     paths = [details['view'] for details in view['documents'].values()]
     paths.append('documents.html')
     destinations = {details['view']: source for source, details in view['documents'].items()}
@@ -131,8 +131,15 @@ def publication_navigation(reader, view, revision, *, work_title, edition_number
                                 lambda match: menu + match.group(0) + (citation_html if relative == 'documents.html' else ''),
                                 text, count=1)
         if relative != 'documents.html':
-            text = add_passage_links(text, relative, source,
-                                     source_navigation['documents'][source]['anchors'], starts[source])
+            anchors = source_navigation['documents'][source]['anchors']
+            for entry in anchors:
+                anchor = entry['anchor']
+                target = reader / passage_json(relative, anchor)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                raw = encoded(citation(proof, anchor=anchor, document=source))
+                target.write_bytes(raw)
+                view['files'][target.relative_to(reader).as_posix()] = hashlib.sha256(raw).hexdigest()
+            text = add_passage_links(text, relative, anchors)
         if replaced != 1:
             raise CatalogError('work navigation: expected one generated document article')
         # The site owns its footer; the source metadata remains in the reader.

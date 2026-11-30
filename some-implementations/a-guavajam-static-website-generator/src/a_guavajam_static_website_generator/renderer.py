@@ -275,7 +275,7 @@ class _Downloads:
         return name
 
 
-def _render_snapshot(root, files, sha, output, *, preview, site_origin, supporting):
+def _render_snapshot(root, files, sha, output, *, preview, site_origin, supporting, proof=None):
     from guavajam.asset_policy import AssetPolicy
     from guavajam.supporting_gfm import parse_gfm_record
     from guavajam.validate_sources import validate_front_matter, inspect_manuscript_syntax
@@ -373,10 +373,12 @@ def _render_snapshot(root, files, sha, output, *, preview, site_origin, supporti
         write(dest, _html(title=title, language=language, revision_sha=sha, path=path, body=body,
                          css=css, origin=origin, preview=preview, facts=manuscript_facts, details=detail,
                          navigation=reader_navigation(path), site_origin=site_origin, metadata_html=metadata_html).encode('utf-8'))
-        record = {'schema': 'guavajam.source-citation.v1', **canonical, 'documents': {path: anchors}}
+        record = proof if proof is not None else {
+            'schema': 'guavajam.source-citation.v1', **canonical, 'documents': {path: anchors},
+            'citation_facts': manuscript_facts, 'document_titles': {path: title} if path != manuscript else {}}
         download = source_download(dest)
         write(download, source)
-        write(str(PurePosixPath(download).with_suffix('.citation.json')), encoded(citation(record, document=path)))
+        write(str(PurePosixPath(download).with_suffix('.citation.json')), encoded(citation(record, document=path, provisional=preview)))
         del navigation, source, body
     directory = _html(title='Documents in this edition', language='en', revision_sha=sha,
         path='', body='<h1>Documents in this edition</h1>' + document_directory({'documents': documents}),
@@ -400,6 +402,7 @@ def render(repo: Path, sha: str, output: Path, *, fingerprints=(), allowed_signe
         raise RenderError('Pandoc 3.12.1 is required')
     repo = Path(repo).resolve()
     revision(repo, sha)
+    proof = None
     if preview:
         if fingerprints or allowed_signers:
             raise RenderError('preview cannot be combined with publication trust settings')
@@ -408,7 +411,7 @@ def render(repo: Path, sha: str, output: Path, *, fingerprints=(), allowed_signe
             raise RenderError('signed rendering requires an external GPG fingerprint or SSH allowed signers')
         from guavajam.publication_commit import verify
         try:
-            verify(repo, sha, fingerprints=fingerprints, allowed_signers=allowed_signers, online_media=False)
+            proof = verify(repo, sha, fingerprints=fingerprints, allowed_signers=allowed_signers, online_media=False)
         except (ValueError, OSError) as exc:
             raise RenderError(str(exc)) from exc
     output = Path(output).absolute()
@@ -419,7 +422,7 @@ def render(repo: Path, sha: str, output: Path, *, fingerprints=(), allowed_signe
         with tempfile.TemporaryDirectory(prefix='.guavajam-render-', dir=output.parent) as temporary:
             stage = Path(temporary) / 'read'
             count = _render_snapshot(root, files, sha, stage, preview=preview,
-                                     site_origin=site_origin, supporting=supporting)
+                                     site_origin=site_origin, supporting=supporting, proof=proof)
             if output.exists():
                 output.rmdir()
             stage.rename(output)

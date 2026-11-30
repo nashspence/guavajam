@@ -1,5 +1,6 @@
 """Readable metadata and exact Git identities, shared by every generated surface."""
 from html import escape
+from guavajam.bibliography import citation_parts
 from .icons import link_icon
 
 
@@ -10,28 +11,10 @@ def edition_label(position):
 
 def citation_presentation(record, href, *, title='', authors='', published='', edition_number=None,
                           document_title='', provisional=False):
-    """One bibliographic formatter for static HTML and disposable SQLite rows.
-
-    Parts contain plain text and fixed inline roles; browser results never
-    interpret source or database values as HTML. Canonical JSON stays separate.
-    """
-    subject = document_title or title
-    description = [['text', authors + '. ']] if authors else []
-    if subject:
-        description.append(['cite', subject])
-        if document_title and title and document_title != title:
-            description.extend([['text', '. In '], ['cite', title]])
-        description.append(['text', '.'])
-    details = ([edition_label(edition_number)] if edition_number is not None else [])
-    if published:
-        details.append(published)
-    if details:
-        description.append(['text', (' ' if description else '') + ', '.join(details) + '.'])
-    source = [['text', 'Git commit '], ['code', record['revision']]]
-    document = record.get('document', record.get('manuscript', ''))
-    for value in [document, '#' + record['anchor'] if record.get('anchor') else '']:
-        if value:
-            source.extend([['text', ' · '], ['code', value]])
+    """Use the core plain-text parts for the remaining static HTML presentation."""
+    description, source = citation_parts(record, title=title, authors=authors,
+        published=published, edition_label=edition_label(edition_number) if edition_number is not None else '',
+        document_title=document_title, provisional=provisional)
     return {'description': description, 'source': source, 'href': href,
             'label': 'Download draft source identity JSON' if provisional else 'Download official citation JSON'}
 

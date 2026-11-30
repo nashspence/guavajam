@@ -134,7 +134,7 @@ button.guavajam-facet-type[aria-pressed="true"] {
 :is(.guavajam-actions, .guavajam-navigation, .guavajam-pagination,
     .guavajam-record-list h3, .guavajam-scrollline) :focus-visible { scroll-margin-inline: 6px; }
 
-/* Source permalinks keep their original targets; Cite opens a bounded directory. */
+/* Source permalinks keep their original targets; Cite downloads JSON. */
 .guavajam-passage-cite, .guavajam-passage-cite:visited {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 1.5rem; min-height: 2.75rem; margin-block: -.35rem;
@@ -142,8 +142,6 @@ button.guavajam-facet-type[aria-pressed="true"] {
   vertical-align: middle;
 }
 .guavajam-passage-cite:hover { color: var(--guavajam-link-hover); }
-.guavajam-citation-entry { scroll-margin-top: 1rem; }
-.guavajam-citation-entry:target { outline: 2px solid var(--guavajam-focus); outline-offset: 6px; }
 
 /* Search belongs to its stable list heading, above the shared directory rule. */
 .guavajam-index-search { border: 0; padding: 0; margin: 0; }
@@ -153,7 +151,9 @@ button.guavajam-facet-type[aria-pressed="true"] {
   inline-size: 1em; block-size: 1.5rem; border: 0; padding: 0; font: inherit;
   color: var(--guavajam-link); background: transparent; cursor: pointer;
 }
-.guavajam-search-toggle:hover { color: var(--guavajam-link-hover); }
+.guavajam-search-toggle:hover, .guavajam-search-toggle:visited:hover { color: var(--guavajam-link-hover); }
+.guavajam-search-toggle:visited { color: var(--guavajam-link); }
+.guavajam-search-submit > .guavajam-search-toggle { justify-content: center; inline-size: 1.5rem; block-size: 1.5rem; }
 .guavajam-list-divider { margin: .75rem 0 .45rem; }
 
 /* Pointer feedback belongs to the arrow; native tap overlays must not dim the caption.
@@ -240,7 +240,6 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
   .guavajam-facets, .guavajam-actions, .guavajam-list-header { flex-wrap: wrap; }
   .guavajam-list-header > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
   .guavajam-facet { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-  .guavajam-citation-entry:target { outline: none; }
   .guavajam-site .guavajam-navigation { direction: ltr; overflow: visible; border: 0; }
   .guavajam-site .guavajam-navigation ol { width: auto; white-space: normal; }
   .guavajam-site .guavajam-navigation li:last-child { min-width: 0; max-width: 100%; }
