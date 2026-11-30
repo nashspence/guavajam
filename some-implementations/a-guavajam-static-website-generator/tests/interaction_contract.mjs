@@ -73,11 +73,13 @@ export async function iconTextAlignment(page) {
     const check = (name, icon, line, fontSize, extra = 0, inline = false) => {
       if (!visible(icon) || !line) return;
       const rect = icon.getBoundingClientRect();
-      if (inline && (rect.bottom <= line.top || rect.top >= line.bottom)) return;
+      // At enlarged sizes adjacent lines' glyph/viewport boxes can overlap.
+      // An icon whose center is outside the last text line wrapped separately.
+      if (inline && (center(rect) <= line.top || center(rect) >= line.bottom)) return;
       const delta = Math.abs(center(rect) - center(line));
       // Font metrics and text rectangles vary across browser engines.
       const limit = Math.max(1.5, fontSize * .10) + extra;
-      if (delta > limit) failures.push({name, delta, limit});
+      if (delta > limit) failures.push({name, delta, limit, icon: icon.parentElement.outerHTML.slice(0, 240), lineTop: line.top, lineBottom: line.bottom, iconTop: rect.top, iconBottom: rect.bottom});
     };
     for (const pair of document.querySelectorAll('.guavajam-icon-label')) {
       if (!visible(pair) || getComputedStyle(pair).display !== 'inline-flex') continue;
