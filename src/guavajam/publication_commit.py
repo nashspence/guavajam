@@ -76,12 +76,13 @@ def verify(repo: Path, sha: str, *, fingerprints=(), allowed_signers=None,
             verify_source_assets(root, paths=[f for f in files if f.is_relative_to(Path(work).parent)], require_retention=require_retention)
         from .supporting_gfm import record_path,load_gfm_record
         documents, document_titles = {}, {}
-        from .supporting_metadata import split_frontmatter
+        from .source_ast import plain_text
         for relative in files:
             if relative.parent==Path(work).parent/'supporting' and record_path(relative):
-                _,positions,*_=load_gfm_record(root/relative,root=root);documents[str(relative)]=sorted(positions)
-                facts, _, _ = split_frontmatter((root / relative).read_text('utf-8'))
-                document_titles[str(relative)] = facts['title']
+                ast, positions, *_ = load_gfm_record(root / relative, root=root)
+                documents[str(relative)] = sorted(positions)
+                document_titles[str(relative)] = plain_text(ast['blocks'][0])
+                del ast
         if (root / work).read_text(encoding='utf-8') != source:
             raise PublicationError('Git snapshot did not reproduce publication source')
     from .validate_sources import validate_front_matter, inspect_manuscript_syntax
@@ -90,7 +91,7 @@ def verify(repo: Path, sha: str, *, fingerprints=(), allowed_signers=None,
     anchors = info['anchors'];documents[work]=sorted(anchors)
     return {
         'anchors': sorted(anchors),
-        'citation_facts': facts,
+        'citation_facts': {key: facts[key] for key in ('title', 'author', 'authors') if key in facts},
         'document_titles': document_titles,
         'documents': documents,
         'assets_verified': online_media,

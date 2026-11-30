@@ -33,7 +33,7 @@ def publication_navigation(reader, view, revision, *, work_title, edition_number
     """
     from .site import citation_control, edition_label
     from .icons import icon
-    from .citation_pages import add_passage_links
+    from .citation_downloads import add_passage_links
     from .citation_routes import relative_href, passage_json
     from guavajam.publication_commit import citation
     from guavajam.bibliography import ordered_authors, author_text

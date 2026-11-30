@@ -92,5 +92,32 @@ class SourceBibliographyTests(StrictSourceTests):
 
 
 
+class CitationRecommendationTests(unittest.TestCase):
+    def test_exact_document_and_passage_recommendations_are_plain_text(self):
+        from guavajam.publication_commit import citation, PublicationError
+        revision = 'a' * 40
+        facts = {'title': 'Notes <script> & *literal*', 'authors': AUTHORS}
+        record = {'schema': 'guavajam.source-citation.v1', 'hash_algorithm': 'sha1', 'revision': revision,
+            'manuscript': 'content/manuscript.md', 'published': '2026-11-21', 'citation_facts': facts,
+            'documents': {'content/manuscript.md': ['same'], 'content/supporting/note.md': ['same']},
+            'document_titles': {'content/supporting/note.md': 'Evidence “Δ”'}}
+        authors = 'Zoë <Z> & "A"; 李 *literal*; Ada. '
+        expected = authors + 'Notes <script> & *literal*. 2026-11-21.\nGit commit ' + revision + ' · content/manuscript.md'
+        self.assertEqual(expected, citation(record)['recommended_string'])
+        self.assertEqual(expected + ' · #same', citation(record, 'same')['recommended_string'])
+        supporting = citation(record, 'same', 'content/supporting/note.md')
+        self.assertEqual(authors + 'Evidence “Δ”. In Notes <script> & *literal*. 2026-11-21.\nGit commit ' + revision + ' · content/supporting/note.md · #same', supporting['recommended_string'])
+        self.assertEqual('content/supporting/note.md', supporting['document'])
+        record['document_titles']['content/supporting/note.md'] = facts['title']
+        equal_title = citation(record, document='content/supporting/note.md')['recommended_string']
+        self.assertEqual(expected.replace('content/manuscript.md', 'content/supporting/note.md'), equal_title)
+        draft = citation(record, provisional=True)['recommended_string']
+        self.assertEqual(expected.replace('2026-11-21', 'Unissued draft source'), draft)
+        self.assertEqual(2, len(draft.splitlines()))
+        for document, anchor in [('content/private.md', 'same'), ('content/manuscript.md', 'missing')]:
+            with self.subTest(document=document, anchor=anchor), self.assertRaises(PublicationError):
+                citation(record, anchor, document)
+
+
 def load_tests(loader, tests, pattern):
-    return unittest.TestSuite(loader.loadTestsFromName(name,cls) for cls in (SourceBibliographyTests,) for name in cls.__dict__ if name.startswith("test_"))
+    return unittest.TestSuite(loader.loadTestsFromName(name,cls) for cls in (SourceBibliographyTests, CitationRecommendationTests) for name in cls.__dict__ if name.startswith("test_"))

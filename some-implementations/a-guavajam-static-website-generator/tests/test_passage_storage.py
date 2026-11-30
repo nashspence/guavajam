@@ -1,4 +1,4 @@
-"""Normalized storage preserves occurrence fields, posting positions and exact citations."""
+"""Normalized storage preserves occurrence fields, posting positions and exact reader targets."""
 from contextlib import closing
 import json
 import sqlite3
@@ -7,8 +7,6 @@ import unittest
 import test_scoped_search as fixtures
 from a_guavajam_static_website_generator.navigation_manifest import load_navigation
 from a_guavajam_static_website_generator.passage_storage import windows, WINDOW_CHARS
-from a_guavajam_static_website_generator.citation import citation_presentation
-from guavajam.bibliography import ordered_authors, author_text
 
 FIELDS = 'title,authors,abstract,labels,body,git'
 
@@ -24,6 +22,9 @@ class PassageStorageTests(unittest.TestCase):
         with self.connect('history', appended=True) as db:
             occurrences = db.execute('SELECT count(*) FROM passage_occurrences').fetchone()[0]
             self.assertEqual(occurrences, db.execute('SELECT count(*) FROM passages').fetchone()[0])
+            self.assertEqual({'id','edition_id','document_id','work_id','anchor','title','kind','level','position','parent','scope','url'},
+                             {row[1] for row in db.execute('PRAGMA table_info(passages)')})
+            self.assertEqual({'document_id','content_id'}, {row[1] for row in db.execute('PRAGMA table_info(document_contents)')})
             self.assertLess(db.execute('SELECT count(*) FROM passage_shapes').fetchone()[0], occurrences)
             self.assertLess(db.execute('SELECT count(*) FROM source_contents').fetchone()[0],
                             db.execute('SELECT count(*) FROM document_contents').fetchone()[0])
@@ -34,16 +35,17 @@ class PassageStorageTests(unittest.TestCase):
                 'JOIN editions e ON e.id=d.edition_id GROUP BY d.source_sha256 HAVING count(DISTINCT e.revision)>1').fetchall()
             self.assertTrue(repeated)
             for digest, count in repeated:
-                citations = db.execute('SELECT p.citation_json FROM passages p JOIN documents d ON d.id=p.document_id '
+                targets = db.execute('SELECT e.revision,p.url FROM passages p JOIN documents d ON d.id=p.document_id JOIN editions e ON e.id=p.edition_id '
                     'WHERE d.source_sha256=?', (digest,)).fetchall()
-                self.assertEqual(count, len({json.loads(row[0])['source'][1][1] for row in citations}))
+                self.assertEqual(count, len({row[0] for row in targets}))
+                self.assertTrue(all(revision in url for revision, url in targets))
 
     def test_external_content_fields_tokens_and_scores_equal_independent_occurrence_rows(self):
         with self.connect('history', appended=True) as db, closing(sqlite3.connect(':memory:')) as oracle:
             oracle.execute('CREATE VIRTUAL TABLE expected USING fts5(' + FIELDS +
                            ",tokenize='unicode61 remove_diacritics 2',detail=full,columnsize=1)")
-            for identifier, edition_id, document_id, anchor, citation_json in db.execute(
-                    'SELECT id,edition_id,document_id,anchor,citation_json FROM passages ORDER BY id'):
+            for identifier, edition_id, document_id, anchor, url in db.execute(
+                    'SELECT id,edition_id,document_id,anchor,url FROM passages ORDER BY id'):
                 revision, published, message, position, facts_json = db.execute(
                     'SELECT revision,published,message,position,facts_json FROM editions WHERE id=?', (edition_id,)).fetchone()
                 facts = json.loads(facts_json)
@@ -53,13 +55,7 @@ class PassageStorageTests(unittest.TestCase):
                 fields = db.execute('SELECT ' + FIELDS + ' FROM passage_content WHERE id=?', (identifier,)).fetchone()
                 self.assertEqual(record['text'], fields[4])
                 self.assertEqual(facts['title'] + (' — ' + title if title != facts['title'] else '') + ' — ' + record['title'], fields[0])
-                presentation = json.loads(citation_json)
-                expected = citation_presentation(
-                    {'revision': revision, 'manuscript': 'content/manuscript.md', 'document': source, 'anchor': anchor},
-                    presentation['href'], title=facts['title'], authors=author_text(ordered_authors(facts)),
-                    published=published, edition_number=position + 1,
-                    document_title=title if source != 'content/manuscript.md' else '')
-                self.assertEqual(expected, presentation)
+                self.assertEqual(view + '#' + anchor, url)
                 oracle.execute('INSERT INTO expected(rowid,' + FIELDS + ') VALUES (?,?,?,?,?,?,?)', (identifier, *fields))
             for query in ['evidence', 'Currenttitle AND evidence', 'Historicalbodyselector',
                           'Windowstartselector AND Windowendselector', 'Oversizedprefixselector*', 'metadata', 'cafe*']:

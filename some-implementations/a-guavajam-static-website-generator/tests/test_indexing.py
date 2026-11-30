@@ -78,7 +78,7 @@ class IndexingTests(unittest.TestCase):
         self.assertEqual(3, len(expected))
         pages = set(self.work.rglob('*.html'))
         self.assertTrue(expected.issubset(pages))
-        self.assertTrue(any('/passages/page/' in path.as_posix() for path in pages))
+        self.assertEqual(len(self.fixture['revisions']), len([p for p in pages if p.name == 'search.html']))
         for path in sorted(pages):
             with self.subTest(page=str(path.relative_to(self.work))):
                 self.assert_policy(path, indexable=path in expected)

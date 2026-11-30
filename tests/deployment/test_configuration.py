@@ -169,6 +169,7 @@ class DeploymentConfigurationTests(unittest.TestCase):
         configuration = (APP / 'deploy/nginx.conf').read_text()
         self.assertIn(r'location ~ \.mjs$ { default_type application/javascript;', configuration)
         self.assertIn(r'location ~ \.wasm$ { default_type application/wasm;', configuration)
+        self.assertIn(r'location ~ \.sqlite$ { default_type application/vnd.sqlite3;', configuration)
 
     def test_only_successful_content_addressed_downloads_are_immutable(self):
         configuration = (APP / 'deploy/nginx.conf').read_text()

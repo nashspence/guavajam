@@ -77,7 +77,7 @@ class CatalogBuildTests(unittest.TestCase):
         self.assertRegex(reader, r'<a href="documents\.html"[^>]*><svg class="guavajam-icon guavajam-icon-files"')
         self.assertNotIn('href="../verify.html"', reader)
         self.assertNotIn('href="../license.html"', reader)
-        self.assertRegex(reader, r'<a href="passages.html"[^>]*><svg class="guavajam-icon guavajam-icon-book-open-text"')
+        self.assertRegex(reader, r'<a href="search.html"[^>]*><svg class="guavajam-icon guavajam-icon-search"')
 
 
     def test_manuscript_body_does_not_repeat_its_metadata_introduction(self):

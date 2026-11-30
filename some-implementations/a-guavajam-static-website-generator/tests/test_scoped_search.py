@@ -144,14 +144,10 @@ class ScopedSearchTests(unittest.TestCase):
             self.assertEqual([(self.latest,)], db.execute('SELECT revision FROM editions').fetchall())
             self.assertEqual(0, db.execute("SELECT count(*) FROM passage_fts WHERE passage_fts MATCH 'Historicalbodyselector'").fetchone()[0])
             self.assertGreater(history.execute("SELECT count(*) FROM passage_fts WHERE passage_fts MATCH 'Historicalbodyselector'").fetchone()[0], 0)
-            for url, payload, revision, source, anchor, digest in db.execute(
-                    'SELECT p.url,p.citation_json,e.revision,d.path,p.anchor,d.source_sha256 '
+            for url, revision, source, anchor, digest in db.execute(
+                    'SELECT p.url,e.revision,d.path,p.anchor,d.source_sha256 '
                     'FROM passages p JOIN editions e ON e.id=p.edition_id JOIN documents d ON d.id=p.document_id'):
-                citation = json.loads(payload)
                 self.assertEqual(self.latest, revision)
-                self.assertIn(['code', revision], citation['source'])
-                self.assertIn(['code', source], citation['source'])
-                self.assertIn(['code', '#' + anchor], citation['source'])
                 self.assertTrue(url.endswith('#' + anchor))
                 self.assertEqual(64, len(digest))
             # Native scope-specific ranking oracle built from those exact history occurrences.
@@ -190,7 +186,7 @@ class ScopedSearchTests(unittest.TestCase):
         self.assertLess(html.index('guavajam-search-scope'), html.index('class="guavajam-query-field"'))
         self.assertIn('data-scope="versions"', html)
         self.assertNotIn('work.sqlite', html)
-        for name, scope in [('documents', 'documents'), ('passages', 'passages')]:
+        for name, scope in [('documents', 'documents'), ('search', 'passages')]:
             page = (self.work / 'editions' / self.latest / 'read' / (name + '.html')).read_text()
             self.assertIn('data-scope="' + scope + '"', page)
             self.assertIn('search/' + scope + '.', page)

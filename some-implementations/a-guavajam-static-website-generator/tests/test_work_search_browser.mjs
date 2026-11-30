@@ -1,11 +1,11 @@
-// The one edition-wide Passages directory uses the existing SQLite WASM runtime.
+// Dedicated edition Search and native downloads share the scoped SQLite runtime.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
-import {instrumentSearch, openSearchFilters, searchEvidence, fixedPageHorizontalScroll, searchHighlightContrast} from './interaction_contract.mjs';
+import {instrumentSearch, openSearchFilters, searchEvidence, fixedPageHorizontalScroll, searchHighlightContrast, sqliteDownload} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
 assert(fixturePath && output, 'Use some-implementations/a-guavajam-static-website-generator/tests/run_work_search_browser.py');
@@ -44,7 +44,7 @@ const server = http.createServer(async (req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}/collection/`;
 const documentsURL = base + fixture.work + `editions/${fixture.latest}/read/documents.html`;
-const passagesURL = base + fixture.work + `editions/${fixture.latest}/read/passages.html`;
+const passagesURL = base + fixture.work + `editions/${fixture.latest}/read/search.html`;
 const engines = {chromium, firefox, webkit};
 const selected = (process.env.GUAVAJAM_BROWSER_ENGINES || 'chromium,firefox,webkit').split(',');
 assert(selected.length && selected.every(name => Object.hasOwn(engines, name)), 'Unknown browser engine');
@@ -75,7 +75,7 @@ try {
         }
       };
       const enable = async (total, kind) => {
-        await page.locator('#guavajam-search-toggle').click();
+        if(await page.locator('#guavajam-index-search').evaluate(n=>n.hidden))await page.locator('#guavajam-search-toggle').click();
         await page.locator('#guavajam-search button[type=submit]').click();
         await waitTotal(total, kind);
       };
@@ -98,6 +98,7 @@ try {
       await page.locator('.guavajam-static-pages a[rel=next]').first().click();
       assert.equal(await page.locator('.guavajam-editions > li').count(), 3);
       await enable(fixture.editions, 'editions');
+      await sqliteDownload(page,'versions');
       await fixedPageHorizontalScroll(page);
       assert.equal(await page.locator('#guavajam-works-heading').textContent(), 'Versions');
       await openSearchFilters(page);
@@ -112,6 +113,7 @@ try {
       await query('Bathymetric ecology', 0, 'editions');
       await page.locator('input[name=search-scope][value=history]').check();
       assert(await page.locator('#guavajam-search-results').isHidden());
+      await sqliteDownload(page,'history');
       await query('Palaeotidal', 1, 'history');
       assert.equal(await page.locator('.guavajam-excerpt-label .guavajam-link-label').textContent(), 'Passage match');
       assert.equal(await page.locator('.guavajam-passage-excerpt mark').textContent(), 'Palaeotidal');
@@ -138,18 +140,16 @@ try {
       assert.equal(await page.locator('#guavajam-search-results .guavajam-abstract mark').textContent(), 'Abyssalabstractselector');
       assert((await page.locator('#guavajam-search-results h3 .guavajam-link-label').textContent()).includes('Appendix 23'));
 
+      loaded.length=0;
       await page.goto(passagesURL);
-      assert.equal(await page.locator('#guavajam-static-section .guavajam-citation-entry').count(), 20);
-      assert.equal(await page.locator('select[name=supporting]').inputValue(), 'all');
-      const canonicalFirst = await page.locator('#guavajam-static-section .guavajam-citation-entry').first().evaluate(row => ({
-        text: row.querySelector('.guavajam-citation').textContent,
-        download: row.querySelector('.guavajam-citation a[download]').href
-      }));
-      await enable(fixture.versionPassages, 'passages');
-      assert.deepEqual(await page.locator('#guavajam-search-results > li').first().evaluate(row => ({
-        text: row.querySelector('.guavajam-citation').textContent,
-        download: row.querySelector('.guavajam-citation a[download]').href
-      })), canonicalFirst, 'enhancement retains the full canonical citation and its download');
+      assert.equal(await page.locator('#guavajam-static-section').count(),0);
+      assert(await page.locator('#guavajam-index-search').isVisible());
+      assert(await page.locator('.guavajam-list-divider').evaluate(n=>n.hidden));
+      assert.equal(runtimeLoads(),0,'The dedicated Search page opens its form without loading SQLite');
+      await sqliteDownload(page,'passages');
+      assert.equal(await page.locator('select[name=supporting]').inputValue(),'all');
+      await enable(fixture.versionPassages,'passages');
+      assert.equal(await page.locator('#guavajam-search-results .guavajam-citation').count(),0);
       assert.equal(await page.locator('#guavajam-search-results > li').count(), 20);
       assert.equal(await page.locator('#guavajam-search-page').textContent(),
         `Page 1 of ${Math.ceil(fixture.versionPassages / 20)}`);
@@ -173,7 +173,7 @@ try {
       }, fixture.manuscriptPassages);
       await query('Bathymetric ecology', 1, 'passages');
       const result = page.locator('#guavajam-search-results > li');
-      assert.equal(await result.locator('.guavajam-meta').count(),0);
+      assert.equal(await result.locator('.guavajam-match-source').count(),1);
       assert.equal(await result.getByRole('link', {name:'Read this passage'}).count(),0);
       assert.equal(await result.locator('h3 a').getAttribute('href'),base + fixture.section);
       await result.locator('h3 a').click();
@@ -237,24 +237,18 @@ try {
       assert.deepEqual(external, [], `${name}: external requests`);
       await context.close();
 
-      // Script-free navigation reaches every supporting passage by ordinary
-      // pagination, without fetching a database or creating fake search links.
-      const disabled = await browser.newContext({javaScriptEnabled: false});
-      const plain = await disabled.newPage();
-      await plain.goto(passagesURL);
-      let total = 0, pageCount = 0;
-      while (true) {
-        const count = await plain.locator('#guavajam-static-section .guavajam-citation-entry').count();
-        assert(count <= 20);
-        total += count; pageCount++;
-        if (!(await plain.locator('.guavajam-static-pages a[rel=next]').count())) break;
-        await plain.locator('.guavajam-static-pages a[rel=next]').first().click();
-        assert(pageCount < 50, 'bounded test corpus');
+      // Native download is available with JavaScript disabled and with a
+      // script initialization failure, and remains exact for every corpus.
+      for(const scripts of [false,true]){
+        const native=await browser.newContext({javaScriptEnabled:scripts});
+        if(scripts)await native.route('**/search.js',route=>route.abort());
+        const plain=await native.newPage();
+        for(const [url,scope] of [[passagesURL,'passages'],[documentsURL,'documents'],[base+fixture.work,'versions']]){
+          await plain.goto(url);await sqliteDownload(plain,scope);
+          assert.equal(await plain.locator('#guavajam-index-search').isVisible(),false);
+        }
+        await native.close();
       }
-      assert.equal(total, fixture.versionPassages, 'every manuscript and supporting passage remains discoverable without JS');
-      await plain.goto(passagesURL);
-      assert.equal(await plain.locator('#guavajam-index-search').isVisible(), false);
-      await disabled.close();
 
       for (const broken of ['sqlite3.wasm', 'database', 'search-worker.js', 'redirect', 'truncated', 'corrupt', 'wrong-size', 'decompression']) {
         const failure = await browser.newContext();
@@ -282,13 +276,13 @@ try {
         } else if (broken === 'wrong-size') {
           await fallback.locator('#guavajam-search').evaluate(form => { form.dataset.databaseSize = String(Number(form.dataset.databaseSize) + 1); });
         }
-        await fallback.locator('#guavajam-search-toggle').click();
+        if(await fallback.locator('#guavajam-index-search').evaluate(n=>n.hidden))await fallback.locator('#guavajam-search-toggle').click();
         await fallback.locator('#guavajam-search button[type=submit]').click();
         await fallback.waitForFunction(() => document.querySelector('#guavajam-search-message').textContent.includes('incomplete'));
         assert.equal(await fallback.locator('.guavajam-listing').isVisible(), true);
         assert.equal(await fallback.locator('#guavajam-search-status').isVisible(), true);
-        assert.equal(await fallback.locator('#guavajam-static-section .guavajam-citation-entry').count(), 20);
-        assert.equal(await fallback.locator('#guavajam-static-section').isVisible(), true);
+        assert.equal(await fallback.locator('#guavajam-static-section').count(),0);
+        await sqliteDownload(fallback,'passages');
         assert((await fallback.locator('#guavajam-search-toggle').textContent()).includes('Search'));
         assert.equal(await fallback.locator('#guavajam-search-toggle').getAttribute('aria-expanded'), 'true');
         assert.equal(await fallback.locator('#guavajam-search-results').isVisible(), false);
@@ -307,10 +301,10 @@ try {
         }
         await failure.close();
       }
-      reports.push({engine: name, version: browser.version(), singlePassageIndex: true,
-        completeStaticPaging: true, supportingFilter: true, boundedExcerpt: true,
+      reports.push({engine: name, version: browser.version(), dedicatedSearch: true,
+        nativeDownloads: true, supportingFilter: true, boundedExcerpt: true,
         highlightedMatches: true, scriptDisabled: true, accessibility: true});
-      console.log(name + ': SQLite-enhanced unified Passages, versions, documents and fallbacks passed');
+      console.log(name + ': SQLite-enhanced Search, versions, documents and native download fallbacks passed');
     } finally { await browser.close(); }
   }
 } finally { await new Promise(resolve => server.close(resolve)); }

@@ -418,7 +418,7 @@ if (form) (async () => {
     page = current;
     if (listing) listing.hidden = false;
     if (fallback) fallback.hidden = true;
-    if (dedicated) divider.hidden = false;
+    if (dedicated) divider.hidden = rows.length === 0;
     results.hidden = false;
     const pages = Math.max(1, Math.ceil(total / pageSize));
     summary.textContent = scope === 'history' ? total + (total === 1 ? ' passage' : ' passages') : total + ' total';

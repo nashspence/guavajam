@@ -13,7 +13,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 import yaml
 
 from a_guavajam_static_website_generator.index import build_pages
-from a_guavajam_static_website_generator.citation_routes import citation_fragment, citation_href
+from a_guavajam_static_website_generator.citation_routes import passage_json
 from a_guavajam_static_website_generator.search_index import create_index
 from a_guavajam_static_website_generator.site import build_site
 from a_guavajam_static_website_generator.update import update
@@ -92,21 +92,68 @@ class WorkSearchTests(unittest.TestCase):
     def reader(self, revision):
         return self.site / 'editions' / revision / 'read'
 
-    def test_search_citations_keep_the_same_exact_download_and_source_parts(self):
+    def test_search_reader_targets_have_exact_document_scoped_downloads(self):
         with sqlite3.connect(self.site / 'history.sqlite') as db:
-            for payload, revision, source, anchor in db.execute(
-                    'SELECT p.citation_json,e.revision,d.path,p.anchor FROM passages p '
+            for url, revision, source, anchor, view in db.execute(
+                    'SELECT p.url,e.revision,d.path,p.anchor,d.url FROM passages p '
                     'JOIN editions e ON e.id=p.edition_id JOIN documents d ON d.id=p.document_id'):
-                presented = json.loads(payload)
-                self.assertIn(['code', revision], presented['source'])
-                self.assertIn(['code', source], presented['source'])
-                self.assertIn(['code', '#' + anchor], presented['source'])
-                cited = json.loads((self.site / unquote(presented['href'])).read_text())
+                self.assertEqual(view + '#' + anchor, url)
+                local = view.split('/read/', 1)[1]
+                raw = self.reader(revision) / passage_json(local, anchor)
+                cited = json.loads(raw.read_text())
                 self.assertEqual(revision, cited['revision'])
                 self.assertEqual(anchor, cited['anchor'])
                 self.assertEqual(source, cited.get('document', cited['manuscript']))
-                self.assertEqual('Download official citation JSON', presented['label'])
-                self.assertTrue(presented['description'])
+                self.assertTrue(cited['recommended_string'])
+                self.assertEqual(2, len(cited['recommended_string'].splitlines()))
+
+    def test_native_downloads_use_existing_scoped_artifacts_without_a_runtime(self):
+        for filename, scope in [('index.html', 'versions'),
+                ('editions/' + self.latest + '/read/documents.html', 'documents'),
+                ('editions/' + self.latest + '/read/search.html', 'passages')]:
+            path = self.site / filename
+            html = path.read_text()
+            from test_icons import Tags
+            links = [attrs for tag, attrs in Tags(html).tags if tag == 'a' and attrs.get('id') == 'guavajam-search-download']
+            self.assertEqual(1, len(links))
+            download = links[0]
+            self.assertIn('download', download)
+            self.assertEqual('application/vnd.sqlite3', download['type'])
+            self.assertNotIn('<form', html)
+            target = Path(unquote(urlsplit(urljoin(path.as_uri(), download['href'])).path))
+            self.assertTrue(target.is_file())
+            with sqlite3.connect(target) as db:
+                self.assertEqual('ok', db.execute('PRAGMA integrity_check').fetchone()[0])
+                self.assertEqual([], db.execute('PRAGMA foreign_key_check').fetchall())
+                self.assertEqual(scope, db.execute("SELECT value FROM metadata WHERE key='scope'").fetchone()[0])
+            if scope == 'passages':
+                self.assertIn('aria-current="page">Search</h1>', html)
+                self.assertIn('data-static-heading="Passages">Passages</h2>', html)
+                self.assertIn('class="guavajam-list-divider" hidden', html)
+                self.assertNotIn('id="guavajam-static-section"', html)
+
+    def test_signed_standalone_site_and_draft_downloads_share_core_recommendations(self):
+        from a_guavajam_static_website_generator.renderer import render
+        from a_guavajam_static_website_generator.citation_routes import source_download
+        for preview in (False, True):
+            target = self.root / ('draft-citations' if preview else 'signed-citations')
+            render(self.publisher.repo, self.latest, target, preview=preview,
+                   **({} if preview else self.publisher.trust))
+            view = json.loads((target / 'VIEW.json').read_text())
+            for source, details in view['documents'].items():
+                name = str(Path(source_download(details['view'])).with_suffix('.citation.json'))
+                actual = json.loads((target / name).read_text())
+                public = json.loads((self.reader(self.latest) / name).read_text())
+                if not preview:
+                    self.assertEqual(public, actual)
+                else:
+                    self.assertEqual({k:v for k,v in public.items() if k != 'recommended_string'},
+                                     {k:v for k,v in actual.items() if k != 'recommended_string'})
+                    self.assertIn('Unissued draft source.', actual['recommended_string'])
+                    self.assertNotIn('2025-11-01', actual['recommended_string'])
+            if not preview:
+                self.assertEqual(json.loads((target / 'source.citation.json').read_text()),
+                                 json.loads((self.site / 'editions' / self.latest / 'CITATION.json').read_text()))
 
     def test_static_directories_reach_every_document_without_script(self):
         home = (self.site / 'index.html').read_text()
@@ -134,7 +181,7 @@ class WorkSearchTests(unittest.TestCase):
         self.assertNotIn('../verify.html', Links(manuscript).links)
         self.assertNotIn('../license.html', Links(manuscript).links)
         view = json.loads((reader / 'VIEW.json').read_text())
-        for name in ('NAV.json', 'documents.html', 'contents.html', 'passages.html'):
+        for name in ('NAV.json', 'documents.html', 'contents.html', 'search.html'):
             self.assertEqual(hashlib.sha256((reader / name).read_bytes()).hexdigest(), view['files'][name])
         site = json.loads((self.site / 'SITE.json').read_text())
         for name in ('history.sqlite', 'index.html'):
@@ -228,41 +275,28 @@ class WorkSearchTests(unittest.TestCase):
                 "WHERE e.revision=? AND d.path<>'content/manuscript.md' ORDER BY d.path", (self.latest,)).fetchall()
             self.assertEqual(expected, documents.execute('SELECT ' + columns + ' FROM documents d ORDER BY d.path').fetchall())
 
-    def test_sqlite_citation_targets_match_reader_links_and_static_pages(self):
-        """A hit retains its source page even when filtering changes result order."""
-        origin = 'https://example.invalid/prefix/'
+    def test_sqlite_results_target_source_passages_independently_of_rank(self):
         with closing(sqlite3.connect(self.site / 'history.sqlite')) as db:
             db.row_factory = sqlite3.Row
             rows = db.execute('SELECT p.*,e.revision,d.path,d.url AS reader_url FROM passages p '
                               'JOIN editions e ON e.id=p.edition_id '
                               'JOIN documents d ON d.id=p.document_id').fetchall()
-            self.assertTrue(any('/passages/page/2.html#' in row['citation_url'] for row in rows))
             self.assertTrue(any(row['scope'].startswith('quotation:') for row in rows))
             for row in rows:
                 with self.subTest(revision=row['revision'], document=row['path'], anchor=row['anchor']):
-                    cited = urlsplit(row['citation_url'])
-                    self.assertEqual('', cited.scheme)
-                    self.assertEqual(citation_fragment(row['path'], row['anchor']), unquote(cited.fragment))
-                    self.assertIn(row['revision'], cited.path)
-                    target = self.site / unquote(cited.path)
-                    self.assertIn(unquote(cited.fragment), Links(target.read_text()).ids)
-                    reading = self.site / unquote(row['reader_url'])
-                    links = Links(reading.read_text())
-                    self.assertIn(origin + row['citation_url'], [
-                        urljoin(origin + row['reader_url'], href) for href in links.passage_citations])
-            # Query a later source passage by a unique word, never a number that
-            # can also occur in random Git provenance. This hit
-            # becomes result one but must still link to the second static page.
-            found = db.execute('SELECT p.citation_url FROM passage_fts '
-                               'JOIN passages p ON p.id=passage_fts.rowid '
-                               'JOIN editions e ON e.id=p.edition_id '
-                               'JOIN documents d ON d.id=p.document_id '
-                               "WHERE passage_fts MATCH 'pelagicendpointselector*' "
-                               "AND e.revision=? AND d.path='content/manuscript.md'",
-                               (self.latest,)).fetchall()
-            self.assertEqual(['editions/' + self.latest +
-                              '/read/' + citation_href('content/manuscript.md', 25, 'section-24')],
-                             [row['citation_url'] for row in found])
+                    self.assertEqual(row['reader_url'] + '#' + row['anchor'], row['url'])
+                    target = urlsplit(row['url'])
+                    self.assertEqual('', target.scheme)
+                    self.assertIn(unquote(target.fragment), Links((self.site / unquote(target.path)).read_text()).ids)
+                    reader = self.site / unquote(target.path)
+                    download = passage_json(reader.relative_to(self.reader(row['revision'])).as_posix(), row['anchor'])
+                    self.assertIn(urljoin(reader.as_uri(), str(self.reader(row['revision']) / download)),
+                                  [urljoin(reader.as_uri(), href) for href in Links(reader.read_text()).passage_citations])
+            found = db.execute('SELECT p.url FROM passage_fts JOIN passages p ON p.id=passage_fts.rowid '
+                'JOIN editions e ON e.id=p.edition_id JOIN documents d ON d.id=p.document_id '
+                "WHERE passage_fts MATCH 'pelagicendpointselector*' AND e.revision=? AND d.path='content/manuscript.md'",
+                (self.latest,)).fetchall()
+            self.assertEqual(['editions/' + self.latest + '/read/index.html#section-24'], [row['url'] for row in found])
 
     def test_corrupt_navigation_cannot_create_a_partial_database(self):
         for name in ('hash', 'schema', 'revision', 'preview', 'documents', 'abstract', 'anchors', 'missing'):
@@ -367,7 +401,7 @@ class WorkSearchTests(unittest.TestCase):
             self.assertIn('aria-label="Breadcrumb"', history)
             manuscript = work / 'editions' / self.latest / 'read/index.html'
             self.assertRegex(manuscript.read_text(), r'<a href="contents.html"[^>]*><svg class="guavajam-icon guavajam-icon-list-tree"')
-            self.assertRegex(manuscript.read_text(), r'<a href="passages.html"[^>]*><svg class="guavajam-icon guavajam-icon-book-open-text"')
+            self.assertRegex(manuscript.read_text(), r'<a href="search.html"[^>]*><svg class="guavajam-icon guavajam-icon-search"')
 
 
     def test_standalone_updater_rebuilds_when_external_runtime_changes(self):
