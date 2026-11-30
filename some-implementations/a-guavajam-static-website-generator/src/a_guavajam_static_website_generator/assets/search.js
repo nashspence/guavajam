@@ -1,7 +1,7 @@
 /* Progressive enhancement: every work remains reachable when JavaScript/WASM fails. */
 const form = document.querySelector('#guavajam-search');
 if (form) (async () => {
-  const {readMetadataURL, writeMetadataURL, serializeMetadata} = await import(
+  const {readMetadataURL, writeMetadataURL, serializeMetadata, createTypingGate} = await import(
     new URL('search-state.js', new URL(form.dataset.worker, document.baseURI)));
   const work = form.dataset.scope !== 'collection';
   let scope = form.dataset.scope, generation, workerEpoch = 0, routingController;
@@ -57,8 +57,11 @@ if (form) (async () => {
   failure.id = 'guavajam-search-message'; failure.className = 'guavajam-search-help';
   failure.setAttribute('role', 'status'); failure.hidden = true; disclosure.append(failure);
   let activeQuery, queuedQuery;
-  let worker, ready = false, loading = false, initialized = false, page = 1, sequence = 0, attempts = 0, timer;
+  let worker, ready = false, loading = false, initialized = false, page = 1, sequence = 0, attempts = 0;
   let executed = false, preparation;
+  const typing = createTypingGate(() => {
+    if (ready && executed && scope !== 'history') request(navigationMethod);
+  });
   const initial = new URL(document.URL).searchParams;
 
   function settled() {
@@ -76,7 +79,7 @@ if (form) (async () => {
     const focused = document.activeElement;
     const lostFocus = document.hasFocus() && (results.contains(focused) || pagination.contains(focused) ||
       fallback?.contains(focused) && focused.matches('button.guavajam-facet-type'));
-    clearTimeout(timer);
+    typing.compose(false);
     ready = false;
     loading = false;
     settled();
@@ -543,7 +546,7 @@ if (form) (async () => {
   function stop({message = '', release = true} = {}) {
     cancelPreparation();
     facetPosition = undefined;
-    clearTimeout(timer); sequence++; queuedQuery = undefined;
+    typing.compose(false); sequence++; queuedQuery = undefined;
     if (release) {
       worker?.terminate(); worker = undefined; workerEpoch++; activeQuery = undefined;
       routingController?.abort(); ready = loading = false; generation = undefined;
@@ -615,6 +618,7 @@ if (form) (async () => {
     if (!ready) return;
     pending(); cancelButton.hidden = false; retryButton.hidden = true;
     writeURL(method);
+    navigationMethod = 'replace';
     const query = {action: 'search', id: ++sequence, scope, generation, ...state()};
     if (facetPosition) {
       if (facetPosition.id === undefined) facetPosition.id = query.id;
@@ -674,7 +678,8 @@ if (form) (async () => {
         if (!data.ok) { unavailable(); return; }
         if (data.ready) {
           generation = data.generation; ready = initialized = true; loading = false;
-          request(navigationMethod);
+          if (typing.waiting) pending();
+          else request(navigationMethod);
         } else renderRows(data);
       };
       worker.onerror = () => { if (worker === active && workerEpoch === epoch) unavailable(); };
@@ -699,7 +704,8 @@ if (form) (async () => {
   }
 
   function execute({method = 'push', keepPage = false} = {}) {
-    clearTimeout(timer);
+    if (typing.composing) return;
+    typing.clear();
     if (scope === 'history' && !executableHistory()) {
       stop({release: loading});
       failure.textContent = 'Enter search text or choose a filter, then search complete history.';
@@ -711,18 +717,40 @@ if (form) (async () => {
   }
 
   function changed() {
-    clearTimeout(timer); page = 1; sequence++; updateFacetSelection();
+    typing.clear(); page = 1; sequence++; updateFacetSelection();
     if (loading) { if (scope === 'history') { stop(); executed = false; } return; }
     if (scope === 'history') { settled(); showStatic(); return; }
-    if (executed && ready) request();
+    if (executed && ready && !typing.composing) request(navigationMethod);
   }
 
-  input.addEventListener('input', () => {
-    sequence++; clearTimeout(timer); page = 1;
-    if (loading) { if (scope === 'history') { stop(); executed = false; } return; }
-    if (scope === 'history') { settled(); showStatic(); return; }
-    if (ready && executed) { pending(); timer = setTimeout(changed, 200); }
+  function inputChanged(event) {
+    sequence++; typing.clear(); page = 1;
+    if (scope === 'history') {
+      if (loading) { stop(); executed = false; }
+      else { settled(); showStatic(); }
+      return;
+    }
+    if (event?.isComposing) typing.compose(true);
+    if (typing.composing) return;
+    if (!executed) {
+      // Use the worker's literal-word boundary: punctuation alone does not
+      // activate an otherwise unused corpus.
+      if (!/[\p{L}\p{N}]/u.test(input.value.slice(0, 256))) return;
+      executed = true; navigationMethod = 'push';
+    } else if (!ready && !loading) return; // Failure still requires deliberate retry.
+    // First meaningful input starts initialization immediately; debounce only
+    // query dispatch. Whichever of readiness or settled typing arrives last
+    // sends the latest query, with no second debounce.
+    typing.schedule();
+    if (ready) pending();
+    else initialize();
+  }
+
+  input.addEventListener('compositionstart', () => { typing.compose(true); inputChanged(); });
+  input.addEventListener('compositionend', () => {
+    if (typing.composing) { typing.compose(false); inputChanged(); }
   });
+  input.addEventListener('input', inputChanged);
   for (const control of [keyword, subject, sort, documentFilter, supportingFilter, dateFrom, dateTo].filter(Boolean))
     control.addEventListener('change', () => {
       if (control === dateFrom || control === dateTo) {
@@ -749,11 +777,11 @@ if (form) (async () => {
   retryButton.addEventListener('click', () => execute());
   back.addEventListener('click', () => {
     if (!ready || results.hasAttribute('aria-busy') || back.disabled) return;
-    clearTimeout(timer); if (page > 1) { page--; request('push'); }
+    typing.clear(); if (page > 1) { page--; request('push'); }
   });
   next.addEventListener('click', () => {
     if (!ready || results.hasAttribute('aria-busy') || next.disabled) return;
-    clearTimeout(timer); page++; request('push');
+    typing.clear(); page++; request('push');
   });
   toggle.addEventListener('click', () => {
     disclosure.hidden = !disclosure.hidden;

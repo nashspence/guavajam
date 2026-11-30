@@ -15,35 +15,46 @@ export class Sha256 {
   constructor() {
     this.state = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
     this.block = new Uint8Array(64); this.words = new Uint32Array(64);
+    this.blockView = new DataView(this.block.buffer);
     this.length = 0; this.used = 0; this.finished = false;
   }
-  compress() {
-    const w = this.words, view = new DataView(this.block.buffer);
-    for (let n = 0; n < 16; n++) w[n] = view.getUint32(n * 4);
+  compress(view = this.blockView, offset = 0) {
+    const w = this.words;
+    for (let n = 0; n < 16; n++) w[n] = view.getUint32(offset + n * 4);
     for (let n = 16; n < 64; n++) {
       const x = w[n-15], y = w[n-2];
       w[n] = w[n-16] + (rotate(x,7) ^ rotate(x,18) ^ x >>> 3) + w[n-7] +
         (rotate(y,17) ^ rotate(y,19) ^ y >>> 10);
     }
-    let [a,b,c,d,e,f,g,h] = this.state;
+    const state = this.state;
+    let a=state[0], b=state[1], c=state[2], d=state[3],
+        e=state[4], f=state[5], g=state[6], h=state[7];
     for (let n = 0; n < 64; n++) {
       const t = h + (rotate(e,6) ^ rotate(e,11) ^ rotate(e,25)) + ((e & f) ^ (~e & g)) + K[n] + w[n];
       const s = (rotate(a,2) ^ rotate(a,13) ^ rotate(a,22)) + ((a & b) ^ (a & c) ^ (b & c));
       h=g; g=f; f=e; e=(d+t)>>>0; d=c; c=b; b=a; a=(t+s)>>>0;
     }
-    for (const [n, value] of [a,b,c,d,e,f,g,h].entries()) this.state[n] += value;
+    state[0]+=a; state[1]+=b; state[2]+=c; state[3]+=d;
+    state[4]+=e; state[5]+=f; state[6]+=g; state[7]+=h;
   }
   update(bytes) {
     if (this.finished || !(bytes instanceof Uint8Array)) throw new Error('Invalid SHA-256 input state');
     this.length += bytes.length;
     if (!Number.isSafeInteger(this.length)) throw new Error('SHA-256 input exceeds its byte budget');
     let offset = 0;
-    while (offset < bytes.length) {
-      const size = Math.min(64 - this.used, bytes.length - offset);
-      this.block.set(bytes.subarray(offset, offset + size), this.used);
-      this.used += size; offset += size;
-      if (this.used === 64) { this.compress(); this.used = 0; }
+    // Complete a carried partial block, then read complete blocks directly
+    // from this chunk. Only the trailing partial block needs a copy.
+    if (this.used) {
+      const size = Math.min(64 - this.used, bytes.length);
+      this.block.set(bytes.subarray(0, size), this.used);
+      this.used += size; offset = size;
+      if (this.used < 64) return this;
+      this.compress(); this.used = 0;
     }
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    for (; offset + 64 <= bytes.length; offset += 64) this.compress(view, offset);
+    this.block.set(bytes.subarray(offset), 0);
+    this.used = bytes.length - offset;
     return this;
   }
   hex() {

@@ -83,7 +83,7 @@ try {
     try {
       const context = await browser.newContext({viewport: {width: 390, height: 844}});
       await context.addInitScript(() => {
-        window.scopeErrors = []; window.scopeWorkerStarts = 0;
+        window.scopeErrors = []; window.scopeWorkerStarts = 0; window.scopeQueries = [];
         const OriginalWorker = window.Worker;
         window.Worker = class extends OriginalWorker {
           constructor(...args) {
@@ -91,6 +91,10 @@ try {
             this.addEventListener('message', event => {
               if (event.data?.ok === false) window.scopeErrors.push(event.data);
             });
+          }
+          postMessage(data, ...args) {
+            if (data.action === 'search') window.scopeQueries.push(data.term);
+            return super.postMessage(data, ...args);
           }
         };
       });
@@ -121,19 +125,55 @@ try {
         assert(await page.locator('#guavajam-search-results').isHidden());
         assert.equal(page.url(), url);
         await open(page);
-        await page.locator('input[name=q]').fill(term);
+        await page.locator('input[name=q]').fill(' … ');
         await page.locator('summary.guavajam-disclosure-summary .guavajam-disclosure-arrow').click();
         assert(await page.locator('.guavajam-filter-fields').evaluate(node=>!!node.firstElementChild.querySelector('select[name=sort]')),'Every scope starts with Sort');
         await page.locator('select[name=sort]').selectOption('relevance');
         await page.waitForTimeout(300);
-        assert.equal(requests.filter(runtimeRequest).length, 0, scope + ': reveal, typing and filters do not initialize');
+        assert.equal(requests.filter(runtimeRequest).length, 0, scope + ': reveal, punctuation and filters do not initialize');
         assert(Number(await page.locator('input[name=q]').evaluate(node => parseFloat(getComputedStyle(node).fontSize))) >= 16);
         const staticTotal = Number((await page.locator('#guavajam-search-status').textContent()).match(/[0-9]+/)[0]);
-        await page.locator('input[name=q]').fill('');
-        await page.locator('#guavajam-search button[type=submit]').click();
+        if (scope === 'documents') {
+          // Uncommitted IME text must not activate even a prepared corpus.
+          await page.evaluate(() => {
+            const input = document.querySelector('input[name=q]');
+            input.focus(); input.dispatchEvent(new CompositionEvent('compositionstart', {bubbles: true}));
+            input.value = '仮';
+            input.dispatchEvent(new InputEvent('input', {bubbles: true, isComposing: true}));
+          });
+          await page.waitForTimeout(300);
+          assert.equal(await page.evaluate(() => window.scopeWorkerStarts), 0);
+        }
+        const activation = await page.evaluate(({term, scope}) => {
+          const input = document.querySelector('input[name=q]');
+          input.focus();
+          if (scope === 'documents') {
+            input.value = term;
+            input.dispatchEvent(new CompositionEvent('compositionend', {bubbles: true, data: term}));
+          } else {
+            input.value = term.slice(0, 1);
+            input.dispatchEvent(new InputEvent('input', {bubbles: true}));
+          }
+          const starts = window.scopeWorkerStarts;
+          input.value = term;
+          input.dispatchEvent(new InputEvent('input', {bubbles: true}));
+          return {starts, workers: window.scopeWorkerStarts, queries: [...window.scopeQueries]};
+        }, {term, scope});
+        assert.deepEqual(activation, {starts: 1, workers: 1, queries: []},
+          'first meaningful input initializes immediately without executing an intermediate query');
+        await complete(page, 1);
+        assert.deepEqual(await page.evaluate(() => window.scopeQueries), [term]);
+        assert.equal(new URL(page.url()).searchParams.get('q'), term);
+        assert(await page.locator('input[name=q]').evaluate(node => node === document.activeElement));
+        // Submit bypasses the warm debounce, including an intentionally empty search.
+        await page.evaluate(() => {
+          const input = document.querySelector('input[name=q]');
+          input.value = ''; input.dispatchEvent(new InputEvent('input', {bubbles: true}));
+          document.querySelector('#guavajam-search').requestSubmit();
+        });
+        assert.deepEqual(await page.evaluate(() => window.scopeQueries), [term, '']);
         await complete(page, staticTotal);
         await page.locator('input[name=q]').fill(term);
-        await page.locator('#guavajam-search button[type=submit]').click();
         await complete(page, 1);
         await searchEvidence(page);
         const artifacts = requests.filter(value => /\.sqlite\.gz(?:\?|$)/.test(value));
@@ -189,8 +229,10 @@ try {
           before = await heading.boundingBox();
           assert(await page.locator('#guavajam-search-spinner').isHidden(), 'speculation has no busy UI');
           assert.equal(await page.evaluate(() => window.scopeWorkerStarts), 0);
-          await page.locator('button[type=submit]').click();
+          await page.locator('input[name=q]').fill('C');
           await page.getByRole('button', {name: 'Cancel search', exact: true}).waitFor();
+          assert.equal(await page.evaluate(() => window.scopeWorkerStarts), 1);
+          assert.deepEqual(await page.evaluate(() => window.scopeQueries), []);
           const during = await heading.boundingBox();
           assert.equal(during.height, before.height);
           const cancel = page.getByRole('button', {name: 'Cancel search', exact: true});
@@ -200,11 +242,26 @@ try {
         } finally { releaseDatabase(); }
         await complete(page, 1);
         assert.equal(requests.filter(value => value.endsWith('.sqlite.gz')).length, 1, 'overlap adopts the in-flight preparation');
+        assert.deepEqual(await page.evaluate(() => window.scopeQueries),
+          [url === base ? 'Currenttitle' : 'Currentmessageselector'], 'only the latest text is queried after initialization');
         await page.locator('input[name=q]').fill('');
         await complete(page, url === base ? 1 : fixture.editions);
         assert.equal((await heading.boundingBox()).height, before.height);
         await page.unroute('**/*.sqlite.gz');
       }
+
+      // Cancel while first-input initialization/debounce is outstanding.
+      await page.goto(base); await open(page);
+      await page.evaluate(() => {
+        const input = document.querySelector('input[name=q]');
+        input.value = 'Currenttitle'; input.dispatchEvent(new InputEvent('input', {bubbles: true}));
+        document.querySelector('#guavajam-search-cancel').click();
+      });
+      await page.waitForTimeout(300);
+      assert.deepEqual(await page.evaluate(() => window.scopeQueries), []);
+      assert(await page.locator('#guavajam-search-results').isHidden());
+      await page.getByRole('button', {name: 'Retry search', exact: true}).click();
+      await complete(page, 1);
 
       // Generic options are independent of the main search database, and
       // selected values retain exact literal identity in queries and URLs.
@@ -460,7 +517,7 @@ try {
       assert.equal(await staticPage.locator('a[rel=alternate]').count(), 0);
       await staticContext.close();
       assert.deepEqual(errors, []);
-      reports.push({engine: name, passed: true, prepared_surfaces: 4, scoped_artifacts: true,
+      reports.push({engine: name, passed: true, prepared_surfaces: 4, first_input_activation: true, scoped_artifacts: true,
         explicit_history: true, deep_links_and_navigation: true, real_cancel_retry_switch: true,
         metadata_highlights: true, mobile_width: true, accessibility: true, static_fallback: true});
     } finally { await browser.close(); }
