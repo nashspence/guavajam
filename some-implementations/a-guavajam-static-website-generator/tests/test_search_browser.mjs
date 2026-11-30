@@ -624,8 +624,11 @@ try {
       assert.equal(await waiting.locator('#guavajam-search-cancel').evaluate(n => n === document.activeElement), true,
         'the visible heading cancel control remains keyboard accessible while busy');
       await waiting.keyboard.press('Tab');
+      assert.equal(await waiting.locator('.guavajam-list-count').evaluate(n => n === document.activeElement), true,
+        'the count is keyboard-pannable without moving the busy controls');
+      await waiting.keyboard.press('Tab');
       assert.equal(await waiting.locator('.guavajam-feed-link').evaluate(n => n === document.activeElement), true,
-        'the collection feed remains keyboard accessible between its heading control and search fields');
+        'the collection feed remains keyboard accessible between its count and search fields');
       await waiting.keyboard.press('Tab');
       assert.equal(await waiting.locator('input[name=q]').evaluate(n => n === document.activeElement), true);
       await waiting.evaluate(() => {
@@ -642,9 +645,10 @@ try {
         'live search does not move focus while the reader is typing');
       await delayed.close();
 
-      const disabled = await browser.newContext({javaScriptEnabled: false});
+      const disabled = await browser.newContext({javaScriptEnabled: false, viewport:{width:390,height:844}});
       const plain = await disabled.newPage();
       await plain.goto(base);
+      await listHeadingOverflow(plain);
       assert.equal(await plain.locator('#guavajam-static-list > li').count(), 20);
       assert.equal(await plain.locator('#guavajam-static-list button.guavajam-facet-type').count(), 0);
       assert.equal(await plain.locator('#guavajam-static-list .guavajam-scrollline').count() > 0, true);

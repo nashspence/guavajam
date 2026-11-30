@@ -34,6 +34,7 @@
 .guavajam-record-link {
   position: relative; display: inline-flex; vertical-align: middle; width: 1.35rem; height: 1.35rem;
   align-items: center; justify-content: center; flex: none;
+  inset-block-start: var(--guavajam-inline-icon-offset);
 }
 .guavajam-record-link { margin-inline-start: .2rem; }
 .guavajam-byline > .guavajam-record-link { margin-inline-start: 0; justify-content: flex-start; }
@@ -141,6 +142,13 @@ button.guavajam-facet-type[aria-pressed="true"] {
   color: var(--guavajam-link); font: 600 .8rem/1 system-ui, sans-serif;
   vertical-align: middle;
 }
+.guavajam-edition :is(h2,h3,h4,h5,h6,p,figcaption) > .guavajam-passage-cite {
+  position: relative; font-family: inherit; font-size: inherit;
+  inset-block-start: var(--guavajam-inline-icon-offset);
+}
+.guavajam-edition :is(h2,h3,h4,h5,h6,p,figcaption) > .guavajam-passage-cite > .guavajam-icon {
+  font-size: .8rem;
+}
 .guavajam-passage-cite:hover { color: var(--guavajam-link-hover); }
 
 /* Search belongs to its stable list heading, above the shared directory rule. */
@@ -160,7 +168,7 @@ button.guavajam-facet-type[aria-pressed="true"] {
    The shared :focus-visible rule still outlines native keyboard activation. */
 .guavajam-disclosure-summary { list-style: none; pointer-events: none; cursor: default; -webkit-tap-highlight-color: transparent; }
 .guavajam-disclosure-summary::-webkit-details-marker { display: none; }
-.guavajam-disclosure-arrow { display: inline-flex; align-items: center; justify-content: center; min-width: 1em; min-height: 1.5rem; margin-inline-end: var(--guavajam-icon-gap); vertical-align: -.2em; pointer-events: auto; cursor: pointer; color: var(--guavajam-link); }
+.guavajam-disclosure-arrow { display: inline-flex; align-items: center; justify-content: center; min-width: 1em; min-height: 1.5rem; margin-inline-end: var(--guavajam-icon-gap); position: relative; vertical-align: middle; inset-block-start: var(--guavajam-inline-icon-offset); pointer-events: auto; cursor: pointer; color: var(--guavajam-link); }
 .guavajam-disclosure-arrow:hover { color: var(--guavajam-link-hover); }
 details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { transform: rotate(90deg); }
 .guavajam-disclosure-label { color: var(--guavajam-ink); }
@@ -208,8 +216,19 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
 
 /* Search and its directory list never need a redundant separator. */
 .guavajam-listing { border: 0; padding-top: 0; min-width: 0; width: 100%; }
-.guavajam-list-header { display: flex; align-items: baseline; font-size: 1.15rem; gap: var(--guavajam-icon-gap); margin-block: .65rem .45rem; }
+.guavajam-list-header { display: flex; align-items: center; font-size: 1.15rem; gap: var(--guavajam-icon-gap); margin-block: .65rem .45rem; }
 .guavajam-list-header > * { flex: none; margin: 0; }
+/* Like the breadcrumb, start at the right-hand end of an overflowing LTR
+   count. The nested lane uses the remaining space without moving the heading,
+   feedback slots or feed. The outer scrollline still handles extreme zoom. */
+.guavajam-list-header > .guavajam-list-count {
+  flex: 1 1 0; min-inline-size: 2.75rem; margin: 0; padding: 0;
+  direction: rtl; display: flex;
+}
+.guavajam-list-count > .guavajam-meta {
+  flex: none; min-inline-size: 100%; margin: 0;
+  direction: ltr; text-align: end;
+}
 .guavajam-feed-link {
   position: relative; display: inline-flex; align-items: center; justify-content: center; align-self: center;
   width: 1.35rem; height: 1.5rem; color: var(--guavajam-link);
@@ -237,8 +256,15 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
   }
   .guavajam-record-list h3 { display: block; }
   .guavajam-record-list h3 .guavajam-icon-label { display: inline; }
+  .guavajam-record-list h3 .guavajam-icon-label > .guavajam-icon-control { min-block-size: 1.5rem; }
   .guavajam-facets, .guavajam-actions, .guavajam-list-header { flex-wrap: wrap; }
   .guavajam-list-header > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  .guavajam-list-header > .guavajam-list-count {
+    direction: ltr; min-inline-size: 0; display: block;
+  }
+  .guavajam-list-count > .guavajam-meta {
+    min-inline-size: 0; white-space: normal; overflow-wrap: anywhere;
+  }
   .guavajam-facet { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
   .guavajam-site .guavajam-navigation { direction: ltr; overflow: visible; border: 0; }
   .guavajam-site .guavajam-navigation ol { width: auto; white-space: normal; }
@@ -282,6 +308,9 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
 .guavajam-contents-list li { display: flow-root; margin: 0; min-width: 0; }
 .guavajam-contents-list .guavajam-contents-entry { margin-block: -6px; }
 .guavajam-contents-link { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 1em; margin-inline-end: var(--guavajam-icon-gap); vertical-align: -.125em; }
+.guavajam-contents-entry > .guavajam-contents-link {
+  position: relative; vertical-align: middle; inset-block-start: var(--guavajam-inline-icon-offset);
+}
 .guavajam-contents-entry:has(a:focus-visible) { overflow-x: auto; overflow-y: hidden; white-space: nowrap; }
 
 

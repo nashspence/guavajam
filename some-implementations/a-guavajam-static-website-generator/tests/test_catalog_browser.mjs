@@ -5,7 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
-import {keyboardControls, hoverControls, sqliteDownload} from './interaction_contract.mjs';
+import {keyboardControls, hoverControls, sqliteDownload, iconTextAlignment} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
 assert(fixturePath && output, 'Use tests/run_catalog_browser.py or make test-browser');
@@ -286,6 +286,7 @@ try {
             document.documentElement.style.fontSize = '34px';
             document.documentElement.style.lineHeight = '1.8';
           });
+          await iconTextAlignment(page);
           const shape = await page.evaluate(() => ({scripts: document.scripts.length,
             main: document.querySelectorAll('main').length,
             csp: document.querySelector('meta[http-equiv="Content-Security-Policy"]').content,

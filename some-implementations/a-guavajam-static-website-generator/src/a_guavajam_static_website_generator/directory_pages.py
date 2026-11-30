@@ -45,9 +45,9 @@ def search_submit():
 
 def search_listing_open(title, total, *, controls='', result_class='guavajam-editions',
                         feed_href=None, feed_title=None, database_href=None, dedicated=False):
-    """One stable heading, optional icon toggle, shared progress slot and rule."""
+    """One stable heading, reserved feedback slots and a right-origin count lane."""
     body = '<section class="guavajam-listing" aria-labelledby="guavajam-works-heading">'
-    body += ('<div class="guavajam-list-header guavajam-scrollline" tabindex="0" aria-label="List heading and status">')
+    body += '<div class="guavajam-list-header guavajam-scrollline">'
     if database_href or controls:
         body += '<span class="guavajam-search-toggle-slot">'
         if database_href:
@@ -75,8 +75,9 @@ def search_listing_open(title, total, *, controls='', result_class='guavajam-edi
                  '<span class="guavajam-search-cancel-slot"><button id="guavajam-search-cancel" '
                  'class="guavajam-page-control" type="button" hidden aria-label="Cancel search" '
                  'title="Cancel search">' + link_icon('x', 'Cancel search') + '</button></span>')
-    body += ('<p class="guavajam-meta" id="guavajam-search-status" role="status" aria-live="polite">'
-             + str(total) + ' total</p>' + feed_link + '</div>' + controls +
+    body += ('<div class="guavajam-list-count guavajam-scrollline" tabindex="0" role="group" aria-label="List count">'
+             '<p class="guavajam-meta" id="guavajam-search-status" role="status" aria-live="polite">'
+             + str(total) + ' total</p></div>' + feed_link + '</div>' + controls +
              '<hr class="guavajam-list-divider"' + (' hidden' if dedicated else '') + '>')
     if controls:
         body += ('<span id="guavajam-search-progress-status" class="guavajam-visually-hidden" '
