@@ -1,5 +1,7 @@
 // Exercise actual Tab order and hit targets, rather than CSS selector presence.
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {DatabaseSync} from 'node:sqlite';
 
 export async function iconLinkFallbacks(page) {
   const result = await page.evaluate(() => {
@@ -76,7 +78,7 @@ export async function readerDetailLayout(page) {
     const header=document.querySelector('.guavajam-list-header');
     if(header) {
       const rule=header.parentElement.querySelector('.guavajam-list-divider');
-      if(!rule || rule.getBoundingClientRect().top<header.getBoundingClientRect().bottom)
+      if(!rule || (!rule.hidden && rule.getBoundingClientRect().top<header.getBoundingClientRect().bottom))
         failures.push({kind:'rule below heading and controls'});
       if(search) {
         const toggle=header.querySelector('#guavajam-search-toggle'), spinner=header.querySelector('.guavajam-search-progress');
@@ -87,7 +89,7 @@ export async function readerDetailLayout(page) {
            cancel.nextElementSibling!==total || !cancel.querySelector('#guavajam-search-cancel.guavajam-page-control') ||
            !header.contains(toggle) || (!search.hidden &&
            (search.getBoundingClientRect().top<header.getBoundingClientRect().bottom ||
-            search.getBoundingClientRect().bottom>rule.getBoundingClientRect().top)))
+            (!rule.hidden && search.getBoundingClientRect().bottom>rule.getBoundingClientRect().top))))
           failures.push({kind:'heading search and stable shared spinner'});
         if(toggle && toggle.getAttribute('aria-expanded')!==String(!search.hidden))
           failures.push({kind:'search expanded state'});
@@ -123,7 +125,7 @@ export async function navigationCues(page) {
     const tools = supporting
       ? [[stem + '.contents.html','list-tree','Contents']]
       : [['contents.html','list-tree','Contents'],['documents.html','files','Documents'],
-         ['passages.html','book-open-text','Passages']];
+         ['search.html','search','Search']];
     // Each document has its own tools; source downloads belong to provenance.
     assert.equal(await menu.locator('a').count(), tools.length);
     assert.equal(await menu.locator('a[download]').count(), 0);
@@ -261,7 +263,7 @@ export async function keyboardControls(page) {
 
 export async function hoverControls(page) {
   for (const selector of ['.guavajam-passage-cite', '.guavajam-citation > a', '.guavajam-record-link',
-    '#guavajam-search-toggle', '.guavajam-disclosure-arrow', '.guavajam-message-detail > summary', '#guavajam-search button:not(:disabled)']) {
+    '#guavajam-search-toggle', '#guavajam-search-download', '.guavajam-disclosure-arrow', '.guavajam-message-detail > summary', '#guavajam-search button:not(:disabled)']) {
     const target = page.locator(selector).first();
     if (!await target.isVisible()) continue;
     await page.evaluate(() => document.activeElement?.blur());
@@ -271,12 +273,12 @@ export async function hoverControls(page) {
       return [s.color, s.backgroundColor, s.boxShadow, label.textDecorationLine, label.textDecorationThickness, s.outlineStyle, s.outlineWidth];
     });
     if (selector === '.guavajam-passage-cite') {
-      assert.equal(await target.locator('svg.guavajam-icon-quote[aria-hidden=true]').count(), 1);
+      assert.equal(await target.locator('svg.guavajam-icon-file-json[aria-hidden=true]').count(), 1);
       if(await target.evaluate(n=>!!n.closest('.guavajam-media-linkline'))){
-        assert.match(await target.getAttribute('aria-label'), /^Cite (video|audio|transcript|image|description)$/);
-        assert.equal(await target.textContent(),await target.getAttribute('aria-label'));
+        assert.match(await target.getAttribute('aria-label'), /^Cite (video|audio|transcript|image|description|code) \(download JSON\)$/);
+        assert.equal(await target.textContent(),(await target.getAttribute('aria-label')).replace(' (download JSON)',''));
       }else{
-        assert.match(await target.getAttribute('aria-label'), /^Cite committed source passage /);
+        assert.match(await target.getAttribute('aria-label'), /^Download passage citation \(JSON\): /);
         assert.equal(await target.textContent(), 'Cite');
         assert(await target.evaluate(n => Number(getComputedStyle(n).fontWeight) >= 600));
       }
@@ -595,4 +597,29 @@ export async function linkPalette(page) {
     }, original);
     await page.emulateMedia({colorScheme: original.scheme});
   }
+}
+
+export async function sqliteDownload(page, scope) {
+  const link=page.locator('#guavajam-search-download');
+  await link.waitFor({state:'visible'});
+  assert.equal(await link.getAttribute('type'),'application/vnd.sqlite3');
+  assert.notEqual(await link.getAttribute('download'),null);
+  assert.equal(await link.locator('svg.guavajam-icon-file-down').count(),1);
+  const href=new URL(await link.getAttribute('href'),page.url()).href;
+  assert(href.endsWith('.sqlite'),'The native link uses the raw SQLite artifact');
+  const response=await page.request.get(href);assert.equal(response.status(),200);
+  assert.match(response.headers()['content-type'],/^application\/vnd\.sqlite3(?:;|$)/);
+  const expected=await response.body(),before=page.url(),waiting=page.waitForEvent('download');
+  await link.focus();await link.press('Enter');const saved=await waiting;
+  assert.equal(await saved.failure(),null);assert.equal(page.url(),before);
+  const file=await saved.path(),bytes=await fs.readFile(file);assert.deepEqual(bytes,expected);
+  assert.equal(bytes.subarray(0,16).toString(),'SQLite format 3\0');
+  const database=new DatabaseSync(file,{readOnly:true});
+  try {
+    assert.equal(database.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
+    assert.deepEqual(database.prepare('PRAGMA foreign_key_check').all(),[]);
+    assert.equal(database.prepare("SELECT value FROM metadata WHERE key='scope'").get().value,scope);
+    assert.equal(database.prepare("SELECT value FROM metadata WHERE key='schema'").get().value,'guavajam.search.v1');
+  } finally {database.close();}
+  return {href,bytes:bytes.length};
 }

@@ -126,8 +126,8 @@ class PortableViewTests(unittest.TestCase):
                 self.assertIn('type="' + mime + '"', attrs)
 
     def test_adjacent_transcript_retains_heading_and_citation_controls(self):
-        from a_guavajam_static_website_generator.citation_pages import add_passage_links
-        from a_guavajam_static_website_generator.citation_routes import citation_href
+        from a_guavajam_static_website_generator.citation_downloads import add_passage_links
+        from a_guavajam_static_website_generator.citation_routes import passage_json
         source = SRC + '\n<a id="transcript-detail"></a>\n### Detail\n\nMore transcript prose.\n\n<a id="next-section"></a>\n## Next section\n\nOrdinary manuscript prose.\n'
         (self.root/'content/manuscript.md').write_text(source)
         command(self.root,'git','add','-A')
@@ -145,7 +145,7 @@ class PortableViewTests(unittest.TestCase):
         self.assertEqual(1,html.count('id="demo-transcript"'))
         anchors = [{'anchor': anchor, 'position': position} for position, anchor in enumerate(
             ('opening','demonstration','demo-transcript','transcript-detail','next-section'))]
-        cited = add_passage_links(html,'index.html','content/manuscript.md',anchors,0)
+        cited = add_passage_links(html,'index.html',anchors)
         for anchor in ('demonstration','demo-transcript'):
             heading = re.search(r'<h2 id="' + anchor + r'">(.*?)</h2>',cited,re.S)[1]
             self.assertNotIn('guavajam-permalink',heading)
@@ -154,13 +154,13 @@ class PortableViewTests(unittest.TestCase):
         self.assertIn('guavajam-permalink',re.search(r'<h3 id="transcript-detail">(.*?)</h3>',cited,re.S)[1])
         self.assertIn('guavajam-passage-cite',re.search(r'<h3 id="transcript-detail">(.*?)</h3>',cited,re.S)[1])
         row = re.search(r'<ul class="guavajam-media-linkline"[^>]*>(.*?)</ul>',cited,re.S)[1]
-        self.assertEqual(['Cite video','Cite transcript','Video permalink','Transcript permalink',
+        self.assertEqual(['Cite video (download JSON)','Cite transcript (download JSON)','Video permalink','Transcript permalink',
                           'Download video (video/mp4)'],re.findall(r'<a [^>]*aria-label="([^"]+)"',row))
-        self.assertEqual([citation_href('content/manuscript.md',1,'demonstration'),
-                          citation_href('content/manuscript.md',2,'demo-transcript'),
+        self.assertEqual([passage_json('index.html', 'demonstration'),
+                          passage_json('index.html', 'demo-transcript'),
                           '#demonstration','#demo-transcript',
                           ORIGIN+'/sha256/'+'a'*64+'.mp4'],re.findall(r'<a [^>]*href="([^"]+)"',row))
-        self.assertEqual(2,row.count('guavajam-icon-quote'))
+        self.assertEqual(2,row.count('guavajam-icon-file-json'))
         self.assertEqual(2,row.count('guavajam-icon-hash'))
         self.assertEqual(1,row.count('guavajam-icon-file-video'))
         self.assertIn('download type="video/mp4"',row)
@@ -169,8 +169,8 @@ class PortableViewTests(unittest.TestCase):
         self.assertEqual(3,draft_row.count('<li>'))
 
     def test_dedicated_code_uses_source_identity_and_exact_committed_payload(self):
-        from a_guavajam_static_website_generator.citation_pages import add_passage_links
-        from a_guavajam_static_website_generator.citation_routes import citation_href
+        from a_guavajam_static_website_generator.citation_downloads import add_passage_links
+        from a_guavajam_static_website_generator.citation_routes import passage_json
         import hashlib
         payload=b'def identity(value):\r\n    return value  \r\n'
         source=SRC.encode()+b'\r\n<a id="listing"></a>\r\n## Listing\r\n\r\n~~~python\r\n'+payload+b'~~~\r\n'
@@ -186,16 +186,16 @@ class PortableViewTests(unittest.TestCase):
         self.assertIn('class="sourceCode python"',html)
         self.assertNotIn('Cite code',html)
         anchors=[{'anchor':a,'position':i} for i,a in enumerate(('opening','demonstration','demo-transcript','listing'))]
-        cited=add_passage_links(html,'index.html','content/manuscript.md',anchors,0)
+        cited=add_passage_links(html,'index.html',anchors)
         row=re.search(r'<ul class="guavajam-media-linkline"[^>]*data-guavajam-media-scope="code-only">(.*?)</ul>',cited,re.S)[1]
-        self.assertEqual(['Cite code','Code permalink','Download code (text/plain)'],re.findall(r'<a [^>]*aria-label="([^"\n]+)"',row))
-        self.assertEqual([citation_href('content/manuscript.md',3,'listing'),'#listing','downloads/'+digest+'.bin'],re.findall(r'<a [^>]*href="([^"\n]+)"',row))
+        self.assertEqual(['Cite code (download JSON)','Code permalink','Download code (text/plain)'],re.findall(r'<a [^>]*aria-label="([^"\n]+)"',row))
+        self.assertEqual([passage_json('index.html', 'listing'),'#listing','downloads/'+digest+'.bin'],re.findall(r'<a [^>]*href="([^"\n]+)"',row))
         self.assertNotIn('guavajam-permalink',re.search(r'<h2 id="listing">(.*?)</h2>',cited,re.S)[1])
         self.assertEqual(1,cited.count('id="listing"'))
 
     def test_standalone_images_keep_native_gfm_and_verified_section_identities(self):
-        from a_guavajam_static_website_generator.citation_pages import add_passage_links
-        from a_guavajam_static_website_generator.citation_routes import citation_href
+        from a_guavajam_static_website_generator.citation_downloads import add_passage_links
+        from a_guavajam_static_website_generator.citation_routes import passage_json
         import hashlib
         remote = ORIGIN + '/sha256/' + 'd'*64 + '.svg'
         local = b'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><rect width="100" height="50" fill="navy"/></svg>\n'
@@ -248,16 +248,16 @@ Ordinary manuscript prose.
         self.assertEqual(source.encode(),(self.output/'source.gfm').read_bytes())
         anchors = [{'anchor': anchor, 'position': i} for i, anchor in enumerate(
             ('opening','demonstration','demo-transcript','diagram','diagram-words','small','mixed'))]
-        cited = add_passage_links(html,'index.html','content/manuscript.md',anchors,0)
+        cited = add_passage_links(html,'index.html',anchors)
         def row(scope):
             return re.search(r'<ul class="guavajam-media-linkline"[^>]*data-guavajam-media-scope="' + scope + r'">(.*?)</ul>',cited,re.S)[1]
         described = row('image-described')
-        self.assertEqual(['Cite image','Cite description','Image permalink','Description permalink',
+        self.assertEqual(['Cite image (download JSON)','Cite description (download JSON)','Image permalink','Description permalink',
                           'Download image (image/svg+xml)'],re.findall(r'<a [^>]*aria-label="([^"]+)"',described))
-        self.assertEqual([citation_href('content/manuscript.md',3,'diagram'),
-                          citation_href('content/manuscript.md',4,'diagram-words'),
+        self.assertEqual([passage_json('index.html', 'diagram'),
+                          passage_json('index.html', 'diagram-words'),
                           '#diagram','#diagram-words',remote],re.findall(r'<a [^>]*href="([^"]+)"',described))
-        self.assertEqual(['Cite image','Image permalink','Download image (image/svg+xml)'],
+        self.assertEqual(['Cite image (download JSON)','Image permalink','Download image (image/svg+xml)'],
                          re.findall(r'<a [^>]*aria-label="([^"]+)"',row('image-only')))
         self.assertIn('download="' + hashlib.sha256(local).hexdigest() + '.svg"',row('image-only'))
         self.assertEqual(['Download image (image/svg+xml)'],

@@ -1,12 +1,11 @@
 // Script-free edition citation and reading journeys in all three pinned engines.
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
-import {keyboardControls, hoverControls} from './interaction_contract.mjs';
+import {keyboardControls, hoverControls, sqliteDownload} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
 assert(fixturePath && output, 'Use tests/run_catalog_browser.py or make test-browser');
@@ -22,7 +21,7 @@ const server = http.createServer(async (req, res) => {
     assert(filename.startsWith(root + path.sep));
     const content = await fs.readFile(filename);
     const types = {'.html': 'text/html; charset=utf-8', '.json': 'application/json',
-      '.gfm': 'text/plain; charset=utf-8', '.xml': 'application/xml'};
+      '.gfm': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.sqlite': 'application/vnd.sqlite3'};
     res.writeHead(200, {'Content-Type': types[path.extname(filename)] ?? 'application/octet-stream',
       'X-Content-Type-Options': 'nosniff', 'Content-Length': content.length});
     res.end(content);
@@ -33,13 +32,10 @@ const base = `http://127.0.0.1:${server.address().port}/collection/`;
 const revision = fixture.revisions[1];
 const edition = `editions/${revision}/`;
 const first = `editions/${fixture.revisions[0]}/`;
-const passages = position => 'read/' + (position < 20 ? 'passages.html' : `passages/page/${Math.floor(position / 20) + 1}.html`);
-const fragment = (source, anchor) => 'citation:' + createHash('sha256').update(source).digest('hex').slice(0, 20) + ':' + anchor;
 const pages = ['index.html', edition + 'read/index.html',
   edition + 'read/contents.html', edition + 'read/documents.html',
   edition + 'read/supporting/note.html', edition + 'read/supporting/note.contents.html',
-  edition + passages(0), edition + passages(40),
-  edition + passages(80), first + 'read/index.html'];
+  edition + 'read/search.html', first + 'read/index.html'];
 const engines = {chromium, firefox, webkit};
 const selected = (process.env.GUAVAJAM_BROWSER_ENGINES || 'chromium,firefox,webkit').split(',');
 assert(selected.length && selected.every(name => Object.hasOwn(engines, name)), 'Unknown browser engine');
@@ -72,7 +68,7 @@ try {
       assert(await page.locator('.guavajam-version-menu').evaluate(node =>
         Boolean(node.compareDocumentPosition(document.querySelector('main .guavajam-reader-metadata')) & Node.DOCUMENT_POSITION_FOLLOWING)));
       assert.deepEqual((await page.locator('.guavajam-version-menu .guavajam-link-label').allTextContents()).map(s => s.trim()),
-        ['Contents', 'Documents', 'Passages']);
+        ['Contents', 'Documents', 'Search']);
       for (const width of [320, 360, 390, 430, 500]) {
         await page.setViewportSize({width, height: 900});
         await page.goto(base + edition + 'read/index.html');
@@ -210,41 +206,31 @@ try {
       await page.reload();
       await page.locator('.guavajam-contents-list a[href="index.html#opening"]').click();
       assert(page.url().endsWith('/read/index.html#opening'));
-      await page.getByRole('link', {name: 'Passages', exact: true}).click();
-      assert(page.url().endsWith('/read/passages.html'));
-      const staticFragments = [];
-      for (const [number, expected] of [20, 20, 20, 20, 9].entries()) {
-        const entries = page.locator('#guavajam-static-section .guavajam-citation-entry');
-        assert.equal(await entries.count(), expected);
-        staticFragments.push(...await entries.evaluateAll(nodes => nodes.map(node => node.id)));
-        if (number < 4) await page.locator('.guavajam-static-pages a[rel=next]').first().click();
-      }
-      assert.equal(staticFragments.length, 89, 'manuscript and supporting passages share one bounded index');
-      assert.equal(new Set(staticFragments).size, 89);
-      assert.deepEqual(staticFragments.slice(0, fixture.passages),
-        fixture.citationAnchors.map(anchor => fragment('content/manuscript.md', anchor)));
-      assert.equal(await page.locator('.guavajam-static-pages a[rel=next]').count(), 0);
-      for (const position of [0, 19, 20, 39, 40, 41, 42, 44]) {
-        const anchor = fixture.citationAnchors[position];
-        await page.goto(base + edition + 'read/index.html#' + anchor);
-        const citeLink = page.getByRole('link', {name: 'Cite committed source passage ' + anchor, exact: true});
-        await citeLink.focus(); await citeLink.press('Enter');
-        const destination = base + edition + passages(position) + '#' + fragment('content/manuscript.md', anchor);
-        assert.equal(page.url(), destination);
-        const entry = page.locator('[id="' + fragment('content/manuscript.md', anchor) + '"]');
-        assert.equal(await entry.count(), 1);
-        const citation = await entry.locator('.guavajam-citation').textContent();
-        for (const part of [revision, 'content/manuscript.md', '#' + anchor]) assert(citation.includes(part));
-        const downloaded = page.waitForEvent('download');
-        const downloadLink = entry.getByRole('link', {name: 'Download official citation JSON'});
-        await downloadLink.focus(); await downloadLink.press('Enter');
-        const file = await downloaded;
-        const canonical = JSON.parse(await fs.readFile(await file.path(), 'utf8'));
-        assert.equal(canonical.revision, revision);
-        assert.equal(canonical.anchor, anchor);
-        assert(!Object.hasOwn(canonical, 'url'));
-        await entry.locator('h3 a').click();
-        assert.equal(page.url(), base + edition + 'read/index.html#' + anchor);
+      await page.getByRole('link', {name: 'Search', exact: true}).click();
+      assert(page.url().endsWith('/read/search.html'));
+      assert.equal(await page.locator('#guavajam-static-section').count(),0);
+      assert.equal(await page.getByRole('heading',{name:'Passages',exact:true}).count(),1);
+      await sqliteDownload(page,'passages');
+      // Each source-link journey has its own reading tab, independent of
+      // download requests made by the other source-link journeys.
+      for (const anchor of fixture.citationAnchors) {
+        const sourcePage=await context.newPage();sourcePage.setDefaultTimeout(15000);
+        try {
+          await sourcePage.goto(base + edition + 'read/index.html#' + anchor);
+          const citeLink=sourcePage.getByRole('link',{name:'Download passage citation (JSON): '+anchor,exact:true});
+          assert.equal(await citeLink.locator('svg.guavajam-icon-file-json').count(),1);
+          const href=new URL(await citeLink.getAttribute('href'),sourcePage.url()).href;
+          const response=await sourcePage.request.get(href);assert.equal(response.status(),200,'Citation target '+anchor);
+          assert.match(response.headers()['content-type'],/^application\/json(?:;|$)/);
+          const url=sourcePage.url(),waiting=sourcePage.waitForEvent('download');
+          await citeLink.focus();await citeLink.press('Enter');const file=await waiting;
+          assert.equal(await file.failure(),null);assert.equal(sourcePage.url(),url);
+          const bytes=await fs.readFile(await file.path());assert.deepEqual(bytes,await response.body());
+          const canonical=JSON.parse(bytes);assert.equal(canonical.revision,revision);
+          assert.equal(canonical.anchor,anchor);assert(!Object.hasOwn(canonical,'url'));
+          assert.equal(canonical.recommended_string.split('\n').length,2);
+          assert(canonical.recommended_string.endsWith('content/manuscript.md · #'+anchor));
+        } finally {await sourcePage.close();}
       }
       await page.goto(base + edition + 'read/supporting/note.html');
       assert.equal(await page.locator('h1').count(), 1);
@@ -270,13 +256,12 @@ try {
       await page.getByRole('link', {name: 'Supporting note', exact: true}).click();
       assert.equal(await page.locator('.guavajam-metadata-field .guavajam-text-link').count(), 0);
       assert.equal(await page.locator('.guavajam-metadata-field a[href="note.gfm"][download]').count(), 1);
-      await page.getByRole('link', {name: 'Cite committed source passage supporting-tail'}).click();
-      assert(page.url().endsWith('/read/passages/page/5.html#' + fragment('content/supporting/note.md', 'supporting-tail')));
-      const support = page.locator('[id="' + fragment('content/supporting/note.md', 'supporting-tail') + '"]');
-      const cited = (await support.locator('.guavajam-citation').textContent());
-      assert(cited.includes('content/supporting/note.md'));
-      await support.locator('h3 a').click();
-      assert(page.url().endsWith('/read/supporting/note.html#supporting-tail'));
+      const supportDownload=page.getByRole('link',{name:'Download passage citation (JSON): supporting-tail',exact:true});
+      const supportBefore=page.url(),supportEvent=page.waitForEvent('download');await supportDownload.click();
+      const supportFile=await supportEvent,canonicalSupport=JSON.parse(await fs.readFile(await supportFile.path(),'utf8'));
+      assert.equal(page.url(),supportBefore);assert.equal(canonicalSupport.document,'content/supporting/note.md');
+      assert.equal(canonicalSupport.anchor,'supporting-tail');
+      assert(canonicalSupport.recommended_string.endsWith('content/supporting/note.md · #supporting-tail'));
       await page.goto(base + edition + 'read/index.html');
       assert.equal(await page.locator('.guavajam-metadata-field .guavajam-text-link').count(), 0);
       const repositoryDownload = page.locator('.guavajam-metadata-field a[href="../source.bundle"][download]');

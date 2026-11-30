@@ -104,12 +104,29 @@ class PublicationCommitTests(unittest.TestCase):
         self.assertEqual('#transcript',record['media'][0]['transcript'])
         self.assertEqual({'schema':'guavajam.source-citation.v1','hash_algorithm':'sha1',
                           'revision':self.signed,'manuscript':record['manuscript'],
-                          'anchor':'transcript'},citation(record,'transcript'))
+                          'anchor':'transcript',
+                          'recommended_string': f"Fixture Author. Recorded Notes. {record['published']}.\nGit commit {self.signed} · content/manuscript.md · #transcript"},citation(record,'transcript'))
         (self.repo/'content/manuscript.md').write_text('Uncommitted, unrelated contents.')
         self.assertEqual(self.signed,self._verify()['revision'])
         for invalid in ('HEAD', 'main', self.signed[:12], 'A'*40):
             with self.subTest(invalid=invalid),self.assertRaises(PublicationError):
                 commit_identity(self.repo,invalid)
+
+    def test_recommendation_uses_signed_utc_date_and_committed_bibliography(self):
+        manuscript = self.repo / 'content/manuscript.md'
+        manuscript.write_text(MANUSCRIPT.replace('Recorded Notes', 'Signed bibliography'))
+        self.env.update(GIT_AUTHOR_DATE='2026-11-20T23:30:00-08:00', GIT_COMMITTER_DATE='2026-11-20T23:30:00-08:00')
+        self._sign('Signed UTC bibliography')
+        record = self._verify()
+        expected = f'Fixture Author. Signed bibliography. 2026-11-21.\nGit commit {self.signed} · content/manuscript.md · #transcript'
+        self.assertEqual(expected, citation(record, 'transcript')['recommended_string'])
+        self.assertEqual({'title': 'Signed bibliography', 'author': 'Fixture Author'}, record['citation_facts'])
+        manuscript.write_text(MANUSCRIPT.replace('Fixture Author', 'Uncommitted author'))
+        self.assertEqual(expected, citation(self._verify(), 'transcript')['recommended_string'])
+        process = subprocess.run([sys.executable, '-m', 'guavajam.publication_commit', '--repo', str(self.repo),
+            '--revision', self.signed, '--ssh-allowed-signers', str(self.allowed_signers), '--offline', '--anchor', 'transcript'], capture_output=True, text=True)
+        self.assertEqual(0, process.returncode, process.stderr)
+        self.assertEqual(citation(record, 'transcript'), json.loads(process.stdout)['citation'])
 
     def test_signature_must_be_independently_trusted(self):
         wrong=Path(self.temporary.name)/'wrong-signers'

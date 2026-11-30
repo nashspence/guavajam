@@ -139,7 +139,7 @@ class ChromeTests(unittest.TestCase):
             build_site(publisher.repo,output,**publisher.trust,
                        repository='https://publication.example/work.git',search_assets='../../')
             read=output/'editions'/revision/'read'
-            for name,title,tools in [('index.html','Work',['contents.html','documents.html','passages.html']),
+            for name,title,tools in [('index.html','Work',['contents.html','documents.html','search.html']),
                                      ('supporting/note.html','Note &lt;untrusted&gt; &amp; evidence',['note.contents.html'])]:
                 html=(read/name).read_text()
                 menu=re.search(r'<nav class="guavajam-actions guavajam-version-menu"[^>]*>(.*?)</nav>',html,re.S)

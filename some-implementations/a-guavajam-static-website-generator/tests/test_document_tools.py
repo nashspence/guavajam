@@ -147,25 +147,26 @@ See [the declared fields](#metadata).
         source = self.publisher.git('show', self.revision + ':content/supporting/note.md')
         self.assertEqual(source, (self.read / 'supporting/note.gfm').read_text().rstrip())
 
-    def test_metadata_passage_links_use_the_same_page_in_static_and_sqlite_lists(self):
+    def test_metadata_passages_link_to_the_canonical_reader_and_download(self):
         import sqlite3
-        from a_guavajam_static_website_generator.citation_routes import citation_fragment
+        from a_guavajam_static_website_generator.citation_routes import passage_json
         expected = 'editions/' + self.revision + '/read/supporting/note.html#metadata'
         for database in (self.output / 'history.sqlite', self.edition / 'search/passages.sqlite'):
             with sqlite3.connect(database) as connection:
-                rows = connection.execute("SELECT p.url,p.citation_json FROM passages p "
+                rows = connection.execute("SELECT p.url FROM passages p "
                     "JOIN documents d ON d.id=p.document_id JOIN editions e ON e.id=p.edition_id "
                     "WHERE e.revision=? AND d.path='content/supporting/note.md' AND p.anchor='metadata'",
                     (self.revision,)).fetchall()
-                self.assertEqual(1, len(rows))
-                self.assertEqual(expected, rows[0][0])
-                self.assertIn(['code', '#metadata'], json.loads(rows[0][1])['source'])
-        identifier = citation_fragment('content/supporting/note.md', 'metadata')
-        pages = [self.read / 'passages.html', *self.read.glob('passages/page/*.html')]
-        entry = next(re.search(r'<li[^>]*id="' + identifier + r'".*?</li>', page.read_text(), re.S)[0]
-                     for page in pages if 'id="' + identifier + '"' in page.read_text())
-        links = [attrs.get('href') for tag, attrs in Tags(entry).tags if tag == 'a']
-        self.assertIn('supporting/note.html#metadata', links)
+                self.assertEqual([(expected,)], rows)
+        raw = json.loads((self.read / passage_json('supporting/note.html', 'metadata')).read_text())
+        self.assertEqual('metadata', raw['anchor'])
+        self.assertEqual('content/supporting/note.md', raw['document'])
+        self.assertIn('content/supporting/note.md · #metadata', raw['recommended_string'])
+        search = (self.read / 'search.html').read_text()
+        download = next(attrs for tag, attrs in Tags(search).tags if tag == 'a' and attrs.get('id') == 'guavajam-search-download')
+        self.assertEqual('application/vnd.sqlite3', download['type'])
+        self.assertIn('download', download)
+        self.assertTrue(download['href'].endswith('/search/passages.sqlite'))
 
     def test_repository_download_restores_the_exact_edition_without_private_branches(self):
         for revision in self.publisher.revisions:

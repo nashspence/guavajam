@@ -69,10 +69,6 @@ function displayHighlights(result, term) {
     }
     for (const tag of JSON.parse(row.keywords_json || '[]')) add(tag);
     for (const subject of JSON.parse(row.subjects_json || '[]')) add(subject.label);
-    if (row.citation_json) {
-      const citation = JSON.parse(row.citation_json);
-      for (const [, value] of [...citation.description, ...citation.source]) add(value);
-    }
   }
   if (!displayDB) {
     displayDB = new sqlite3.oo1.DB();
@@ -154,14 +150,14 @@ function plan(data, fts, projection = 'winners') {
         "0 AS node_position,e.position AS match_position,d.title AS match_document";
       order = Object.hasOwn(WORK_ORDER, data.sort) ? WORK_ORDER[data.sort] : WORK_ORDER.publication;
     } else {
-      // Counts and ranking need occurrence/shape facts, not citation views.
-      // Reconstruct display/citation fields only after choosing page IDs.
+      // Counts and ranking need occurrence/shape facts; reconstruct display fields
+      // only after choosing page IDs.
       from += projection === 'display' ? ' JOIN passages p ON p.document_id=d.id' :
         ' JOIN passage_occurrences p ON p.document_id=d.id';
       if (projection === 'winners') from += ' JOIN passage_shapes shape ON shape.id=p.shape_id';
       identifier = 'p.id'; resultKind = 'passages';
       winners = 'p.id AS id,shape.title AS title,e.position AS position,e.published,d.path AS document_path,d.id AS document_order,shape.position AS node_position';
-      fields = "p.id AS id,p.title AS title,p.url,p.citation_url,p.citation_json,e.revision,e.published,e.position AS position," +
+      fields = "p.id AS id,p.title AS title,p.url,e.revision,e.published,e.position AS position," +
         "d.title AS document_title,d.path AS document_path,d.id AS document_order,p.anchor,p.scope," +
         "p.position AS node_position,e.position AS match_position,d.title AS match_document";
       const orders = scope === 'history' ? WORK_ORDER : PASSAGE_ORDER;
@@ -234,7 +230,7 @@ function search(data) {
   const fts = literalQuery(data.term || ''), {table, weights} = CORPUS[scope];
   queryPhase = 'count';
   const query = plan(data, fts, 'count');
-  // Count membership without snippets or citations; materialize evidence only
+  // Count membership without snippets; materialize evidence only
   // for winners on the requested page, preserving global corpus statistics.
   const total = db.selectValue('SELECT COUNT(*) FROM ' + query.from + query.where, query.bind.length ? query.bind : undefined);
   const requested = Number.isSafeInteger(data.page) && data.page > 0 ? data.page : 1;
@@ -245,7 +241,7 @@ function search(data) {
   const winners = db.selectObjects('SELECT ' + ranked.winners + ',' + score + ' AS score FROM ' +
     ranked.from + ranked.where + ' ORDER BY ' + ranked.order + ' LIMIT ? OFFSET ?',
     [...ranked.bind, PAGE_SIZE, (number - 1) * PAGE_SIZE]);
-  // Display fields and citations are retrieved only for the selected page.
+  // Display fields are retrieved only for the selected page.
   queryPhase = 'display';
   const detail = plan(data, '', 'display');
   const rows = winners.map(winner => ({...db.selectObjects('SELECT ' + detail.fields + ' FROM ' +

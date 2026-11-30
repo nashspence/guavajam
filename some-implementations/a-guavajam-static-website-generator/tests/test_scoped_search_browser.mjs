@@ -71,7 +71,7 @@ async function submit(page, term, total, history = false) {
   await complete(page, total, history);
 }
 async function open(page) {
-  await page.locator('#guavajam-search-toggle').click();
+  if(await page.locator('#guavajam-index-search').evaluate(n=>n.hidden))await page.locator('#guavajam-search-toggle').click();
 }
 try {
   for (const name of selected) {
@@ -101,7 +101,7 @@ try {
         [base, 'index', 'Currenttitle'],
         [work, 'versions', 'Currentmessageselector'],
         [work + 'editions/' + fixture.latest + '/read/documents.html', 'documents', 'Directoryabstractselector'],
-        [work + 'editions/' + fixture.latest + '/read/passages.html', 'passages', 'Currentbodyselector']
+        [work + 'editions/' + fixture.latest + '/read/search.html', 'passages', 'Currentbodyselector']
       ]) {
         requests.length = 0;
         await page.goto(url);
@@ -148,7 +148,7 @@ try {
         }
       }
 
-      await page.goto(work + 'editions/' + fixture.latest + '/read/passages.html');
+      await page.goto(work + 'editions/' + fixture.latest + '/read/search.html');
       await open(page);
       for (const term of ['Windowstartselector Windowendselector', 'Oversizedprefixselector']) {
         await submit(page, term, 1);
@@ -342,7 +342,8 @@ try {
       assert(historicalTarget.includes(fixture.older));
       assert(historicalTarget.startsWith(work), 'History targets stay in this work');
       assert.equal((await page.request.get(historicalTarget)).status(), 200, 'Historical source target is reachable');
-      assert.equal(await page.locator('#guavajam-search-results .guavajam-citation').count(), 1);
+      assert.equal(await page.locator('#guavajam-search-results .guavajam-citation').count(), 0);
+      assert((await page.locator('#guavajam-search-results h3 a').getAttribute('href')).includes(fixture.older));
       const historyCount = requests.filter(value => /\/history\..*\.sqlite\.gz$/.test(value)).length;
       assert.equal(historyCount, 1);
       await page.screenshot({path: path.join(output, name + '-history-mobile.png'), fullPage: true});

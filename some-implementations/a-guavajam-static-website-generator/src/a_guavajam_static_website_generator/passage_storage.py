@@ -1,4 +1,4 @@
-"""Occurrence postings with shared source blocks and document citation context."""
+"""Occurrence postings with shared source blocks and document context."""
 from __future__ import annotations
 
 import hashlib
@@ -6,10 +6,7 @@ import json
 import re
 
 from guavajam.catalog import CatalogError, encoded
-from guavajam.bibliography import ordered_authors, author_text
-from .citation import citation_presentation
-from .citation_routes import citation_fragment, passage_json
-from .pagination import PAGE_SIZE
+from guavajam.bibliography import ordered_authors
 
 WINDOW_CHARS = 1024
 
@@ -32,12 +29,9 @@ SCHEMA = """
         edition_id INTEGER PRIMARY KEY REFERENCES editions(id),
         title TEXT, authors TEXT, abstract TEXT, labels TEXT, git_before TEXT, git_after TEXT
     );
-    CREATE TABLE citation_frames (id INTEGER PRIMARY KEY, sha256 TEXT UNIQUE, description TEXT, source TEXT, label TEXT);
     CREATE TABLE document_contents (
         document_id INTEGER PRIMARY KEY REFERENCES documents(id),
-        content_id INTEGER REFERENCES source_contents(id),
-        citation_frame_id INTEGER REFERENCES citation_frames(id),
-        citation_key TEXT, json_prefix TEXT
+        content_id INTEGER REFERENCES source_contents(id)
     );
     CREATE TABLE passage_shapes (
         id INTEGER PRIMARY KEY, sha256 TEXT UNIQUE, anchor TEXT, title TEXT,
@@ -47,26 +41,16 @@ SCHEMA = """
     CREATE TABLE passage_occurrences (
         id INTEGER PRIMARY KEY, edition_id INTEGER REFERENCES editions(id),
         document_id INTEGER REFERENCES documents(id), work_id INTEGER REFERENCES works(id),
-        shape_id INTEGER REFERENCES passage_shapes(id), citation_position INTEGER,
+        shape_id INTEGER REFERENCES passage_shapes(id),
         UNIQUE(document_id,shape_id)
     );
     CREATE INDEX occurrences_by_document ON passage_occurrences(document_id,id);
     CREATE INDEX occurrences_by_edition ON passage_occurrences(edition_id,id);
     CREATE VIEW passages AS SELECT
         p.id,p.edition_id,p.document_id,p.work_id,s.anchor,s.title,s.kind,s.level,s.position,s.parent,s.scope,
-        d.url || '#' || s.anchor AS url,
-        'editions/' || e.revision || '/read/' ||
-          CASE WHEN p.citation_position<{page_size} THEN 'passages.html'
-          ELSE 'passages/page/' || (p.citation_position/{page_size}+1) || '.html' END ||
-          '#' || dc.citation_key || s.anchor AS citation_url,
-        json_object('description',json(c.description),
-          'source',json_insert(json(c.source),'$[#]',json_array('text',' · '),'$[#]',json_array('code','#' || s.anchor)),
-          'href','editions/' || e.revision || '/read/' || dc.json_prefix || s.anchor || '.json',
-          'label',c.label) AS citation_json
+        d.url || '#' || s.anchor AS url
         FROM passage_occurrences p
-        JOIN passage_shapes s ON s.id=p.shape_id JOIN documents d ON d.id=p.document_id
-        JOIN editions e ON e.id=p.edition_id JOIN document_contents dc ON dc.document_id=d.id
-        JOIN citation_frames c ON c.id=dc.citation_frame_id;
+        JOIN passage_shapes s ON s.id=p.shape_id JOIN documents d ON d.id=p.document_id;
     CREATE VIEW passage_content AS SELECT
         p.id, CASE WHEN d.title!=e.title THEN e.title || ' — ' || d.title ELSE e.title END || ' — ' || s.title AS title,
         e.authors,e.abstract,e.labels,
@@ -86,7 +70,7 @@ SCHEMA = """
         JOIN source_blocks b ON b.content_id=d.content_id AND b.scope=s.scope
           AND b.position>=s.block_start AND b.position<s.block_end
         JOIN evidence_windows w ON w.text_id=b.text_id;
-""".format(page_size=PAGE_SIZE)
+"""
 
 
 def add_edition(connection, identifier, entry, edition, position, facts):
@@ -160,23 +144,12 @@ def _content(connection, document):
     return identifier
 
 
-def add_document(connection, identifier, source, document, edition, position, facts):
+def add_document(connection, identifier, document):
     content_id = _content(connection, document)
-    record = {'revision': edition['revision'], 'manuscript': 'content/manuscript.md', 'document': source}
-    presentation = citation_presentation(record, '', title=facts['title'],
-        authors=author_text(ordered_authors(facts)), published=edition['published'], edition_number=position + 1,
-        document_title=document['title'] if source != 'content/manuscript.md' else '')
-    key = hashlib.sha256(encoded(presentation)).hexdigest()
-    row = connection.execute('SELECT id FROM citation_frames WHERE sha256=?', (key,)).fetchone()
-    frame = row[0] if row else connection.execute('INSERT INTO citation_frames VALUES (NULL,?,?,?,?)',
-        (key, json.dumps(presentation['description'], ensure_ascii=False),
-         json.dumps(presentation['source'], ensure_ascii=False), presentation['label'])).lastrowid
-    prefix = passage_json(document['view'], 'placeholder').rsplit('/', 1)[0] + '/'
-    connection.execute('INSERT INTO document_contents VALUES (?,?,?,?,?)',
-                       (identifier, content_id, frame, citation_fragment(source, ''), prefix))
+    connection.execute('INSERT INTO document_contents VALUES (?,?)', (identifier, content_id))
 
 
-def add_passage(connection, edition_id, document_id, work_id, record, citation_position):
+def add_passage(connection, edition_id, document_id, work_id, record):
     fields = ('anchor','title','kind','level','position','parent','scope','block_start','block_end')
     shape = {key: record[key] for key in fields}
     if (type(shape['block_start']) is not int or type(shape['block_end']) is not int
@@ -187,8 +160,8 @@ def add_passage(connection, edition_id, document_id, work_id, record, citation_p
     shape_id = row[0] if row else connection.execute(
         'INSERT INTO passage_shapes VALUES (NULL,' + ','.join('?' for _ in range(10)) + ')',
         (key, *(shape[field] for field in fields))).lastrowid
-    identifier = connection.execute('INSERT INTO passage_occurrences VALUES (NULL,?,?,?,?,?)',
-        (edition_id, document_id, work_id, shape_id, citation_position)).lastrowid
+    identifier = connection.execute('INSERT INTO passage_occurrences VALUES (NULL,?,?,?,?)',
+        (edition_id, document_id, work_id, shape_id)).lastrowid
     values = connection.execute('SELECT title,authors,abstract,labels,body,git FROM passage_content WHERE id=?',
                                 (identifier,)).fetchone()
     if values[4] != record['text']:

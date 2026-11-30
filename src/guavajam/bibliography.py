@@ -65,3 +65,34 @@ def check_optional_bibliography(facts):
 def author_text(authors, *, identifiers=False):
     return "; ".join(author["name"] + (f' (ORCID: {author["orcid"]})'
                     if identifiers and "orcid" in author else "") for author in authors)
+
+
+def citation_parts(record, *, title='', authors='', published='', document_title='',
+                   edition_label='', provisional=False):
+    """Plain-text bibliographic and source parts; presentation adds markup only."""
+    description = [['text', authors + '. ']] if authors else []
+    subject = document_title or title
+    if subject:
+        description.append(['cite', subject])
+        if document_title and title and document_title != title:
+            description.extend([['text', '. In '], ['cite', title]])
+        description.append(['text', '.'])
+    details = [value for value in (edition_label, published) if value]
+    if provisional:
+        details = ['Unissued draft source']
+    if details:
+        description.append(['text', (' ' if description else '') + ', '.join(details) + '.'])
+    source = [['text', 'Git commit '], ['code', record['revision']]]
+    document = record.get('document', record.get('manuscript', ''))
+    for value in (document, '#' + record['anchor'] if record.get('anchor') else ''):
+        if value:
+            source.extend([['text', ' · '], ['code', value]])
+    return description, source
+
+
+def recommended_citation(record, *, facts, published='', document_title='', provisional=False):
+    """A deterministic recommendation, never an additional identity field."""
+    description, source = citation_parts(record, title=facts['title'],
+        authors=author_text(ordered_authors(facts)), published=published,
+        document_title=document_title, provisional=provisional)
+    return '\n'.join(''.join(value for _, value in line) for line in (description, source))

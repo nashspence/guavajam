@@ -206,7 +206,8 @@ def homepage(site, *, interactive, site_origin=None):
                     '</div></details>'
                     '</form></div>')
             body = search_listing_open('Works', count, controls=controls, result_class='guavajam-works',
-                                       feed_href=base + 'feed.atom', feed_title='Subscribe to collection updates')
+                                       feed_href=base + 'feed.atom', feed_title='Subscribe to collection updates',
+                                        database_href=base + 'index.sqlite')
             body += ('<div id="guavajam-static-section"><ol id="guavajam-static-list" '
                      'class="guavajam-works guavajam-record-list">' + ''.join(entries) + '</ol>')
             body += _static_pager(number, pages,

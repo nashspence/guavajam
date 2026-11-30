@@ -164,7 +164,7 @@ class IconTests(unittest.TestCase):
         self.assertIn('text &amp; more', link_icon('link', 'text & more'))
         templates = search_icon_templates()
         self.assertIn('guavajam-icon-fallback">Versions</span>', templates)
-        self.assertIn('guavajam-icon-fallback">Cite</span>', templates)
+        self.assertIn('guavajam-icon-fallback">Search</span>', templates)
         self.assertIn('guavajam-icon-fallback">Metadata</span>', templates)
         metadata = detail_link('/version/read/index.html', 'Metadata for v1', icon_name='info', fallback='Metadata')
         self.assertEqual([('/version/read/index.html', 'Metadata')], TextClientLinks(metadata).links)

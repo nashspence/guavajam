@@ -145,7 +145,7 @@ def _build(repo, catalog, output, *, fingerprints, allowed_signers, view_cache,
                 view['files'][artifact.relative_to(reader).as_posix()] = hashlib.sha256(artifact.read_bytes()).hexdigest()
         publication_navigation(reader, view, sha, work_title=latest_title,
                                edition_number=position, published=edition['published'],
-                               in_collection=in_collection, site_origin=site_origin,
+                               in_collection=in_collection, site_origin=site_origin, proof=proof,
                                issued={'published': edition['published'], 'message': edition['message'],
                                        'committer': metadata, 'repository': repository})
         (reader / 'VIEW.json').write_bytes(encoded(view))

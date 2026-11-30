@@ -30,9 +30,12 @@ if (form) (async () => {
   window.addEventListener('resize', releaseFacetPosition, {passive: true});
   const listing = document.querySelector('#guavajam-search-listing');
   const directory = form.dataset.directory || '';
+  const dedicated = directory === 'passages';
+  const databaseDownload = document.querySelector('#guavajam-search-download');
+  const nativeHref = databaseDownload?.getAttribute('href');
+  const divider = document.querySelector('.guavajam-list-divider');
   // A non-JS page never exposes an unusable search form. JavaScript reveals
   // only the heading icon; a deliberate search requests its selected corpus.
-  toggle.hidden = false;
   const reload = document.createElement('button');
   reload.id = 'guavajam-search-reload';
   reload.type = 'button';
@@ -71,7 +74,7 @@ if (form) (async () => {
     facetPosition = undefined;
     const focused = document.activeElement;
     const lostFocus = document.hasFocus() && (results.contains(focused) || pagination.contains(focused) ||
-      fallback.contains(focused) && focused.matches('button.guavajam-facet-type'));
+      fallback?.contains(focused) && focused.matches('button.guavajam-facet-type'));
     clearTimeout(timer);
     ready = false;
     loading = false;
@@ -82,10 +85,11 @@ if (form) (async () => {
     if (listing) listing.hidden = false;
     summary.textContent = staticStatus;
     failure.hidden = false;
-    failure.textContent = 'Search is incomplete. The static pages remain accessible. Retry to run it again.';
+    failure.textContent = 'Search is incomplete. Download the database or retry to run it again.';
     retryButton.hidden = false;
     reload.hidden = false;
-    fallback.hidden = false;
+    if (fallback) fallback.hidden = false;
+    if (dedicated) divider.hidden = true;
     results.hidden = true;
     results.removeAttribute('aria-busy');
     back.disabled = next.disabled = true;
@@ -119,7 +123,7 @@ if (form) (async () => {
   }
 
   function promoteStaticFacets() {
-    for (const span of fallback.querySelectorAll('span.guavajam-facet[data-facet][data-value]')) {
+    for (const span of (fallback?.querySelectorAll('span.guavajam-facet[data-facet][data-value]') || [])) {
       if (span.querySelector('button')) continue;
       const type = span.dataset.facet;
       if (!['keyword', 'subject', 'metadata'].includes(type)) continue;
@@ -160,7 +164,7 @@ if (form) (async () => {
     facetPosition = position;
     updateFacetSelection(); alignFacetPosition(button, position); execute();
   }
-  fallback.addEventListener('click', facetSelection);
+  fallback?.addEventListener('click', facetSelection);
   results.addEventListener('click', facetSelection);
 
   function alignFacetPosition(node, position = facetPosition) {
@@ -230,29 +234,6 @@ if (form) (async () => {
     return a;
   }
 
-  function showStaticCitation(fragment) {
-    let identifier;
-    try { identifier = decodeURIComponent(fragment.slice(1)); } catch { return; }
-    const entry = document.getElementById(identifier);
-    if (!entry || !fallback.contains(entry)) return;
-    sequence++;
-    clearTimeout(timer);
-    settled();
-    fallback.hidden = false;
-    results.hidden = true;
-    results.removeAttribute('aria-busy');
-    pagination.hidden = true;
-    back.disabled = next.disabled = true;
-    summary.textContent = staticStatus;
-    entry.focus({preventScroll: true});
-    return entry;
-  }
-
-  if (directory === 'citations') window.addEventListener('hashchange', () => {
-    // Back/forward can revisit a passage after another search hid its section.
-    if (fallback.hidden) showStaticCitation(location.hash)?.scrollIntoView();
-  });
-
   function appendMarked(target, marked) {
     let buffer = '', matching = false;
     const flush = () => {
@@ -274,28 +255,6 @@ if (form) (async () => {
     // Literal marker characters in source text must remain literal too.
     if (marked && marked.replace(/[\uE000\uE001]/g, '') === text) appendMarked(target, marked);
     else target.append(document.createTextNode(text));
-  }
-
-  function inlineParts(target, parts) {
-    for (const [kind, value] of parts) {
-      if (kind === 'cite' || kind === 'code') {
-        const node = document.createElement(kind); appendText(node, value); target.append(node);
-      } else appendText(target, value);
-    }
-  }
-
-  function resultCitation(data) {
-    const cited = document.querySelector('#guavajam-citation-template').content.firstElementChild.cloneNode(true);
-    if (data.description.length) {
-      const description = document.createElement('div');
-      description.className = 'guavajam-citation-description';
-      inlineParts(description, data.description); cited.prepend(description);
-    }
-    const identity = cited.querySelector('.guavajam-citation-source'); identity.replaceChildren();
-    inlineParts(identity, data.source);
-    const download = cited.querySelector('a[download]'); download.href = workURL(data.href);
-    download.setAttribute('aria-label', data.label);
-    return cited;
   }
 
   function captionLink(href, text, highlight = true) {
@@ -357,7 +316,7 @@ if (form) (async () => {
     highlights = new Map(matched);
     const focused = document.activeElement;
     const lostFocus = document.hasFocus() &&
-      (results.contains(focused) || fallback.contains(focused) || pagination.contains(focused));
+      (results.contains(focused) || fallback?.contains(focused) || pagination.contains(focused));
     results.replaceChildren();
     for (const row of rows) {
       const li = document.createElement('li');
@@ -405,7 +364,6 @@ if (form) (async () => {
           article.append(abstract);
         }
       } else {
-        const presentation = resultKind === 'passages' ? JSON.parse(row.citation_json) : null;
         if (resultKind === 'editions') {
           const meta = document.createElement('p');
           meta.className = 'guavajam-meta guavajam-scrollline'; meta.tabIndex = 0;
@@ -425,7 +383,11 @@ if (form) (async () => {
           const abstract = document.createElement('p'); abstract.className = 'guavajam-abstract';
           appendText(abstract, row.abstract); article.append(abstract);
         }
-        if (resultKind === 'passages') article.append(resultCitation(presentation));
+        if (resultKind === 'passages' && !row.excerpt) {
+          const context = document.createElement('p'); context.className = 'guavajam-meta guavajam-scrollline'; context.tabIndex = 0;
+          context.textContent = [scope === 'history' ? `v${row.position + 1}` : '', row.document_title].filter(Boolean).join(' · ');
+          article.append(context);
+        }
         if (resultKind === 'editions' && row.message) {
           const [subject, ...more] = row.message.split('\n');
           const message = document.createElement('p');
@@ -455,7 +417,8 @@ if (form) (async () => {
     }
     page = current;
     if (listing) listing.hidden = false;
-    fallback.hidden = true;
+    if (fallback) fallback.hidden = true;
+    if (dedicated) divider.hidden = rows.length === 0;
     results.hidden = false;
     const pages = Math.max(1, Math.ceil(total / pageSize));
     summary.textContent = scope === 'history' ? total + (total === 1 ? ' passage' : ' passages') : total + ' total';
@@ -569,7 +532,8 @@ if (form) (async () => {
 
 
   function showStatic() {
-    fallback.hidden = false; results.hidden = true;
+    if (fallback) fallback.hidden = false;
+    if (dedicated) divider.hidden = true; results.hidden = true;
     results.removeAttribute('aria-busy'); pagination.hidden = true;
     summary.textContent = staticStatus;
     back.disabled = next.disabled = true;
@@ -607,6 +571,11 @@ if (form) (async () => {
     queryLabel.textContent = selected === 'history' ? 'Search passages in complete history' : 'Search versions and commit messages';
     input.placeholder = selected === 'history' ? 'Search complete history passages' : '';
     kind.value = selected === 'history' ? 'passages' : 'editions';
+    if (databaseDownload) {
+      databaseDownload.href = selected === 'history' ? workURL('history.sqlite') : nativeHref;
+      const label = selected === 'history' ? 'Download complete history search database (SQLite)' : 'Download versions search database (SQLite)';
+      databaseDownload.setAttribute('aria-label', label); databaseDownload.title = label;
+    }
     if (supportingFilter) supportingFilter.closest('div').hidden = selected !== 'history';
   }
 
@@ -752,7 +721,7 @@ if (form) (async () => {
   });
   form.addEventListener('submit', event => { event.preventDefault(); execute(); });
   cancelButton.addEventListener('click', () => {
-    stop({message: 'Search canceled. Static pages remain available.'}); executed = false;
+    stop({message: 'Search canceled.'}); executed = false;
     retryButton.hidden = false;
   });
   retryButton.addEventListener('click', () => execute());
@@ -806,7 +775,7 @@ if (form) (async () => {
     promoteStaticFacets();
     const requested = Number(parameters.get('page'));
     page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1;
-    if (parameters.has('scope') || parameters.has('q')) {
+    if (dedicated || parameters.has('scope') || parameters.has('q')) {
       disclosure.hidden = false; toggle.setAttribute('aria-expanded', 'true');
     }
     if (!disclosure.hidden && scope === 'collection') loadFacets();
@@ -816,4 +785,11 @@ if (form) (async () => {
   window.addEventListener('popstate', restore);
   if (scopes.length) setScope('versions');
   restore();
+  // Only after the shared handlers have been installed, enhance the native link.
+  if (databaseDownload) {
+    const focused = document.activeElement === databaseDownload;
+    form.querySelector('.guavajam-search-submit').append(databaseDownload);
+    toggle.hidden = false;
+    if (focused) (disclosure.hidden ? toggle : databaseDownload).focus();
+  } else toggle.hidden = false;
 })();

@@ -192,7 +192,7 @@ try {
       await parityPage.goto(base + 'sources/work-02/index.html');
       const latest = new URL(await parityPage.locator('#guavajam-static-section .guavajam-editions h3 a').first().getAttribute('href'), parityPage.url()).href;
       const surfaces = [base + 'sources/work-02/index.html',
-        latest.replace('index.html', 'documents.html'), latest.replace('index.html', 'passages.html')];
+        latest.replace('index.html', 'documents.html'), latest.replace('index.html', 'search.html')];
       const controls = async () => {
         await parityPage.evaluate(async () => {
           await document.fonts.ready;
@@ -259,17 +259,13 @@ try {
         if (await source.count()) await source.evaluate(n => {
           n.append(document.createTextNode(' Verylongsourcepath'.repeat(60)));
         });
-        const citation = rows.first().locator('.guavajam-citation-description').first();
-        if (await citation.count()) await citation.evaluate(n => {
-          n.append(document.createTextNode('Verylongunbrokenbibliographicname'.repeat(60)));
-        });
         for (const width of [320,390,760]) {
           await parityPage.setViewportSize({width, height:900});
           for (const scale of ['', '34px']) {
             await parityPage.evaluate(font => { document.documentElement.style.fontSize = font; }, scale);
             const bad = await parityPage.evaluate(() => {
               const main = document.querySelector('main').getBoundingClientRect();
-              return [...document.querySelectorAll('.guavajam-record-list, .guavajam-record-list > li, .guavajam-record-list > li > article, .guavajam-record-list h3, .guavajam-record-list .guavajam-scrollline, .guavajam-record-list .guavajam-citation')]
+              return [...document.querySelectorAll('.guavajam-record-list, .guavajam-record-list > li, .guavajam-record-list > li > article, .guavajam-record-list h3, .guavajam-record-list .guavajam-scrollline')]
                 .filter(n => n.getClientRects().length).filter(n => {
                   const b = n.getBoundingClientRect(); return b.left < main.left - (n.matches("h3, .guavajam-scrollline") ? 7 : 1) || b.right > main.right + (n.matches("h3, .guavajam-scrollline") ? 7 : 1);
                 }).map(n => n.className || n.tagName);
@@ -298,11 +294,14 @@ try {
         {...referenceRow, row: {...referenceRow.row, paddingBottom:referenceLast.row.paddingBottom, borderBottomWidth:referenceLast.row.borderBottomWidth}} : referenceRow;
       for (const url of [base, ...surfaces]) {
         await parityPage.goto(url);
+        const dedicated=new URL(url).pathname.endsWith('/search.html');
         const staticRow = parityPage.locator('.guavajam-record-list:visible > li').first();
+        if(!dedicated) {
         assertRowStyle(await rowStyle(staticRow), await expectedRow(staticRow), `${name}: static Works row parity at ${url}`);
         await listHeadingOverflow(parityPage);
         await contain();
-        await parityPage.locator('#guavajam-search-toggle').click();
+        }
+        if(await parityPage.locator('#guavajam-index-search').evaluate(n=>n.hidden))await parityPage.locator('#guavajam-search-toggle').click();
         await parityPage.locator('#guavajam-search button[type=submit]').click();
         await parityPage.waitForFunction(() => !document.querySelector('#guavajam-search-results').hidden &&
           !document.querySelector('#guavajam-search-results').hasAttribute('aria-busy'));
@@ -322,7 +321,7 @@ try {
           isMobile: true, hasTouch: true, deviceScaleFactor: 3});
         const mobile = await phone.newPage();
         for (const url of [base, ...surfaces]) {
-          await mobile.goto(url);await mobile.locator('#guavajam-search-toggle').tap();
+          await mobile.goto(url);if(await mobile.locator('#guavajam-index-search').evaluate(n=>n.hidden))await mobile.locator('#guavajam-search-toggle').tap();
           await mobile.locator('#guavajam-search button[type=submit]').tap();
           await mobile.waitForFunction(() => !document.querySelector('#guavajam-search-results').hidden &&
             !document.querySelector('#guavajam-search-results').hasAttribute('aria-busy'));

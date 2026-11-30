@@ -16,8 +16,6 @@ from urllib.parse import quote
 from guavajam.bibliography import ordered_authors, author_text
 from guavajam.catalog import CatalogError, encoded, MAX_BYTES as MAX_CATALOG_BYTES
 
-from .citation import citation_presentation
-from .citation_routes import citation_href, passage_json, source_offsets
 from .search_artifact import emit_download
 from . import passage_storage
 
@@ -250,7 +248,6 @@ def build(site, entries, *, filename, scope, revision=None):
                             or view['facts'] != facts):
                         raise CatalogError('search: non-public or mismatched verified view')
                     navigation, _ = _navigation(read, view)
-                    starts = source_offsets(navigation)
                     prefix = entry['path'] + '/' if entry['path'] else ''
                     for source in sorted(navigation['documents']):
                         detail = navigation['documents'][source]
@@ -261,10 +258,10 @@ def build(site, entries, *, filename, scope, revision=None):
                             _insert(connection, 'document_fts', (
                                 document_id, detail['title'], detail.get('abstract', '')))
                             continue
-                        passage_storage.add_document(connection, document_id, source, detail, edition, position, facts)
+                        passage_storage.add_document(connection, document_id, detail)
                         for anchor in detail['anchors']:
                             passage_storage.add_passage(connection, edition_id, document_id, number,
-                                anchor, starts[source] + anchor['position'])
+                                anchor)
             connection.execute('INSERT INTO ' + table + '(' + table + ") VALUES ('optimize')")
             if scope in {'passages', 'history'}:
                 passage_storage.qualify(connection)

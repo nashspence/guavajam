@@ -75,18 +75,24 @@ def verify(repo: Path, sha: str, *, fingerprints=(), allowed_signers=None,
             from .verify_source_assets import verify_source_assets
             verify_source_assets(root, paths=[f for f in files if f.is_relative_to(Path(work).parent)], require_retention=require_retention)
         from .supporting_gfm import record_path,load_gfm_record
-        documents={}
+        documents, document_titles = {}, {}
+        from .source_ast import plain_text
         for relative in files:
             if relative.parent==Path(work).parent/'supporting' and record_path(relative):
-                _,positions,*_=load_gfm_record(root/relative,root=root);documents[str(relative)]=sorted(positions)
+                ast, positions, *_ = load_gfm_record(root / relative, root=root)
+                documents[str(relative)] = sorted(positions)
+                document_titles[str(relative)] = plain_text(ast['blocks'][0])
+                del ast
         if (root / work).read_text(encoding='utf-8') != source:
             raise PublicationError('Git snapshot did not reproduce publication source')
     from .validate_sources import validate_front_matter, inspect_manuscript_syntax
-    _, body, line, _ = validate_front_matter(Path(work),source)
+    facts, body, line, _ = validate_front_matter(Path(work),source)
     info, _ = inspect_manuscript_syntax(Path(work),body,line)
     anchors = info['anchors'];documents[work]=sorted(anchors)
     return {
         'anchors': sorted(anchors),
+        'citation_facts': {key: facts[key] for key in ('title', 'author', 'authors') if key in facts},
+        'document_titles': document_titles,
         'documents': documents,
         'assets_verified': online_media,
         'media_verified': (not items or online_media),
@@ -103,7 +109,7 @@ def verify(repo: Path, sha: str, *, fingerprints=(), allowed_signers=None,
     }
 
 
-def citation(record, anchor=None, document=None):
+def citation(record, anchor=None, document=None, *, provisional=False):
     document=document or record['manuscript']
     if document not in record.get('documents',{record['manuscript']:record.get('anchors',[])}):raise PublicationError('citation document must be a reviewed source within the published work')
     anchors=record.get('documents',{}).get(document,record.get('anchors',[]))
@@ -111,6 +117,10 @@ def citation(record, anchor=None, document=None):
     result={key:record[key] for key in ('schema','hash_algorithm','revision','manuscript')}
     if document!=record['manuscript']:result['document']=document
     if anchor:result['anchor']=anchor
+    from .bibliography import recommended_citation
+    result['recommended_string'] = recommended_citation(result, facts=record['citation_facts'],
+        published='' if provisional else record['published'],
+        document_title=record.get('document_titles', {}).get(document, ''), provisional=provisional)
     return result
 
 

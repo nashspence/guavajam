@@ -44,15 +44,24 @@ def search_submit():
 
 
 def search_listing_open(title, total, *, controls='', result_class='guavajam-editions',
-                        feed_href=None, feed_title=None):
+                        feed_href=None, feed_title=None, database_href=None, dedicated=False):
     """One stable heading, optional icon toggle, shared progress slot and rule."""
     body = '<section class="guavajam-listing" aria-labelledby="guavajam-works-heading">'
     body += ('<div class="guavajam-list-header guavajam-scrollline" tabindex="0" aria-label="List heading and status">')
-    if controls:
-        body += ('<span class="guavajam-search-toggle-slot"><button id="guavajam-search-toggle" '
-                 'class="guavajam-search-toggle" type="button" hidden aria-expanded="false" '
-                 'aria-controls="guavajam-index-search" aria-label="Search ' + escape(title, quote=True) +
-                 '" title="Search ' + escape(title, quote=True) + '">' + link_icon('search', 'Search') + '</button></span>')
+    if database_href or controls:
+        body += '<span class="guavajam-search-toggle-slot">'
+        if database_href:
+            label = 'Download ' + title.lower() + ' search database (SQLite)'
+            body += ('<a id="guavajam-search-download" class="guavajam-search-toggle" href="' +
+                     escape(database_href, quote=True) + '" download type="application/vnd.sqlite3" '
+                     'data-guavajam-icon="" aria-label="' + escape(label, quote=True) + '" title="' +
+                     escape(label, quote=True) + '">' + link_icon('file-down', 'Download SQLite') + '</a>')
+        if controls:
+            body += ('<button id="guavajam-search-toggle" '
+                     'class="guavajam-search-toggle" type="button" hidden aria-expanded="false" '
+                     'aria-controls="guavajam-index-search" aria-label="Search ' + escape(title, quote=True) +
+                     '" title="Search ' + escape(title, quote=True) + '">' + link_icon('search', 'Search') + '</button>')
+        body += '</span>'
     body += ('<h2 class="guavajam-list-heading" id="guavajam-works-heading" '
              'data-static-heading="' + escape(title, quote=True) + '">' + escape(title) + '</h2>')
     feed_link = ''
@@ -67,15 +76,12 @@ def search_listing_open(title, total, *, controls='', result_class='guavajam-edi
                  'class="guavajam-page-control" type="button" hidden aria-label="Cancel search" '
                  'title="Cancel search">' + link_icon('x', 'Cancel search') + '</button></span>')
     body += ('<p class="guavajam-meta" id="guavajam-search-status" role="status" aria-live="polite">'
-             + str(total) + ' total</p>' + feed_link + '</div>' + controls + '<hr class="guavajam-list-divider">')
+             + str(total) + ' total</p>' + feed_link + '</div>' + controls +
+             '<hr class="guavajam-list-divider"' + (' hidden' if dedicated else '') + '>')
     if controls:
         body += ('<span id="guavajam-search-progress-status" class="guavajam-visually-hidden" '
                  'role="status" aria-live="polite"></span>'
                  '<ol id="guavajam-search-results" class="' + result_class + ' guavajam-record-list" hidden></ol>')
-    if controls and title in {'Passages', 'Versions'}:
-        from .citation import citation_control
-        body += ('<template id="guavajam-citation-template">' +
-                 citation_control({'revision': ''}, '') + '</template>')
     return body
 
 
@@ -96,9 +102,9 @@ def _sqlite_controls(*, kind, edition, root, runtime, download):
     only when a search executes. Static HTML stays independent of JavaScript.
     """
     history = kind == 'editions'
-    citations = kind == 'citations'
+    passages = kind == 'passages'
     label = ('Search versions and commit messages' if history else
-             'Search passages in this version' if citations else 'Search supporting-document titles and abstracts')
+             'Search passages in this version' if passages else 'Search supporting-document titles and abstracts')
     sorts = (('<option value="publication">Publication order (newest)</option>'
               '<option value="oldest">Publication order (oldest)</option>'
               '<option value="date-newest">Commit date (newest)</option>'
@@ -110,7 +116,7 @@ def _sqlite_controls(*, kind, edition, root, runtime, download):
     return ('<div class="guavajam-index-search guavajam-directory-enhancement" '
             'id="guavajam-index-search" hidden>' +
             '<form id="guavajam-search" role="search" '
-            'data-scope="' + ('versions' if history else 'passages' if citations else 'documents') + '" data-directory="' + escape(kind, quote=True) + '" '
+            'data-scope="' + ('versions' if history else 'passages' if passages else 'documents') + '" data-directory="' + escape(kind, quote=True) + '" '
             'data-root="' + escape(root, quote=True) + '" ' +
             download_attributes(download, prefix=root) +
             ' data-worker="' + escape(root + runtime + 'search-worker.js', quote=True) + '">'
@@ -125,8 +131,8 @@ def _sqlite_controls(*, kind, edition, root, runtime, download):
             ('<div><label for="guavajam-supporting">Supporting documents</label>'
              '<select id="guavajam-supporting" name="supporting">'
              '<option value="all">Include</option><option value="manuscript">Exclude</option>'
-             '</select></div>' if citations or history else '') + '</div></details>'
-            '<input type="hidden" name="kind" value="' + ('passages' if citations else escape(kind, quote=True)) + '">'
+             '</select></div>' if passages or history else '') + '</div></details>'
+            '<input type="hidden" name="kind" value="' + ('passages' if passages else escape(kind, quote=True)) + '">'
             '<input type="hidden" name="edition" value="' + escape(edition, quote=True) + '">' +
             '</form></div><script src="' + escape(root + runtime + 'search.js', quote=True) +
             '" defer></script>')
@@ -149,7 +155,7 @@ def _history_row(edition, *, links_prefix):
     return html + '</article></li>'
 
 
-def _write_work(output, entries, title, *, collection, runtime, download, site_origin=None):
+def _write_work(output, entries, title, *, collection, runtime, download, database_href=None, site_origin=None):
     chunks = _slices(reversed(entries))  # full verified history, newest first
     for number, chunk in enumerate(chunks, 1):
         first = number == 1
@@ -164,7 +170,8 @@ def _write_work(output, entries, title, *, collection, runtime, download, site_o
             controls = _sqlite_controls(kind='editions', edition='all', root=root,
                                      runtime=runtime, download=download)
         body = search_listing_open('Versions', len(entries), controls=controls,
-                                   feed_href=root + 'feed.atom', feed_title='Subscribe to work editions')
+                                   feed_href=root + 'feed.atom', feed_title='Subscribe to work editions',
+                                    database_href=root + database_href if database_href else None)
         body += ('<section id="guavajam-static-section" class="guavajam-directory">'
                  '<ol class="guavajam-editions guavajam-record-list">' +
                  ''.join(_history_row(item, links_prefix=root + 'editions/') for item in chunk) +
@@ -180,7 +187,7 @@ def _write_work(output, entries, title, *, collection, runtime, download, site_o
                                      feed_href=root + 'feed.atom', feed_title=title + ' — Editions'), encoding='utf-8')
 
 
-def _write_documents(output, entries, *, collection, runtime, downloads, site_origin=None):
+def _write_documents(output, entries, *, collection, runtime, downloads, native=False, site_origin=None):
     for position, (revision, _, date, _) in enumerate(entries, 1):
         read = output / 'editions' / revision / 'read'
         download = downloads.get(revision)
@@ -204,7 +211,8 @@ def _write_documents(output, entries, *, collection, runtime, downloads, site_or
             if download is not None:
                 controls = _sqlite_controls(kind='documents', edition=revision, root=root,
                                          runtime=runtime, download=download)
-            body = search_listing_open('Documents', len(documents), controls=controls)
+            body = search_listing_open('Documents', len(documents), controls=controls,
+                database_href=root + 'editions/' + revision + '/search/documents.sqlite' if native else None)
             body += ('<section id="guavajam-static-section" class="guavajam-directory">' +
                      document_directory({'documents': {path: {**doc, 'metadata': navigation['documents'][path].get('metadata', [])}
                                                      for path, doc in chunk}}, prefix=read_root,
@@ -265,6 +273,32 @@ def _write_contents(output, entries, *, collection, site_origin=None):
         view_path.write_bytes(encoded(view))
 
 
+def _write_search(output, entries, *, collection, runtime, downloads, native, site_origin=None):
+    """An edition search surface has no independently generated passage listing."""
+    for position, (revision, _, _, _) in enumerate(entries, 1):
+        read = output / 'editions' / revision / 'read'
+        view_path = read / 'VIEW.json'
+        view = json.loads(view_path.read_text('utf-8'))
+        title = view['facts']['title']
+        root = '../../../'
+        crumbs = (((root + '../../index.html', 'GuavaJam'),) if collection else ()) + (
+            (root + 'index.html', title), ('index.html', 'v' + str(position)))
+        descriptor = downloads.get(revision)
+        controls = (_sqlite_controls(kind='passages', edition=revision, root=root,
+                     runtime=runtime, download=descriptor) if descriptor else '')
+        total = sum(len(doc['anchors']) for doc in view['documents'].values())
+        body = search_listing_open('Passages', total, controls=controls,
+            result_class='guavajam-passages', dedicated=True,
+            database_href=root + 'editions/' + revision + '/search/passages.sqlite' if native else None)
+        body += search_listing_close(interactive=descriptor is not None)
+        html = page(title + ' — Search', body, search=descriptor is not None,
+                    ancestors=crumbs, breadcrumb_current='Search', site_origin=site_origin)
+        raw = html.encode('utf-8')
+        (read / 'search.html').write_bytes(raw)
+        view['files']['search.html'] = hashlib.sha256(raw).hexdigest()
+        view_path.write_bytes(encoded(view))
+
+
 def build_directories(output, editions, *, collection, search_assets, databases, site_origin=None):
     """Select the physical artifact for each directory, never all-history SQL filtering."""
     output = Path(output)
@@ -294,10 +328,12 @@ def build_directories(output, editions, *, collection, search_assets, databases,
     title = (json.loads((output / 'editions' / editions[-1][0] / 'BIBLIOGRAPHY.json').read_text())['facts']['title']
              if editions else 'Unpublished work')
     _write_work(output, editions, title, collection=collection, runtime=runtime,
-                download=downloads['versions'] if interactive else None, site_origin=site_origin)
+                download=downloads['versions'] if interactive else None,
+                database_href='versions.sqlite' if databases is not None else None, site_origin=site_origin)
     _write_documents(output, editions, collection=collection, runtime=runtime,
-                     downloads=downloads['documents'] if interactive else {}, site_origin=site_origin)
+                     downloads=downloads['documents'] if interactive else {}, native=databases is not None,
+                     site_origin=site_origin)
     _write_contents(output, editions, collection=collection, site_origin=site_origin)
-    from .citation_pages import build_citation_pages
-    build_citation_pages(output, editions, collection=collection, runtime=runtime,
-                         downloads=downloads['passages'] if interactive else {}, site_origin=site_origin)
+    _write_search(output, editions, collection=collection, runtime=runtime,
+                  downloads=downloads['passages'] if interactive else {}, native=databases is not None,
+                  site_origin=site_origin)
