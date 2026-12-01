@@ -213,7 +213,7 @@ class DirectoryPageTests(unittest.TestCase):
         self.assertNotIn('index.html#quoted', links)
         self.assertIn('Opening &lt;study&gt;', html)
         self.assertIn('Detail &amp; evidence', html)
-        self.assertIn('Opening &lt;study&gt;</p><ol><li><p class="guavajam-contents-entry', html)
+        self.assertIn('Opening &lt;study&gt;</span></p><ol><li><p class="guavajam-contents-entry', html)
         self.assertIn('<h2>Table of Contents</h2>', html)
         self.assertIn('class="guavajam-icon guavajam-icon-link"',html)
         self.assertIn('aria-label="Go to section Opening &lt;study&gt;"',html)

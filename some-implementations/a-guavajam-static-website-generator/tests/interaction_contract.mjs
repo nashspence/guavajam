@@ -115,8 +115,15 @@ export async function iconTextAlignment(page) {
       const y = center(heading.getBoundingClientRect());
       for (const child of header.querySelectorAll('.guavajam-search-toggle-slot svg, .guavajam-search-spinner, .guavajam-search-cancel-slot svg, .guavajam-feed-link svg, #guavajam-search-status')) {
         if (!visible(child)) continue;
-        const delta = Math.abs(center(child.getBoundingClientRect()) - y);
-        if (delta > 1) failures.push({name: 'shared heading feedback/control axis', delta});
+        const box = child.getBoundingClientRect(), headingBox = heading.getBoundingClientRect();
+        const group = child.closest('.guavajam-list-status');
+        const centerY = group && getComputedStyle(group).display !== 'contents' ?
+          center(group.getBoundingClientRect()) : y;
+        const delta = Math.abs(center(box) - centerY);
+        // The count/feed group may occupy its own row; at extreme zoom
+        // even the leading controls may require more than one flex line.
+        if (delta > 1 && (group || (box.top < headingBox.bottom && box.bottom > headingBox.top)))
+          failures.push({name: 'shared heading feedback/control axis', delta});
       }
     }
     return failures;
@@ -162,7 +169,8 @@ export async function readerDetailLayout(page) {
         const cancel=header.querySelector('.guavajam-search-cancel-slot');
         if(!toggle || !toggle.querySelector('svg.guavajam-icon-search') || !spinner ||
            spinner.previousElementSibling!==heading || !cancel || spinner.nextElementSibling!==cancel ||
-           !lane || !total || cancel.nextElementSibling!==lane || total.parentElement!==lane ||
+           !lane || !total || cancel.parentElement!==header.querySelector('.guavajam-list-identity') ||
+           lane.parentElement!==header.querySelector('.guavajam-list-status') || total.parentElement!==lane ||
            !cancel.querySelector('#guavajam-search-cancel.guavajam-page-control') ||
            !header.contains(toggle) || (!search.hidden &&
            (search.getBoundingClientRect().top<header.getBoundingClientRect().bottom ||
@@ -589,7 +597,8 @@ export async function recordTitleTypography(page, {stress = false} = {}) {
         const icon = heading.querySelector('a svg').getBoundingClientRect();
         return {marked, length, width: box.width, height: box.height,
           fontSize: getComputedStyle(label).fontSize, iconWidth: icon.width, iconHeight: icon.height,
-          overflow: heading.scrollWidth > heading.clientWidth};
+          overflow: heading.scrollWidth > heading.clientWidth,
+          wrapped: label.getBoundingClientRect().height > parseFloat(getComputedStyle(label).lineHeight) + 1};
       });
       return {failures: [...failures, ...check()], probes: geometry};
     } finally {
@@ -599,7 +608,7 @@ export async function recordTitleTypography(page, {stress = false} = {}) {
   assert.deepEqual(report.failures, [], 'all record headings, captions and marked title fragments use the shared 1.25rem size');
   if (report.probes.length) {
     const reference = report.probes[0];
-    assert(report.probes.some(probe => probe.overflow), 'the typography probe exercises an overflowing title');
+    assert(report.probes.some(probe => probe.overflow || probe.wrapped), 'the typography probe exercises a long title');
     for (const probe of report.probes) {
       for (const dimension of ['width', 'height', 'iconWidth', 'iconHeight'])
         assert(Math.abs(probe[dimension] - reference[dimension]) < 1,
@@ -699,15 +708,24 @@ export async function listControlLayout(page) {
       const b=lane.getBoundingClientRect(), css=getComputedStyle(n), countCSS=getComputedStyle(lane);
       const range=document.createRange(); range.selectNodeContents(status);
       const end=feed ? feed.getBoundingClientRect().right : b.right;
-      return lane.parentElement===n && status.parentElement===lane &&
-        b.left >= a.right && b.top < a.bottom && a.top < b.bottom &&
+      const identity=n.querySelector('.guavajam-list-identity'), trailing=n.querySelector('.guavajam-list-status');
+      if (lane.parentElement!==trailing || status.parentElement!==lane || identity.parentElement!==n || trailing.parentElement!==n) return false;
+      if (getComputedStyle(trailing).display !== 'contents') {
+        const lead=identity.getBoundingClientRect(), tail=trailing.getBoundingClientRect();
+        return css.overflowX==='visible' && countCSS.overflowX==='visible' &&
+          (tail.left >= lead.right-1 || tail.top >= lead.bottom-1) &&
+          b.right <= n.getBoundingClientRect().right+1 &&
+          Math.abs(end-n.getBoundingClientRect().right)<1.5 &&
+          lane.scrollWidth<=lane.clientWidth+1;
+      }
+      return b.left >= a.right && b.top < a.bottom && a.top < b.bottom &&
         css.overflowX === 'auto' && css.whiteSpace === 'nowrap' &&
         countCSS.overflowX === 'auto' && countCSS.scrollbarWidth === 'none' &&
         countCSS.direction === 'rtl' && getComputedStyle(status).direction === 'ltr' &&
         (n.scrollWidth > n.clientWidth || Math.abs(end - n.getBoundingClientRect().right + parseFloat(css.paddingRight)) < 1.5) &&
         (lane.scrollLeft !== 0 || Math.abs(range.getBoundingClientRect().right - b.right) < 1.5);
     });
-    assert(inline, 'list heading and count share a baseline; count and feed use the right-hand measure');
+    assert(inline, 'list identity and count remain coherent, on one line or grouped reflow');
     assert(await header.evaluate(n=>{
       const heading=n.querySelector('h2'),status=n.querySelector('p');
       return heading.textContent===heading.dataset.staticHeading && /^\d+ total$/.test(status.textContent);
@@ -789,7 +807,7 @@ export async function listHeadingOverflow(page) {
       return [r.x+scrollX,r.y+scrollY,r.width,r.height].map(value=>Math.round(value*10)/10);
     };
     const text=range.getBoundingClientRect(), box=lane.getBoundingClientRect();
-    return {fixed:[n,...n.children].map(bounds), textLeft:text.left, textRight:text.right,
+    return {fixed:[n,...n.querySelectorAll('.guavajam-list-identity > *, .guavajam-list-status > *')].map(bounds), textLeft:text.left, textRight:text.right,
       laneLeft:box.left, laneRight:box.right, outerScroll:n.scrollLeft,
       outerOverflow:n.scrollWidth-n.clientWidth, offset:lane.scrollLeft,
       overflow:lane.scrollWidth-lane.clientWidth, scrollbar:getComputedStyle(lane).scrollbarWidth};
@@ -800,6 +818,21 @@ export async function listHeadingOverflow(page) {
     await lane.evaluate(n=>n.scrollLeft=0);
     const short=await geometry();
     assert.equal(short.outerOverflow,0);
+    if (await lane.evaluate(n => getComputedStyle(n).overflowX === 'visible')) {
+      const positions = () => header.evaluate(n => [...n.querySelectorAll('.guavajam-list-identity, .guavajam-list-status, .guavajam-search-toggle-slot, h2, .guavajam-search-progress, .guavajam-search-cancel-slot, .guavajam-feed-link')].map(node => {
+        const b=node.getBoundingClientRect(); return [b.x+scrollX,b.width].map(v=>Math.round(v*10)/10);
+      }));
+      const fixed = await positions();
+      await status.evaluate(n=>n.textContent='1234567 total');
+      assert.deepEqual(await positions(),fixed,'normal count growth keeps horizontal group geometry');
+      await status.evaluate(n=>n.textContent='1234567890'.repeat(32)+' total');
+      const wrapped=await geometry();
+      assert.equal(wrapped.outerOverflow,0); assert.equal(wrapped.overflow,0);
+      assert(await lane.evaluate(n=>getComputedStyle(n).whiteSpace==='normal'));
+      await page.emulateMedia({media:'print'});
+      assert(await lane.evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+      return;
+    }
     assert(Math.abs(short.textRight-short.laneRight)<1.5,'a short count starts at the right edge of its lane');
     await status.evaluate(n=>n.textContent='1234567 total');
     const larger=await geometry();

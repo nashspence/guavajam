@@ -106,7 +106,7 @@ See [the declared fields](#metadata).
         for anchor in ('section-overview', 'section-detail', 'section-method', 'section-closing'):
             self.assertIn('note.html#' + anchor, hrefs)
         self.assertNotIn('index.html#opening', hrefs)
-        self.assertIn('Overview</p><ol>', html)
+        self.assertIn('<span class="guavajam-link-label">Overview</span></p><ol>', html)
         self.assertIn('<h2>Table of Contents</h2>', html)
         self.assertIn('guavajam-scrollline', html)
         self.assertIn('aria-label="Evidence note"', html)

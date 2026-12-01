@@ -96,7 +96,7 @@ export async function attachFacets(form, descriptor, scope, state, onChange, sig
       const label = item.key + ': ' + (value || '(empty string)');
       remove.type = 'button'; remove.className = 'guavajam-icon-control'; remove.setAttribute('aria-label', 'Remove ' + label); remove.title = 'Remove ' + label;
       remove.append(document.querySelector('#guavajam-icon-x').content.cloneNode(true));
-      const text = document.createElement('span'); text.textContent = label; text.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('span'); text.textContent = label; text.setAttribute('aria-hidden', 'true'); text.title = label;
       remove.addEventListener('click', () => {
         state.metadata = state.metadata.map(filter => filter === item ?
           {...item, values: item.values.filter(selected => selected !== value)} : filter).filter(item => item.values.length);
