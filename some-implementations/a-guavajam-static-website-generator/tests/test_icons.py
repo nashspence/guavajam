@@ -164,7 +164,9 @@ class IconTests(unittest.TestCase):
         self.assertIn('text &amp; more', link_icon('link', 'text & more'))
         templates = search_icon_templates()
         self.assertIn('guavajam-icon-fallback">Versions</span>', templates)
-        self.assertIn('guavajam-icon-fallback">Search</span>', templates)
+        for name in ('search', 'list-filter', 'list-tree'):
+            self.assertNotIn('id="guavajam-icon-' + name + '"', templates)
+        self.assertIn('guavajam-icon-fallback">Expand</span>', templates)
         self.assertNotIn('id="guavajam-icon-info"', templates)
         self.assertNotIn('guavajam-icon-fallback">Metadata</span>', templates)
         self.assertNotIn('<script', html + templates)

@@ -275,8 +275,9 @@ export async function filterControlParity(page) {
     const measure=n=>{
       const css=getComputedStyle(n), box=n.getBoundingClientRect();
       return {name:n.getAttribute('name')||n.className||n.tagName, height:box.height,
-        font:css.fontFamily, size:css.fontSize, line:css.lineHeight, radius:css.borderTopLeftRadius,
-        border:css.borderTopWidth, borderColor:css.borderTopColor, background:css.backgroundColor};
+        font:css.fontFamily, size:css.fontSize, line:css.lineHeight, weight:css.fontWeight,
+        radius:css.borderTopLeftRadius, border:css.borderTopWidth, borderColor:css.borderTopColor,
+        background:css.backgroundColor, inset:parseFloat(css.paddingInlineStart)};
     };
     const controls=[...form.querySelectorAll('.guavajam-query-field > input, .guavajam-search-submit > button, .guavajam-select-shell > select, .guavajam-date-range input[type="date"], .sp-trigger-group, .guavajam-picker-placeholder')].filter(visible);
     const frames=controls.map(measure);
@@ -299,22 +300,35 @@ export async function filterControlParity(page) {
         opener.querySelector(':scope > svg')) errors.push('picker disclosure: '+opener.textContent);
     }
     const popups=[...form.querySelectorAll('.sp-search, .sp-view, .sp-done')].filter(visible).map(measure);
+    const inset=.6*parseFloat(getComputedStyle(document.documentElement).fontSize);
+    for(const node of controls) {
+      const inner=node.matches('.sp-trigger-group') ? node.querySelector('.sp-trigger') : node;
+      if(Math.abs(parseFloat(getComputedStyle(inner).paddingInlineStart)-inset)>.5)
+        errors.push('shared text inset: '+inner.className);
+    }
+    for(const box of popups) if(Math.abs(box.inset-inset)>.5) errors.push('popup text inset: '+box.name);
     if(form.querySelector('.guavajam-date-range label svg')) errors.push('duplicate date label artwork');
     if(document.documentElement.scrollWidth>innerWidth+1) errors.push('document overflow');
-    return {frames,popups,errors};
+    return {frames,popups,forced,errors};
   });
   assert(report.frames.length>=3, 'query, submit and select must be present: '+JSON.stringify(report));
   const reference=report.frames[0];
   assert(reference.height>=46 && parseFloat(reference.size)>=16);
   for(const box of [...report.frames,...report.popups]) {
-    for(const key of ['font','size','line','radius','border']) assert.equal(box[key],reference[key],
+    for(const key of ['font','size','line','weight','radius','border']) assert.equal(box[key],reference[key],
       'shared '+key+': '+JSON.stringify(box));
     assert.equal(box.radius,'0px');
     assert.equal(box.border,'1px');
     assert(box.height>=reference.height-.5, 'shared minimum height: '+JSON.stringify(box));
   }
-  for(const box of report.frames) assert(Math.abs(box.height-reference.height)<1,
-    'matching outer field heights: '+JSON.stringify(report.frames));
+  for(const box of report.frames) {
+    assert(Math.abs(box.height-reference.height)<1,
+      'matching outer field heights: '+JSON.stringify(report.frames));
+    if(!report.forced) {
+      assert.equal(box.background,reference.background,'outer fields share reading paper');
+      assert.equal(box.borderColor,reference.borderColor,'outer fields share the same border');
+    }
+  }
   assert.deepEqual(report.errors,[]);
 }
 
@@ -737,8 +751,14 @@ export async function listControlLayout(page) {
   if (await field.isVisible()) {
     const input = await field.boundingBox();
     const button = await page.locator('form#guavajam-search button[type=submit]').boundingBox();
-    assert(Math.abs(input.y + input.height / 2 - button.y - button.height / 2) < 1 &&
+    const fits=await page.locator('.guavajam-query-row').evaluate(row=>{
+      const submit=row.querySelector('.guavajam-search-submit').getBoundingClientRect();
+      return row.clientWidth + .5 >= submit.width + parseFloat(getComputedStyle(row).columnGap) +
+        8*parseFloat(getComputedStyle(document.documentElement).fontSize);
+    });
+    if(fits) assert(Math.abs(input.y + input.height / 2 - button.y - button.height / 2) < 1 &&
       button.x > input.x + input.width, 'search input and right-hand submit share one centered row');
+    else assert(button.y >= input.y + input.height, 'enlarged controls reflow instead of overlapping');
   }
   for (const pager of await page.locator('.guavajam-pagination:visible').all()) {
     assert(await pager.evaluate(n=>n.children.length===3 &&

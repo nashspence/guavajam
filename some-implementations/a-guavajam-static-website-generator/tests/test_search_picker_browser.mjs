@@ -276,6 +276,10 @@ try {
             }
           }
         }
+        await parityPage.emulateMedia({colorScheme:'light',forcedColors:'active'});
+        await parityPage.evaluate(()=>{document.documentElement.style.fontSize='100%';});
+        await filterControlParity(parityPage);
+        await parityPage.emulateMedia({forcedColors:'none'});
       }
       await parityPage.close();
       const touchContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:name!=='firefox'});
