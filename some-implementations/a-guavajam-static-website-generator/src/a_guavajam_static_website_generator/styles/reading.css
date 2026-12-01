@@ -681,11 +681,14 @@ figure.guavajam-turn:target > figcaption.guavajam-turn-attribution { color: var(
 .guavajam-link-mime { font: .8em/1.4 system-ui, sans-serif; }
 
 /* Pointer feedback belongs to the arrow; native tap overlays must not dim the caption.
+   The hit area belongs to summary itself: clicking a nonfocusable child can
+   strand subsequent Tab navigation in WebKit. No extra focus stop is needed.
    The shared :focus-visible rule still outlines native keyboard activation. */
-.guavajam-disclosure-summary { list-style: none; pointer-events: none; cursor: default; -webkit-tap-highlight-color: transparent; }
+.guavajam-disclosure-summary { list-style: none; position: relative; pointer-events: none; cursor: default; -webkit-tap-highlight-color: transparent; }
+.guavajam-disclosure-summary::before { content: ""; position: absolute; inset-inline-start: 0; inset-block-start: 50%; transform: translateY(-50%); width: 1em; height: 1.5rem; pointer-events: auto; cursor: pointer; }
 .guavajam-disclosure-summary::-webkit-details-marker { display: none; }
-.guavajam-disclosure-arrow { display: inline-flex; align-items: center; justify-content: center; min-width: 1em; min-height: 1.5rem; margin-inline-end: var(--guavajam-icon-gap); position: relative; vertical-align: middle; inset-block-start: var(--guavajam-inline-icon-offset); pointer-events: auto; cursor: pointer; color: var(--guavajam-link); }
-.guavajam-disclosure-arrow:hover { color: var(--guavajam-link-hover); }
+.guavajam-disclosure-arrow { display: inline-flex; align-items: center; justify-content: center; min-width: 1em; min-height: 1.5rem; margin-inline-end: var(--guavajam-icon-gap); position: relative; vertical-align: middle; inset-block-start: var(--guavajam-inline-icon-offset); pointer-events: none; color: var(--guavajam-link); }
+.guavajam-disclosure-summary:hover .guavajam-disclosure-arrow { color: var(--guavajam-link-hover); }
 details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { transform: rotate(90deg); }
 .guavajam-disclosure-label { color: var(--guavajam-ink); }
 

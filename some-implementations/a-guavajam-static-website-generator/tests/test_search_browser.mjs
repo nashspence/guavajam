@@ -6,7 +6,7 @@ import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
 import {facetOptions, selectFacet, clearFacet} from './picker_contract.mjs';
-import {keyboardControls, hoverControls, instrumentSearch, openSearchFilters, searchFeedbackGeometry, searchEvidence, recordLinkAlignment, listControlLayout, listHeadingOverflow, fixedPageHorizontalScroll, searchHighlightContrast, linkPalette, recordTitleTypography} from './interaction_contract.mjs';
+import {clickDisclosureArrow, keyboardControls, hoverControls, instrumentSearch, openSearchFilters, searchFeedbackGeometry, searchEvidence, recordLinkAlignment, listControlLayout, listHeadingOverflow, fixedPageHorizontalScroll, searchHighlightContrast, linkPalette, recordTitleTypography} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
 assert(fixturePath && output, 'Use some-implementations/a-guavajam-static-website-generator/tests/run_search_browser.py');
@@ -66,7 +66,7 @@ try {
       const dateTotal=total=>datesPage.waitForFunction(total=>!document.querySelector('#guavajam-search-results').hidden&&!document.querySelector('#guavajam-search-results').hasAttribute('aria-busy')&&document.querySelector('#guavajam-search-status').textContent===total+' total',total);
       await datesPage.goto(base);
       await datesPage.locator('#guavajam-search-toggle').click();
-      await datesPage.locator('.guavajam-disclosure-arrow').click();
+      await clickDisclosureArrow(datesPage);
       const from=datesPage.locator('input[name=from]'),to=datesPage.locator('input[name=to]');
       assert.equal(await from.inputValue(),'2026-11-01');
       assert.equal(await to.inputValue(),'2026-11-22');
@@ -110,7 +110,7 @@ try {
         target=facet(touch,'#guavajam-search-results','Work 15');
         assert(Math.abs((await target.boundingBox()).y-originalTop)<2,'Removing the same filter keeps the searched row in place');
         await touch.locator('#guavajam-search-toggle').tap();
-        await touch.locator('.guavajam-disclosure-arrow').tap();
+        await clickDisclosureArrow(touch, {touch: true});
         await target.scrollIntoViewIfNeeded();const openTop=(await target.boundingBox()).y;
         await target.tap();await complete(touch,21);await frame(touch);
         assert(await touch.locator('.guavajam-search-filters').evaluate(node=>node.open));
@@ -434,7 +434,7 @@ try {
       await query('!!!', fixture.works);
       await query('', fixture.works);
       if (!await page.locator('.guavajam-search-filters').evaluate(node => node.open))
-        await page.locator('.guavajam-search-filters summary .guavajam-disclosure-arrow').click();
+        await clickDisclosureArrow(page);
       const options = await facetOptions(page,'subject');
       assert(options.filter(item => item.label.includes('Java · ')).length >= 2,
         'same-name subjects keep their distinct authority metadata');

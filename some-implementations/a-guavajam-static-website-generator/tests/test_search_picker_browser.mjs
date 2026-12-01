@@ -4,7 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
-import {fixedPageHorizontalScroll} from './interaction_contract.mjs';
+import {clickDisclosureArrow, fixedPageHorizontalScroll} from './interaction_contract.mjs';
 
 const [descriptor, output] = process.argv.slice(2);
 const fixture = JSON.parse(await fs.readFile(descriptor, 'utf8')), root = path.resolve(fixture.root);
@@ -27,7 +27,7 @@ const selectedEngines = (process.env.GUAVAJAM_BROWSER_ENGINES || 'chromium,firef
 const heavy = url => /(?:\.wasm|sqlite3\.mjs|search-worker\.js)(?:\?|$)/.test(url);
 async function openFilters(page) {
   await page.locator('#guavajam-search-toggle').click();
-  await page.locator('.guavajam-disclosure-arrow').click();
+  await clickDisclosureArrow(page);
 }
 async function ready(picker, count) {
   await picker.locator('.sp-status').filter({hasText:count ? new RegExp('^' + count + ' choice') : 'No matching choices.'}).waitFor();
@@ -60,7 +60,7 @@ try {
       const slot=page.locator('.guavajam-collection-pickers'), dates=page.locator('.guavajam-date-range');
       const beforeLoad={row:await slot.boundingBox(),dates:await dates.boundingBox()};
       assert.equal(await slot.locator('.sp-root').count(),0);
-      for (let n=0;n<2;n++) await page.locator('.guavajam-disclosure-arrow').click();
+      for (let n=0;n<2;n++) await clickDisclosureArrow(page);
       releaseFacets();
       await slot.locator('.sp-trigger').last().waitFor();
       const afterLoad={row:await slot.boundingBox(),dates:await dates.boundingBox()};
@@ -79,7 +79,7 @@ try {
       assert.equal(await page.locator('select[name=keyword]').inputValue(),'Currenttag');
       await page.waitForFunction(()=>!document.querySelector('#guavajam-search-results').hidden&&!document.querySelector('#guavajam-search-results').hasAttribute('aria-busy'));
       assert(requests.some(heavy),'Choosing a filter initializes and applies search immediately');
-      for (let n=0;n<4;n++) await page.locator('.guavajam-disclosure-arrow').click();
+      for (let n=0;n<4;n++) await clickDisclosureArrow(page);
       await page.locator('#guavajam-search-toggle').click();await page.locator('#guavajam-search-toggle').click();
       assert(await page.evaluate(()=>[...document.querySelectorAll('.guavajam-collection-pickers .sp-trigger')].every((node,index)=>node===window.originalFacetTriggers[index])),
         'Reopening either reveal retains the mounted picker controls');
@@ -224,7 +224,7 @@ try {
       await values.locator('.sp-done').click();
       assert(requests.some(heavy),'A selected metadata value applies the filter without a separate search');
       await values.locator('.sp-trigger').evaluate(node=>{window.originalValueTrigger=node;});
-      for (let n=0;n<2;n++) await page.locator('.guavajam-disclosure-arrow').click();
+      for (let n=0;n<2;n++) await clickDisclosureArrow(page);
       assert(await values.locator('.sp-trigger').evaluate(node=>node===window.originalValueTrigger),'Metadata field/value controls persist across reveal toggles too');
       values = await selectField(page,'Applies to'); await values.locator('.sp-trigger').click(); await ready(values,4);
       const empty = values.locator('.sp-option').filter({hasText:'(empty string)'});
@@ -263,7 +263,7 @@ try {
         })),'Native touch feedback cannot paint over the disclosure caption');
         const before={box:await caption.boundingBox(),pixels:await caption.screenshot()};
         for (let n=0;n<2;n++) {
-          await arrow.tap();
+          await clickDisclosureArrow(touchPage, {summary, touch: true});
           assert.equal(await summary.locator('..').evaluate(node=>node.open),n===0);
           assert.deepEqual(await caption.boundingBox(),before.box);
           assert.deepEqual(await caption.screenshot(),before.pixels,'Opening and closing retain the caption pixels');
