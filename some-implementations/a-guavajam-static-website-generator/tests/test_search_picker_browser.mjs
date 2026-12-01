@@ -26,7 +26,7 @@ const engines = {chromium, firefox, webkit};
 const selectedEngines = (process.env.GUAVAJAM_BROWSER_ENGINES || 'chromium,firefox,webkit').split(',');
 const heavy = url => /(?:\.wasm|sqlite3\.mjs|search-worker\.js)(?:\?|$)/.test(url);
 async function openFilters(page) {
-  await page.locator('#guavajam-search-toggle').click();
+  if (!await page.locator('#guavajam-query').isVisible()) await page.locator('#guavajam-search-toggle').click();
   await clickDisclosureArrow(page);
 }
 async function ready(picker, count) {
