@@ -18,7 +18,7 @@ from .navigation import document_directory
 from .icons import disclosure_summary, icon, link_icon
 from .pagination import PAGE_SIZE, _slices, _static_pager, page_control
 from .search_artifact import download_attributes, emit_download
-from .site import detail_link, page
+from .site import page
 
 
 def search_progress(identifier):
@@ -139,9 +139,7 @@ def _history_row(edition, *, links_prefix):
             '">' + escape(label) + '</a>' +
             '</h3><p class="guavajam-meta guavajam-scrollline" tabindex="0" aria-label="Version date and source"><time datetime="' + escape(date, quote=True) +
             '">' + escape(date) + '</time> · <code title="' + escape(revision, quote=True) +
-            '">' + escape(revision[:12]) + '</code>' +
-            detail_link(links_prefix + revision + '/read/index.html', 'Metadata for ' + label,
-                        icon_name='info', fallback='Metadata') + '</p>' +
+            '">' + escape(revision[:12]) + '</code></p>' +
             '<p class="guavajam-message">' + escape(subject) + '</p>')
     if details.strip():
         html += ('<details class="guavajam-message-detail"><summary>Full commit message</summary>'

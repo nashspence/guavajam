@@ -209,7 +209,7 @@ button.guavajam-facet-type[aria-pressed="true"] {
 .guavajam-message-detail summary { cursor: pointer; font-weight: 600; color: var(--guavajam-link); width: fit-content; padding: .3rem .2rem; }
 .guavajam-message-detail > summary:hover { color: var(--guavajam-link-hover); }
 .guavajam-editions .guavajam-message { font: .94rem/1.5 system-ui, sans-serif; color: var(--guavajam-ink); }
-.guavajam-editions .guavajam-meta code { font-size: .89em; }
+.guavajam-editions .guavajam-meta code { font-size: .89em; background: transparent; padding: 0; }
 
 /* Search and its directory list never need a redundant separator. */
 .guavajam-listing { border: 0; padding-top: 0; min-width: 0; width: 100%; }

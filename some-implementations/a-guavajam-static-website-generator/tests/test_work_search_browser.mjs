@@ -5,7 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
-import {clickDisclosureArrow, instrumentSearch, openSearchFilters, searchEvidence, fixedPageHorizontalScroll, searchHighlightContrast, sqliteDownload, listHeadingOverflow} from './interaction_contract.mjs';
+import {clickDisclosureArrow, instrumentSearch, openSearchFilters, searchEvidence, fixedPageHorizontalScroll, searchHighlightContrast, sqliteDownload, listHeadingOverflow, versionRowIdentity} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
 assert(fixturePath && output, 'Use some-implementations/a-guavajam-static-website-generator/tests/run_work_search_browser.py');
@@ -93,11 +93,16 @@ try {
       assert.equal((await page.locator('a[href="browse/index.html"]').count()), 0);
       assert.equal(await page.locator('.guavajam-navigation h1').textContent(), 'Archive work');
       assert.equal(await page.locator('.guavajam-editions > li').count(), 20);
+      assert.equal(await versionRowIdentity(page), 20);
       assert.equal(await page.locator('#guavajam-search-status').textContent(), `${fixture.editions} total`);
       assert.equal(runtimeLoads(), 0, 'Opening a directory never initializes SQLite');
       await page.locator('.guavajam-static-pages a[rel=next]').first().click();
       assert.equal(await page.locator('.guavajam-editions > li').count(), 3);
+      assert.equal(await versionRowIdentity(page), 3);
       await enable(fixture.editions, 'editions');
+      const visibleVersions = await page.locator('#guavajam-search-results > li').count();
+      assert(visibleVersions > 0);
+      assert.equal(await versionRowIdentity(page), visibleVersions);
       await sqliteDownload(page,'versions');
       await fixedPageHorizontalScroll(page);
       assert.equal(await page.locator('#guavajam-works-heading').textContent(), 'Versions');
@@ -105,6 +110,7 @@ try {
       await page.locator('select[name=sort]').selectOption('oldest');
       await page.waitForFunction(() => document.querySelector('#guavajam-search-results h3 .guavajam-link-label')?.textContent === 'v1');
       await query('v23', 1, 'editions');
+      assert.equal(await versionRowIdentity(page), 1);
       assert.equal(await page.locator('#guavajam-search-results h3 mark').textContent(), 'v23');
       await query('Shorelinechronicle', 1, 'editions');
       assert.equal(await page.locator('#guavajam-search-results h3 .guavajam-link-label').textContent(), 'v2');
