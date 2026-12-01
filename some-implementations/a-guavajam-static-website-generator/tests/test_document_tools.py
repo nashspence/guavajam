@@ -124,7 +124,9 @@ See [the declared fields](#metadata).
         self.assertIn('href="note.citation.json" download', html)
         self.assertIn('href="../../SOURCE.json" download', html)
         self.assertIn('href="../../source.bundle" download', html)
-        self.assertIn('No document metadata declared.', (self.read / 'supporting/plain.html').read_text())
+        plain = (self.read / 'supporting/plain.html').read_text()
+        self.assertNotIn('No document metadata declared.', plain)
+        self.assertNotIn('class="guavajam-declared-metadata"', plain)
 
     def test_declared_fields_stay_in_the_reader_introduction_and_source_links_resolve(self):
         note = (self.read / 'supporting/note.html').read_text()
@@ -135,7 +137,10 @@ See [the declared fields](#metadata).
             self.assertIn(value, header)
             self.assertNotIn(value, body)
         self.assertLess(header.index('>Rights</h2>'), header.index('>Locators</h2>'))
-        self.assertLess(header.index('Declared metadata'), header.index('<details class="guavajam-metadata-disclosure">'))
+        self.assertLess(header.index('class="guavajam-declared-metadata"'), header.index('<details class="guavajam-metadata-disclosure">'))
+        self.assertNotIn('>Declared metadata', header)
+        self.assertRegex(header, r'<div class="guavajam-metadata-passage-controls"><a[^>]*href="#metadata"[^>]*>.*?</a><a class="guavajam-passage-cite"[^>]*href="note.cite/passage/metadata.json"[^>]*download[^>]*>.*?</a></div>')
+        self.assertIn('<ul class="guavajam-metadata-values" role="list"><li>North &amp; South</li><li>Estuary</li></ul>', header)
         self.assertLess(header.index('id="metadata"'), header.index('<details class="guavajam-metadata-disclosure">'))
         self.assertLess(header.index('<details class="guavajam-metadata-disclosure">'), header.index('>Provenance</h2>'))
         self.assertIn('Publication metadata</span></summary>', header)
