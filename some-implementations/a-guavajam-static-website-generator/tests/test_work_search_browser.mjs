@@ -5,7 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
-import {instrumentSearch, openSearchFilters, searchEvidence, fixedPageHorizontalScroll, searchHighlightContrast, sqliteDownload, listHeadingOverflow} from './interaction_contract.mjs';
+import {clickDisclosureArrow, instrumentSearch, openSearchFilters, searchEvidence, fixedPageHorizontalScroll, searchHighlightContrast, sqliteDownload, listHeadingOverflow} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
 assert(fixturePath && output, 'Use some-implementations/a-guavajam-static-website-generator/tests/run_work_search_browser.py');
@@ -128,7 +128,7 @@ try {
       await page.locator('.guavajam-static-pages a[rel=next]').first().click();
       assert.equal(await page.locator('#guavajam-static-section .guavajam-document-list > li').count(), 4);
       await enable(fixture.documents, 'documents');
-      await page.locator('.guavajam-search-filters summary .guavajam-disclosure-arrow').click();
+      await clickDisclosureArrow(page);
       await page.locator('select[name=sort]').selectOption('title');
       await waitTotal(fixture.documents, 'documents');
       await query('Appendix 23', 1, 'documents');

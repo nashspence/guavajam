@@ -135,7 +135,10 @@ See [the declared fields](#metadata).
             self.assertIn(value, header)
             self.assertNotIn(value, body)
         self.assertLess(header.index('>Rights</h2>'), header.index('>Locators</h2>'))
-        self.assertLess(header.index('>Locators</h2>'), header.index('Declared metadata'))
+        self.assertLess(header.index('Declared metadata'), header.index('<details class="guavajam-metadata-disclosure">'))
+        self.assertLess(header.index('id="metadata"'), header.index('<details class="guavajam-metadata-disclosure">'))
+        self.assertLess(header.index('<details class="guavajam-metadata-disclosure">'), header.index('>Provenance</h2>'))
+        self.assertIn('Publication metadata</span></summary>', header)
         for name, target in [('index.html', 'supporting/note.html#metadata'),
                              ('supporting/note.html', '#metadata')]:
             html = (self.read / name).read_text()

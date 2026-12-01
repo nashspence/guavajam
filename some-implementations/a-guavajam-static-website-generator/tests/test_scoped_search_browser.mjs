@@ -6,7 +6,7 @@ import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
 import {picker, openPicker, metadataField, metadataValue, facetOptions} from './picker_contract.mjs';
-import {fixedPageHorizontalScroll, searchEvidence, recordTitleTypography} from './interaction_contract.mjs';
+import {clickDisclosureArrow, fixedPageHorizontalScroll, searchEvidence, recordTitleTypography} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
 const fixture = JSON.parse(await fs.readFile(fixturePath, 'utf8'));
@@ -147,7 +147,7 @@ try {
         assert.equal(page.url(), url);
         await open(page);
         await page.locator('input[name=q]').fill(' … ');
-        await page.locator('summary.guavajam-disclosure-summary .guavajam-disclosure-arrow').click();
+        await clickDisclosureArrow(page);
         assert(await page.locator('.guavajam-filter-fields').evaluate(node=>!!node.firstElementChild.querySelector('select[name=sort]')),'Every scope starts with Sort');
         await page.locator('select[name=sort]').selectOption('relevance');
         await page.waitForTimeout(300);
@@ -291,7 +291,7 @@ try {
       const documentsURL = work + 'editions/' + fixture.latest + '/read/documents.html';
       await page.goto(documentsURL);
       await open(page);
-      await page.locator('summary.guavajam-disclosure-summary .guavajam-disclosure-arrow').click();
+      await clickDisclosureArrow(page);
       await metadataField(page,'Literal');
       assert.equal(requests.filter(runtimeRequest).length,0,'Field discovery does not initialize the search index');
       await metadataValue(page,'001');await complete(page,1);
@@ -327,7 +327,7 @@ try {
       requests.length = 0;
       await page.goto(documentsURL);
       await open(page);
-      await page.locator('summary.guavajam-disclosure-summary .guavajam-disclosure-arrow').click();
+      await clickDisclosureArrow(page);
       await metadataField(page,'Longliteral'); await metadataValue(page,'İ'.repeat(28000));
       assert(requests.some(runtimeRequest),'Long literal filters apply immediately');
       await page.locator('#guavajam-search button[type=submit]').click();
@@ -339,7 +339,7 @@ try {
       await page.goto(largeStateURL);
       await complete(page,1);
       if (!await page.locator('details.guavajam-search-filters').evaluate(node => node.open))
-        await page.locator('summary.guavajam-disclosure-summary .guavajam-disclosure-arrow').click();
+        await clickDisclosureArrow(page);
       const selectedLarge = page.getByRole('button',{name:/^Remove Longliteral:/});
       await selectedLarge.waitFor();
       assert.equal(await selectedLarge.getAttribute('aria-label'), 'Remove Longliteral: ' + 'İ'.repeat(28000));
@@ -374,7 +374,7 @@ try {
       assert.equal(await selectedVersion.getAttribute('aria-pressed'), 'false');
       assert(!await page.locator('details.guavajam-search-filters').evaluate(node=>node.open),'Inline metadata activation preserves a closed filter reveal');
       await open(page);
-      await page.locator('.guavajam-disclosure-arrow').click();
+      await clickDisclosureArrow(page);
       await metadataField(page,'Versions');
       const valuesPicker = await openPicker(page,'metadata-value');
       await valuesPicker.locator('.sp-status').filter({hasText:/^80 choices/}).waitFor();
@@ -399,7 +399,7 @@ try {
 
       await page.goto(base);
       await open(page);
-      await page.locator('summary.guavajam-disclosure-summary .guavajam-disclosure-arrow').click();
+      await clickDisclosureArrow(page);
       assert.deepEqual((await facetOptions(page,'keyword')).map(item=>item.key),['Currenttag']);
       const subjects = await facetOptions(page,'subject');
       assert.equal(subjects.length,2);
@@ -521,7 +521,7 @@ try {
       const facetRequest=delayed.waitForRequest(request=>new URL(request.url()).pathname.endsWith('/search-facets.js'));
       await delayed.route('**/search-facets.js',async route=>{await blockedFacets;await route.continue();});
       await delayed.goto(work);await open(delayed);
-      await delayed.locator('summary.guavajam-disclosure-summary .guavajam-disclosure-arrow').click();
+      await clickDisclosureArrow(delayed);
       await delayed.locator('input[name=search-scope][value=history]').check();await facetRequest;
       await delayed.locator('input[name=search-scope][value=versions]').check();releaseFacets();
       await delayed.evaluate(async()=>{
