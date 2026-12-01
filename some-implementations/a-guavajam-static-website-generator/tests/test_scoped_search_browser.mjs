@@ -318,9 +318,37 @@ try {
             overflow:getComputedStyle(node).overflowX,bar:getComputedStyle(node).scrollbarWidth,
             pageOverflow:document.documentElement.scrollWidth>innerWidth+1};
         });
-        assert.deepEqual(layout,{below:true,scrollable:true,oneLine:true,overflow:'auto',bar:'none',pageOverflow:false});
+        assert.equal(layout.below,true);
+        assert.equal(layout.scrollable,false);
+        assert.equal(layout.overflow,'visible');
+        assert.equal(layout.pageOverflow,false);
+        assert(await lane.locator('li').evaluateAll(nodes => nodes.every(n=>{
+          const b=n.getBoundingClientRect(), p=n.parentElement.getBoundingClientRect();
+          const button=n.querySelector('button').getBoundingClientRect();
+          return b.right<=p.right+1 && button.width>0 && button.right<=b.right+1;
+        })), 'active filters wrap as complete units with reachable removal controls');
       }
       await page.screenshot({path:path.join(output,name+'-metadata-active-filters.png'),fullPage:true});
+      // Actual signed fixture: 80 ordinary versions and one 28,000-character
+      // value. No visual cap on the collection; preserve literal filter data.
+      for (const width of [320,390,768,1200]) {
+        await page.setViewportSize({width,height:844});
+        const geometry=await facets.evaluate(n=>{
+          const rows=[...n.children], bounds=n.getBoundingClientRect();
+          const long=rows.find(row=>row.dataset.value?.length===28000);
+          const label=long?.querySelector('.guavajam-facet-type');
+          const value=long?.querySelector('.guavajam-facet-value');
+          return {versions:rows.filter(row=>row.dataset.field==='Versions').length,
+            longLength:value?.textContent.length, exact:long?.dataset.value===value?.textContent,
+            labelReadable:label?.scrollWidth<=label?.clientWidth+1,
+            clipped:value?.scrollWidth>value?.clientWidth+1, ellipsis:value&&getComputedStyle(value).textOverflow,
+            contained:rows.every(row=>row.getBoundingClientRect().right<=bounds.right+1),
+            wrap:getComputedStyle(n).flexWrap, pageOverflow:document.documentElement.scrollWidth>innerWidth+1};
+        });
+        assert.deepEqual(geometry,{versions:80,longLength:28000,exact:true,labelReadable:true,
+          clipped:true,ellipsis:'ellipsis',contained:true,wrap:'wrap',pageOverflow:false});
+      }
+      await page.setViewportSize({width:390,height:844});
       await page.goto(documentsURL + '?q=&metadata=' + encodeURIComponent(JSON.stringify([
         {key: 'Literal', values: ['001']}, {key: 'Applies to', values: ['a']}]))); 
       await complete(page, 0);

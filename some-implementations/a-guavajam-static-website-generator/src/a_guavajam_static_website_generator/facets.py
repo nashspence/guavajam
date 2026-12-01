@@ -6,7 +6,8 @@ def facet(kind, key, label, *, field=''):
     name = field if kind == 'metadata' else 'Tag' if kind == 'keyword' else 'Subject'
     extra = ' data-field="' + escape(field, quote=True) + '"' if kind == 'metadata' else ''
     return ('<span class="guavajam-facet guavajam-' + ('tag' if kind == 'keyword' else 'subject' if kind == 'subject' else 'metadata') + '" data-facet="' + kind + '" data-value="' +
-            escape(key, quote=True) + '"' + extra + '><span class="guavajam-facet-type">' +
+            escape(key, quote=True) + '"' + extra + ' title="' + escape(name + ': ' + label, quote=True) +
+            '"><span class="guavajam-facet-type">' +
             escape(name) + '</span> <span class="guavajam-facet-value">' + escape(label) + '</span></span>')
 
 
@@ -22,6 +23,7 @@ def document_facets(fields):
         for literal in values:
             chips.append(facet('metadata', literal, literal or '(empty string)', field=key))
         if not values:
-            chips.append('<span class="guavajam-facet"><span class="guavajam-facet-type">' +
+            chips.append('<span class="guavajam-facet" title="' + escape(key + ': []', quote=True) +
+                         '"><span class="guavajam-facet-type">' +
                          escape(key) + '</span> <span class="guavajam-facet-value">[]</span></span>')
     return facet_line(chips, 'Document metadata')

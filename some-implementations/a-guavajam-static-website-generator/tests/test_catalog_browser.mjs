@@ -73,13 +73,13 @@ try {
         await page.setViewportSize({width, height: 900});
         await page.goto(base + edition + 'read/index.html');
         const menu = page.getByRole('navigation', {name: 'Version links', exact: true});
-        // Three retained actions may fit at normal size. Enlarged text exercises
-        // the real horizontal lane at the narrowest viewport without filler links.
+        // Three retained actions may fit at normal size. Enlarged text
+        // exercises reflow at the narrowest desktop viewport.
         if (width === 320) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
         const pannable = await menu.evaluate(n => n.scrollWidth > n.clientWidth);
-        if (width === 320) assert(pannable, 'narrow version links overflow within their own lane');
-        const rows = await menu.locator('a').evaluateAll(ns => ns.map(n => n.getBoundingClientRect().top));
-        assert(rows.every(top => Math.abs(top - rows[0]) < 1), 'version links remain on one row');
+        assert(!pannable, 'desktop version links reflow within the reading measure');
+        const rows = await menu.locator('a').evaluateAll(ns => ns.map(n => n.getBoundingClientRect().top+scrollY));
+        if (width === 320) assert(rows.some(top => top > rows[0]+1), 'enlarged version links wrap at narrow widths');
         await menu.focus();
         const beforePan = await menu.evaluate(n => n.scrollLeft);
         await page.keyboard.press('ArrowRight');
@@ -90,10 +90,11 @@ try {
           await page.keyboard.press('Tab');
           await page.waitForTimeout(250);
           assert(await link.evaluate(n => n === document.activeElement), 'Tab visits every version link in order');
-          assert(await menu.locator('a').evaluateAll(ns => ns.every(n => Math.abs(n.getBoundingClientRect().top - ns[0].getBoundingClientRect().top) < 1)), 'focused links stay in one row');
+          assert.deepEqual(await menu.locator('a').evaluateAll(ns => ns.map(n=>n.getBoundingClientRect().top+scrollY)),
+            rows, 'focus retains the reflow layout');
           assert(await link.evaluate(n => {
             const box=n.getBoundingClientRect(), lane=n.closest('nav').getBoundingClientRect();
-            return box.left >= lane.left + 5 && box.right <= lane.right - 5;
+            return box.left >= lane.left - 1 && box.right <= lane.right + 1;
           }), 'keyboard focus exposes the complete link and its focus gutter');
         }
         // Switching from the final keyboard-focused control to an earlier
@@ -180,7 +181,7 @@ try {
         assert.equal(await entry.locator('a').textContent(),'Go to section');
         assert(await entry.evaluate(n => {
           const css=getComputedStyle(n), link=n.querySelector('a');
-          return css.whiteSpace==='nowrap' && css.overflowX==='auto' &&
+          return css.whiteSpace==='normal' && css.overflowX==='visible' &&
             link===n.firstElementChild && Number(getComputedStyle(n).fontWeight)===400;
         }));
       }
@@ -194,16 +195,14 @@ try {
         });
       }),'contents rows use compact paragraph leading, including nested sections');
       const entry = page.locator('.guavajam-contents-entry').first();
-      await entry.evaluate(n => n.append(' A deliberately long contents entry for native horizontal reading.'.repeat(12)));
-      assert(await entry.evaluate(n => n.scrollWidth > n.clientWidth));
-      await entry.focus();await page.keyboard.press('ArrowRight');await page.waitForTimeout(250);
-      assert(await entry.evaluate(n => n.scrollLeft > 0), 'Contents entries pan with the keyboard');
-      await page.keyboard.press('Tab');
-      assert(await entry.evaluate(n => getComputedStyle(n).whiteSpace === 'nowrap' && getComputedStyle(n).overflowX === 'auto'),
-        'focusing the leading link keeps its Contents entry in one scroll lane');
+      await entry.locator('.guavajam-link-label').evaluate(n => n.append(' A deliberately long contents entry for native wrapping.'.repeat(12)));
+      assert(await entry.evaluate(n => n.scrollWidth <= n.clientWidth + 1 &&
+        n.getBoundingClientRect().height > 2*parseFloat(getComputedStyle(n).lineHeight)));
+      await entry.focus(); await page.keyboard.press('Tab');
+      assert(await entry.evaluate(n => n.querySelector('a')===document.activeElement &&
+        getComputedStyle(n).whiteSpace === 'normal' && getComputedStyle(n).overflowX === 'visible'),
+        'focused Contents entries retain their natural wrapping');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-      assert(await entry.evaluate(n => getComputedStyle(n).scrollbarWidth === 'none' ||
-        getComputedStyle(n,'::-webkit-scrollbar').display === 'none'), 'Contents overflow has no visible bar');
       await page.reload();
       await page.locator('.guavajam-contents-list a[href="index.html#opening"]').click();
       assert(page.url().endsWith('/read/index.html#opening'));

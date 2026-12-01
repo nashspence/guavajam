@@ -38,9 +38,9 @@ def search_submit():
 
 def search_listing_open(title, total, *, controls='', result_class='guavajam-editions',
                         feed_href=None, feed_title=None, database_href=None, dedicated=False):
-    """One stable heading, reserved feedback slots and a right-origin count lane."""
+    """One stable heading, reserved feedback slots and coherent reflow groups."""
     body = '<section class="guavajam-listing" aria-labelledby="guavajam-works-heading">'
-    body += '<div class="guavajam-list-header guavajam-scrollline">'
+    body += '<div class="guavajam-list-header guavajam-scrollline"><div class="guavajam-list-identity">'
     if database_href or controls:
         body += '<span class="guavajam-search-toggle-slot">'
         if database_href:
@@ -68,9 +68,9 @@ def search_listing_open(title, total, *, controls='', result_class='guavajam-edi
                  '<span class="guavajam-search-cancel-slot"><button id="guavajam-search-cancel" '
                  'class="guavajam-page-control" type="button" hidden aria-label="Cancel search" '
                  'title="Cancel search">' + link_icon('x', 'Cancel search') + '</button></span>')
-    body += ('<div class="guavajam-list-count guavajam-scrollline" tabindex="0" role="group" aria-label="List count">'
+    body += ('</div><div class="guavajam-list-status"><div class="guavajam-list-count guavajam-scrollline" tabindex="0" role="group" aria-label="List count">'
              '<p class="guavajam-meta" id="guavajam-search-status" role="status" aria-live="polite">'
-             + str(total) + ' total</p></div>' + feed_link + '</div>' + controls +
+             + str(total) + ' total</p></div>' + feed_link + '</div></div>' + controls +
              '<hr class="guavajam-list-divider"' + (' hidden' if dedicated else '') + '>')
     if controls:
         body += ('<span id="guavajam-search-progress-status" class="guavajam-visually-hidden" '
@@ -245,7 +245,7 @@ def _write_contents(output, entries, *, collection, site_origin=None):
                     '<li><p class="guavajam-contents-entry guavajam-scrollline" tabindex="0" aria-label="Contents entry: ' + escape(node['record']['title'], quote=True) + '">'
                     '<a class="guavajam-contents-link" href="' + escape(reader_href, quote=True) + '#' + escape(node['record']['anchor'], quote=True) +
                     '" aria-label="Go to section ' + escape(node['record']['title'], quote=True) + '">' + link_icon('link', 'Go to section') + '</a>' +
-                    escape(node['record']['title']) + '</p>' +
+                    '<span class="guavajam-link-label">' + escape(node['record']['title']) + '</span></p>' +
                     (contents(node['children']) if node['children'] else '') + '</li>'
                     for node in nodes) + '</ol>'
 

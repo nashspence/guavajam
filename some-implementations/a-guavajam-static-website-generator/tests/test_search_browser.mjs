@@ -277,9 +277,11 @@ try {
         await parityPage.evaluate(() => { document.documentElement.style.fontSize = ''; });
         await parityPage.setViewportSize({width:390,height:900});
         const titleLink = heading;
-        await titleLink.focus(); await titleLink.press('ArrowRight');
-        await parityPage.waitForTimeout(100);
-        assert(await titleLink.evaluate(n => n.scrollLeft > 0), 'long titles are keyboard-scrollable');
+        await titleLink.focus();
+        assert(await titleLink.evaluate(n => n.scrollWidth <= n.clientWidth + 1 &&
+          getComputedStyle(n).overflowX==='visible' &&
+          n.getBoundingClientRect().height > 2*parseFloat(getComputedStyle(n).lineHeight)),
+          'long titles reflow without a hidden desktop scroll lane');
         await keyboardControls(parityPage);
         await parityPage.emulateMedia({media:'print'});
         assert.equal(await heading.evaluate(n => getComputedStyle(n).whiteSpace), 'normal');
@@ -328,6 +330,11 @@ try {
           await mobile.waitForFunction(() => !document.querySelector('#guavajam-search-results').hidden &&
             !document.querySelector('#guavajam-search-results').hasAttribute('aria-busy'));
           await recordTitleTypography(mobile, {stress: true});
+          const compact=await mobile.evaluate(()=>matchMedia('(any-pointer: coarse) and (any-hover: none) and (not (any-pointer: fine)) and (width > 320px)').matches);
+          assert(await mobile.locator('#guavajam-search-results h3').evaluateAll((nodes, compact) =>
+            nodes.every(n=>getComputedStyle(n).overflowX===(compact?'auto':'visible') &&
+              getComputedStyle(n).whiteSpace===(compact?'nowrap':'normal')),compact));
+          await listHeadingOverflow(mobile);
           await fixedPageHorizontalScroll(mobile, {touch: true});
         }
         await phone.close();
@@ -498,8 +505,8 @@ try {
         select.value = option.value;
         select.form.dispatchEvent(new Event('guavajam-facets-change'));
       });
-      // Stress single-line titles, bylines and facets; the document must not
-      // acquire horizontal overflow when an individual row can scroll instead.
+      // Stress long titles, bylines and facets; desktop rows reflow without
+      // acquiring horizontal page overflow.
       await page.locator('#guavajam-search-results h3 .guavajam-link-label').first().evaluate(a => {
         a.textContent = 'Very long work title '.repeat(35);
       });
@@ -520,15 +527,14 @@ try {
             facetWrap: getComputedStyle(facets).whiteSpace};
         });
         assert.equal(layout.overflow, false, `${name}: ${width}px whole-page overflow`);
-        assert.equal(layout.titleScrollable, true);
-        assert.equal(layout.bylineScrollable, true);
-        assert.deepEqual([layout.titleWrap, layout.bylineWrap, layout.facetWrap], ['nowrap', 'nowrap', 'nowrap']);
+        assert.equal(layout.titleScrollable, false);
+        assert.equal(layout.bylineScrollable, false);
+        assert.deepEqual([layout.titleWrap, layout.bylineWrap, layout.facetWrap], ['normal', 'normal', 'normal']);
       }
       // Printed collection rows expose all metadata rather than clipping a
       // screen-only scroller or letting a nonshrinking flex item escape paper.
-      await page.locator('#guavajam-search-results .guavajam-facet').first().evaluate(node => {
-        node.append(document.createTextNode(' A long subject label '.repeat(25)));
-      });
+      const longPrintedFacet=page.locator('#guavajam-search-results .guavajam-facet-value').first();
+      await longPrintedFacet.evaluate(node => node.append(document.createTextNode(' A long subject label '.repeat(25))));
       await page.emulateMedia({media: 'print'});
       const printed = await page.evaluate(() => ({
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
@@ -538,8 +544,7 @@ try {
       assert.equal(printed.overflow, false, `${name}: printed collection metadata leaves the page`);
       assert(printed.rows.every(row => row.wrap === 'normal' && row.overflow === 'visible'));
       await page.emulateMedia({media: 'screen'});
-      await page.locator('#guavajam-search-results .guavajam-facet').first()
-        .evaluate(node => node.lastChild.remove());
+      await longPrintedFacet.evaluate(node => node.lastChild.remove());
       await page.locator('#layout-stress-subject').evaluate(option => option.remove());
       await keyboardControls(page);
       await hoverControls(page);

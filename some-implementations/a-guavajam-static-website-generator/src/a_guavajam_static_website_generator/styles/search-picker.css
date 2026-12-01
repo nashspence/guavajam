@@ -156,6 +156,9 @@
 .sp-page-status { color: var(--sp-muted); font-size: .8rem; }
 .sp-name { max-block-size: 4em; overflow: auto; scrollbar-width: none; }
 .sp-name::-webkit-scrollbar { display: none; }
+/* Selected is an explicit inspection surface; use the existing outer list. */
+.sp-panel:has(.sp-selected[aria-pressed="true"]) .sp-name { max-block-size: none; overflow: visible; }
+.sp-panel:has(.sp-selected[aria-pressed="true"]) .sp-option { align-items: flex-start; }
 .guavajam-collection-pickers { min-block-size: 46px; }
 .guavajam-picker-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
 .guavajam-picker-fields > div, .guavajam-picker-fields .sp-trigger-group { min-inline-size: 0; inline-size: 100%; }

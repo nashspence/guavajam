@@ -107,13 +107,18 @@ class ChromeTests(unittest.TestCase):
                     else:
                         self.assertNotIn('class="guavajam-feed-link"', html)
 
-    def test_shared_list_chrome_scrolls_without_visible_scrollbars(self):
+    def test_shared_list_chrome_reflows_with_compact_touch_enhancement(self):
         styles = (Path(__file__).resolve().parents[1] / 'src/a_guavajam_static_website_generator/styles/catalog.css').read_text()
         for component in ('.guavajam-scrollline', '.guavajam-actions', '.guavajam-pagination',
                           '.guavajam-record-list h3'):
             self.assertIn(component, styles)
         self.assertIn('scrollbar-width: none', styles)
         self.assertIn('flex-wrap: nowrap', styles)
+        self.assertIn('flex-wrap: wrap', styles)
+        self.assertIn('(any-pointer: coarse) and (any-hover: none)', styles)
+        self.assertIn('(not (any-pointer: fine)) and (width > 320px)', styles)
+        self.assertIn('minmax(0, max-content) minmax(0, max-content)', styles)
+        self.assertIn('text-overflow: ellipsis', styles)
         self.assertIn('.guavajam-search-spinner', styles)
         self.assertIn('prefers-reduced-motion: reduce', styles)
         self.assertIn('.guavajam-visually-hidden', styles)

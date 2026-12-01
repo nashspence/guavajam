@@ -1,35 +1,21 @@
 /* The reusable reading palette also belongs to catalog, work and edition covers.
    Scholarly records, not application cards: editorial hierarchy first. */
-/* RTL scroll origin shows the current crumb on the right without JavaScript;
-   inner content stays LTR. Keyboard focus can expose the complete trail. */
+/* Reflow is the ordinary presentation; touch-only screens retain compact lanes. */
 .guavajam-navigation {
-  direction: rtl; overflow-x: auto; overflow-y: hidden; max-width: 100%;
-  border-bottom: 1px solid var(--guavajam-rule);
-  padding: .2rem 0 .7rem; margin: 0 0 .9rem; scrollbar-width: none;
-  font: .91rem/1.55 system-ui, sans-serif;
+  border-bottom: 1px solid var(--guavajam-rule); max-width: 100%;
+  padding: .2rem 0 .7rem; margin: 0 0 .9rem; font: .91rem/1.55 system-ui, sans-serif;
 }
-/* A single-line breadcrumb remains touch/keyboard-scrollable without a
-   permanent scrollbar competing with the editorial heading. */
-.guavajam-navigation::-webkit-scrollbar { display: none; }
 .guavajam-navigation ol {
-  direction: ltr; display: flex; flex-wrap: nowrap; align-items: baseline;
-  gap: .15rem .35rem; list-style: none; width: max-content; min-width: 100%;
-  padding: 0; margin: 0; white-space: nowrap;
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: .15rem .35rem; list-style: none; padding: 0; margin: 0;
 }
-.guavajam-navigation li { display: flex; flex: none; align-items: baseline; margin: 0; }
-.guavajam-navigation li + li::before { content: '/'; color: var(--guavajam-muted); margin: 0 .55rem 0 .15rem; }
+.guavajam-navigation li { display: flex; flex: 0 1 auto; align-items: baseline; margin: 0; min-width: 0; max-width: 100%; }
+.guavajam-navigation li + li::before { content: '/'; color: var(--guavajam-muted); margin: 0 .55rem 0 .15rem; flex: none; }
 .guavajam-navigation a, .guavajam-navigation [aria-current="page"] { padding-block: .2rem; }
-.guavajam-navigation h1 { color: var(--guavajam-ink); font: inherit; font-weight: 600; margin: 0; white-space: nowrap; }
+.guavajam-navigation h1 { color: var(--guavajam-ink); font: inherit; font-weight: 600; margin: 0; }
 .guavajam-navigation [aria-current="page"]:not(h1) { color: var(--guavajam-ink); font-weight: 600; }
-
-/* Keyboard navigation exposes whole crumbs, including long ancestors that a
-   native Tab focus can otherwise leave partly outside the scroll viewport. */
-.guavajam-navigation:is(:focus-visible, :has(:focus-visible)) { direction: ltr; overflow: visible; }
-.guavajam-navigation:is(:focus-visible, :has(:focus-visible)) ol { width: auto; flex-wrap: wrap; white-space: normal; }
-.guavajam-navigation:is(:focus-visible, :has(:focus-visible)) li { min-width: 0; max-width: 100%; }
-.guavajam-navigation:is(:focus-visible, :has(:focus-visible)) :is(a, [aria-current="page"]) {
-  min-width: 0; white-space: normal; overflow-wrap: anywhere;
-}
+.guavajam-navigation :is(a, [aria-current="page"], .guavajam-icon-label) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.guavajam-navigation li > .guavajam-icon-label { flex: 0 1 auto; }
 
 .guavajam-record-link {
   position: relative; display: inline-flex; vertical-align: middle; width: 1.35rem; height: 1.35rem;
@@ -41,27 +27,27 @@
 
 .guavajam-byline, .guavajam-record-list > li > article > .guavajam-meta { color: var(--guavajam-muted); font: .95rem/1.6 system-ui, sans-serif; }
 .guavajam-byline { margin: 0 0 .15rem; }
-/* Long names and metadata scroll as single lines without a
-   visible scrollbar. Native keyboard/touch scrolling remains available. */
-.guavajam-scrollline {
-  max-width: 100%; overflow-x: auto; overflow-y: hidden;
-  white-space: nowrap; scrollbar-width: none; -ms-overflow-style: none;
+/* Titles and context flow within the existing reading measure. */
+.guavajam-scrollline { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.guavajam-record-list h3 { display: block; }
+.guavajam-scrollline .guavajam-icon-label, .guavajam-version-menu .guavajam-icon-label {
+  max-inline-size: 100%; min-inline-size: 0; overflow-wrap: anywhere;
 }
-.guavajam-scrollline::-webkit-scrollbar { display: none; }
-.guavajam-record-list h3 { display: block; white-space: nowrap; }
-.guavajam-record-list h3:has(a:focus-visible) { overflow-x: auto; overflow-y: hidden; white-space: nowrap; }
 .guavajam-facets {
-  display: flex; align-items: baseline; gap: .7rem; margin: .1rem 0 .45rem;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .7rem; margin: .1rem 0 .45rem;
   font: .8rem/1.5 system-ui, sans-serif; color: var(--guavajam-muted);
 }
-/* A partially visible metadata control must become fully readable on Tab. */
-.guavajam-scrollline:where(:not(.guavajam-list-header, .guavajam-selected-filters)):has(:is(a, button):focus-visible) {
-  overflow: visible; white-space: normal; flex-wrap: wrap;
+/* Whole facets move to a fresh line before the two intrinsic tracks shrink.
+   Only leaf text ellipsizes, never the collection or its control outline. */
+.guavajam-facet {
+  display: inline-grid; grid-template-columns: minmax(0, max-content) minmax(0, max-content);
+  align-items: baseline; gap: .3em; flex: none; min-inline-size: 0; max-inline-size: 100%;
+  white-space: nowrap;
 }
-.guavajam-scrollline:has(:is(a, button):focus-visible) .guavajam-facet {
-  max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+.guavajam-facet > :is(.guavajam-facet-type, .guavajam-facet-value) {
+  min-inline-size: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; justify-self: start;
 }
-.guavajam-facet { flex: none; white-space: nowrap; }
 .guavajam-facet-type { font-size: .71em; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .guavajam-facet, .guavajam-facet-value { color: var(--guavajam-ink); }
 .guavajam-facet-type { color: var(--guavajam-muted); }
@@ -107,17 +93,9 @@ button.guavajam-facet-type[aria-pressed="true"] {
 .guavajam-message { white-space: pre-wrap; overflow-wrap: anywhere; }
 .guavajam-directory { margin: .75rem 0 0; }
 .guavajam-directory > :last-child { margin-bottom: 0; }
-/* Keep the manuscript's utility links in one native horizontal scroll lane.
-   Gutters protect outlines; central scroll padding makes focus pan before a
-   link becomes partly clipped, without moving other pointer targets. */
-.guavajam-version-menu {
-  flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; white-space: nowrap;
-  max-width: calc(100% + 12px); padding: 6px; scroll-padding-inline: 45%;
-  margin: calc(.5rem - 6px) -6px calc(1.3rem - 6px); scrollbar-width: none;
-}
-.guavajam-version-menu::-webkit-scrollbar { display: none; }
+.guavajam-version-menu { margin: .5rem 0 1.3rem; }
 /* Keep the menu's compact label; its MIME is in the tooltip and accessible name. */
-.guavajam-version-menu .guavajam-icon-label { position: relative; flex: none; }
+.guavajam-version-menu .guavajam-icon-label { position: relative; flex: 0 1 auto; }
 .guavajam-version-menu .guavajam-link-mime {
   position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; margin: -1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap;
@@ -125,18 +103,7 @@ button.guavajam-facet-type[aria-pressed="true"] {
 
 
 
-/* Scrolling clips descendant outlines. Reserve a six-pixel focus gutter
-   inside each viewport, extending into the page margin without moving text. */
-:is(.guavajam-navigation, .guavajam-scrollline) {
-  padding-inline: 6px; margin-inline: -6px; max-width: calc(100% + 12px);
-  scroll-padding-inline: 6px;
-}
-.guavajam-scrollline { padding-block: 6px; }
-.guavajam-navigation { padding-top: 6px; margin-top: calc(-6px + .2rem); }
-.guavajam-record-list > li > article > .guavajam-scrollline { margin: -6px; }
-.guavajam-record-list > li > article > .guavajam-scrollline:has(+ .guavajam-scrollline) { margin-bottom: 0; }
-.guavajam-record-list > li > article > .guavajam-scrollline + .guavajam-scrollline { margin-top: calc(.35rem - 12px); }
-.guavajam-record-list > li > article > .guavajam-scrollline:last-child { margin-bottom: calc(.35rem - 6px); }
+/* Preserve native focus outlines. */
 :is(.guavajam-actions, .guavajam-navigation, .guavajam-pagination,
     .guavajam-record-list h3, .guavajam-scrollline) :focus-visible { scroll-margin-inline: 6px; }
 
@@ -213,19 +180,20 @@ button.guavajam-facet-type[aria-pressed="true"] {
 
 /* Search and its directory list never need a redundant separator. */
 .guavajam-listing { border: 0; padding-top: 0; min-width: 0; width: 100%; }
-.guavajam-list-header { display: flex; align-items: center; font-size: 1.15rem; gap: var(--guavajam-icon-gap); margin-block: .65rem .45rem; }
-.guavajam-list-header > * { flex: none; margin: 0; }
-/* Like the breadcrumb, start at the right-hand end of an overflowing LTR
-   count. The nested lane uses the remaining space without moving the heading,
-   feedback slots or feed. The outer scrollline still handles extreme zoom. */
-.guavajam-list-header > .guavajam-list-count {
-  flex: 1 1 0; min-inline-size: 2.75rem; margin: 0; padding: 0;
-  direction: rtl; display: flex;
+.guavajam-list-header {
+  display: flex; align-items: center; flex-wrap: wrap; font-size: 1.15rem;
+  gap: var(--guavajam-icon-gap); margin-block: .65rem .45rem;
 }
-.guavajam-list-count > .guavajam-meta {
-  flex: none; min-inline-size: 100%; margin: 0;
-  direction: ltr; text-align: end;
+.guavajam-list-header > :is(.guavajam-list-identity, .guavajam-list-status) {
+  display: flex; align-items: center; gap: var(--guavajam-icon-gap); max-inline-size: 100%;
 }
+.guavajam-list-identity { flex: 0 1 auto; min-inline-size: 0; flex-wrap: wrap; }
+.guavajam-list-identity > * { flex: none; margin: 0; max-inline-size: 100%; }
+.guavajam-list-identity > h2 { min-inline-size: 0; flex: 0 1 auto; overflow-wrap: anywhere; }
+.guavajam-list-status { flex: 1 1 0; min-inline-size: min(100%, 8ch); }
+.guavajam-list-status > .guavajam-list-count { flex: 1 1 0; min-inline-size: 0; margin: 0; padding: 0; }
+.guavajam-list-count > .guavajam-meta { margin: 0; text-align: end; overflow-wrap: anywhere; }
+.guavajam-list-status > .guavajam-feed-link { flex: none; }
 .guavajam-feed-link {
   position: relative; display: inline-flex; align-items: center; justify-content: center; align-self: center;
   width: 1.35rem; height: 1.5rem; color: var(--guavajam-link);
@@ -246,35 +214,21 @@ button.guavajam-facet-type[aria-pressed="true"] {
 .guavajam-site footer { border-top: 1px solid var(--guavajam-rule); padding-top: 1.2rem; margin-top: 1.65rem; font: .83rem/1.65 system-ui, sans-serif; color: var(--guavajam-muted); }
 [hidden] { display: none !important; }
 @media print {
-  .guavajam-index-search, .guavajam-search-toggle-slot, .guavajam-search-progress, .guavajam-directory-enhancement, .guavajam-pagination,
+  .guavajam-index-search, .guavajam-search-toggle-slot, .guavajam-search-progress,
+  .guavajam-search-cancel-slot, .guavajam-directory-enhancement, .guavajam-pagination,
   .guavajam-passage-cite, .guavajam-skip { display: none !important; }
-  .guavajam-scrollline, .guavajam-actions, .guavajam-record-list h3 {
-    overflow: visible; white-space: normal;
+  .guavajam-facet { display: inline; white-space: normal; overflow-wrap: anywhere; }
+  .guavajam-facet > :is(.guavajam-facet-type, .guavajam-facet-value) {
+    white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere;
   }
-  .guavajam-record-list h3 { display: block; }
-  .guavajam-record-list h3 .guavajam-icon-label { display: inline; }
-  .guavajam-record-list h3 .guavajam-icon-label > .guavajam-icon-control { min-block-size: 1.5rem; }
-  .guavajam-facets, .guavajam-actions, .guavajam-list-header { flex-wrap: wrap; }
-  .guavajam-list-header > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
-  .guavajam-list-header > .guavajam-list-count {
-    direction: ltr; min-inline-size: 0; display: block;
-  }
-  .guavajam-list-count > .guavajam-meta {
-    min-inline-size: 0; white-space: normal; overflow-wrap: anywhere;
-  }
-  .guavajam-facet { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-  .guavajam-site .guavajam-navigation { direction: ltr; overflow: visible; border: 0; }
-  .guavajam-site .guavajam-navigation ol { width: auto; white-space: normal; }
-  .guavajam-site .guavajam-navigation li:last-child { min-width: 0; max-width: 100%; }
-  .guavajam-site .guavajam-navigation [aria-current="page"] { white-space: normal; overflow-wrap: anywhere; }
+  .guavajam-site .guavajam-navigation { border: 0; }
   .guavajam-site .guavajam-navigation li:not(:last-child),
   .guavajam-site .guavajam-navigation li::before { display: none; }
   .guavajam-record-list > li { break-inside: avoid; }
 }
 
 /* Keep the form itself within the editorial column. Native inputs/selects
-   may have large min-content widths at mobile font sizes. Only deliberate
-   scrolllines and breadcrumbs should overflow horizontally. */
+   may have large min-content widths at mobile font sizes. */
 .guavajam-site main, .guavajam-index-search, .guavajam-listing,
 .guavajam-directory, .guavajam-directory-enhancement, #guavajam-search,
 #guavajam-search > *, .guavajam-filter-fields, .guavajam-filter-fields > * {
@@ -303,24 +257,13 @@ button.guavajam-facet-type[aria-pressed="true"] {
 .guavajam-contents-list ol { list-style: none; margin: 0; padding: 0; }
 .guavajam-contents-list ol ol { margin-inline-start: 1.35rem; }
 .guavajam-contents-list li { display: flow-root; margin: 0; min-width: 0; }
-.guavajam-contents-list .guavajam-contents-entry { margin-block: -6px; }
+.guavajam-contents-list .guavajam-contents-entry { display: flex; align-items: flex-start; margin-block: 0; }
+.guavajam-contents-entry > .guavajam-contents-link { flex: none; }
+.guavajam-contents-entry > .guavajam-link-label { min-width: 0; overflow-wrap: anywhere; }
 .guavajam-contents-link { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 1em; margin-inline-end: var(--guavajam-icon-gap); vertical-align: -.125em; }
 .guavajam-contents-entry > .guavajam-contents-link {
   position: relative; vertical-align: middle; inset-block-start: var(--guavajam-inline-icon-offset);
 }
-.guavajam-contents-entry:has(a:focus-visible) { overflow-x: auto; overflow-y: hidden; white-space: nowrap; }
-
-
-.guavajam-directory.guavajam-scrollline { max-width: calc(100% + 12px); }
-
-@media print {
-  :is(.guavajam-navigation, .guavajam-scrollline) {
-    padding: 0; margin-inline: 0; max-width: 100%;
-  }
-  .guavajam-record-list h3 { margin-block: 0 .5rem; }
-  .guavajam-site .guavajam-record-list > li > article > .guavajam-scrollline { margin: .35rem 0; }
-}
-
 @media print {
   .guavajam-record-list mark, .guavajam-record-list a:hover mark { color: inherit; background: transparent; text-decoration: underline; }
 }
@@ -355,11 +298,15 @@ button.guavajam-facet-type[aria-pressed="true"] {
 .guavajam-metadata-filters { grid-column: 1 / -1; min-width: 0; border: 0; padding: 0; margin: .3rem 0; }
 .guavajam-metadata-filters > div { min-width: 0; margin-bottom: .5rem; }
 .guavajam-selected-filters {
-  display: flex; align-items: center; gap: .7rem; list-style: none;
-  margin: .3rem -6px 0; padding: 6px; font: .86rem/1.5 system-ui, sans-serif;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .7rem; list-style: none;
+  margin: .3rem 0 0; padding: 0; font: .86rem/1.5 system-ui, sans-serif;
   color: var(--guavajam-ink);
 }
-.guavajam-selected-filters > li { display: inline-flex; align-items: center; gap: var(--guavajam-icon-gap); flex: none; margin: 0; }
+.guavajam-selected-filters > li {
+  display: inline-flex; align-items: center; gap: var(--guavajam-icon-gap);
+  flex: none; min-inline-size: 0; max-inline-size: 100%; margin: 0;
+}
+.guavajam-selected-filters > li > span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #guavajam-search .guavajam-selected-filters button {
   display: inline-grid; place-items: center; flex: none; padding: 0; border: 0;
   background: transparent; min-inline-size: 1.1em; min-block-size: 1.1em;
@@ -371,3 +318,69 @@ button.guavajam-facet-type[aria-pressed="true"] {
 .guavajam-date-status { grid-column: 1 / -1; color: var(--guavajam-muted); font-size: .85rem; margin: 0; }
 
 .guavajam-filter-fields > .guavajam-query-sort { grid-column: 1 / -1; }
+
+/* Compact touch lanes are an enhancement, not a device-width heuristic.
+   Reflow takes precedence at the 320 CSS-pixel accessibility boundary. */
+@media screen and (any-pointer: coarse) and (any-hover: none)
+    and (not (any-pointer: fine)) and (width > 320px) {
+  :is(.guavajam-navigation, .guavajam-scrollline, .guavajam-version-menu) {
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none; white-space: nowrap; overflow-wrap: normal;
+  }
+  :is(.guavajam-navigation, .guavajam-scrollline, .guavajam-version-menu)::-webkit-scrollbar { display: none; }
+  .guavajam-navigation { direction: rtl; }
+  .guavajam-navigation ol { direction: ltr; flex-wrap: nowrap; width: max-content; min-width: 100%; white-space: nowrap; }
+  .guavajam-navigation li { flex: none; max-width: none; }
+  .guavajam-navigation :is(a, [aria-current="page"], .guavajam-icon-label) { max-width: none; white-space: nowrap; overflow-wrap: normal; }
+  .guavajam-navigation li > .guavajam-icon-label { flex: none; }
+  .guavajam-navigation:is(:focus-visible, :has(:focus-visible)) { direction: ltr; overflow: visible; }
+  .guavajam-navigation:is(:focus-visible, :has(:focus-visible)) ol { width: auto; flex-wrap: wrap; white-space: normal; }
+  .guavajam-navigation:is(:focus-visible, :has(:focus-visible)) li { min-width: 0; max-width: 100%; }
+  .guavajam-navigation:is(:focus-visible, :has(:focus-visible)) :is(a, [aria-current="page"], .guavajam-icon-label) {
+    min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+  }
+  .guavajam-scrollline { -ms-overflow-style: none; }
+  .guavajam-scrollline .guavajam-icon-label, .guavajam-version-menu .guavajam-icon-label { max-inline-size: none; overflow-wrap: normal; }
+  .guavajam-record-list h3 { white-space: nowrap; }
+  .guavajam-facets, .guavajam-selected-filters { flex-wrap: nowrap; }
+  .guavajam-facet { display: inline; max-inline-size: none; white-space: nowrap; }
+  .guavajam-facet > :is(.guavajam-facet-type, .guavajam-facet-value),
+  .guavajam-selected-filters > li > span { max-inline-size: none; overflow: visible; text-overflow: clip; white-space: nowrap; }
+  .guavajam-selected-filters > li { max-inline-size: none; }
+  /* Preserve native keyboard access in the compact presentation. */
+  .guavajam-scrollline:where(:not(.guavajam-list-header, .guavajam-selected-filters)):has(:is(a, button):focus-visible) {
+    overflow: visible; white-space: normal; flex-wrap: wrap;
+  }
+  .guavajam-scrollline:has(:is(a, button):focus-visible) .guavajam-facet { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .guavajam-scrollline:has(:is(a, button):focus-visible) .guavajam-facet > :is(.guavajam-facet-type, .guavajam-facet-value) { white-space: normal; overflow-wrap: anywhere; }
+  .guavajam-record-list h3:has(a:focus-visible), .guavajam-contents-entry:has(a:focus-visible) { overflow-x: auto; overflow-y: hidden; white-space: nowrap; }
+  .guavajam-contents-list .guavajam-contents-entry { display: block; margin-block: -6px; }
+  .guavajam-contents-entry > .guavajam-link-label { overflow-wrap: normal; }
+  .guavajam-version-menu {
+    flex-wrap: nowrap; max-width: calc(100% + 12px); padding: 6px; scroll-padding-inline: 45%;
+    margin: calc(.5rem - 6px) -6px calc(1.3rem - 6px);
+  }
+  .guavajam-version-menu .guavajam-icon-label { flex: none; }
+  /* Scrolling viewports need compensating focus gutters. */
+  :is(.guavajam-navigation, .guavajam-scrollline) {
+    padding-inline: 6px; margin-inline: -6px; max-width: calc(100% + 12px); scroll-padding-inline: 6px;
+  }
+  .guavajam-scrollline { padding-block: 6px; }
+  .guavajam-navigation { padding-top: 6px; margin-top: calc(-6px + .2rem); }
+  .guavajam-record-list > li > article > .guavajam-scrollline { margin: -6px; }
+  .guavajam-record-list > li > article > .guavajam-scrollline:has(+ .guavajam-scrollline) { margin-bottom: 0; }
+  .guavajam-record-list > li > article > .guavajam-scrollline + .guavajam-scrollline { margin-top: calc(.35rem - 12px); }
+  .guavajam-record-list > li > article > .guavajam-scrollline:last-child { margin-bottom: calc(.35rem - 6px); }
+  .guavajam-directory.guavajam-scrollline { max-width: calc(100% + 12px); }
+  .guavajam-selected-filters { margin: .3rem -6px 0; padding: 6px; }
+  .guavajam-list-header { flex-wrap: nowrap; }
+  .guavajam-list-header > :is(.guavajam-list-identity, .guavajam-list-status) { display: contents; }
+  .guavajam-list-identity > *, .guavajam-list-status > * { flex: none; margin: 0; max-inline-size: none; }
+  .guavajam-list-identity > h2 { flex: none; }
+  .guavajam-list-status > .guavajam-list-count {
+    flex: 1 1 0; min-inline-size: 2.75rem; margin: 0; padding: 0; direction: rtl; display: flex;
+  }
+  .guavajam-list-count > .guavajam-meta { flex: none; min-inline-size: 100%; direction: ltr; }
+}
+@media print {
+  .guavajam-selected-filters > li > span { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+}

@@ -121,6 +121,7 @@ if (form) (async () => {
     button.setAttribute('aria-pressed', 'false');
     button.textContent = kind === 'metadata' ? field : kind === 'keyword' ? 'Tag' : 'Subject';
     button.setAttribute('aria-label', 'Filter by ' + button.textContent + ': ' + label);
+    facet.title = button.textContent + ': ' + label;
     const value = document.createElement('span'); value.className = 'guavajam-facet-value'; appendText(value, label);
     facet.append(button, document.createTextNode(' '), value);
     return facet;
@@ -209,7 +210,7 @@ if (form) (async () => {
       const values = Array.isArray(value) ? value : [value];
       for (const literal of values) line.append(facetButton('metadata', literal, literal || '(empty string)', field));
       if (!values.length) {
-        const chip = document.createElement('span'); chip.className = 'guavajam-facet';
+        const chip = document.createElement('span'); chip.className = 'guavajam-facet'; chip.title = field + ': []';
         const name = document.createElement('span'); name.className = 'guavajam-facet-type'; name.textContent = field;
         const text = document.createElement('span'); text.className = 'guavajam-facet-value'; text.textContent = '[]';
         chip.append(name, document.createTextNode(' '), text); line.append(chip);
