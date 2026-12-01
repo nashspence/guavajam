@@ -91,11 +91,11 @@
 .sp-root :is(.sp-close, .sp-prev, .sp-next):not(:disabled, [aria-disabled="true"]):hover { color: var(--guavajam-link-hover); }
 .sp-searchbox { display: flex; align-items: center; }
 .sp-search, .sp-view, .sp-done {
+  appearance: none; -webkit-appearance: none;
   font: inherit; min-block-size: var(--guavajam-control-height); border: 1px solid var(--sp-border);
   border-radius: var(--guavajam-control-radius); padding: .45rem var(--guavajam-control-inset);
 }
 .sp-search {
-  appearance: none; -webkit-appearance: none;
   inline-size: 100%; min-inline-size: 0; block-size: var(--guavajam-control-height); background: var(--sp-bg);
 }
 .sp-search::placeholder { color: var(--sp-muted); opacity: 1; }

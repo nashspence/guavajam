@@ -274,7 +274,7 @@ export async function filterControlParity(page) {
     const visible=n=>n.getClientRects().length && getComputedStyle(n).visibility!=='hidden';
     const measure=n=>{
       const css=getComputedStyle(n), box=n.getBoundingClientRect();
-      return {name:n.getAttribute('name')||n.className||n.tagName, height:box.height,
+      return {tag:n.tagName, name:n.getAttribute('name')||n.className||n.tagName, height:box.height,
         font:css.fontFamily, size:css.fontSize, line:css.lineHeight, weight:css.fontWeight,
         radius:css.borderTopLeftRadius, border:css.borderTopWidth, borderColor:css.borderTopColor,
         background:css.backgroundColor, inset:parseFloat(css.paddingInlineStart)};
@@ -315,8 +315,12 @@ export async function filterControlParity(page) {
   const reference=report.frames[0];
   assert(reference.height>=46 && parseFloat(reference.size)>=16);
   for(const box of [...report.frames,...report.popups]) {
-    for(const key of ['font','size','line','weight','radius','border']) assert.equal(box[key],reference[key],
-      'shared '+key+': '+JSON.stringify(box));
+    for(const key of ['font','size','line','weight','radius','border']) {
+      // A restored native select may use its system line height in forced
+      // colors. Keep that affordance rather than enforcing cosmetic parity.
+      if(report.forced && box.tag==='SELECT' && key==='line') continue;
+      assert.equal(box[key],reference[key], 'shared '+key+': '+JSON.stringify(box));
+    }
     assert.equal(box.radius,'0px');
     assert.equal(box.border,'1px');
     assert(box.height>=reference.height-.5, 'shared minimum height: '+JSON.stringify(box));

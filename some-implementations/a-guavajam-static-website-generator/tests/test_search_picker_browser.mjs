@@ -59,13 +59,25 @@ try {
       assert.equal(await nativeState.count(),2);
       for (const select of await nativeState.all()) assert(await select.isHidden(),'Internal state selectors never flash before the pickers');
       const slot=page.locator('.guavajam-collection-pickers'), dates=page.locator('.guavajam-date-range');
-      const beforeLoad={row:await slot.boundingBox(),dates:await dates.boundingBox()};
+      const loadingGeometry=async()=>{
+        const boxes=[];
+        for(const width of [320,390,1100]) {
+          await page.setViewportSize({width,height:844});
+          for(const size of ['100%','200%']) {
+            await page.evaluate(size=>{document.documentElement.style.fontSize=size;},size);
+            boxes.push({width,size,row:await slot.boundingBox(),dates:await dates.boundingBox()});
+          }
+        }
+        await page.evaluate(()=>{document.documentElement.style.fontSize='';});
+        return boxes;
+      };
+      const beforeLoad=await loadingGeometry();
       assert.equal(await slot.locator('.sp-root').count(),0);
       for (let n=0;n<2;n++) await clickDisclosureArrow(page);
       releaseFacets();
       await slot.locator('.sp-trigger').last().waitFor();
-      const afterLoad={row:await slot.boundingBox(),dates:await dates.boundingBox()};
-      assert.deepEqual(afterLoad,beforeLoad,'The picker slot and following date controls keep exactly the same geometry during a slow first load');
+      const afterLoad=await loadingGeometry();
+      assert.deepEqual(afterLoad,beforeLoad,'The picker slot and following dates keep their geometry at ordinary and enlarged text, including reflow');
       assert.equal(await slot.locator('.sp-root').count(),2,'Closing during import cannot mount duplicate controls');
       await page.unroute('**/search-facets.js');
       await filterControlParity(page);

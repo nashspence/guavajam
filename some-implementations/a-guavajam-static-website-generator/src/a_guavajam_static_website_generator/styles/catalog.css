@@ -171,6 +171,7 @@ button.guavajam-facet-type[aria-pressed="true"] {
 .guavajam-index-search :where(.guavajam-query-field > input, .guavajam-select-shell > select,
     .guavajam-date-range input[type="date"], .guavajam-search-submit > button,
     .guavajam-search-recovery > button, #guavajam-search-reload, .guavajam-picker-placeholder) {
+  appearance: none; -webkit-appearance: none;
   font: var(--guavajam-control-font-size)/1.5 system-ui, sans-serif;
   min-block-size: var(--guavajam-control-height); max-inline-size: 100%;
   padding: .45rem var(--guavajam-control-inset); border: 1px solid var(--guavajam-border);
@@ -178,8 +179,7 @@ button.guavajam-facet-type[aria-pressed="true"] {
 }
 .guavajam-index-search :where(.guavajam-query-field > input, .guavajam-select-shell > select,
     .guavajam-date-range input[type="date"], .guavajam-picker-placeholder) {
-  appearance: none; -webkit-appearance: none; display: block;
-  inline-size: 100%; min-inline-size: 0; block-size: var(--guavajam-control-height);
+  display: block; inline-size: 100%; min-inline-size: 0; block-size: var(--guavajam-control-height);
 }
 .guavajam-index-search :where(.guavajam-search-submit > button, .guavajam-search-recovery > button, #guavajam-search-reload) {
   color: var(--guavajam-link); cursor: pointer; overflow-wrap: anywhere;
