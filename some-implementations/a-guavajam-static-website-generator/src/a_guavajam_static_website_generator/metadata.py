@@ -16,8 +16,24 @@ SUBJECT_FIELDS = (
 )
 
 
-def _field(label, value, *, css='', heading=False):
-    content = escape(str(value))
+def _literal_value(value):
+    """Display exact declared values, including the distinction between empties."""
+    def empty(kind):
+        return '<span class="guavajam-metadata-empty">(empty ' + kind + ')</span>'
+
+    def text(item):
+        return escape(item) if item else empty('string')
+
+    if isinstance(value, list):
+        if not value:
+            return empty('list')
+        return ('<ul class="guavajam-metadata-values" role="list">' +
+                ''.join('<li>' + text(item) + '</li>' for item in value) + '</ul>')
+    return text(value)
+
+
+def _field(label, value, *, css='', heading=False, literal=False):
+    content = _literal_value(value) if literal else escape(str(value))
     if heading:
         content = '<h1>' + content + '</h1>'
     return ('<div class="guavajam-metadata-field' + (' ' + css if css else '') + '">'
@@ -50,9 +66,11 @@ def reader_metadata(*, facts, publication, source, revision, source_sha256, view
     """Present only supplied verified facts; draft readers invent no issuance record.
 
     Generated section IDs avoid source IDs. The declared-metadata source anchor
-    remains on that section with exactly one source permalink for citation tools.
+    remains on its own group with exactly one source permalink for citation tools.
     """
     used = set(used)
+    if metadata_anchor:
+        used.add(metadata_anchor)
 
     def fresh(base):
         identifier, number = base, 1
@@ -62,17 +80,13 @@ def reader_metadata(*, facts, publication, source, revision, source_sha256, view
         used.add(identifier)
         return identifier
 
-    def group(name, identifier, content, *, empty=None, source_anchor=False):
-        identifier = identifier if source_anchor else fresh(identifier)
+    def group(name, identifier, content):
+        identifier = fresh(identifier)
         heading = fresh(identifier + '-heading')
-        control = (' <a class="guavajam-permalink" lang="en" href="#' + escape(identifier, quote=True) +
-                   '" aria-label="Permalink to declared metadata">' + link_icon('hash', 'Permalink') + '</a>'
-                   if source_anchor else '')
-        body = ('<dl class="guavajam-metadata-fields">' + content + '</dl>' if content or empty is None
-                else '<p>' + escape(empty) + '</p>')
         return ('<section class="guavajam-metadata-branch" id="' + escape(identifier, quote=True) +
                 '" aria-labelledby="' + heading + '"><h2 id="' + heading + '">' +
-                escape(name) + control + '</h2>' + body + '</section>')
+                escape(name) + '</h2><dl class="guavajam-metadata-fields">' + content +
+                '</dl></section>')
 
     manuscript = source == 'content/manuscript.md'
     introduction = _field('Title', facts['title'], heading=True)
@@ -144,17 +158,21 @@ def reader_metadata(*, facts, publication, source, revision, source_sha256, view
     identifier = fresh('locators'); heading = fresh(identifier + '-heading')
     context += ('<section class="guavajam-metadata-branch" id="' + identifier + '" aria-labelledby="' + heading +
              '"><h2 id="' + heading + '">Locators</h2>' + locator_body + '</section>')
-    if not manuscript:
-        declared = ''
-        for label, value in fields:
-            content = ('<ul>' + ''.join('<li>' + escape(item) + '</li>' for item in value) + '</ul>'
-                       if isinstance(value, list) else escape(value))
-            declared += '<div class="guavajam-metadata-field"><dt>' + escape(label) + '</dt><dd>' + content + '</dd></div>'
-        body += group('Declared metadata', metadata_anchor or 'declared', declared,
-                      empty='No document metadata declared.', source_anchor=bool(metadata_anchor))
-    # The committed document's own declaration remains immediately visible,
-    # with its original source anchor. Publication context is always present
-    # in the HTML, but opens only at the reader's request.
+    if not manuscript and fields:
+        if not metadata_anchor:
+            raise ValueError('declared document metadata requires its verified source anchor')
+        anchor = escape(metadata_anchor, quote=True)
+        declared = ''.join(_field(label, value, literal=True) for label, value in fields)
+        # The adjacent lists read as one introduction, but only the committed
+        # declared values own this passage identity and its citation controls.
+        body += ('<div class="guavajam-declared-metadata" id="' + anchor +
+                 '" role="group" aria-label="Declared metadata">'
+                 '<div class="guavajam-metadata-passage-controls">'
+                 '<a class="guavajam-permalink" lang="en" href="#' + anchor +
+                 '" aria-label="Permalink to declared metadata">' + link_icon('hash', 'Permalink') +
+                 '</a></div><dl class="guavajam-metadata-fields">' + declared + '</dl></div>')
+    # Publication context is always present in the HTML, but opens only
+    # at the reader's request.
     body += ('<details class="guavajam-metadata-disclosure">' +
              disclosure_summary('Publication metadata') + context + '</details>')
     return '<header class="guavajam-reader-metadata">' + body + '</header>'

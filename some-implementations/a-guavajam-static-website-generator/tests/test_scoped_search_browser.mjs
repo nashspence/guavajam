@@ -6,7 +6,7 @@ import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
 import {picker, openPicker, metadataField, metadataValue, facetOptions} from './picker_contract.mjs';
-import {clickDisclosureArrow, fixedPageHorizontalScroll, searchEvidence, recordTitleTypography} from './interaction_contract.mjs';
+import {clickDisclosureArrow, fixedPageHorizontalScroll, searchEvidence, recordTitleTypography, publicationMetadataDisclosure, publicationMetadataPrint} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
 const fixture = JSON.parse(await fs.readFile(fixturePath, 'utf8'));
@@ -565,6 +565,72 @@ try {
       assert.equal(await staticPage.locator('#guavajam-static-section li').count(), 3);
       assert(await staticPage.locator('#guavajam-index-search').isHidden());
       assert.equal(await staticPage.locator('a[rel=alternate]').count(), 0);
+      // The signed fixture already has 80 version literals and a very long
+      // scalar. Exercise the actual reader, independent of the search runtime.
+      const noteURL = work + 'editions/' + fixture.latest + '/read/supporting/note.html';
+      for (const width of [320, 390, 768, 1200]) {
+        await staticPage.setViewportSize({width, height: 900});
+        await staticPage.goto(noteURL);
+        const group = staticPage.locator('.guavajam-declared-metadata');
+        assert.equal(await group.getAttribute('id'), 'metadata');
+        assert.equal(await group.locator('h2').count(), 0);
+        assert.equal(await group.locator('a[href="#metadata"]').count(), 1);
+        const cite = group.locator('a.guavajam-passage-cite[download]');
+        assert.equal(await cite.getAttribute('href'), 'note.cite/passage/metadata.json');
+        if (width === 390) {
+          const destination = new URL(await cite.getAttribute('href'), staticPage.url());
+          const response = await staticPage.request.get(destination.href);
+          assert.equal(response.status(), 200);
+          const before = staticPage.url(), downloading = staticPage.waitForEvent('download');
+          await cite.click();
+          const download = await downloading;
+          assert.equal(await download.failure(), null);
+          const bytes = await fs.readFile(await download.path());
+          assert.deepEqual(bytes, await response.body());
+          const citation = JSON.parse(bytes);
+          assert.equal(citation.anchor, 'metadata');
+          assert.equal(citation.document, 'content/supporting/note.md');
+          assert.equal(citation.revision, fixture.latest);
+          assert.equal(staticPage.url(), before);
+        }
+        const versionRow = group.locator('.guavajam-metadata-field').filter({has: staticPage.locator('dt', {hasText: /^Versions$/})});
+        const items = versionRow.locator('ul.guavajam-metadata-values > li');
+        assert.deepEqual(await items.allTextContents(), Array.from({length:80}, (_, n) => '1.' + n + '.0'));
+        assert(await items.evaluateAll(nodes => {
+          const list = nodes[0].parentElement, box = list.getBoundingClientRect();
+          const rows = new Set(nodes.map(n => Math.round(n.getBoundingClientRect().top)));
+          return rows.size < nodes.length && nodes.every(n => n.getBoundingClientRect().right <= box.right + 1);
+        }), 'version values pack into wrapping native list rows');
+        const literal = group.locator('.guavajam-metadata-field').filter({has: staticPage.locator('dt', {hasText: /^Literal$/})});
+        assert.equal(await literal.locator('dd').textContent(), '001');
+        const empty = group.locator('.guavajam-metadata-field').filter({has: staticPage.locator('dt', {hasText: /^Empty$/})});
+        assert.equal(await empty.locator('.guavajam-metadata-empty').textContent(), '(empty list)');
+        await group.locator('a[href="#metadata"]').focus();
+        await staticPage.keyboard.press('Tab');
+        assert(await cite.evaluate(n => n === document.activeElement));
+        await staticPage.keyboard.press('Tab');
+        assert(await staticPage.locator('.guavajam-metadata-disclosure > summary').evaluate(n => n === document.activeElement));
+        const geometry = () => group.evaluate(n => {
+          const r = n.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height];
+        });
+        const before = await geometry();
+        await group.locator('a[href="#metadata"]').click();
+        assert.equal(new URL(staticPage.url()).hash, '#metadata');
+        const after = await geometry();
+        assert(after.every((value, index) => Math.abs(value - before[index]) < .01),
+          name + ' native fragment cue preserves declared geometry within .01 CSS px: ' +
+          JSON.stringify({before, after}));
+        assert(await group.evaluate(n => n.matches(':target') &&
+          getComputedStyle(n, '::before').borderInlineStartWidth !== '0px' &&
+          getComputedStyle(n.previousElementSibling).backgroundColor === 'rgba(0, 0, 0, 0)'));
+        await publicationMetadataDisclosure(staticPage);
+        assert(await staticPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+        await staticPage.emulateMedia({media: 'print'});
+        await publicationMetadataPrint(staticPage);
+        assert(await group.locator('.guavajam-metadata-passage-controls').isHidden());
+        assert(await items.evaluateAll(nodes => nodes.every(n => n.getBoundingClientRect().height > 0)));
+        await staticPage.emulateMedia({media: 'screen'});
+      }
       await staticContext.close();
       assert.deepEqual(errors, []);
       reports.push({engine: name, passed: true, prepared_surfaces: 4, first_input_activation: true, scoped_artifacts: true,

@@ -375,9 +375,7 @@ if (form) (async () => {
           meta.setAttribute('aria-label', 'Version date and source');
           const date = document.createElement('time'); date.dateTime = row.published; appendText(date, row.published);
           const revision = document.createElement('code'); revision.title = row.revision; appendText(revision, row.revision.slice(0, 12));
-          const metadata = recordLink(workURL('editions/' + row.revision + '/read/index.html'),
-            'Metadata for ' + row.title, 'info');
-          meta.append(date, document.createTextNode(' · '), revision, document.createTextNode(' '), metadata);
+          meta.append(date, document.createTextNode(' · '), revision);
           article.append(meta);
         }
         if (resultKind === 'documents') {

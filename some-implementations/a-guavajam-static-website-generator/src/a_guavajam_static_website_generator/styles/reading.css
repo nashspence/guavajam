@@ -692,13 +692,12 @@ figure.guavajam-turn:target > figcaption.guavajam-turn-attribution { color: var(
 details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { transform: rotate(90deg); }
 .guavajam-disclosure-label { color: var(--guavajam-ink); }
 
-/* Bibliographic metadata is one readable outline: titled branches with
-   narrower indented leaves, not three competing record pages or UI cards. */
+/* Metadata fields share the ordinary reading edge. Only actual nesting
+   (a subject's additional authority and classification fields) has a rail. */
 .guavajam-metadata-branch { margin: 1.65rem 0; scroll-margin-top: 1rem; }
 .guavajam-metadata-branch h2 { font: 600 1.16rem/1.45 system-ui, sans-serif; margin: 0 0 .65rem; }
 .guavajam-metadata-fields {
-  border-inline-start: 2px solid var(--guavajam-border);
-  padding-inline-start: 1rem; margin: 0; min-width: 0;
+  margin: 0; min-width: 0;
 }
 .guavajam-metadata-field {
   display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
@@ -712,8 +711,7 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
 .guavajam-metadata-locators { list-style: none; padding: 0; margin: 0; }
 .guavajam-metadata-locators > li { margin: 0 0 .95rem; }
 .guavajam-metadata-leaf {
-  border-inline-start: 2px solid var(--guavajam-border);
-  padding: .15rem 0 .2rem 1rem; min-width: 0;
+  padding: .15rem 0 .2rem; min-width: 0;
 }
 .guavajam-metadata-kind {
   margin: 0 0 .05rem; color: var(--guavajam-muted);
@@ -723,14 +721,38 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
   font: 600 1.04rem/1.45 system-ui, sans-serif; margin: 0 0 .25rem;
   overflow-wrap: anywhere;
 }
-.guavajam-metadata-leaf .guavajam-metadata-fields { margin: .35rem 0 0 .35rem; }
+.guavajam-metadata-leaf > .guavajam-metadata-fields {
+  border-inline-start: 2px solid var(--guavajam-border);
+  padding-inline-start: 1rem; margin: .35rem 0 0;
+}
 @media (max-width: 580px) {
   .guavajam-metadata-field { grid-template-columns: minmax(0, 1fr); row-gap: .1rem; }
 }
 .guavajam-reader-metadata .guavajam-metadata-field h1 { margin: 0; font: inherit; }
-/* Keep declared source facts visible. The native reveal occupies one compact
-   line; expanded publication context uses the same measure and field rails. */
-.guavajam-reader-metadata > .guavajam-metadata-branch { margin-block-end: 0; }
+/* The declared group shares the introductory measure, retaining its own
+   ordinary source-target tint and margin cue only while targeted. */
+.guavajam-metadata-passage-controls {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; min-width: 0;
+}
+.guavajam-metadata-passage-controls > :is(.guavajam-permalink, .guavajam-passage-cite) {
+  margin: 0; flex: none;
+}
+/* Literal sequences are native lists, not facets or links. Fit whole short
+   values on a line; wrap a longer value without discarding its text. */
+.guavajam-metadata-values {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .55rem;
+  list-style: disc outside; padding: 0; margin: 0; min-width: 0;
+}
+.guavajam-metadata-values > li {
+  flex: 0 1 auto; min-inline-size: 0; max-inline-size: calc(100% - 1em);
+  margin: 0; margin-inline-start: 1em; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.guavajam-metadata-values > li::marker { color: var(--guavajam-muted); font-size: .8em; }
+.guavajam-metadata-empty { color: var(--guavajam-muted); font-style: italic; }
+@media print {
+  .guavajam-metadata-passage-controls { display: none; }
+}
+/* The native reveal occupies one compact line. */
 .guavajam-metadata-disclosure { margin: .75rem 0 0; min-width: 0; }
 .guavajam-metadata-disclosure > summary {
   font: 600 .86rem/1.5 system-ui, sans-serif; width: fit-content; padding: .3rem 0;
