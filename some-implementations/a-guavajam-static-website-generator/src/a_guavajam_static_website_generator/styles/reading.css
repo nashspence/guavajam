@@ -732,10 +732,10 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
 /* Paint the source-target wash into a gutter without moving any facts or
    changing the reading measure when a declared-metadata fragment is opened. */
 @media screen {
-  .guavajam-edition .guavajam-declared-metadata:target {
+  .guavajam-edition div.guavajam-declared-metadata:target {
     background: transparent; isolation: isolate;
   }
-  .guavajam-edition .guavajam-declared-metadata:target::before {
+  .guavajam-edition div.guavajam-declared-metadata:target::before {
     inset: -.35rem -.6rem; inline-size: auto; z-index: -1;
   }
 }
