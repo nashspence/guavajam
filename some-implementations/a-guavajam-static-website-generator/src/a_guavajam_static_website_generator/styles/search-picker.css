@@ -29,7 +29,7 @@
 .sp-root svg { flex: none; inline-size: 1.1em; block-size: 1.1em; }
 .sp-trigger-group {
   display: inline-flex; align-items: stretch; min-inline-size: 0; max-inline-size: 100%;
-  min-block-size: var(--guavajam-filter-control-height);
+  block-size: var(--guavajam-filter-control-height); min-block-size: var(--guavajam-filter-control-height);
   border: 1px solid var(--sp-border); border-radius: .65rem; background: var(--sp-bg);
 }
 
@@ -162,7 +162,7 @@
 .guavajam-collection-pickers { min-block-size: var(--guavajam-filter-control-height); font: max(.94rem, 16px)/1.5 system-ui, sans-serif; }
 .guavajam-picker-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
 .guavajam-picker-fields > div, .guavajam-picker-fields .sp-trigger-group { min-inline-size: 0; inline-size: 100%; }
-#guavajam-search .guavajam-picker-fields > div > button:only-child { inline-size: 100%; min-block-size: var(--guavajam-filter-control-height); border-radius: .65rem; text-align: start; }
+#guavajam-search .guavajam-picker-fields > div > button:only-child { inline-size: 100%; block-size: var(--guavajam-filter-control-height); min-block-size: var(--guavajam-filter-control-height); border-radius: .65rem; text-align: start; }
 
 #guavajam-search .sp-root button:is(:disabled, [aria-disabled="true"]) { color: var(--sp-muted); opacity: 1; cursor: default; }
 #guavajam-search .sp-root button:not(:disabled, [aria-disabled="true"]) > .guavajam-icon { color: var(--sp-accent); }

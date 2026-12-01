@@ -161,7 +161,7 @@ button.guavajam-facet-type[aria-pressed="true"] {
 #guavajam-search :is(input, select) { font-size: max(.9rem, 16px); }
 #guavajam-search input { display: block; width: 100%; min-width: 0; background: var(--guavajam-paper); color: var(--guavajam-ink); border: 1px solid var(--guavajam-border); }
 #guavajam-search :is(select, .sp-root, .guavajam-picker-fields > div > button:only-child) { font: max(.94rem, 16px)/1.5 system-ui, sans-serif; }
-#guavajam-search select { min-block-size: var(--guavajam-filter-control-height); padding: .45rem .7rem; width: 100%; background: var(--guavajam-paper); color: var(--guavajam-ink); border: 1px solid var(--guavajam-border); }
+#guavajam-search select { block-size: var(--guavajam-filter-control-height); min-block-size: var(--guavajam-filter-control-height); padding: .45rem .7rem; width: 100%; background: var(--guavajam-paper); color: var(--guavajam-ink); border: 1px solid var(--guavajam-border); }
 #guavajam-search button, .guavajam-index-search button {
   color: var(--guavajam-link); background: transparent; border: 1px solid var(--guavajam-border); cursor: pointer;
 }
