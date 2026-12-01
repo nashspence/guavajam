@@ -94,7 +94,12 @@ button.guavajam-facet-type[aria-pressed="true"] {
 .guavajam-record-list h3 { min-width: 0; max-width: 100%; }
 .guavajam-record-list > li:first-child { padding-top: .5rem; }
 .guavajam-record-list > li:last-child { border-bottom: 0; padding-bottom: 0; }
-.guavajam-record-list h3 { font-size: 1.25rem; margin: 0 0 .5rem; }
+.guavajam-record-list h3 {
+  font-size: 1.25rem; margin: 0 0 .5rem;
+  /* Equal record-title prominence, including independently scrolling labels.
+     Preserve relative sizing and user zoom; avoid automatic text inflation. */
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
 .guavajam-record-list > li > article > p { margin: .35rem 0; }
 .guavajam-record-list .guavajam-citation { margin: .8rem 0; }
 .guavajam-editions li time, .guavajam-editions li code { display: inline; }

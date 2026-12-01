@@ -6,7 +6,7 @@ import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
 import {picker, openPicker, metadataField, metadataValue, facetOptions} from './picker_contract.mjs';
-import {fixedPageHorizontalScroll, searchEvidence} from './interaction_contract.mjs';
+import {fixedPageHorizontalScroll, searchEvidence, recordTitleTypography} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
 const fixture = JSON.parse(await fs.readFile(fixturePath, 'utf8'));
@@ -194,6 +194,7 @@ try {
         });
         assert.deepEqual(await page.evaluate(() => window.scopeQueries), [term, '']);
         await complete(page, staticTotal);
+        await recordTitleTypography(page, {stress: true});
         await page.locator('input[name=q]').fill(term);
         await complete(page, 1);
         await searchEvidence(page);

@@ -6,7 +6,7 @@ import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
 import {facetOptions, selectFacet, clearFacet} from './picker_contract.mjs';
-import {keyboardControls, hoverControls, instrumentSearch, openSearchFilters, searchFeedbackGeometry, searchEvidence, recordLinkAlignment, listControlLayout, listHeadingOverflow, fixedPageHorizontalScroll, searchHighlightContrast, linkPalette} from './interaction_contract.mjs';
+import {keyboardControls, hoverControls, instrumentSearch, openSearchFilters, searchFeedbackGeometry, searchEvidence, recordLinkAlignment, listControlLayout, listHeadingOverflow, fixedPageHorizontalScroll, searchHighlightContrast, linkPalette, recordTitleTypography} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
 assert(fixturePath && output, 'Use some-implementations/a-guavajam-static-website-generator/tests/run_search_browser.py');
@@ -321,10 +321,13 @@ try {
           isMobile: true, hasTouch: true, deviceScaleFactor: 3});
         const mobile = await phone.newPage();
         for (const url of [base, ...surfaces]) {
-          await mobile.goto(url);if(await mobile.locator('#guavajam-index-search').evaluate(n=>n.hidden))await mobile.locator('#guavajam-search-toggle').tap();
+          await mobile.goto(url);
+          await recordTitleTypography(mobile, {stress: true});
+          if(await mobile.locator('#guavajam-index-search').evaluate(n=>n.hidden))await mobile.locator('#guavajam-search-toggle').tap();
           await mobile.locator('#guavajam-search button[type=submit]').tap();
           await mobile.waitForFunction(() => !document.querySelector('#guavajam-search-results').hidden &&
             !document.querySelector('#guavajam-search-results').hasAttribute('aria-busy'));
+          await recordTitleTypography(mobile, {stress: true});
           await fixedPageHorizontalScroll(mobile, {touch: true});
         }
         await phone.close();
