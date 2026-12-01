@@ -18,7 +18,7 @@ from guavajam.bibliography import ordered_authors
 from guavajam.catalog import CatalogError, encoded
 
 from .search_artifact import download_attributes, emit_download
-from .icons import disclosure_summary, icon
+from .icons import disclosure_summary
 
 MAX_DOCUMENT_BYTES = 8 * 1024 * 1024
 
@@ -125,8 +125,8 @@ def homepage(site, *, interactive, site_origin=None):
     large hidden list. Querying/searching/sorting in the browser still uses
     the same collection SQLite worker and only loads on interaction.
     """
-    from .directory_pages import (PAGE_SIZE, _static_pager, search_submit,
-                                  search_listing_open, search_listing_close, sort_control)
+    from .directory_pages import (PAGE_SIZE, _static_pager, search_query,
+                                  search_listing_open, search_listing_close, filter_choices)
     from .site import detail_link, page
 
     site = Path(site)
@@ -184,12 +184,10 @@ def homepage(site, *, interactive, site_origin=None):
                     'data-scope="collection" data-root="' + escape(base, quote=True) + '" '
                     'data-worker="' + escape(base + 'search-worker.js', quote=True) + '" ' +
                     download_attributes(download, prefix=base) + '>'
-                    '<div class="guavajam-query-field"><label class="guavajam-visually-hidden" for="guavajam-query">Search works</label>'
-                    '<input id="guavajam-query" name="q" type="search" maxlength="256" autocomplete="off"></div>'
-                    + search_submit() +
+                    + search_query('Search works') +
                     '<details class="guavajam-search-filters">' + disclosure_summary('Filters and sort') +
                     '<div class="guavajam-filter-fields">' +
-                    sort_control('<option value="recent">Most recent</option><option value="relevance">Relevance</option>'
+                    filter_choices('<option value="recent">Most recent</option><option value="relevance">Relevance</option>'
                                  '<option value="title">Title</option><option value="oldest">Oldest</option>'
                                  '<option value="editions">Most editions</option>') +
                     '<div class="guavajam-picker-fields guavajam-collection-pickers" role="group" '
@@ -198,9 +196,9 @@ def homepage(site, *, interactive, site_origin=None):
                     '<select id="guavajam-keyword" name="keyword"><option value="">All keywords</option></select></div>'
                     '<div hidden><label for="guavajam-subject">Subject</label>'
                     '<select id="guavajam-subject" name="subject"><option value="">All subjects</option></select></div>'
-                    '<div class="guavajam-date-range"><div><label for="guavajam-date-from">' + icon('calendar-days') + ' Published from</label>'
+                    '<div class="guavajam-date-range"><div><label for="guavajam-date-from">Published from</label>'
                     '<input type="date" id="guavajam-date-from" name="from" value="' + (earliest or '') + '"' + date_limits + '></div>'
-                    '<div><label for="guavajam-date-to">' + icon('calendar-days') + ' Published to</label>'
+                    '<div><label for="guavajam-date-to">Published to</label>'
                     '<input type="date" id="guavajam-date-to" name="to" value="' + (latest or '') + '"' + date_limits + '></div>'
                     '<p id="guavajam-date-status" class="guavajam-date-status" role="status" hidden></p></div>'
                     '</div></details>'

@@ -35,8 +35,9 @@ async function ready(picker, count) {
 async function selectField(page, name) {
   const field = page.locator('.guavajam-metadata-pickers .sp-root').first();
   await field.locator('.sp-trigger').waitFor();
-  assert.equal(await field.locator('.sp-trigger .guavajam-icon-list-tree').count(),1,'Choosing a metadata field uses a structural field icon');
-  assert.equal(await field.locator('.sp-trigger .guavajam-icon-list-filter').count(),0);
+  assert.equal(await field.locator('.sp-trigger > .guavajam-choice-chevron svg.guavajam-icon-chevron-right').count(),1,
+    'the labelled metadata field uses the same disclosure artwork as other choices');
+  assert.equal(await field.locator('.sp-trigger > svg').count(),0);
   await field.locator('.sp-trigger').click();
   await field.locator('.sp-search').fill(name);
   await field.locator('.sp-option').filter({has:page.locator('.sp-name').filter({hasText:new RegExp('^' + name + '$')})}).click();
@@ -86,6 +87,8 @@ try {
         'Reopening either reveal retains the mounted picker controls');
       assert.equal(await page.locator('select[name=keyword]').inputValue(),'Currenttag');
       assert.equal(await tag.locator('.sp-trigger-label').textContent(),'Tag: Currenttag');
+      await filterControlParity(page);
+      assert(await tag.locator('.sp-trigger > .guavajam-choice-chevron').isVisible());
       await tag.locator('.sp-clear').click();
       await tag.locator('.sp-trigger').click();
       await tag.locator('.sp-search').fill('absent-choice'); await ready(tag,0).catch(async () => {
@@ -151,6 +154,7 @@ try {
       await page.mouse.move(0,0);await values.locator('.sp-search').focus();
       const selectedPaint=await values.locator('.sp-option[data-selected]').evaluate(node=>getComputedStyle(node).backgroundColor);
       assert(['transparent','rgba(0, 0, 0, 0)'].includes(selectedPaint),'A small checked control indicates selection without a row fill');
+      await filterControlParity(page);
       for (const control of await values.locator('.sp-view,.sp-done').all()) {
         assert(['transparent','rgba(0, 0, 0, 0)'].includes(await control.evaluate(node=>getComputedStyle(node).backgroundColor)));
       }
@@ -251,14 +255,26 @@ try {
       await page.locator('#guavajam-search-results button[data-field="Applies to"][data-value=""]').click();
       await page.waitForFunction(() => !new URL(location.href).searchParams.has('metadata'));
       const parityPage=await context.newPage();parityPage.setDefaultTimeout(15000);
-      for (const route of ['documents.html','search.html']) {
+      const workURL=base+fixture.work, readURL=workURL+'editions/'+fixture.latest+'/read/';
+      // Test every scope, including the hidden Supporting documents peer in
+      // Versions and the paired row when searching complete history.
+      for (const [url,picker] of [[base,'.guavajam-collection-pickers'],[workURL,null],
+        [workURL+'?scope=history','.guavajam-metadata-pickers'],
+        [readURL+'documents.html','.guavajam-metadata-pickers'],
+        [readURL+'search.html','.guavajam-metadata-pickers']]) {
         await parityPage.setViewportSize({width:1100,height:844});
-        await parityPage.goto(base+fixture.work+'editions/'+fixture.latest+'/read/'+route);
+        await parityPage.goto(url);
         await openFilters(parityPage);
-        await parityPage.locator('.guavajam-metadata-pickers .sp-trigger').first().waitFor();
-        for (const size of ['100%','200%']) {
-          await parityPage.evaluate(size=>{document.documentElement.style.fontSize=size;},size);
-          await filterControlParity(parityPage);
+        if(picker) await parityPage.locator(picker+' .sp-trigger').first().waitFor();
+        for (const width of [320,390,768,1100]) {
+          await parityPage.setViewportSize({width,height:844});
+          for (const colorScheme of ['light','dark']) {
+            await parityPage.emulateMedia({colorScheme});
+            for (const size of ['100%','200%']) {
+              await parityPage.evaluate(size=>{document.documentElement.style.fontSize=size;},size);
+              await filterControlParity(parityPage);
+            }
+          }
         }
       }
       await parityPage.close();

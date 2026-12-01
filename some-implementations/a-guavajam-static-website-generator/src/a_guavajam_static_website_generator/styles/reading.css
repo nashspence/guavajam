@@ -10,7 +10,6 @@
   --guavajam-rule: #dfdfdf;
   --guavajam-prose-rule: #c5c5c5;
   --guavajam-icon-gap: .3em;
-  --guavajam-filter-control-height: max(46px, calc(1.5em + .9rem + 2px));
   --guavajam-inline-icon-offset: -.08em;
   --guavajam-tint: #f0eee9;
   /* Static Skylighting tokens on the same paper as the surrounding prose. */

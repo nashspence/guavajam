@@ -437,7 +437,8 @@ try {
         const from = page.locator('input[name=from]'), to = page.locator('input[name=to]');
         const a = await from.boundingBox(), b = await to.boundingBox();
         assert.equal(a.y, b.y); assert(a.x + a.width < b.x); assert(b.x + b.width <= width);
-        assert.equal(await page.locator('.guavajam-date-range .guavajam-icon-calendar-days').count(), 2);
+        assert.equal(await page.locator('.guavajam-date-range .guavajam-icon-calendar-days').count(), 0,
+          'native date controls do not repeat the calendar affordance in their labels');
         await fixedPageHorizontalScroll(page);
       }
       await page.setViewportSize({width: 390, height: 844});

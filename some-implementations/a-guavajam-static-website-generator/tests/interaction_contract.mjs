@@ -268,17 +268,54 @@ export async function publicationMetadataDisclosure(page, {leaveOpen = false} = 
   await summary.focus();
 }
 
-// Compare actual outer control boxes, including an unchosen disabled Value.
+// Shared geometry, typography and affordances, not merely equal filter heights.
 export async function filterControlParity(page) {
-  const report=await page.locator('.guavajam-filter-fields').evaluate(fields => {
-    const nodes=[...fields.querySelectorAll('select, .sp-trigger-group, .guavajam-picker-fields > div > button:only-child')]
-      .filter(n=>n.getClientRects().length && getComputedStyle(n).visibility!=='hidden');
-    return nodes.map(n=>({kind:n.tagName, name:n.getAttribute('name')||n.className,
-      height:n.getBoundingClientRect().height}));
+  const report=await page.locator('#guavajam-search').evaluate(form => {
+    const visible=n=>n.getClientRects().length && getComputedStyle(n).visibility!=='hidden';
+    const measure=n=>{
+      const css=getComputedStyle(n), box=n.getBoundingClientRect();
+      return {name:n.getAttribute('name')||n.className||n.tagName, height:box.height,
+        font:css.fontFamily, size:css.fontSize, line:css.lineHeight, radius:css.borderTopLeftRadius,
+        border:css.borderTopWidth, borderColor:css.borderTopColor, background:css.backgroundColor};
+    };
+    const controls=[...form.querySelectorAll('.guavajam-query-field > input, .guavajam-search-submit > button, .guavajam-select-shell > select, .guavajam-date-range input[type="date"], .sp-trigger-group, .guavajam-picker-placeholder')].filter(visible);
+    const frames=controls.map(measure);
+    const forced=matchMedia('(forced-colors: active)').matches;
+    const errors=[];
+    for(const select of form.querySelectorAll('.guavajam-select-shell > select')) {
+      if(!visible(select)) continue;
+      const arrow=select.nextElementSibling;
+      if(!arrow?.matches('.guavajam-choice-chevron[aria-hidden="true"]') ||
+        !arrow.querySelector('.guavajam-icon-chevron-right') ||
+        getComputedStyle(arrow).pointerEvents!=='none' ||
+        (forced ? visible(arrow) || getComputedStyle(select).appearance!=='auto' :
+          !visible(arrow) || getComputedStyle(select).appearance!=='none'))
+        errors.push('native select disclosure: '+select.name);
+    }
+    for(const opener of form.querySelectorAll('.sp-trigger, .guavajam-picker-placeholder')) {
+      if(!visible(opener)) continue;
+      const arrow=opener.querySelector(':scope > .guavajam-choice-chevron');
+      if(!arrow || !visible(arrow) || !arrow.querySelector('.guavajam-icon-chevron-right') ||
+        opener.querySelector(':scope > svg')) errors.push('picker disclosure: '+opener.textContent);
+    }
+    const popups=[...form.querySelectorAll('.sp-search, .sp-view, .sp-done')].filter(visible).map(measure);
+    if(form.querySelector('.guavajam-date-range label svg')) errors.push('duplicate date label artwork');
+    if(document.documentElement.scrollWidth>innerWidth+1) errors.push('document overflow');
+    return {frames,popups,errors};
   });
-  assert(report.length>=2 && report.some(n=>n.kind==='SELECT') && report.some(n=>n.kind!=='SELECT'));
-  assert(Math.max(...report.map(n=>n.height))-Math.min(...report.map(n=>n.height))<1,
-    'native selects and categorical picker openers share their outer height: '+JSON.stringify(report));
+  assert(report.frames.length>=3, 'query, submit and select must be present: '+JSON.stringify(report));
+  const reference=report.frames[0];
+  assert(reference.height>=46 && parseFloat(reference.size)>=16);
+  for(const box of [...report.frames,...report.popups]) {
+    for(const key of ['font','size','line','radius','border']) assert.equal(box[key],reference[key],
+      'shared '+key+': '+JSON.stringify(box));
+    assert.equal(box.radius,'0px');
+    assert.equal(box.border,'1px');
+    assert(box.height>=reference.height-.5, 'shared minimum height: '+JSON.stringify(box));
+  }
+  for(const box of report.frames) assert(Math.abs(box.height-reference.height)<1,
+    'matching outer field heights: '+JSON.stringify(report.frames));
+  assert.deepEqual(report.errors,[]);
 }
 
 // Rails are structural, not a general decoration for metadata.

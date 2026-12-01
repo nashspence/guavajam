@@ -124,7 +124,15 @@ button.guavajam-facet-type[aria-pressed="true"] {
 .guavajam-passage-cite:hover { color: var(--guavajam-link-hover); }
 
 /* Search belongs to its stable list heading, above the shared directory rule. */
-.guavajam-index-search { border: 0; padding: 0; margin: 0; }
+.guavajam-index-search {
+  /* One boxed-control contract for the form and the adaptive picker.
+     Explicit font-size arithmetic avoids depending on each consumer's em. */
+  --guavajam-control-font-size: max(.94rem, 16px);
+  --guavajam-control-height: max(46px, calc(var(--guavajam-control-font-size) * 1.5 + .9rem + 2px));
+  --guavajam-control-inset: .6rem;
+  --guavajam-control-radius: 0px;
+  border: 0; padding: 0; margin: 0;
+}
 .guavajam-search-toggle-slot { display: inline-flex; inline-size: 1em; block-size: 1.5rem; align-self: center; }
 .guavajam-search-toggle {
   position: relative; display: inline-flex; align-items: center; justify-content: flex-start;
@@ -133,14 +141,14 @@ button.guavajam-facet-type[aria-pressed="true"] {
 }
 .guavajam-search-toggle:hover, .guavajam-search-toggle:visited:hover { color: var(--guavajam-link-hover); }
 .guavajam-search-toggle:visited { color: var(--guavajam-link); }
-.guavajam-search-submit > .guavajam-search-toggle { justify-content: center; inline-size: 1.5rem; block-size: 1.5rem; }
+.guavajam-search-submit > .guavajam-search-toggle { justify-content: center; inline-size: 1.5rem; block-size: var(--guavajam-control-height); }
 .guavajam-list-divider { margin: .75rem 0 .45rem; }
 
 .guavajam-search-progress {
   display: inline-block; position: relative;
   inline-size: 1.35rem; block-size: 1rem; flex: none; vertical-align: -.12rem;
 }
-.guavajam-search-submit { display: flex; align-items: center; gap: .2rem; width: fit-content; }
+.guavajam-search-submit { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem; width: fit-content; max-inline-size: 100%; }
 .guavajam-search-spinner {
   position: absolute; inset: 0; margin: auto; width: .85rem; height: .85rem;
   border: 2px solid var(--guavajam-border); border-top-color: var(--guavajam-link);
@@ -150,26 +158,70 @@ button.guavajam-facet-type[aria-pressed="true"] {
 @media (prefers-reduced-motion: reduce) { .guavajam-search-spinner { animation: none; border-style: dotted; } }
 .guavajam-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .guavajam-search-help { margin: .3rem 0 .7rem; }
-#guavajam-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .65rem .8rem; align-items: center; margin: .75rem 0 0; }
-#guavajam-search > .guavajam-query-field { min-width: 0; }
-#guavajam-search label { display: block; font: 600 .83rem/1.4 system-ui, sans-serif; margin-bottom: .25rem; }
-#guavajam-search input, #guavajam-search select, #guavajam-search button {
-  font: .9rem/1.4 system-ui, sans-serif; padding: .45rem .6rem; max-width: 100%; box-sizing: border-box;
+#guavajam-search { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; align-items: center; margin: .75rem 0 0; }
+.guavajam-query-row { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem .8rem; min-inline-size: 0; }
+.guavajam-query-row > .guavajam-query-field { flex: 1 1 8rem; min-inline-size: 0; max-inline-size: 100%; }
+.guavajam-query-row > .guavajam-search-submit { margin-inline-start: auto; flex: none; }
+#guavajam-search :is(.guavajam-query-field, .guavajam-filter-choice-row, .guavajam-date-range) label,
+#guavajam-search .guavajam-metadata-filters > legend {
+  display: block; font: 600 .83rem/1.4 system-ui, sans-serif; margin-bottom: .25rem; padding: 0;
 }
-/* iOS Safari magnifies focused controls below 16 CSS px and can retain
-   that visual-viewport zoom after blur. Preserve user zoom; size the text. */
-#guavajam-search :is(input, select) { font-size: max(.9rem, 16px); }
-#guavajam-search input { display: block; width: 100%; min-width: 0; background: var(--guavajam-paper); color: var(--guavajam-ink); border: 1px solid var(--guavajam-border); }
-#guavajam-search :is(select, .sp-root, .guavajam-picker-fields > div > button:only-child) { font: max(.94rem, 16px)/1.5 system-ui, sans-serif; }
-#guavajam-search select { block-size: var(--guavajam-filter-control-height); min-block-size: var(--guavajam-filter-control-height); padding: .45rem .7rem; width: 100%; background: var(--guavajam-paper); color: var(--guavajam-ink); border: 1px solid var(--guavajam-border); }
-#guavajam-search button, .guavajam-index-search button {
-  color: var(--guavajam-link); background: transparent; border: 1px solid var(--guavajam-border); cursor: pointer;
+/* Editable fields stay at least 16px on iOS without disabling manual zoom.
+   Scope these rules to the boxed controls, not radios, checks or icon actions. */
+.guavajam-index-search :is(.guavajam-query-field > input, .guavajam-select-shell > select,
+    .guavajam-date-range input[type="date"], .guavajam-search-submit > button,
+    .guavajam-search-recovery > button, #guavajam-search-reload, .guavajam-picker-placeholder) {
+  font: var(--guavajam-control-font-size)/1.5 system-ui, sans-serif;
+  min-block-size: var(--guavajam-control-height); max-inline-size: 100%;
+  padding: .45rem var(--guavajam-control-inset); border: 1px solid var(--guavajam-border);
+  border-radius: var(--guavajam-control-radius); background: var(--guavajam-paper); color: var(--guavajam-ink);
 }
-#guavajam-search button:not(:disabled, [aria-disabled="true"]):hover, .guavajam-index-search button:not(:disabled, [aria-disabled="true"]):hover { color: var(--guavajam-link-hover); }
-#guavajam-search button:is(:disabled, [aria-disabled="true"]) { color: var(--guavajam-muted); opacity: 1; cursor: default; }
+.guavajam-index-search :is(.guavajam-query-field > input, .guavajam-select-shell > select,
+    .guavajam-date-range input[type="date"], .guavajam-picker-placeholder) {
+  appearance: none; -webkit-appearance: none; display: block;
+  inline-size: 100%; min-inline-size: 0; block-size: var(--guavajam-control-height);
+}
+.guavajam-index-search :is(.guavajam-search-submit > button, .guavajam-search-recovery > button, #guavajam-search-reload) {
+  color: var(--guavajam-link); cursor: pointer; overflow-wrap: anywhere;
+}
+.guavajam-index-search :is(.guavajam-search-submit > button, .guavajam-search-recovery > button, #guavajam-search-reload):not(:disabled, [aria-disabled="true"]):hover { color: var(--guavajam-link-hover); }
+.guavajam-index-search :is(.guavajam-search-submit > button, .guavajam-search-recovery > button, #guavajam-search-reload, .guavajam-picker-placeholder):is(:disabled, [aria-disabled="true"]) {
+  color: var(--guavajam-muted); opacity: 1; cursor: default;
+}
+.guavajam-select-shell { position: relative; display: block; min-inline-size: 0; }
+.guavajam-index-search .guavajam-select-shell > select { padding-inline-end: 2.2rem; cursor: pointer; }
+.guavajam-choice-chevron {
+  display: inline-flex; flex: none; transform: rotate(90deg); pointer-events: none;
+  color: var(--guavajam-link); line-height: 1;
+}
+.guavajam-select-shell > .guavajam-choice-chevron {
+  position: absolute; inset-inline-end: var(--guavajam-control-inset); inset-block-start: 50%;
+  transform: translateY(-50%) rotate(90deg); font-size: var(--guavajam-control-font-size);
+}
+.guavajam-select-shell:hover > .guavajam-choice-chevron { color: var(--guavajam-link-hover); }
+.guavajam-index-search .guavajam-picker-placeholder {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--guavajam-icon-gap); text-align: start;
+}
+.guavajam-picker-placeholder > .guavajam-choice-chevron { color: inherit; }
+@media (forced-colors: active) {
+  .guavajam-index-search .guavajam-select-shell > select {
+    appearance: auto; -webkit-appearance: auto; padding-inline-end: var(--guavajam-control-inset);
+  }
+  .guavajam-select-shell > .guavajam-choice-chevron { display: none; }
+}
 .guavajam-search-filters { grid-column: 1 / -1; margin: 0 0 .1rem; }
 .guavajam-search-filters summary { font: 600 .86rem/1.5 system-ui, sans-serif; width: fit-content; padding: .3rem 0; color: var(--guavajam-ink); }
-.guavajam-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .65rem; margin: .6rem 0 .3rem; }
+.guavajam-filter-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; margin: .6rem 0 .3rem; }
+/* A lone field fills its row; pairs divide it equally and reflow with text. */
+.guavajam-filter-choice-row, .guavajam-date-range, .guavajam-picker-fields {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, calc((100% - .65rem)/2))), 1fr));
+  gap: .65rem; align-items: end; min-inline-size: 0;
+}
+.guavajam-filter-choice-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(11rem, calc((100% - .65rem)/2))), 1fr)); }
+.guavajam-filter-choice-row > div, .guavajam-date-range > div, .guavajam-picker-fields > div { min-inline-size: 0; }
+/* A single visible select occupies the full row, even with its peer hidden. */
+.guavajam-filter-choice-row > div:only-child,
+.guavajam-filter-choice-row > div:not([hidden]):has(+ div[hidden]) { grid-column: 1 / -1; }
 /* A single disclosure looks and operates the same in every directory. */
 .guavajam-document-list ul { list-style: none; padding-inline-start: 1rem; }
 .guavajam-document-list ul li { list-style: none; }
@@ -284,17 +336,16 @@ button.guavajam-facet-type[aria-pressed="true"] {
   flex: none; accent-color: var(--guavajam-link);
 }
 #guavajam-search .guavajam-scope-options label:has(input:checked) { font-weight: 600; }
-.guavajam-search-recovery { grid-column: 1 / -1; display: flex; gap: .5rem; }
+.guavajam-search-recovery { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; }
 .guavajam-search-recovery[hidden] { display: none; }
 
 .guavajam-search-recovery:not(:has(button:not([hidden]))) { display: none; }
 
 .guavajam-search-cancel-slot { display: inline-flex; align-self: center; inline-size: 1.35rem; block-size: 1.5rem; }
 .guavajam-search-cancel-slot .guavajam-page-control { min-width: 0; width: 100%; }
-.guavajam-date-range { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
-.guavajam-date-range > div { min-width: 0; }
-#guavajam-search .guavajam-date-range label { white-space: nowrap; }
-#guavajam-search input[type="date"] { appearance: none; -webkit-appearance: none; display: block; min-height: 2.3rem; inline-size: 100%; max-inline-size: 100%; min-inline-size: 0; padding-inline: .35rem; }
+.guavajam-date-range { grid-column: 1 / -1; }
+/* Retain the native date indicator and segment space, not a second label icon. */
+.guavajam-index-search .guavajam-date-range input[type="date"] { padding-inline: var(--guavajam-control-inset) .35rem; }
 #guavajam-search input[type="date"]::-webkit-date-and-time-value { display: block; min-inline-size: 0; overflow: hidden; text-align: start; min-height: 1.4em; }
 .guavajam-metadata-filters { grid-column: 1 / -1; min-width: 0; border: 0; padding: 0; margin: .3rem 0; }
 .guavajam-metadata-filters > div { min-width: 0; margin-bottom: .5rem; }
@@ -310,15 +361,15 @@ button.guavajam-facet-type[aria-pressed="true"] {
 .guavajam-selected-filters > li > span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #guavajam-search .guavajam-selected-filters button {
   display: inline-grid; place-items: center; flex: none; padding: 0; border: 0;
-  background: transparent; min-inline-size: 1.1em; min-block-size: 1.1em;
+  background: transparent; color: var(--guavajam-link); cursor: pointer;
+  min-inline-size: 1.1em; min-block-size: 1.1em;
 }
+#guavajam-search .guavajam-selected-filters button:hover { color: var(--guavajam-link-hover); }
 .guavajam-facet-message { color: var(--guavajam-muted); }
 
 .guavajam-filter-fields > .guavajam-picker-fields { grid-column: 1 / -1; }
 
 .guavajam-date-status { grid-column: 1 / -1; color: var(--guavajam-muted); font-size: .85rem; margin: 0; }
-
-.guavajam-filter-fields > .guavajam-query-sort { grid-column: 1 / -1; }
 
 /* Compact touch lanes are an enhancement, not a device-width heuristic.
    Reflow takes precedence at the 320 CSS-pixel accessibility boundary. */

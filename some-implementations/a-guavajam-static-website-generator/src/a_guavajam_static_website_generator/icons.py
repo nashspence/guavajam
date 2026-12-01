@@ -44,7 +44,7 @@ def inline_icon(name, fallback):
 
 def search_icon_templates():
     return ''.join('<template id="guavajam-icon-' + name + '">' + link_icon(name, label) + '</template>'
-                   for name, label in [('history', 'Versions'), ('link', 'Link'), ('arrow-left', 'Earlier options'), ('arrow-right', 'More options'), ('x', 'Close'), ('check', 'Selected'), ('chevron-right', 'Expand'), ('search', 'Search'), ('list-filter', 'Filter'), ('list-tree', 'Choose a field')])
+                   for name, label in [('history', 'Versions'), ('link', 'Link'), ('arrow-left', 'Earlier options'), ('arrow-right', 'More options'), ('x', 'Close'), ('check', 'Selected'), ('chevron-right', 'Expand')])
 
 
 MIME_TYPES = {'.sqlite': 'application/vnd.sqlite3', '.bundle': 'application/octet-stream', '.json': 'application/json', '.pdf': 'application/pdf', '.gfm': 'text/markdown',

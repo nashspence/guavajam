@@ -37,8 +37,8 @@ function canScroll(target, panel, dx, dy) {
   return false;
 }
 const artwork = name => document.querySelector('#guavajam-icon-' + name).innerHTML;
-const icons = {down: '<span class="sp-down">' + artwork('chevron-right') + '</span>',
-  close: artwork('x'), search: artwork('search'), check: '<span class="sp-check">' + artwork('check') + '</span>'};
+const icons = {down: '<span class="guavajam-choice-chevron" aria-hidden="true">' + artwork('chevron-right') + '</span>',
+  close: artwork('x'), check: '<span class="sp-check">' + artwork('check') + '</span>'};
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 const normalize = item => {
   if (!item || !['string', 'number'].includes(typeof item.id) || String(item.id) === '' || typeof item.label !== 'string' || !item.label.trim()) {
@@ -57,7 +57,7 @@ export class SearchPicker {
     if (!window.HTMLDialogElement || !HTMLDialogElement.prototype.showModal) throw new Error('This browser does not support native dialogs.');
     this.mount = mount;
     this.options = {
-      label: 'Tag', title: null, placeholder: 'Find a tag…', multiple: false, icon: 'list-filter',
+      label: 'Tag', title: null, placeholder: 'Find a tag…', multiple: false,
       pageSize: 32, debounce: 180, focusSearch: true,
       mobileQuery: '(max-width: 640px), (pointer: coarse) and (max-width: 950px)',
       initialSelection: [], ...options
@@ -94,7 +94,7 @@ export class SearchPicker {
     this.mount.innerHTML = `
       <div class="sp-trigger-group">
         <button type="button" class="sp-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="${id}-panel">
-          ${artwork(this.options.icon)}<span class="sp-trigger-label"></span><span class="sp-trigger-value" hidden></span>${icons.down}
+          <span class="sp-trigger-label"></span><span class="sp-trigger-value" hidden></span>${icons.down}
         </button>
         <button type="button" class="sp-clear" hidden>${icons.close}</button>
       </div>
@@ -102,7 +102,7 @@ export class SearchPicker {
         <div class="sp-head">
           <div class="sp-titlebar"><h2 class="sp-title" id="${id}-title"></h2><button type="button" class="sp-close">${icons.close}</button></div>
           <label class="sp-sr" for="${id}-search"></label>
-          <div class="sp-searchbox">${icons.search}<input class="sp-search" id="${id}-search" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-describedby="${id}-hint"></div>
+          <div class="sp-searchbox"><input class="sp-search" id="${id}-search" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-describedby="${id}-hint"></div>
           <p class="sp-sr" id="${id}-hint">Type to search. Use Tab or Down Arrow to reach the results.</p>
           <div class="sp-views" hidden><button class="sp-view sp-all" type="button" aria-pressed="true">${icons.check}<span>All</span></button><button class="sp-view sp-selected" type="button" aria-pressed="false">${icons.check}<span class="sp-selected-count">Selected (0)</span></button></div>
           <p class="sp-status" role="status" aria-atomic="true"></p>
@@ -112,7 +112,7 @@ export class SearchPicker {
           <button type="button" class="sp-retry" hidden>Retry</button>
           <nav class="sp-pages" aria-label="Option pages"><button type="button" class="sp-prev" aria-label="Previous options"></button><span class="sp-page-status"></span><button type="button" class="sp-next" aria-label="Next options"></button></nav>
         </div>
-        <div class="sp-foot" hidden><span class="sp-foot-note"></span><button class="sp-done" type="button">${icons.check}<span>Done</span></button></div>
+        <div class="sp-foot" hidden><span class="sp-foot-note"></span><button class="sp-done" type="button">Done</button></div>
       </dialog>`;
     const $ = selector => this.mount.querySelector(selector);
     this.triggerGroup = $('.sp-trigger-group');
