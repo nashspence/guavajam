@@ -191,6 +191,75 @@ export async function readerDetailLayout(page) {
   assert.deepEqual(report,[],'reader icons share a compact gap; disclosure edges, rules, and citation identities stay consistent');
 }
 
+// Witness the native reader reveal in a fresh document. Leave it in the
+// requested state so callers can still qualify all the original link contracts.
+export async function publicationMetadataDisclosure(page, {leaveOpen = false} = {}) {
+  const disclosure = page.locator('.guavajam-reader-metadata > details.guavajam-metadata-disclosure');
+  assert.equal(await disclosure.count(), 1);
+  const summary = disclosure.locator(':scope > summary');
+  const arrow = summary.locator('.guavajam-disclosure-arrow');
+  const label = summary.locator('.guavajam-disclosure-label');
+  assert.equal(await label.textContent(), 'Publication metadata');
+  assert.equal(await arrow.locator('svg.guavajam-icon-chevron-right[aria-hidden=true][focusable=false]').count(), 1);
+  assert.equal(await disclosure.evaluate(n => n.open), false, 'publication context starts closed');
+  assert.deepEqual(await disclosure.locator(':scope > section > h2').allTextContents(), ['Provenance', 'Rights', 'Locators']);
+  assert(await disclosure.evaluate(n => {
+    const header = n.parentElement, declared = header.querySelector(':scope > section');
+    return n === header.lastElementChild && header.firstElementChild.matches('dl.guavajam-metadata-fields') &&
+      (!declared || declared.nextElementSibling === n) &&
+      !n.querySelector('a[href="#metadata"]') && document.scripts.length === 0;
+  }), 'introductory and declared facts stay outside the publication reveal');
+  await summary.scrollIntoViewIfNeeded();
+  const bounds = await label.boundingBox();
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  assert.equal(await disclosure.evaluate(n => n.open), false, 'caption is not a pointer target');
+  await arrow.click();
+  assert.equal(await disclosure.evaluate(n => n.open), true);
+  for (const branch of ['Provenance', 'Rights', 'Locators'])
+    assert.equal(await disclosure.getByRole('heading', {name: branch, exact: true}).count(), 1);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await summary.focus(); await page.keyboard.press('Enter');
+  assert.equal(await disclosure.evaluate(n => n.open), false);
+  await page.keyboard.press('Tab');
+  assert(await disclosure.evaluate(n => !n.contains(document.activeElement)), 'closed publication links are skipped in the tab order');
+  await summary.focus(); await page.keyboard.press('Space');
+  assert.equal(await disclosure.evaluate(n => n.open), true);
+  await page.keyboard.press('Tab');
+  assert(await disclosure.evaluate(n => n.contains(document.activeElement) && document.activeElement.matches('a[href]')),
+    'opened publication links retain their native tab order');
+  if (!leaveOpen) {
+    await summary.focus(); await page.keyboard.press('Space');
+    assert.equal(await disclosure.evaluate(n => n.open), false);
+  }
+}
+
+export async function publicationMetadataPrint(page) {
+  const disclosure = page.locator('.guavajam-reader-metadata > details.guavajam-metadata-disclosure');
+  if (!await disclosure.count()) return;
+  const supports = await page.evaluate(() => CSS.supports('selector(::details-content)'));
+  if (!supports) {
+    // Legacy engines can print the native disclosure open.
+    await disclosure.evaluate(n => { n.open = true; });
+    return;
+  }
+  const geometry = () => disclosure.evaluate(n => {
+    const r = n.getBoundingClientRect();
+    return {height: r.height, summary: getComputedStyle(n.firstElementChild).display,
+      content: getComputedStyle(n, '::details-content').contentVisibility,
+      branches: [...n.querySelectorAll(':scope > section')].map(section => {
+        const b = section.getBoundingClientRect(); return [b.top - r.top, b.height];
+      })};
+  });
+  await disclosure.evaluate(n => { n.open = false; });
+  const closed = await geometry();
+  assert.equal(closed.summary, 'none'); assert.equal(closed.content, 'visible');
+  assert(closed.branches.every(([top, height]) => height > 0 && top >= -1 && top + height <= closed.height + 1));
+  await disclosure.evaluate(n => { n.open = true; });
+  const open = await geometry();
+  assert.deepEqual(closed, open, 'print layout is independent of the native reveal state');
+  await disclosure.evaluate(n => { n.open = false; });
+}
+
 export async function navigationCues(page) {
   await readerDetailLayout(page);
   await textLinkCues(page);

@@ -15,7 +15,7 @@ from pathlib import Path
 from guavajam.catalog import encoded
 
 from .navigation import document_directory
-from .icons import icon, link_icon
+from .icons import disclosure_summary, icon, link_icon
 from .pagination import PAGE_SIZE, _slices, _static_pager, page_control
 from .search_artifact import download_attributes, emit_download
 from .site import detail_link, page
@@ -25,13 +25,6 @@ def search_progress(identifier):
     """A reserved inline slot keeps loading feedback from moving its label."""
     return ('<span class="guavajam-search-progress" aria-hidden="true">'
             '<span class="guavajam-search-spinner" id="' + identifier + '" hidden></span></span>')
-
-
-def disclosure_summary(label, *, extra='', css=''):
-    """Keep native keyboard toggling; only the arrow accepts pointer clicks."""
-    return ('<summary class="guavajam-disclosure-summary ' + css + '">'
-            '<span class="guavajam-disclosure-arrow">' + icon('chevron-right') + '</span>'
-            '<span class="guavajam-disclosure-label">' + escape(label) + '</span>' + extra + '</summary>')
 
 
 def sort_control(options):

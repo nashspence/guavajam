@@ -18,7 +18,7 @@ from guavajam.bibliography import ordered_authors
 from guavajam.catalog import CatalogError, encoded
 
 from .search_artifact import download_attributes, emit_download
-from .icons import icon
+from .icons import disclosure_summary, icon
 
 MAX_DOCUMENT_BYTES = 8 * 1024 * 1024
 
@@ -126,7 +126,7 @@ def homepage(site, *, interactive, site_origin=None):
     the same collection SQLite worker and only loads on interaction.
     """
     from .directory_pages import (PAGE_SIZE, _static_pager, search_submit,
-                                  search_listing_open, search_listing_close, disclosure_summary, sort_control)
+                                  search_listing_open, search_listing_close, sort_control)
     from .site import detail_link, page
 
     site = Path(site)

@@ -30,6 +30,13 @@ def link_icon(name, fallback):
     return icon(name) + '<span class="guavajam-icon-fallback">' + escape(fallback) + '</span>'
 
 
+def disclosure_summary(label, *, extra='', css=''):
+    """Keep native keyboard toggling; only the arrow accepts pointer clicks."""
+    return ('<summary class="guavajam-disclosure-summary ' + css + '">'
+            '<span class="guavajam-disclosure-arrow">' + icon('chevron-right') + '</span>'
+            '<span class="guavajam-disclosure-label">' + escape(label) + '</span>' + extra + '</summary>')
+
+
 def inline_icon(name, fallback):
     """The trusted SVG and fallback as one Pandoc presentation-only inline."""
     return {'t': 'RawInline', 'c': ['html', link_icon(name, fallback)]}

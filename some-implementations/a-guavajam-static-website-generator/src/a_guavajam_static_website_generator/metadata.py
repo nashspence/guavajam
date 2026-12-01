@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 from guavajam.bibliography import ordered_authors
 
 from .citation_routes import relative_href, source_download
-from .icons import download_icon, icon, link_icon, link_mime
+from .icons import disclosure_summary, download_icon, icon, link_icon, link_mime
 
 
 SUBJECT_FIELDS = (
@@ -139,10 +139,10 @@ def reader_metadata(*, facts, publication, source, revision, source_sha256, view
     if not locators:
         locator_body += '<p>No subjects or tags declared.</p>'
 
-    body = ('<dl class="guavajam-metadata-fields">' + introduction + '</dl>' +
-            group('Provenance', 'provenance', provenance) + group('Rights', 'rights', rights))
+    body = '<dl class="guavajam-metadata-fields">' + introduction + '</dl>'
+    context = group('Provenance', 'provenance', provenance) + group('Rights', 'rights', rights)
     identifier = fresh('locators'); heading = fresh(identifier + '-heading')
-    body += ('<section class="guavajam-metadata-branch" id="' + identifier + '" aria-labelledby="' + heading +
+    context += ('<section class="guavajam-metadata-branch" id="' + identifier + '" aria-labelledby="' + heading +
              '"><h2 id="' + heading + '">Locators</h2>' + locator_body + '</section>')
     if not manuscript:
         declared = ''
@@ -152,4 +152,9 @@ def reader_metadata(*, facts, publication, source, revision, source_sha256, view
             declared += '<div class="guavajam-metadata-field"><dt>' + escape(label) + '</dt><dd>' + content + '</dd></div>'
         body += group('Declared metadata', metadata_anchor or 'declared', declared,
                       empty='No document metadata declared.', source_anchor=bool(metadata_anchor))
+    # The committed document's own declaration remains immediately visible,
+    # with its original source anchor. Publication context is always present
+    # in the HTML, but opens only at the reader's request.
+    body += ('<details class="guavajam-metadata-disclosure">' +
+             disclosure_summary('Publication metadata') + context + '</details>')
     return '<header class="guavajam-reader-metadata">' + body + '</header>'

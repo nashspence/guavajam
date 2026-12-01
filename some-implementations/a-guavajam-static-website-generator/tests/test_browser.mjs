@@ -4,6 +4,7 @@ import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
+import {publicationMetadataDisclosure, publicationMetadataPrint} from './interaction_contract.mjs';
 const fixtureFile=path.resolve(process.argv[2]),output=path.resolve(process.argv[3]);
 const fixture=JSON.parse(await fs.readFile(fixtureFile,'utf8'));
 const root=path.join(path.dirname(fixtureFile),'view');
@@ -37,6 +38,7 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
     const shape=await page.evaluate(()=>({h1:document.querySelectorAll('h1').length,ids:[...document.querySelectorAll('[id]')].map(n=>n.id),width:document.documentElement.scrollWidth,viewport:innerWidth,scripts:document.scripts.length,main:document.querySelectorAll('main').length,csp:document.querySelector('meta[http-equiv="Content-Security-Policy"]').content}));
     assert.equal(await page.locator('.guavajam-reader-metadata h1').count(),1);
     assert.equal(await page.locator('.guavajam-reader-metadata a[download][type="application/json"]').count(),1);
+    await publicationMetadataDisclosure(page, {leaveOpen: true});
     const metadataLinks=page.locator('.guavajam-metadata-links');
     assert.equal(await metadataLinks.count(),1);
     assert.deepEqual(await metadataLinks.locator('a').allTextContents(),['Source document','Canonical citation']);
@@ -261,7 +263,7 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
   const sound=page.locator('audio');await sound.scrollIntoViewIfNeeded();await sound.evaluate(audio=>{audio.muted=true;});await sound.focus();if(engine==='webkit')await page.keyboard.press('Tab');await page.keyboard.press('Space');await page.waitForFunction(()=>{const a=document.querySelector('audio');return a.currentTime>0||a.dataset.playError;});assert((await sound.evaluate(v=>v.currentTime))>0,engine+' audio did not advance: '+await sound.evaluate(v=>v.dataset.playError));
   await page.close();
   if(engine==='chromium')for(const name of ['index.html','supporting/note.html','supporting/lantern-current.html'])for(const format of ['A4','Letter']){
-   const print=await open(context,name);await print.emulateMedia({media:'print',colorScheme:'light'});await print.pdf({path:path.join(output,path.basename(name,'.html')+'-'+format+'.pdf'),format,printBackground:true,preferCSSPageSize:false});await print.close();
+   const print=await open(context,name);await print.emulateMedia({media:'print',colorScheme:'light'});await publicationMetadataPrint(print);await print.pdf({path:path.join(output,path.basename(name,'.html')+'-'+format+'.pdf'),format,printBackground:true,preferCSSPageSize:false});await print.close();
   }
   console.log(engine+' screen, fragment, keyboard and native playback checks passed.');
  }finally{await context.close();await browser.close();}

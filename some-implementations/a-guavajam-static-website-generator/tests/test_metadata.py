@@ -47,7 +47,7 @@ class MetadataTests(unittest.TestCase):
         self.assertNotIn('>Document</h2>',html)
         self.assertNotIn('<script',html)
 
-    def test_supporting_facts_inherit_rights_and_locators_with_declared_fields_last(self):
+    def test_supporting_facts_inherit_rights_and_locators_with_declared_fields_first(self):
         publication={'title':'Manuscript','author':'Author','rights':'CC-BY-4.0',
                      'keywords':['observations'],'subjects':[{'subject':'Evidence'}]}
         html=self.render({'title':'Evidence note','abstract':'Independent observations.'},
@@ -64,9 +64,40 @@ class MetadataTests(unittest.TestCase):
         self.assertIn('href="note.gfm" download',html)
         self.assertLess(html.index('>Provenance</h2>'),html.index('>Rights</h2>'))
         self.assertLess(html.index('>Rights</h2>'),html.index('>Locators</h2>'))
-        self.assertLess(html.index('>Locators</h2>'),html.index('Declared metadata'))
+        self.assertLess(html.index('Declared metadata'),html.index('>Provenance</h2>'))
         self.assertNotIn('>Document</h2>',html)
         self.assertNotIn('<script>',html)
+
+    def test_publication_metadata_is_one_closed_native_disclosure(self):
+        for supporting in (False, True):
+            for issued in (False, True):
+                for fields in ([], [('Platform', 'Linux')]) if supporting else ([],):
+                    with self.subTest(supporting=supporting, issued=issued, fields=fields):
+                        html = self.render({'title':'Evidence','author':'Author',
+                                            'abstract':'An abstract.'},
+                                           supporting=supporting, issued=issued, fields=fields)
+                        before, reveal = html.split('<details class="guavajam-metadata-disclosure">')
+                        context, after = reveal.split('</details>')
+                        self.assertIn('<dt>Title</dt>', before)
+                        self.assertIn('<dt>Abstract</dt>', before)
+                        self.assertIn('>Publication metadata</span></summary>', context)
+                        self.assertEqual(1, context.count('<summary '))
+                        self.assertIn('guavajam-icon-chevron-right', context)
+                        self.assertEqual(['Provenance', 'Rights', 'Locators'],
+                                         re.findall(r'<h2[^>]*>([^<]+)</h2>', context))
+                        self.assertTrue(after.startswith('</header>'))
+                        self.assertNotIn('<script', html)
+                        if supporting:
+                            self.assertIn('Declared metadata', before)
+                            self.assertLess(before.index('<dt>Abstract</dt>'), before.index('Declared metadata'))
+                            if fields:
+                                self.assertIn('id="metadata"', before)
+                                self.assertIn('href="#metadata"', before)
+                                self.assertNotIn('id="metadata"', context)
+                            else:
+                                self.assertIn('No document metadata declared.', before)
+                        else:
+                            self.assertNotIn('Declared metadata', html)
 
     def test_provenance_ends_in_one_purpose_only_link_list_for_each_reader(self):
         class Links(HTMLParser):

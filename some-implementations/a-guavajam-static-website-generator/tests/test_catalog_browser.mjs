@@ -5,7 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
-import {keyboardControls, hoverControls, sqliteDownload, iconTextAlignment} from './interaction_contract.mjs';
+import {keyboardControls, hoverControls, sqliteDownload, iconTextAlignment, publicationMetadataDisclosure, publicationMetadataPrint} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
 assert(fixturePath && output, 'Use tests/run_catalog_browser.py or make test-browser');
@@ -135,6 +135,7 @@ try {
       assert.deepEqual(textLinks,{readable:true,unchanged:true},'CSS-free readers retain meaningful link text and exact targets');
       assert.equal(await page.locator('nav.guavajam-contents').count(), 0,
         'Contents has moved off the manuscript without changing the standalone renderer');
+      await publicationMetadataDisclosure(page, {leaveOpen: true});
       const provenanceLinks = page.locator('.guavajam-metadata-links');
       assert.equal(await provenanceLinks.count(), 1);
       assert.deepEqual(await provenanceLinks.locator('a').allTextContents(),
@@ -236,6 +237,7 @@ try {
       assert.equal(await page.locator('h1').count(), 1);
       assert.equal(await page.locator('.guavajam-reader-metadata h1:not([id])').count(), 1);
       assert.equal(await page.locator('.guavajam-reader-metadata a[download][type="application/json"]').count(), 2);
+      await publicationMetadataDisclosure(page, {leaveOpen: true});
       const supportingLinks=page.locator('.guavajam-metadata-links');
       assert.deepEqual(await supportingLinks.locator('a').allTextContents(),
         ['Source document','Canonical citation','Verification record','Source repository','Manuscript']);
@@ -264,6 +266,7 @@ try {
       assert(canonicalSupport.recommended_string.endsWith('content/supporting/note.md · #supporting-tail'));
       await page.goto(base + edition + 'read/index.html');
       assert.equal(await page.locator('.guavajam-metadata-field .guavajam-text-link').count(), 0);
+      await publicationMetadataDisclosure(page, {leaveOpen: true});
       const repositoryDownload = page.locator('.guavajam-metadata-field a[href="../source.bundle"][download]');
       const repositoryEvent = page.waitForEvent('download');
       await repositoryDownload.focus(); await repositoryDownload.press('Enter');
@@ -302,6 +305,7 @@ try {
       await page.goto(base + first + 'read/index.html');
       assert((await page.locator('main').textContent()).includes('The first observation.'));
       await page.emulateMedia({media: 'print', colorScheme: 'light'});
+      await publicationMetadataPrint(page);
       assert.equal(await page.locator('main').isVisible(), true);
       assert.deepEqual(unexpected, []);
       await context.close();
@@ -311,6 +315,11 @@ try {
         await review.goto(base + filename);
         try { await keyboardControls(review); } catch (error) { error.message = `${name} ${filename}: ${error.message}`; throw error; }
         await hoverControls(review);
+        if (await review.locator('.guavajam-metadata-disclosure').count()) {
+          await publicationMetadataDisclosure(review, {leaveOpen: true});
+          await keyboardControls(review);
+          await hoverControls(review);
+        }
         await review.evaluate(axe.source);
         const audit = await review.evaluate(() => axe.run(document, {
           runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']}
