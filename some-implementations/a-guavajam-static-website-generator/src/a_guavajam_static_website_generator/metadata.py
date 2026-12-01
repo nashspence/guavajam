@@ -143,7 +143,7 @@ def reader_metadata(*, facts, publication, source, revision, source_sha256, view
     for kind, item in locators:
         name = item['subject'] if kind == 'Subject' else item
         locator_body += ('<li><article class="guavajam-metadata-leaf"><p class="guavajam-metadata-kind">' +
-                         kind + '</p><h3>' + escape(name) + '</h3>')
+                         kind + '</p><p class="guavajam-metadata-value">' + escape(name) + '</p>')
         if kind == 'Subject':
             details = ''.join(_field(label, item[key]) for key, label in SUBJECT_FIELDS if item.get(key))
             if details:

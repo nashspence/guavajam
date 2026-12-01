@@ -242,6 +242,13 @@ export async function publicationMetadataDisclosure(page, {leaveOpen = false} = 
   for (const branch of ['Provenance', 'Rights', 'Locators'])
     assert.equal(await disclosure.getByRole('heading', {name: branch, exact: true}).count(), 1);
   await readerMetadataRails(page);
+  assert.equal(await disclosure.locator('.guavajam-metadata-locators :is(h1,h2,h3,h4,h5,h6)').count(),0);
+  for (const value of await disclosure.locator('.guavajam-metadata-value').all()) {
+    assert(await value.evaluate(n => {
+      const css=getComputedStyle(n), ordinary=getComputedStyle(document.querySelector('.guavajam-metadata-field dd'));
+      return Number(css.fontWeight)===400 && css.fontSize===ordinary.fontSize && css.lineHeight===ordinary.lineHeight;
+    }), 'subject and tag values use ordinary metadata typography');
+  }
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await summary.focus(); await page.keyboard.press('Enter');
   assert.equal(await disclosure.evaluate(n => n.open), false);
@@ -259,6 +266,19 @@ export async function publicationMetadataDisclosure(page, {leaveOpen = false} = 
   // The tab-order witness must not pre-emphasize later hover checks.
   await page.mouse.move(0, 0);
   await summary.focus();
+}
+
+// Compare actual outer control boxes, including an unchosen disabled Value.
+export async function filterControlParity(page) {
+  const report=await page.locator('.guavajam-filter-fields').evaluate(fields => {
+    const nodes=[...fields.querySelectorAll('select, .sp-trigger-group, .guavajam-picker-fields > div > button:only-child')]
+      .filter(n=>n.getClientRects().length && getComputedStyle(n).visibility!=='hidden');
+    return nodes.map(n=>({kind:n.tagName, name:n.getAttribute('name')||n.className,
+      height:n.getBoundingClientRect().height}));
+  });
+  assert(report.length>=2 && report.some(n=>n.kind==='SELECT') && report.some(n=>n.kind!=='SELECT'));
+  assert(Math.max(...report.map(n=>n.height))-Math.min(...report.map(n=>n.height))<1,
+    'native selects and categorical picker openers share their outer height: '+JSON.stringify(report));
 }
 
 // Rails are structural, not a general decoration for metadata.

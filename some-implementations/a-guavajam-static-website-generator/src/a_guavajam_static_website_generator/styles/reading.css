@@ -10,6 +10,7 @@
   --guavajam-rule: #dfdfdf;
   --guavajam-prose-rule: #c5c5c5;
   --guavajam-icon-gap: .3em;
+  --guavajam-filter-control-height: max(46px, calc(1.5em + .9rem + 2px));
   --guavajam-inline-icon-offset: -.08em;
   --guavajam-tint: #f0eee9;
   /* Static Skylighting tokens on the same paper as the surrounding prose. */
@@ -187,7 +188,6 @@ input[type="date"]:focus-within,
 .guavajam-contents ul ul { padding-inline-start: 1.2rem; }
 .guavajam-contents li { margin: .2rem 0; }
 .guavajam-contents a { display: inline-block; padding: .12rem 0; overflow-wrap: anywhere; }
-.guavajam-contents-link { margin-left: auto; font-weight: 600; }
 .guavajam-document-nav { font: .85rem/1.6 system-ui, sans-serif; margin-block: 1rem; }
 .guavajam-document-list > li { margin-block: 1rem; }
 .guavajam-document-path { color: var(--guavajam-muted); font-size: .85rem; margin-block: .2rem; overflow-wrap: anywhere; }
@@ -717,8 +717,8 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
   margin: 0 0 .05rem; color: var(--guavajam-muted);
   font: 700 .74rem/1.5 system-ui, sans-serif; letter-spacing: .025em;
 }
-.guavajam-metadata-leaf h3 {
-  font: 600 1.04rem/1.45 system-ui, sans-serif; margin: 0 0 .25rem;
+.guavajam-metadata-value {
+  font: .95rem/1.6 system-ui, sans-serif; margin: 0 0 .25rem;
   overflow-wrap: anywhere;
 }
 .guavajam-metadata-leaf > .guavajam-metadata-fields {
@@ -729,8 +729,16 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
   .guavajam-metadata-field { grid-template-columns: minmax(0, 1fr); row-gap: .1rem; }
 }
 .guavajam-reader-metadata .guavajam-metadata-field h1 { margin: 0; font: inherit; }
-/* The declared group shares the introductory measure, retaining its own
-   ordinary source-target tint and margin cue only while targeted. */
+/* Paint the source-target wash into a gutter without moving any facts or
+   changing the reading measure when a declared-metadata fragment is opened. */
+@media screen {
+  .guavajam-edition .guavajam-declared-metadata:target {
+    background: transparent; isolation: isolate;
+  }
+  .guavajam-edition .guavajam-declared-metadata:target::before {
+    inset: -.35rem -.6rem; inline-size: auto; z-index: -1;
+  }
+}
 .guavajam-metadata-passage-controls {
   display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; min-width: 0;
 }

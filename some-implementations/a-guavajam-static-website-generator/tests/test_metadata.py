@@ -185,7 +185,11 @@ class MetadataTests(unittest.TestCase):
             {'subject':f'Field-{i:02d}','value_uri':f'urn:field:{i}'} for i in range(35)],
             'keywords':[f'Label-{i:02d}' for i in range(18)]})
         self.assertEqual(53,html.count('<li><article class="guavajam-metadata-leaf">'))
-        self.assertLess(html.index('<h3>Field-00</h3>'),html.index('<h3>Label-00</h3>'))
+        self.assertLess(html.index('<p class="guavajam-metadata-value">Field-00</p>'),
+                        html.index('<p class="guavajam-metadata-value">Label-00</p>'))
+        locators=html.split('<ol class="guavajam-metadata-locators">',1)[1].split('</ol>',1)[0]
+        self.assertNotRegex(locators,r'<h[1-6]\b')
+        self.assertEqual(53,locators.count('<p class="guavajam-metadata-value">'))
 
     def test_empty_values_have_meaningful_text(self):
         html=self.render({'title':'Evidence'},supporting=True)

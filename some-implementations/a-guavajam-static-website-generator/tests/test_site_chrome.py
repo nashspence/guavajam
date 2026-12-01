@@ -68,7 +68,6 @@ class ChromeTests(unittest.TestCase):
                          r'\s*letter-spacing: -\.015em;')
         self.assertIn('font: .97rem/1.6 system-ui, sans-serif;', reading)
         self.assertIn('font: 600 1.16rem/1.45 system-ui, sans-serif;', reading)
-        self.assertIn('font: 600 1.04rem/1.45 system-ui, sans-serif;', reading)
         self.assertIn('font: .94rem/1.55 system-ui, sans-serif;', catalog)
         # The typography change must not substitute system fonts for code and math.
         self.assertIn("ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace", reading)
