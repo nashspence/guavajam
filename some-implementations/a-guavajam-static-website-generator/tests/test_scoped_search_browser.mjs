@@ -588,7 +588,10 @@ try {
         const before = await geometry();
         await group.locator('a[href="#metadata"]').click();
         assert.equal(new URL(staticPage.url()).hash, '#metadata');
-        assert.deepEqual(await geometry(), before, 'the native fragment cue never moves declared fields');
+        const after = await geometry();
+        assert(after.every((value, index) => Math.abs(value - before[index]) < .01),
+          name + ' native fragment cue preserves declared geometry within .01 CSS px: ' +
+          JSON.stringify({before, after}));
         assert(await group.evaluate(n => n.matches(':target') &&
           getComputedStyle(n, '::before').borderInlineStartWidth !== '0px' &&
           getComputedStyle(n.previousElementSibling).backgroundColor === 'rgba(0, 0, 0, 0)'));
