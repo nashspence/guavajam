@@ -623,6 +623,13 @@ try {
         assert(await group.evaluate(n => n.matches(':target') &&
           getComputedStyle(n, '::before').borderInlineStartWidth !== '0px' &&
           getComputedStyle(n.previousElementSibling).backgroundColor === 'rgba(0, 0, 0, 0)'));
+        assert(await group.evaluate(n => {
+          const cue=getComputedStyle(n,'::before'), box=n.getBoundingClientRect();
+          const font=parseFloat(getComputedStyle(document.documentElement).fontSize);
+          return parseFloat(cue.width)>=box.width+font && parseFloat(cue.height)>=box.height+.6*font &&
+            parseFloat(cue.insetInlineEnd)<=-.5*font && parseFloat(cue.insetBlockStart)<=-.3*font &&
+            getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)';
+        }), 'target wash leaves clear inline and block gutters around declared facts');
         await publicationMetadataDisclosure(staticPage);
         assert(await staticPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
         await staticPage.emulateMedia({media: 'print'});

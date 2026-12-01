@@ -4,7 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
-import {clickDisclosureArrow, fixedPageHorizontalScroll} from './interaction_contract.mjs';
+import {clickDisclosureArrow, fixedPageHorizontalScroll, filterControlParity} from './interaction_contract.mjs';
 
 const [descriptor, output] = process.argv.slice(2);
 const fixture = JSON.parse(await fs.readFile(descriptor, 'utf8')), root = path.resolve(fixture.root);
@@ -26,7 +26,7 @@ const engines = {chromium, firefox, webkit};
 const selectedEngines = (process.env.GUAVAJAM_BROWSER_ENGINES || 'chromium,firefox,webkit').split(',');
 const heavy = url => /(?:\.wasm|sqlite3\.mjs|search-worker\.js)(?:\?|$)/.test(url);
 async function openFilters(page) {
-  await page.locator('#guavajam-search-toggle').click();
+  if (!await page.locator('#guavajam-query').isVisible()) await page.locator('#guavajam-search-toggle').click();
   await clickDisclosureArrow(page);
 }
 async function ready(picker, count) {
@@ -67,6 +67,7 @@ try {
       assert.deepEqual(afterLoad,beforeLoad,'The picker slot and following date controls keep exactly the same geometry during a slow first load');
       assert.equal(await slot.locator('.sp-root').count(),2,'Closing during import cannot mount duplicate controls');
       await page.unroute('**/search-facets.js');
+      await filterControlParity(page);
       await page.evaluate(()=>{window.originalFacetTriggers=[...document.querySelectorAll('.guavajam-collection-pickers .sp-trigger')];});
       const tag = page.locator('.guavajam-picker-fields .sp-root').first();
       await tag.locator('.sp-trigger').click(); await ready(tag,1);
@@ -249,6 +250,18 @@ try {
       }
       await page.locator('#guavajam-search-results button[data-field="Applies to"][data-value=""]').click();
       await page.waitForFunction(() => !new URL(location.href).searchParams.has('metadata'));
+      const parityPage=await context.newPage();parityPage.setDefaultTimeout(15000);
+      for (const route of ['documents.html','search.html']) {
+        await parityPage.setViewportSize({width:1100,height:844});
+        await parityPage.goto(base+fixture.work+'editions/'+fixture.latest+'/read/'+route);
+        await openFilters(parityPage);
+        await parityPage.locator('.guavajam-metadata-pickers .sp-trigger').first().waitFor();
+        for (const size of ['100%','200%']) {
+          await parityPage.evaluate(size=>{document.documentElement.style.fontSize=size;},size);
+          await filterControlParity(parityPage);
+        }
+      }
+      await parityPage.close();
       const touchContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:name!=='firefox'});
       const touchPage=await touchContext.newPage();touchPage.setDefaultTimeout(15000);
       touchPage.on('pageerror',error=>errors.push(error.message));

@@ -177,6 +177,10 @@ try {
       assert.equal(await page.locator('.guavajam-contents-list a[href="index.html#opening"]').count(), 1);
       assert.equal(await page.getByRole('heading', {name:'Table of Contents', exact:true}).count(),1);
       for (const entry of await page.locator('.guavajam-contents-entry').all()) {
+        assert(await entry.evaluate(n => {
+          const row=n.getBoundingClientRect(), link=n.querySelector('a').getBoundingClientRect();
+          return Math.abs(link.left-row.left)<1;
+        }), 'the Contents link starts at its row edge instead of consuming an automatic margin');
         assert.equal(await entry.locator('a > svg.guavajam-icon-link').count(),1);
         assert.equal(await entry.locator('a').textContent(),'Go to section');
         assert(await entry.evaluate(n => {
