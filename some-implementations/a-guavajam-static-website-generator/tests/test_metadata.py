@@ -64,7 +64,9 @@ class MetadataTests(unittest.TestCase):
         self.assertIn('href="note.gfm" download',html)
         self.assertLess(html.index('>Provenance</h2>'),html.index('>Rights</h2>'))
         self.assertLess(html.index('>Rights</h2>'),html.index('>Locators</h2>'))
-        self.assertLess(html.index('Declared metadata'),html.index('>Provenance</h2>'))
+        self.assertLess(html.index('guavajam-declared-metadata'),html.index('>Provenance</h2>'))
+        self.assertNotIn('>Declared metadata',html)
+        self.assertIn('<ul class="guavajam-metadata-values" role="list"><li>North &amp; South</li><li>Estuary</li></ul>',html)
         self.assertNotIn('>Document</h2>',html)
         self.assertNotIn('<script>',html)
 
@@ -87,17 +89,17 @@ class MetadataTests(unittest.TestCase):
                                          re.findall(r'<h2[^>]*>([^<]+)</h2>', context))
                         self.assertTrue(after.startswith('</header>'))
                         self.assertNotIn('<script', html)
-                        if supporting:
-                            self.assertIn('Declared metadata', before)
-                            self.assertLess(before.index('<dt>Abstract</dt>'), before.index('Declared metadata'))
-                            if fields:
-                                self.assertIn('id="metadata"', before)
-                                self.assertIn('href="#metadata"', before)
-                                self.assertNotIn('id="metadata"', context)
-                            else:
-                                self.assertIn('No document metadata declared.', before)
+                        self.assertNotIn('>Declared metadata', html)
+                        self.assertNotIn('No document metadata declared.', html)
+                        if supporting and fields:
+                            self.assertIn('class="guavajam-declared-metadata" id="metadata" role="group" aria-label="Declared metadata"', before)
+                            self.assertLess(before.index('<dt>Abstract</dt>'), before.index('guavajam-declared-metadata'))
+                            self.assertEqual(1, before.count('href="#metadata"'))
+                            self.assertNotIn('id="metadata"', context)
+                            self.assertNotIn('<h2', before)
                         else:
-                            self.assertNotIn('Declared metadata', html)
+                            self.assertNotIn('guavajam-declared-metadata', before)
+                            self.assertNotIn('guavajam-metadata-passage-controls', before)
 
     def test_provenance_ends_in_one_purpose_only_link_list_for_each_reader(self):
         class Links(HTMLParser):
@@ -187,8 +189,35 @@ class MetadataTests(unittest.TestCase):
 
     def test_empty_values_have_meaningful_text(self):
         html=self.render({'title':'Evidence'},supporting=True)
-        for text in ['No subjects or tags declared.','No rights statement declared','No document metadata declared.']:
+        for text in ['No subjects or tags declared.','No rights statement declared']:
             self.assertIn(text,html)
+        self.assertNotIn('No document metadata declared.',html)
+
+    def test_declared_values_remain_literal_ordered_and_distinguishable(self):
+        values = ['North & South', '01', '001', 'North & South', '', 'Café',
+                  'first line\nsecond line', '<literal> & text']
+        html = self.render({'title':'Evidence'}, supporting=True, fields=[
+            ('Values', values), ('Empty sequence', []), ('Empty text', ''),
+            ('Singleton', ['one']), ('Literal placeholder', '(empty list)')])
+        group = html.split('class="guavajam-declared-metadata"',1)[1].split('</details>',1)[0]
+        self.assertEqual(2, group.count('<ul class="guavajam-metadata-values" role="list">'))
+        self.assertIn('<li>North &amp; South</li><li>01</li><li>001</li><li>North &amp; South</li>',group)
+        self.assertIn('<li><span class="guavajam-metadata-empty">(empty string)</span></li><li>Café</li>',group)
+        self.assertIn('<li>first line\nsecond line</li><li>&lt;literal&gt; &amp; text</li>',group)
+        self.assertIn('<dt>Empty sequence</dt><dd><span class="guavajam-metadata-empty">(empty list)</span></dd>',group)
+        self.assertIn('<dt>Empty text</dt><dd><span class="guavajam-metadata-empty">(empty string)</span></dd>',group)
+        self.assertIn('<dt>Singleton</dt><dd><ul class="guavajam-metadata-values" role="list"><li>one</li></ul></dd>',group)
+        self.assertIn('<dt>Literal placeholder</dt><dd>(empty list)</dd>',group)
+        self.assertEqual(html,finish_html(html))
+
+    def test_declared_anchor_can_collide_with_a_generated_branch_name(self):
+        html = reader_metadata(facts={'title':'Evidence'}, publication={}, source='content/supporting/note.md',
+                               revision='a'*40, source_sha256='b'*64, view='supporting/note.html',
+                               fields=[('Field','value')], metadata_anchor='provenance')
+        self.assertIn('class="guavajam-declared-metadata" id="provenance"',html)
+        self.assertIn('class="guavajam-metadata-branch" id="provenance-2"',html)
+        self.assertEqual(1,html.count('id="provenance"'))
+        self.assertEqual(1,html.count('href="#provenance"'))
 
 
 if __name__=='__main__':unittest.main()

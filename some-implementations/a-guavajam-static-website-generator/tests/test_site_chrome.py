@@ -197,9 +197,11 @@ class ChromeTests(unittest.TestCase):
         self.assertIn('<summary>Full commit message</summary>', html)
         self.assertIn('<time datetime="2025-06-08">2025-06-08</time>', html)
         self.assertIn('title="' + 'a' * 40 + '"', html)
-        self.assertIn('guavajam-icon-fallback">Metadata</span>', html)
-        self.assertIn('/read/index.html', html)
-        self.assertEqual(2, html.count('class="guavajam-record-link"'))
+        links = [attrs['href'] for tag, attrs in Controls(html).nodes if tag == 'a']
+        self.assertEqual([revision + '/read/index.html' for revision, _, _, _ in reversed(earlier)], links)
+        for revision, _, date, _ in earlier:
+            self.assertIn('<time datetime="' + date + '">' + date + '</time>', html)
+            self.assertIn('<code title="' + revision + '">' + revision[:12] + '</code></p>', html)
         self.assertNotIn('listing.js', html)
 
 

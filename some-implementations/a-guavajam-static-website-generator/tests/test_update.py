@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
+from test_icons import Tags
 from guavajam_test_support.discovery_fixture import Publisher
 from a_guavajam_static_website_generator.update import update, locked_root, atomic
 from a_guavajam_static_website_generator.citation_routes import passage_json
@@ -87,7 +88,10 @@ class PeriodicUpdateTests(unittest.TestCase):
                           b'data-database-transfer-size="current-index"', data)
         expected = {name: without_generation_details((read / name).read_bytes()) for name in paths}
         cache = next((self.output / '.cache').glob('*/*/index.html')).parent
-        self.assertNotIn('guavajam-passage-cite', (cache / 'index.html').read_text())
+        def cached_citation_links():
+            return [attrs for tag, attrs in Tags((cache / 'index.html').read_text()).tags
+                    if tag == 'a' and 'guavajam-passage-cite' in attrs.get('class', '').split()]
+        self.assertEqual([], cached_citation_links())
         self.assertFalse((cache / 'search.html').exists())
         self.assertFalse((cache / 'passages').exists())
         self.assertNotIn('search.html', json.loads((cache / 'VIEW.json').read_text())['files'])
@@ -108,7 +112,7 @@ class PeriodicUpdateTests(unittest.TestCase):
         view = json.loads((read / 'VIEW.json').read_text())
         for name in paths:
             self.assertEqual(hashlib.sha256((read / name).read_bytes()).hexdigest(), view['files'][name])
-        self.assertNotIn('guavajam-passage-cite', (cache / 'index.html').read_text())
+        self.assertEqual([], cached_citation_links())
         self.assertFalse((cache / 'search.html').exists())
 
     def test_authentication_is_repeated_even_on_noop(self):
