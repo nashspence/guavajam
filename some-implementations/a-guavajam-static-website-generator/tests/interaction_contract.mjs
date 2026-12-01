@@ -422,9 +422,80 @@ export async function searchFeedbackGeometry(page, initial = false) {
   }, initial);
 }
 
+// Compare the actual title descendants, not just the heading's CSS. A browser
+// may size the text independently of the leading icon. A shared-prefix probe
+// compares text geometry across different lengths and highlighted matches.
+export async function recordTitleTypography(page, {stress = false} = {}) {
+  const list = page.locator('.guavajam-record-list:visible').first();
+  if (!await list.count()) return;
+  const report = await list.evaluate(async (list, stress) => {
+    const headings = () => [...list.querySelectorAll(':scope > li > article > h3')];
+    const expected = 1.25 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const check = () => headings().flatMap(heading => {
+      const nodes = [heading, ...heading.querySelectorAll('.guavajam-link-label, .guavajam-link-label mark')];
+      return nodes.flatMap(node => {
+        const css = getComputedStyle(node);
+        return Math.abs(parseFloat(css.fontSize) - expected) > .05 ?
+          [{title: heading.textContent.slice(0, 100), tag: node.tagName, size: css.fontSize, expected}] : [];
+      });
+    });
+    const failures = check();
+    const template = headings()[0];
+    if (!stress || !template?.querySelector('.guavajam-link-label')) return {failures, probes: []};
+    const word = 'Environment';
+    const probes = [];
+    const appended = [];
+    try {
+      for (const suffix of ['', ' and its reproduction settings', ' ' + 'documentation '.repeat(60)]) {
+        for (const marked of [false, true]) {
+          const li = document.createElement('li'), article = document.createElement('article');
+          const heading = template.cloneNode(true);
+          const label = heading.querySelector('.guavajam-link-label');
+          const first = document.createTextNode(word);
+          if (marked) {
+            const mark = document.createElement('mark');
+            mark.append(first); label.replaceChildren(mark);
+          } else label.replaceChildren(first);
+          label.append(document.createTextNode(suffix));
+          const link = heading.querySelector('a');
+          link.setAttribute('aria-label', word + suffix); link.title = word + suffix;
+          article.append(heading); li.append(article); list.append(li); appended.push(li);
+          probes.push({first, heading, label, marked, length: (word + suffix).length});
+        }
+      }
+      // Let the engine lay out the new titles before measuring the same word
+      // in every label. Computed font-size alone can miss text inflation.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const geometry = probes.map(({first, heading, label, marked, length}) => {
+        const range = document.createRange();
+        range.selectNodeContents(first);
+        const box = range.getBoundingClientRect();
+        const icon = heading.querySelector('a svg').getBoundingClientRect();
+        return {marked, length, width: box.width, height: box.height,
+          fontSize: getComputedStyle(label).fontSize, iconWidth: icon.width, iconHeight: icon.height,
+          overflow: heading.scrollWidth > heading.clientWidth};
+      });
+      return {failures: [...failures, ...check()], probes: geometry};
+    } finally {
+      for (const li of appended) li.remove();
+    }
+  }, stress);
+  assert.deepEqual(report.failures, [], 'all record headings, captions and marked title fragments use the shared 1.25rem size');
+  if (report.probes.length) {
+    const reference = report.probes[0];
+    assert(report.probes.some(probe => probe.overflow), 'the typography probe exercises an overflowing title');
+    for (const probe of report.probes) {
+      for (const dimension of ['width', 'height', 'iconWidth', 'iconHeight'])
+        assert(Math.abs(probe[dimension] - reference[dimension]) < 1,
+          'title length and match highlighting must not change the same word or link icon geometry: ' + JSON.stringify(report.probes));
+    }
+  }
+}
+
 // A text hit is useful only when the reader can see why it matched. This is
 // shared by Works, Versions, Documents and Passages, including historical hits.
 export async function searchEvidence(page) {
+  await recordTitleTypography(page);
   await textLinkCues(page);
   await iconTextAlignment(page);
   for(const label of await page.locator('.guavajam-excerpt-label:visible').all()) {
@@ -477,6 +548,7 @@ export async function recordLinkAlignment(page) {
 }
 
 export async function listControlLayout(page) {
+  await recordTitleTypography(page, {stress: true});
   await recordLinkAlignment(page);
   await iconTextAlignment(page);
   const field = page.locator('form#guavajam-search input[name=q]');
