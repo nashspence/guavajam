@@ -99,7 +99,7 @@ class DirectoryPageTests(unittest.TestCase):
             self.assertIn('name="edition" value="all"', markup)
             self.assertIn('data-worker="../../search-worker.js"' if number == 1
                           else 'data-worker="../../../search-worker.js"', markup)
-            # Simple labels, reading-first links, metadata controls and messages.
+            # Simple labels, one reader destination per row, identity and messages.
             rows = re.findall(r'<li><article><h3[^>]*>.*?<span class="guavajam-link-label" aria-hidden="true">(v\d+)</span>', markup)
             self.assertEqual(20 if number == 1 else 7, len(rows))
             self.assertLessEqual(len(rows), PAGE_SIZE)
@@ -111,8 +111,16 @@ class DirectoryPageTests(unittest.TestCase):
             self.assertIn(f'Page {number} of 2', markup)
             self.assertIn('id="guavajam-search-spinner"', markup)
             self.assertNotIn('Verified versions, newest first', markup)
-            self.assertEqual(len(rows), markup.count('class="guavajam-record-link"'))
-            self.assertEqual(len(rows), ''.join(re.findall(r'<li><article>.*?</article></li>', markup, re.S)).count('guavajam-icon-fallback">Metadata</span>'))
+            articles = re.findall(r'<li><article>.*?</article></li>', markup, re.S)
+            self.assertEqual(len(rows), len(articles))
+            editions = {label: (revision, date) for revision, label, date, _ in self.editions}
+            for label, article in zip(rows, articles):
+                revision, date = editions[label]
+                prefix = '' if number == 1 else '../'
+                self.assertEqual([prefix + 'editions/' + revision + '/read/index.html'],
+                                 Markup(article).links)
+                self.assertIn('<time datetime="' + date + '">' + date + '</time>', article)
+                self.assertIn('<code title="' + revision + '">' + revision[:12] + '</code></p>', article)
 
             self.assertNotIn('listing.js', markup)
         self.assertEqual([f'v{n}' for n in range(27, 0, -1)], old)

@@ -732,11 +732,41 @@ export async function listControlLayout(page) {
     assert.equal(await link.getAttribute('href'),'https://github.com/nashspence/guavajam');
     assert.equal(await link.locator('svg.guavajam-icon-external-link[aria-hidden=true]').count(),1);
   }
-  for (const link of await page.locator('.guavajam-editions:visible a[aria-label^="Metadata for "][href*="/read/index.html"]').all()) {
-    assert.match(await link.getAttribute('aria-label'), /^Metadata for v[0-9]+$/);
-    assert.equal(await link.locator('svg.guavajam-icon-info[aria-hidden=true][focusable=false]').count(), 1);
-    assert.equal(await link.locator('.guavajam-icon-fallback').textContent(), 'Metadata');
+  await versionRowIdentity(page);
+}
+
+// A revision is bibliographic metadata, not a programming expression or a
+// second control for the reader destination. Static and SQLite rows agree.
+export async function versionRowIdentity(page) {
+  const rows = await page.locator('.guavajam-editions:visible > li > article > .guavajam-meta[aria-label="Version date and source"]').all();
+  for (const meta of rows) {
+    const state = await meta.evaluate(n => {
+      const code = n.querySelector('code'), date = n.querySelector('time');
+      const heading = n.closest('article').querySelector('h3');
+      const link = heading.querySelector('a');
+      const css = getComputedStyle(code);
+      return {revision: code.title, abbreviation: code.textContent,
+        date: date.dateTime, dateText: date.textContent, href: link.href,
+        headingLinks: heading.querySelectorAll('a').length, metadataLinks: n.querySelectorAll('a').length,
+        infoIcons: n.querySelectorAll('.guavajam-icon-info').length,
+        background: css.backgroundColor, padding: css.padding, font: css.fontFamily,
+        color: css.color, metadataColor: getComputedStyle(n).color};
+    });
+    assert.match(state.revision, /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/);
+    assert.equal(state.abbreviation, state.revision.slice(0, 12));
+    assert.equal(state.dateText, state.date);
+    assert(new URL(state.href).pathname.endsWith('/editions/' + state.revision + '/read/index.html'));
+    assert.equal(state.headingLinks, 1, 'the heading is the reader link');
+    assert.equal(state.metadataLinks, 0, 'version date and source are noninteractive metadata');
+    assert.equal(state.infoIcons, 0);
+    // Forced colors may substitute Canvas RGB while preserving zero opacity.
+    assert(state.background === 'transparent' || /^rgba\([^)]*,\s*0\)$/.test(state.background),
+      'commit hashes have no inline-code wash: ' + state.background);
+    assert.equal(state.padding, '0px', 'no residual badge inset');
+    assert.match(state.font, /monospace/);
+    assert.equal(state.color, state.metadataColor);
   }
+  return rows.length;
 }
 
 export async function listHeadingOverflow(page) {
