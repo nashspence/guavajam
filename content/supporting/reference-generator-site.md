@@ -14,7 +14,7 @@ Native-generated parser facts for a-guavajam-static-website-generator 0.1.0. Use
 
 <a name="prerequisites"></a>
 
-**Declared operational context.** Use a complete source Git repository and an explicit independently trusted publication history. Supply Git, pinned Pandoc, external signer policy and anonymous access to referenced public dependencies. Output is a new directory; use a separately retained catalog to establish continuity.
+**Declared operational context.** Use a complete source Git repository and an explicit independently trusted publication history. Supply Git, pinned Pandoc and external signer policy. The build verifies source history; public asset delivery is checked separately. Output is a new directory; use a separately retained catalog to establish continuity.
 
 <a name="usage"></a>
 

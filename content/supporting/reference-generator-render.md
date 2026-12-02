@@ -14,7 +14,7 @@ Native-generated parser facts for a-guavajam-static-website-generator 0.1.0. Use
 
 <a name="prerequisites"></a>
 
-**Declared operational context.** Use a complete source Git repository with the exact full commit and the pinned Pandoc toolchain. Supply external SSH or GPG trust for verified rendering; unsigned preview is explicitly provisional. The output directory must be new. Online verified rendering requires referenced public assets. Use site for a work history and index for a collection.
+**Declared operational context.** Use a complete source Git repository with the exact full commit and the pinned Pandoc toolchain. Supply external SSH or GPG trust for verified rendering; unsigned preview is explicitly provisional. The output directory must be new. Verified rendering checks source and signatures without verifying public asset delivery; readers need access to referenced assets. Use site for a work history and index for a collection.
 
 <a name="usage"></a>
 

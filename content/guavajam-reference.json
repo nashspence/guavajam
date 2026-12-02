@@ -1725,7 +1725,7 @@
               "type": null
             }
           ],
-          "context": "Use a complete source Git repository with the exact full commit and the pinned Pandoc toolchain. Supply external SSH or GPG trust for verified rendering; unsigned preview is explicitly provisional. The output directory must be new. Online verified rendering requires referenced public assets. Use site for a work history and index for a collection.",
+          "context": "Use a complete source Git repository with the exact full commit and the pinned Pandoc toolchain. Supply external SSH or GPG trust for verified rendering; unsigned preview is explicitly provisional. The output directory must be new. Verified rendering checks source and signatures without verifying public asset delivery; readers need access to referenced assets. Use site for a work history and index for a collection.",
           "description": "Render a pinned GuavaJam-convention Git tree as a disposable, script-free view. No GitHub API, source-program execution, B2 credentials, runtime JavaScript, or release identity is required. Callers explicitly supply an independently trusted revision/signature policy, or request an unmistakable draft preview.",
           "groups": [
             {
@@ -1846,7 +1846,7 @@
               "type": "Path"
             }
           ],
-          "context": "Use a complete source Git repository and an explicit independently trusted publication history. Supply Git, pinned Pandoc, external signer policy and anonymous access to referenced public dependencies. Output is a new directory; use a separately retained catalog to establish continuity.",
+          "context": "Use a complete source Git repository and an explicit independently trusted publication history. Supply Git, pinned Pandoc and external signer policy. The build verifies source history; public asset delivery is checked separately. Output is a new directory; use a separately retained catalog to establish continuity.",
           "description": "Derive a script-free edition directory from one independently verified work.",
           "groups": [
             {
@@ -2109,20 +2109,20 @@
     "content/supporting/reference-generator-init.md": "b6cfb6181580eef879906047dfa27ffcd5272f8bac057ff55bb032ee72292217",
     "content/supporting/reference-generator-preview-docker.md": "efbf28309ddb3b9bb61e33c50d90af3c1cf06e3711f9293d2075490e7cd12284",
     "content/supporting/reference-generator-preview.md": "44b9e9838853dff2768d023622ddf208af36060bfd5a74ba6a1d2fecadb57c27",
-    "content/supporting/reference-generator-render.md": "cbfb4a4da17a1ea819ed34cef41db38338e118c5a1bd3d58f965431ecfb74928",
-    "content/supporting/reference-generator-site.md": "27eb3604f473234f91b80c740c2e929a3e34c7bff101579c1666bfe9abc6dd1b",
+    "content/supporting/reference-generator-render.md": "d6ea3390167e9366480e941e812a3f30da0746582efe0221420f814ee4254d3e",
+    "content/supporting/reference-generator-site.md": "40128e809d9445b2e683ebc2c14c8e515a9c3428cbeb5f07543f95ed4f0b7c17",
     "content/supporting/reference-generator-update.md": "0aeba8dd6fa6256fd01893169f247eb1dc07d35177dc307d62e6085452042990",
     "content/supporting/reference-source-contract.md": "b3dc5b558eca113bba1303005bd462809f91be9227a8d9c8f1901745c5e79b02"
   },
   "origin": {
     "kind": "clean-git",
-    "revision": "9d5f22c456dffa562fbf213fb8e979a2705a742c",
+    "revision": "35210b34cda1eff501d762af9f4e7c4da15dc7c5",
     "tools": {
       "pandoc": "3.12.1",
       "python": "3.12.12",
       "uv": "0.11.24"
     },
-    "tree": "da9cc49ba420e9b28e074df6dba50f05ca49cc12"
+    "tree": "c0740c947ac83c0d357db2fd34463b6d344aa366"
   },
   "schema": "guavajam.documentation-reference.v1",
   "scope": "guavajam.public-surface.v1"
