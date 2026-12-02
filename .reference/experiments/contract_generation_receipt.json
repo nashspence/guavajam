@@ -1,0 +1,129 @@
+{
+  "kind": "reference-experiment",
+  "source": {
+    "repository": "nashspence/guavajam",
+    "commit": "c03796e3bae2ba57f8d93909badb8a8dcb580f13",
+    "verification": "All seven selected native files matched the GitHub pinned Git blob IDs; full checkout unavailable."
+  },
+  "environment": {
+    "python": "3.13.5",
+    "git": "2.47.3",
+    "pandoc": "3.1.11.1",
+    "repository_pins": "Python >=3.12,<3.13; Pandoc 3.12.1. This is not pinned environment qualification."
+  },
+  "command": "python .reference/experiments/contract_generation_probe.py --source /path/to/checkout-at-c03796e3bae2ba57f8d93909badb8a8dcb580f13 --output /path/to/new-output --pandoc",
+  "probe": {
+    "path": ".reference/experiments/contract_generation_probe.py",
+    "git_blob": "66f7bc6ea793a263b3f4acf1e5e8de1ff432deaf",
+    "sha256": "ded83efcf6bf5bb3186bbe52307dc4f49153b9eca8b7b906a7ba6922416b6563"
+  },
+  "result": "passed",
+  "checks": [
+    {
+      "name": "all seven native source blobs match pinned commit",
+      "result": "passed"
+    },
+    {
+      "name": "deterministic bytes across input ordering",
+      "result": "passed"
+    },
+    {
+      "name": "17 core command dispatch entries, explicitly partial detail coverage",
+      "result": "passed"
+    },
+    {
+      "name": "native rights and identifier sets",
+      "result": "passed"
+    },
+    {
+      "name": "three Python distributions and independent browser extension",
+      "result": "passed"
+    },
+    {
+      "name": "reconstructed native parser defaults and Path conversion",
+      "result": "passed"
+    },
+    {
+      "name": "required trust group rejects absent policy",
+      "result": "passed"
+    },
+    {
+      "name": "mutually exclusive trust group rejects both policies",
+      "result": "passed"
+    },
+    {
+      "name": "ref default mutation changes reference bytes, not semantic anchors",
+      "result": "passed"
+    },
+    {
+      "name": "stale generated reference rejected",
+      "result": "passed"
+    },
+    {
+      "name": "trust requirement mutation changes semantic projection and GFM",
+      "result": "passed"
+    },
+    {
+      "name": "trace-only mutation changes provenance not semantic data",
+      "result": "passed"
+    },
+    {
+      "name": "dispatch owner refactor changes trace not semantic command set",
+      "result": "passed"
+    },
+    {
+      "name": "new command detected as unclassified, not falsely covered",
+      "result": "passed"
+    },
+    {
+      "name": "new rights declaration changes projection",
+      "result": "passed"
+    },
+    {
+      "name": "unsupported dynamic parser expression fails closed",
+      "result": "passed"
+    },
+    {
+      "name": "authored alteration of generated reference fails byte check",
+      "result": "passed"
+    },
+    {
+      "name": "stable distinct supporting block anchors",
+      "result": "passed"
+    },
+    {
+      "name": "real Pandoc parses one standalone anchor per paragraph",
+      "result": "passed"
+    }
+  ],
+  "outputs": [
+    {
+      "produced": "content/reference/contract.json",
+      "retained": ".reference/experiments/contract-generation-sample/content/reference/contract.json",
+      "bytes": 4427,
+      "sha256": "dce4227f13924ff3c8561a3739567a5decc4cac1f9aacc7ce67a1763e1d785ee",
+      "git_blob": "5235c4c231a85f3a403c6ed40885376181ee5cc9"
+    },
+    {
+      "produced": "content/supporting/contract-reference.md",
+      "retained": ".reference/experiments/contract-generation-sample/content/supporting/contract-reference.gfm",
+      "bytes": 6902,
+      "sha256": "8ca3d54fdefbfd8c44ac14ae08c4303d7bdabd3c1bde35d52e872f0d3ef374ca",
+      "git_blob": "321882ad342c1fb04e687763ac587f126d9259ea"
+    },
+    {
+      "produced": "trace.json",
+      "retained": ".reference/experiments/contract-generation-sample/trace.json",
+      "bytes": 2911,
+      "sha256": "45eacc4f41ddd67834f0abb007c2cb8360c630aa61917b27a4324313fb122cf6",
+      "git_blob": "c61dd984229e9e815c2de48d894e41b7997369da"
+    }
+  ],
+  "limitations": [
+    "Actual source import or installed package execution was not attempted. The catalog parser is reconstructed only from a whitelisted AST prefix, not a full native runtime qualification; do not adopt AST interpretation as the production parser factory.",
+    "Only one command's argument semantics examined; 16 other core command details and all optional CLI details, API exports, full format schemas, behavior, configuration resolution, provider and browser paths not qualified.",
+    "Pandoc parsed the actual supporting GFM blocks with 31 distinct anchors, not GuavaJam source validation/render/citation/search/recovery. Sample is not a complete work or a signed edition.",
+    "Output sample uses .gfm in the reference branch only, byte-identical to generated .md. No production documentation or reference schema declared.",
+    "Initial iteration had a wrong expected anchor count (30 instead of 31); corrected that assertion, improved semantic/trace separation and reran final script. Final result 19/19; GitHub blob hashes of script and all outputs were checked after upload."
+  ]
+}
