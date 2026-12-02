@@ -41,6 +41,20 @@ const selected = (process.env.GUAVAJAM_BROWSER_ENGINES || 'chromium,firefox,webk
 assert(selected.length && selected.every(name => Object.hasOwn(engines, name)), 'Unknown browser engine');
 const results = [];
 
+// Page callbacks do not execute with reader JavaScript disabled. Poll only
+// from the Node test runner, with a deadline and two stable observations.
+async function waitForNativeScroll(page, expected) {
+  const deadline = Date.now() + 5000;
+  let actual, stable = 0;
+  do {
+    actual = await page.evaluate(() => scrollY);
+    stable = Math.abs(actual - expected) <= 4 ? stable + 1 : 0;
+    if (stable === 2) return;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  } while (Date.now() < deadline);
+  assert.fail('Native history did not restore its scroll position: ' + JSON.stringify({expected, actual}));
+}
+
 // Exercise real generated links, not a synthetic pushState/scroll-restoration
 // shim. Start well down each reader, away from any initial fragment. Use the
 // browser's own history traversal, and observe the saved viewport before
@@ -68,14 +82,13 @@ async function readerHistory(page, source, label, expected, {touch = false} = {}
   const destinationY = await page.evaluate(() => scrollY);
   await page.goBack();
   await page.waitForURL(source);
-  await page.waitForFunction(y => Math.abs(scrollY-y) <= 4, before.y, {timeout: 5000});
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await waitForNativeScroll(page, before.y);
   const returned = await link.evaluate(n => ({y: scrollY, top: n.getBoundingClientRect().top}));
   assert(Math.abs(returned.y-before.y) <= 4 && Math.abs(returned.top-before.top) <= 4,
     'Back preserves the reading position and departure link: ' + JSON.stringify({source, before, returned}));
   await page.goForward();
   await page.waitForURL(expected);
-  await page.waitForFunction(y => Math.abs(scrollY-y) <= 4, destinationY, {timeout: 5000});
+  await waitForNativeScroll(page, destinationY);
   assert.equal(await page.locator('main[tabindex]').count(), 0);
 }
 
