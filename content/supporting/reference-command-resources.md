@@ -1,31 +1,25 @@
 ---
 title: guavajam resources
-abstract: Native command syntax and parser defaults.
+abstract: Export optional installed resources without a Git or view dependency.
+metadata:
+  Kind: Contract
+  Topic:
+  - Source
+  - Setup
+  Component: guavajam
 ---
 
-<a name="scope"></a>
-
-Generated from the native `guavajam resources` parser. This reference describes syntax; the manuscript explains tasks, trust, outputs and failures.
+<a name="metadata"></a>
 
 <a name="usage"></a>
 
 ```text
 usage: guavajam resources [-h] --output OUTPUT {credentials,preview}
-
-Export optional installed resources without a Git or view dependency.
-
-positional arguments:
-  {credentials,preview}
-
-options:
-  -h, --help            show this help message and exit
-  --output OUTPUT
 ```
 
 <a name="arguments"></a>
 
-| Argument | Required | Default | Choices | Type |
+| Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| -h, --help | no | ==SUPPRESS== | — | — |
-| name | yes | — | credentials, preview | — |
-| --output | yes | — | — | Path |
+| `name` | Name of an installed optional resource. | Required | — | `credentials`, `preview` |
+| `--output` | New destination path for the resource. | Required | — | — |

@@ -1,37 +1,28 @@
 ---
 title: guavajam init
-abstract: Native command syntax and parser defaults.
+abstract: One-time GitHub repository bootstrap; never part of ordinary authoring or publication.
+metadata:
+  Kind: Contract
+  Topic:
+  - Source
+  - Setup
+  Component: guavajam
 ---
 
-<a name="scope"></a>
-
-Generated from the native `guavajam init` parser. This reference describes syntax; the manuscript explains tasks, trust, outputs and failures.
+<a name="metadata"></a>
 
 <a name="usage"></a>
 
 ```text
 usage: guavajam init [-h] --env ENV [--output OUTPUT] [--local] [--attach ATTACH] {work}
-
-One-time GitHub repository bootstrap; never part of ordinary authoring or publication.
-
-positional arguments:
-  {work}
-
-options:
-  -h, --help       show this help message and exit
-  --env ENV
-  --output OUTPUT
-  --local          Initialize locally, without GitHub operations
-  --attach ATTACH  Existing software repository; create a local orphan worktree
 ```
 
 <a name="arguments"></a>
 
-| Argument | Required | Default | Choices | Type |
+| Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| -h, --help | no | ==SUPPRESS== | — | — |
-| kind | yes | — | work | — |
-| --env | yes | — | — | Path |
-| --output | no | — | — | Path |
-| --local | no | False | — | — |
-| --attach | no | — | — | Path |
+| `kind` | Initialize a new work repository. | Required | — | `work` |
+| `--env` | Explicit configuration environment file. | Required | — | — |
+| `--output` | Destination for the new local repository or worktree. | Optional | — | — |
+| `--local` | Initialize locally, without GitHub operations | Optional | no | — |
+| `--attach` | Existing software repository; create a local orphan worktree | Optional | — | — |

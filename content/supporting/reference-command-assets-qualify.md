@@ -1,32 +1,27 @@
 ---
 title: guavajam assets-qualify
-abstract: Native command syntax and parser defaults.
+abstract: Qualify one exact committed draft using private storage, without release authority.
+metadata:
+  Kind: Contract
+  Topic:
+  - Assets
+  - Custody
+  Component: guavajam
 ---
 
-<a name="scope"></a>
-
-Generated from the native `guavajam assets-qualify` parser. This reference describes syntax; the manuscript explains tasks, trust, outputs and failures.
+<a name="metadata"></a>
 
 <a name="usage"></a>
 
 ```text
 usage: guavajam assets-qualify [-h] [--repo REPO] --revision REVISION
                                [--require-retention]
-
-Qualify one exact committed draft using private storage, without release authority.
-
-options:
-  -h, --help           show this help message and exit
-  --repo REPO
-  --revision REVISION
-  --require-retention
 ```
 
 <a name="arguments"></a>
 
-| Argument | Required | Default | Choices | Type |
+| Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| -h, --help | no | ==SUPPRESS== | — | — |
-| --repo | no | . | — | Path |
-| --revision | yes | — | — | — |
-| --require-retention | no | False | — | — |
+| `--repo` | Path to the source Git repository. | Optional | `.` | — |
+| `--revision` | Exact committed draft to qualify. | Required | — | — |
+| `--require-retention` | Require current verified Object Lock protection for every asset. | Optional | no | — |

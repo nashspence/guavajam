@@ -1,72 +1,58 @@
 ---
 title: guavajam assets
-abstract: Native command syntax and parser defaults.
+abstract: Upload original images or conservatively collect abandoned asset objects.
+metadata:
+  Kind: Contract
+  Topic:
+  - Assets
+  - Custody
+  Component: guavajam
 ---
 
-<a name="scope"></a>
-
-Generated from the native `guavajam assets` parser. This reference describes syntax; the manuscript explains tasks, trust, outputs and failures.
+<a name="metadata"></a>
 
 <a name="usage"></a>
 
 ```text
 usage: guavajam assets [-h] {upload,gc} ...
-
-Upload original images or conservatively collect abandoned asset objects.
-
-positional arguments:
-  {upload,gc}
-
-options:
-  -h, --help   show this help message and exit
 ```
 
-<a name="arguments"></a>
+<a name="upload-section"></a>
 
-| Argument | Required | Default | Choices | Type |
-| --- | --- | --- | --- | --- |
-| -h, --help | no | ==SUPPRESS== | — | — |
+## upload
 
-<a name="command-upload-section"></a>
+<a name="upload-purpose"></a>
 
-## Subcommand: upload
+Verify and stage an original asset privately.
 
 <a name="upload-usage"></a>
 
 ```text
 usage: guavajam assets upload [-h] image
-
-positional arguments:
-  image
-
-options:
-  -h, --help  show this help message and exit
 ```
 
 <a name="upload-arguments"></a>
 
-| Argument | Required | Default | Choices | Type |
+| Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| -h, --help | no | ==SUPPRESS== | — | — |
-| image | yes | — | — | Path |
+| `image` | Local original asset file. | Required | — | — |
 
-<a name="command-gc-section"></a>
+<a name="gc-section"></a>
 
-## Subcommand: gc
+## gc
+
+<a name="gc-purpose"></a>
+
+Conservatively identify and collect eligible abandoned assets.
 
 <a name="gc-usage"></a>
 
 ```text
 usage: guavajam assets gc [-h] [--apply]
-
-options:
-  -h, --help  show this help message and exit
-  --apply
 ```
 
 <a name="gc-arguments"></a>
 
-| Argument | Required | Default | Choices | Type |
+| Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| -h, --help | no | ==SUPPRESS== | — | — |
-| --apply | no | False | — | — |
+| `--apply` | Collect verified eligible objects; otherwise report a plan. | Optional | no | — |

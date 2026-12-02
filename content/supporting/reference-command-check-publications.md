@@ -1,36 +1,29 @@
 ---
 title: guavajam check-publications
-abstract: Native command syntax and parser defaults.
+abstract: Audit accepted content changes using repository-external publisher trust.
+metadata:
+  Kind: Contract
+  Topic:
+  - Publication
+  - Trust
+  Component: guavajam
 ---
 
-<a name="scope"></a>
-
-Generated from the native `guavajam check-publications` parser. This reference describes syntax; the manuscript explains tasks, trust, outputs and failures.
+<a name="metadata"></a>
 
 <a name="usage"></a>
 
 ```text
 usage: guavajam check-publications [-h] [--ref REF] [--base BASE] [--offline] [--all]
                                    [--require-retention]
-
-Audit accepted content changes using repository-external publisher trust.
-
-options:
-  -h, --help           show this help message and exit
-  --ref REF
-  --base BASE
-  --offline
-  --all
-  --require-retention
 ```
 
 <a name="arguments"></a>
 
-| Argument | Required | Default | Choices | Type |
+| Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| -h, --help | no | ==SUPPRESS== | — | — |
-| --ref | no | refs/heads/guavajam | — | — |
-| --base | no |  | — | — |
-| --offline | no | False | — | — |
-| --all | no | False | — | — |
-| --require-retention | no | False | — | — |
+| `--ref` | Publication history ref to inspect. | Optional | `refs/heads/guavajam` | — |
+| `--base` | Exact previous accepted tip; may be supplied by GUAVAJAM_BASE_SHA. | Optional | `` | — |
+| `--offline` | Verify source and signatures without public asset requests. | Optional | no | — |
+| `--all` | Inspect the complete selected history. | Optional | no | — |
+| `--require-retention` | Require current verified Object Lock protection for every asset. | Optional | no | — |
