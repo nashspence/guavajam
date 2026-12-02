@@ -62,15 +62,10 @@ def prepare(*, package, version, output, software_revision, documentation_repo=R
     tools = verified_tools()
     if check() != version:
         raise ValueError('requested version differs from committed metadata')
-    needs_core = any(name == 'guavajam' or 'guavajam' in DEPENDENCIES[name] for name in selected)
-    if needs_core and (not documentation_edition or not documentation_allowed_signers):
-        raise ValueError('core and its consumers require an exact accepted documentation edition and external trust')
-    documentation = None
-    if needs_core:
-        documentation = qualify_documentation(software_revision, documentation_repo, documentation_edition,
-            documentation_allowed_signers, previous=documentation_previous_catalog, review=documentation_review)
-    elif documentation_edition or documentation_allowed_signers or documentation_previous_catalog or documentation_review:
-        raise ValueError('the independent browser archiver has no core documentation association')
+    if not documentation_edition or not documentation_allowed_signers:
+        raise ValueError('distribution preparation requires an exact accepted documentation edition and external trust')
+    documentation = qualify_documentation(software_revision, documentation_repo, documentation_edition,
+        documentation_allowed_signers, previous=documentation_previous_catalog, review=documentation_review)
     artifacts, checks = build_artifacts(selected, version)
     if software_identity(software_revision) != identity:
         raise ValueError('software source changed during artifact qualification')
