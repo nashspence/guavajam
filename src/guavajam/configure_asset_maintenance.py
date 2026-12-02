@@ -74,7 +74,7 @@ def configure(repo, slug, *, apply=False):
 
 def argument_parser(prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
-    parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--apply", action="store_true", help="Apply the reviewed maintenance policy; otherwise only plan.")
     return parser
 
 

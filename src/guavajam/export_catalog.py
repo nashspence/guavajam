@@ -33,13 +33,13 @@ def export(repo, output, *, ref=PUBLICATION_REF, fingerprints=(), allowed_signer
 
 def argument_parser(prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
-    parser.add_argument('--repo', type=Path, default=Path('.'))
-    parser.add_argument('--ref', default=PUBLICATION_REF)
-    parser.add_argument('--output', type=Path, default=Path('.build/guavajam/CATALOG.json'))
-    parser.add_argument('--previous-catalog', type=Path)
+    parser.add_argument('--repo', type=Path, default=Path('.'), help="Path to the source Git repository.")
+    parser.add_argument('--ref', default=PUBLICATION_REF, help="Publication history ref to inspect.")
+    parser.add_argument('--output', type=Path, default=Path('.build/guavajam/CATALOG.json'), help="Destination for the verified catalog.")
+    parser.add_argument('--previous-catalog', type=Path, help="Previously retained catalog for continuity checks.")
     trust = parser.add_mutually_exclusive_group(required=True)
-    trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[])
-    trust.add_argument('--ssh-allowed-signers', type=Path)
+    trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[], help="Externally trusted GPG fingerprint; repeat for multiple trusted signers.")
+    trust.add_argument('--ssh-allowed-signers', type=Path, help="External SSH allowed-signers policy file.")
     return parser
 
 

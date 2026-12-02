@@ -26,7 +26,7 @@ def prepare_image(image):
 
 def argument_parser(prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
-    parser.add_argument("image", type=Path)
+    parser.add_argument("image", type=Path, help="Local source asset file.")
     return parser
 
 

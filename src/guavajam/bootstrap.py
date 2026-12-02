@@ -203,9 +203,9 @@ def attach(settings, source, output):
 
 def argument_parser(prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
-    parser.add_argument('kind', choices=('work',))
-    parser.add_argument('--env', type=Path, required=True)
-    parser.add_argument('--output', type=Path)
+    parser.add_argument('kind', choices=('work',), help="Initialize a new work repository.")
+    parser.add_argument('--env', type=Path, required=True, help="Explicit configuration environment file.")
+    parser.add_argument('--output', type=Path, help="Destination for the new local repository or worktree.")
     parser.add_argument('--local', action='store_true', help='Initialize locally, without GitHub operations')
     parser.add_argument('--attach', type=Path, help='Existing software repository; create a local orphan worktree')
     return parser

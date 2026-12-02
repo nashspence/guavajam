@@ -302,10 +302,10 @@ def require_action(repo):
 def argument_parser(prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    push = commands.add_parser("upload")
-    push.add_argument("image", type=Path)
-    gc = commands.add_parser("gc")
-    gc.add_argument("--apply", action="store_true")
+    push = commands.add_parser("upload", description="Verify and stage an original asset privately.")
+    push.add_argument("image", type=Path, help="Local original asset file.")
+    gc = commands.add_parser("gc", description="Conservatively identify and collect eligible abandoned assets.")
+    gc.add_argument("--apply", action="store_true", help="Collect verified eligible objects; otherwise report a plan.")
     return parser
 
 

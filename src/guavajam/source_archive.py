@@ -138,12 +138,12 @@ def check(archive,revision,*,fingerprints=(),allowed_signers=None):
 
 def argument_parser(prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
-    parser.add_argument('operation', choices=['export', 'check'])
-    parser.add_argument('--revision', required=True)
-    parser.add_argument('--directory', required=True, type=Path)
+    parser.add_argument('operation', choices=['export', 'check'], help="Export a new archive or verify an existing archive against external trust.")
+    parser.add_argument('--revision', required=True, help="Exact signed publication commit.")
+    parser.add_argument('--directory', required=True, type=Path, help="New external archive directory for export, or existing archive directory for check.")
     trust = parser.add_mutually_exclusive_group(required=True)
-    trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[])
-    trust.add_argument('--ssh-allowed-signers', type=Path)
+    trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[], help="Externally trusted GPG fingerprint; repeat for multiple trusted signers.")
+    trust.add_argument('--ssh-allowed-signers', type=Path, help="External SSH allowed-signers policy file.")
     return parser
 
 

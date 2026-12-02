@@ -125,14 +125,14 @@ def citation(record, anchor=None, document=None, *, provisional=False):
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
-    parser.add_argument('--repo', default='.')
+    parser = argparse.ArgumentParser(prog=prog, description='Verify an exact publication commit, source and declared citation anchor.')
+    parser.add_argument('--repo', default='.', help="Path to the source Git repository.")
     parser.add_argument('--revision', required=True, help='full Git commit SHA-1, never branch or tag')
     trust = parser.add_mutually_exclusive_group(required=True)
-    trust.add_argument('--trusted-gpg-fingerprint', action='append', dest='fingerprints')
-    trust.add_argument('--ssh-allowed-signers')
+    trust.add_argument('--trusted-gpg-fingerprint', action='append', dest='fingerprints', help="Externally trusted GPG fingerprint; repeat for multiple trusted signers.")
+    trust.add_argument('--ssh-allowed-signers', help="External SSH allowed-signers policy file.")
     parser.add_argument('--offline', action='store_true', help='inspect signature and source only; cannot qualify publication assets')
-    parser.add_argument('--anchor')
+    parser.add_argument('--anchor', help="Declared stable passage anchor in the selected document.")
     parser.add_argument('--document',help='full reviewed supporting-document path in the published work')
     return parser
 
