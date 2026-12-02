@@ -482,6 +482,9 @@ export async function keyboardControls(page) {
     });
     if (controls.some(n => n.tabIndex > 0)) throw Error('Positive tabindex changes the reading order');
     controls.forEach((n, index) => n.setAttribute('data-keyboard-test', index));
+    // A caption click may leave body active with a later sequential starting
+    // point. Force a focus transition before auditing from the document start.
+    document.activeElement?.blur();
     document.body.tabIndex = -1; document.body.focus();
     return controls.length;
   });
