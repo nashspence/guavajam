@@ -35,8 +35,9 @@ async function ready(picker, count) {
 async function selectField(page, name) {
   const field = page.locator('.guavajam-metadata-pickers .sp-root').first();
   await field.locator('.sp-trigger').waitFor();
-  assert.equal(await field.locator('.sp-trigger .guavajam-icon-list-tree').count(),1,'Choosing a metadata field uses a structural field icon');
-  assert.equal(await field.locator('.sp-trigger .guavajam-icon-list-filter').count(),0);
+  assert.equal(await field.locator('.sp-trigger > .guavajam-choice-chevron svg.guavajam-icon-chevron-right').count(),1,
+    'the labelled metadata field uses the same disclosure artwork as other choices');
+  assert.equal(await field.locator('.sp-trigger > svg').count(),0);
   await field.locator('.sp-trigger').click();
   await field.locator('.sp-search').fill(name);
   await field.locator('.sp-option').filter({has:page.locator('.sp-name').filter({hasText:new RegExp('^' + name + '$')})}).click();
@@ -58,13 +59,25 @@ try {
       assert.equal(await nativeState.count(),2);
       for (const select of await nativeState.all()) assert(await select.isHidden(),'Internal state selectors never flash before the pickers');
       const slot=page.locator('.guavajam-collection-pickers'), dates=page.locator('.guavajam-date-range');
-      const beforeLoad={row:await slot.boundingBox(),dates:await dates.boundingBox()};
+      const loadingGeometry=async()=>{
+        const boxes=[];
+        for(const width of [320,390,1100]) {
+          await page.setViewportSize({width,height:844});
+          for(const size of ['100%','200%']) {
+            await page.evaluate(size=>{document.documentElement.style.fontSize=size;},size);
+            boxes.push({width,size,row:await slot.boundingBox(),dates:await dates.boundingBox()});
+          }
+        }
+        await page.evaluate(()=>{document.documentElement.style.fontSize='';});
+        return boxes;
+      };
+      const beforeLoad=await loadingGeometry();
       assert.equal(await slot.locator('.sp-root').count(),0);
       for (let n=0;n<2;n++) await clickDisclosureArrow(page);
       releaseFacets();
       await slot.locator('.sp-trigger').last().waitFor();
-      const afterLoad={row:await slot.boundingBox(),dates:await dates.boundingBox()};
-      assert.deepEqual(afterLoad,beforeLoad,'The picker slot and following date controls keep exactly the same geometry during a slow first load');
+      const afterLoad=await loadingGeometry();
+      assert.deepEqual(afterLoad,beforeLoad,'The picker slot and following dates keep their geometry at ordinary and enlarged text, including reflow');
       assert.equal(await slot.locator('.sp-root').count(),2,'Closing during import cannot mount duplicate controls');
       await page.unroute('**/search-facets.js');
       await filterControlParity(page);
@@ -86,6 +99,8 @@ try {
         'Reopening either reveal retains the mounted picker controls');
       assert.equal(await page.locator('select[name=keyword]').inputValue(),'Currenttag');
       assert.equal(await tag.locator('.sp-trigger-label').textContent(),'Tag: Currenttag');
+      await filterControlParity(page);
+      assert(await tag.locator('.sp-trigger > .guavajam-choice-chevron').isVisible());
       await tag.locator('.sp-clear').click();
       await tag.locator('.sp-trigger').click();
       await tag.locator('.sp-search').fill('absent-choice'); await ready(tag,0).catch(async () => {
@@ -151,6 +166,7 @@ try {
       await page.mouse.move(0,0);await values.locator('.sp-search').focus();
       const selectedPaint=await values.locator('.sp-option[data-selected]').evaluate(node=>getComputedStyle(node).backgroundColor);
       assert(['transparent','rgba(0, 0, 0, 0)'].includes(selectedPaint),'A small checked control indicates selection without a row fill');
+      await filterControlParity(page);
       for (const control of await values.locator('.sp-view,.sp-done').all()) {
         assert(['transparent','rgba(0, 0, 0, 0)'].includes(await control.evaluate(node=>getComputedStyle(node).backgroundColor)));
       }
@@ -173,10 +189,18 @@ try {
           return box.x >= -1 && box.right <= innerWidth + 1 && box.y >= -1 && box.bottom <= innerHeight + 1;
         });
         const columns=await page.locator('.guavajam-metadata-pickers .sp-trigger-group').evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width};}));
-        assert.equal(columns.length,2);assert.equal(columns[0].y,columns[1].y);
+        assert.equal(columns.length,2);
         assert(Math.abs(columns[0].width-columns[1].width)<1,'Field and Value have equal widths');
         const row=await page.locator('.guavajam-metadata-pickers').boundingBox();
-        assert(Math.abs(columns[0].x-row.x)<1&&Math.abs(columns[1].x+columns[1].width-row.x-row.width)<1,'Metadata controls span their row');
+        const minimum=await page.evaluate(()=>8*parseFloat(getComputedStyle(document.documentElement).fontSize));
+        const gap=await page.locator('.guavajam-metadata-pickers').evaluate(n=>parseFloat(getComputedStyle(n).columnGap));
+        if(row.width+.5>=2*minimum+gap) {
+          assert.equal(columns[0].y,columns[1].y,'Paired metadata controls share their row when they fit');
+          assert(Math.abs(columns[0].x-row.x)<1&&Math.abs(columns[1].x+columns[1].width-row.x-row.width)<1,'Metadata controls span their row');
+        } else {
+          assert(columns[1].y>columns[0].y,'Narrow metadata controls reflow instead of overlapping');
+          assert(columns.every(box=>Math.abs(box.x-row.x)<1&&Math.abs(box.width-row.width)<1),'Reflowed metadata controls each span their row');
+        }
         const box = await values.locator('.sp-panel').boundingBox();
         assert(box.x >= -1 && box.x + box.width <= width + 1 && box.y >= -1 && box.y + box.height <= 845,
           JSON.stringify({width, box}));
@@ -251,15 +275,31 @@ try {
       await page.locator('#guavajam-search-results button[data-field="Applies to"][data-value=""]').click();
       await page.waitForFunction(() => !new URL(location.href).searchParams.has('metadata'));
       const parityPage=await context.newPage();parityPage.setDefaultTimeout(15000);
-      for (const route of ['documents.html','search.html']) {
+      const workURL=base+fixture.work, readURL=workURL+'editions/'+fixture.latest+'/read/';
+      // Test every scope, including the hidden Supporting documents peer in
+      // Versions and the paired row when searching complete history.
+      for (const [url,picker] of [[base,'.guavajam-collection-pickers'],[workURL,null],
+        [workURL+'?scope=history','.guavajam-metadata-pickers'],
+        [readURL+'documents.html','.guavajam-metadata-pickers'],
+        [readURL+'search.html','.guavajam-metadata-pickers']]) {
         await parityPage.setViewportSize({width:1100,height:844});
-        await parityPage.goto(base+fixture.work+'editions/'+fixture.latest+'/read/'+route);
+        await parityPage.goto(url);
         await openFilters(parityPage);
-        await parityPage.locator('.guavajam-metadata-pickers .sp-trigger').first().waitFor();
-        for (const size of ['100%','200%']) {
-          await parityPage.evaluate(size=>{document.documentElement.style.fontSize=size;},size);
-          await filterControlParity(parityPage);
+        if(picker) await parityPage.locator(picker+' .sp-trigger').first().waitFor();
+        for (const width of [320,390,768,1100]) {
+          await parityPage.setViewportSize({width,height:844});
+          for (const colorScheme of ['light','dark']) {
+            await parityPage.emulateMedia({colorScheme});
+            for (const size of ['100%','200%']) {
+              await parityPage.evaluate(size=>{document.documentElement.style.fontSize=size;},size);
+              await filterControlParity(parityPage);
+            }
+          }
         }
+        await parityPage.emulateMedia({colorScheme:'light',forcedColors:'active'});
+        await parityPage.evaluate(()=>{document.documentElement.style.fontSize='100%';});
+        await filterControlParity(parityPage);
+        await parityPage.emulateMedia({forcedColors:'none'});
       }
       await parityPage.close();
       const touchContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:name!=='firefox'});

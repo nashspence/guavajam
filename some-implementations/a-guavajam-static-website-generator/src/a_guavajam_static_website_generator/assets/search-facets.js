@@ -70,12 +70,16 @@ export async function attachFacets(form, descriptor, scope, state, onChange, sig
   panel.append(legend, row, selected); fields.append(panel);
   const keysMount = mount(row), valuesMount = mount(row);
   keysMount.dataset.picker = 'metadata-key'; valuesMount.dataset.picker = 'metadata-value';
-  const empty = document.createElement('button'); empty.type = 'button'; empty.disabled = true; empty.textContent = 'Value';
+  const empty = document.createElement('button'); empty.type = 'button'; empty.disabled = true;
+  empty.className = 'guavajam-picker-placeholder'; empty.textContent = 'Value';
+  const arrow = document.createElement('span'); arrow.className = 'guavajam-choice-chevron';
+  arrow.setAttribute('aria-hidden', 'true');
+  arrow.append(document.querySelector('#guavajam-icon-chevron-right').content.cloneNode(true)); empty.append(arrow);
   valuesMount.append(empty);
   let keys = new Map(), chosen, valuesPicker;
   const keysProvider = provider('metadata');
   const fieldsPicker = picker(keysMount, {label: 'Field', title: 'Choose a metadata field',
-    placeholder: 'Find field by prefix…', clearable: false, icon: 'list-tree',
+    placeholder: 'Find field by prefix…', clearable: false,
     search: async request => {
       const result = await keysProvider(request);
       keys = new Map(result.items.map(item => [item.id, item]));

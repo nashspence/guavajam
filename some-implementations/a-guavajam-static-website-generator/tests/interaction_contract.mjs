@@ -268,17 +268,72 @@ export async function publicationMetadataDisclosure(page, {leaveOpen = false} = 
   await summary.focus();
 }
 
-// Compare actual outer control boxes, including an unchosen disabled Value.
+// Shared geometry, typography and affordances, not merely equal filter heights.
 export async function filterControlParity(page) {
-  const report=await page.locator('.guavajam-filter-fields').evaluate(fields => {
-    const nodes=[...fields.querySelectorAll('select, .sp-trigger-group, .guavajam-picker-fields > div > button:only-child')]
-      .filter(n=>n.getClientRects().length && getComputedStyle(n).visibility!=='hidden');
-    return nodes.map(n=>({kind:n.tagName, name:n.getAttribute('name')||n.className,
-      height:n.getBoundingClientRect().height}));
+  const report=await page.locator('#guavajam-search').evaluate(form => {
+    const visible=n=>n.getClientRects().length && getComputedStyle(n).visibility!=='hidden';
+    const measure=n=>{
+      const css=getComputedStyle(n), box=n.getBoundingClientRect();
+      return {tag:n.tagName, name:n.getAttribute('name')||n.className||n.tagName, height:box.height,
+        font:css.fontFamily, size:css.fontSize, line:css.lineHeight, weight:css.fontWeight,
+        radius:css.borderTopLeftRadius, border:css.borderTopWidth, borderColor:css.borderTopColor,
+        background:css.backgroundColor, inset:parseFloat(css.paddingInlineStart)};
+    };
+    const controls=[...form.querySelectorAll('.guavajam-query-field > input, .guavajam-search-submit > button, .guavajam-select-shell > select, .guavajam-date-range input[type="date"], .sp-trigger-group, .guavajam-picker-placeholder')].filter(visible);
+    const frames=controls.map(measure);
+    const forced=matchMedia('(forced-colors: active)').matches;
+    const errors=[];
+    for(const select of form.querySelectorAll('.guavajam-select-shell > select')) {
+      if(!visible(select)) continue;
+      const arrow=select.nextElementSibling;
+      if(!arrow?.matches('.guavajam-choice-chevron[aria-hidden="true"]') ||
+        !arrow.querySelector('.guavajam-icon-chevron-right') ||
+        getComputedStyle(arrow).pointerEvents!=='none' ||
+        (forced ? visible(arrow) || getComputedStyle(select).appearance!=='auto' :
+          !visible(arrow) || getComputedStyle(select).appearance!=='none'))
+        errors.push('native select disclosure: '+select.name);
+    }
+    for(const opener of form.querySelectorAll('.sp-trigger, .guavajam-picker-placeholder')) {
+      if(!visible(opener)) continue;
+      const arrow=opener.querySelector(':scope > .guavajam-choice-chevron');
+      if(!arrow || !visible(arrow) || !arrow.querySelector('.guavajam-icon-chevron-right') ||
+        opener.querySelector(':scope > svg')) errors.push('picker disclosure: '+opener.textContent);
+    }
+    const popups=[...form.querySelectorAll('.sp-search, .sp-view, .sp-done')].filter(visible).map(measure);
+    const inset=.6*parseFloat(getComputedStyle(document.documentElement).fontSize);
+    for(const node of controls) {
+      const inner=node.matches('.sp-trigger-group') ? node.querySelector('.sp-trigger') : node;
+      if(Math.abs(parseFloat(getComputedStyle(inner).paddingInlineStart)-inset)>.5)
+        errors.push('shared text inset: '+inner.className);
+    }
+    for(const box of popups) if(Math.abs(box.inset-inset)>.5) errors.push('popup text inset: '+box.name);
+    if(form.querySelector('.guavajam-date-range label svg')) errors.push('duplicate date label artwork');
+    if(document.documentElement.scrollWidth>innerWidth+1) errors.push('document overflow');
+    return {frames,popups,forced,errors};
   });
-  assert(report.length>=2 && report.some(n=>n.kind==='SELECT') && report.some(n=>n.kind!=='SELECT'));
-  assert(Math.max(...report.map(n=>n.height))-Math.min(...report.map(n=>n.height))<1,
-    'native selects and categorical picker openers share their outer height: '+JSON.stringify(report));
+  assert(report.frames.length>=3, 'query, submit and select must be present: '+JSON.stringify(report));
+  const reference=report.frames[0];
+  assert(reference.height>=46 && parseFloat(reference.size)>=16);
+  for(const box of [...report.frames,...report.popups]) {
+    for(const key of ['font','size','line','weight','radius','border']) {
+      // A restored native select may use its system line height in forced
+      // colors. Keep that affordance rather than enforcing cosmetic parity.
+      if(report.forced && box.tag==='SELECT' && key==='line') continue;
+      assert.equal(box[key],reference[key], 'shared '+key+': '+JSON.stringify(box));
+    }
+    assert.equal(box.radius,'0px');
+    assert.equal(box.border,'1px');
+    assert(box.height>=reference.height-.5, 'shared minimum height: '+JSON.stringify(box));
+  }
+  for(const box of report.frames) {
+    assert(Math.abs(box.height-reference.height)<1,
+      'matching outer field heights: '+JSON.stringify(report.frames));
+    if(!report.forced) {
+      assert.equal(box.background,reference.background,'outer fields share reading paper');
+      assert.equal(box.borderColor,reference.borderColor,'outer fields share the same border');
+    }
+  }
+  assert.deepEqual(report.errors,[]);
 }
 
 // Rails are structural, not a general decoration for metadata.
@@ -700,8 +755,14 @@ export async function listControlLayout(page) {
   if (await field.isVisible()) {
     const input = await field.boundingBox();
     const button = await page.locator('form#guavajam-search button[type=submit]').boundingBox();
-    assert(Math.abs(input.y + input.height / 2 - button.y - button.height / 2) < 1 &&
+    const fits=await page.locator('.guavajam-query-row').evaluate(row=>{
+      const submit=row.querySelector('.guavajam-search-submit').getBoundingClientRect();
+      return row.clientWidth + .5 >= submit.width + parseFloat(getComputedStyle(row).columnGap) +
+        8*parseFloat(getComputedStyle(document.documentElement).fontSize);
+    });
+    if(fits) assert(Math.abs(input.y + input.height / 2 - button.y - button.height / 2) < 1 &&
       button.x > input.x + input.width, 'search input and right-hand submit share one centered row');
+    else assert(button.y >= input.y + input.height, 'enlarged controls reflow instead of overlapping');
   }
   for (const pager of await page.locator('.guavajam-pagination:visible').all()) {
     assert(await pager.evaluate(n=>n.children.length===3 &&
@@ -938,8 +999,11 @@ export async function fixedPageHorizontalScroll(page, {touch = false, field = pa
   // iOS focus zoom uses the visual viewport, not document scrollWidth.
   // Keep editable text at its non-magnifying size without disabling user zoom.
   const editable = 'input:not([type=hidden], [type=checkbox], [type=radio]), select, textarea, [contenteditable=true]';
-  assert(await page.locator(editable).evaluateAll(nodes => nodes.every(n =>
-    parseFloat(getComputedStyle(n).fontSize) >= 16)), 'every editable control avoids Safari small-text focus zoom');
+  const small = await page.locator(editable).evaluateAll(nodes => nodes
+    .filter(n => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden')
+    .filter(n => parseFloat(getComputedStyle(n).fontSize) < 16)
+    .map(n => ({tag: n.tagName, name: n.getAttribute('name'), size: getComputedStyle(n).fontSize})));
+  assert.deepEqual(small, [], 'every rendered editable control avoids Safari small-text focus zoom');
   const viewport = await page.locator('meta[name=viewport]').getAttribute('content');
   assert(!/user-scalable\s*=\s*no|maximum-scale\s*=/.test(viewport), 'manual pinch zoom stays available');
   if (prior) await prior.evaluate(n => n.focus());

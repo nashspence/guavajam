@@ -27,13 +27,29 @@ def search_progress(identifier):
             '<span class="guavajam-search-spinner" id="' + identifier + '" hidden></span></span>')
 
 
-def sort_control(options):
-    return ('<div class="guavajam-query-sort"><label for="guavajam-sort">Sort</label>'
-            '<select id="guavajam-sort" name="sort">' + options + '</select></div>')
+def select_field(name, label, options):
+    """Keep the native select and share only its disclosure artwork."""
+    identifier = 'guavajam-' + name
+    return ('<div><label for="' + identifier + '">' + escape(label) + '</label>'
+            '<span class="guavajam-select-shell"><select id="' + identifier + '" name="' + name + '">' +
+            options + '</select><span class="guavajam-choice-chevron" aria-hidden="true">' +
+            icon('chevron-right') + '</span></span></div>')
 
 
-def search_submit():
-    return '<div class="guavajam-search-submit"><button type="submit">Search</button></div>'
+def filter_choices(sorts, *, supporting=False):
+    fields = select_field('sort', 'Sort', sorts)
+    if supporting:
+        fields += select_field('supporting', 'Supporting documents',
+                               '<option value="all">Include</option><option value="manuscript">Exclude</option>')
+    return '<div class="guavajam-filter-choice-row">' + fields + '</div>'
+
+
+def search_query(label):
+    """The same query and submit/download row for every search scope."""
+    return ('<div class="guavajam-query-row"><div class="guavajam-query-field">'
+            '<label class="guavajam-visually-hidden" for="guavajam-query">' + escape(label) + '</label>'
+            '<input id="guavajam-query" name="q" type="search" maxlength="256" autocomplete="off"></div>'
+            '<div class="guavajam-search-submit"><button type="submit">Search</button></div></div>')
 
 
 def search_listing_open(title, total, *, controls='', result_class='guavajam-editions',
@@ -117,15 +133,9 @@ def _sqlite_controls(*, kind, edition, root, runtime, download):
             + ('<fieldset class="guavajam-search-scope"><legend class="guavajam-visually-hidden">Search scope</legend>'
              '<div class="guavajam-scope-options"><label><input type="radio" name="search-scope" value="versions" checked>Versions</label>'
              '<label><input type="radio" name="search-scope" value="history">Complete history</label></div></fieldset>' if history else '') +
-            '<div class="guavajam-query-field"><label class="guavajam-visually-hidden" for="guavajam-query">' + escape(label) + '</label>'
-            '<input id="guavajam-query" name="q" type="search" maxlength="256" autocomplete="off"></div>'
-            + search_submit() +
+            search_query(label) +
             '<details class="guavajam-search-filters">' + disclosure_summary('Filters and sort') +
-            '<div class="guavajam-filter-fields">' + sort_control(sorts) +
-            ('<div><label for="guavajam-supporting">Supporting documents</label>'
-             '<select id="guavajam-supporting" name="supporting">'
-             '<option value="all">Include</option><option value="manuscript">Exclude</option>'
-             '</select></div>' if passages or history else '') + '</div></details>'
+            '<div class="guavajam-filter-fields">' + filter_choices(sorts, supporting=passages or history) + '</div></details>'
             '<input type="hidden" name="kind" value="' + ('passages' if passages else escape(kind, quote=True)) + '">'
             '<input type="hidden" name="edition" value="' + escape(edition, quote=True) + '">' +
             '</form></div><script src="' + escape(root + runtime + 'search.js', quote=True) +
