@@ -1,0 +1,111 @@
+name: Qualify contextual documentation candidate (review only)
+on:
+  push:
+    branches: ['documentation/qualification-159']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      SOFTWARE: 'ba5a50b39d660f04613ecb48b00837408a82a63d'
+      CANDIDATE: 'b2f8a10374e2fb2e3ee24d8b363fb5ef6ade5e60'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 'ba5a50b39d660f04613ecb48b00837408a82a63d'
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+        with:
+          version: 2026.11.0
+          install: false
+      - run: mise install
+      - run: mise exec -- uv sync --locked --all-packages --group dev
+      - name: Exercise native reference and journey contracts
+        run: mise exec -- .venv/bin/python -m unittest discover -s tests/repository -p test_documentation_reference.py -v
+      - name: Execute the exact trusted first-work fixture and retain observations
+        run: |
+          set -eu
+          mkdir "$RUNNER_TEMP/journey"
+          export TMPDIR="$RUNNER_TEMP/journey" CODE="$SOFTWARE"
+          export PATH="$PWD/.venv/bin:$PATH"
+          mise exec -- bash tests/repository/first_work.sh | tee "$RUNNER_TEMP/journey-output.txt"
+      - name: Generate native references and assemble inert candidate source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOFTWARE"
+          git -c core.hooksPath=/dev/null fetch --no-tags origin refs/heads/documentation/contextual-worked-narratives
+          test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE"
+          mkdir "$RUNNER_TEMP/work"
+          git archive "$CANDIDATE" content | tar -xf - -C "$RUNNER_TEMP/work"
+          mise exec -- .venv/bin/python tools/documentation_reference.py generate --source-revision "$SOFTWARE" --output "$RUNNER_TEMP/generated"
+          mise exec -- .venv/bin/python - <<'PY'
+          from pathlib import Path
+          import base64, os, hashlib
+          root = Path(os.environ['RUNNER_TEMP'])
+          generated, candidate = root / 'generated', root / 'work'
+          actual = {p.relative_to(generated) for p in generated.rglob('reference-*.md')}
+          proposed = {p.relative_to(candidate) for p in candidate.rglob('reference-*.md')}
+          assert actual == proposed, (actual-proposed, proposed-actual)
+          for path in sorted(p for p in generated.rglob('*') if p.is_file()):
+              relative = path.relative_to(generated)
+              raw = path.read_bytes()
+              target = candidate / relative
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(raw)
+              encoded = base64.b64encode(raw).decode('ascii')
+              parts = [encoded[i:i+3000] for i in range(0, len(encoded), 3000)]
+              print('GENERATED_SHA256|' + str(relative) + '|' + hashlib.sha256(raw).hexdigest())
+              for i, chunk in enumerate(parts):
+                  print(f'GENERATED_CHUNK|{relative}|{i}|{len(parts)}|{chunk}')
+          PY
+      - name: Validate complete ordinary work, basis, exact cells and graph
+        run: mise exec -- .venv/bin/python tools/documentation_reference.py check --source "$RUNNER_TEMP/work"
+      - name: Verify rendering and recovery using only a disposable signing identity
+        run: |
+          mise exec -- .venv/bin/python - <<'PY'
+          import json, os, shutil, sys
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          sys.path.insert(0, str(Path('tests/support').resolve()))
+          from guavajam_test_support.discovery_fixture import Publisher
+          from a_guavajam_static_website_generator.site import build_site
+          from guavajam.source_archive import export, check
+          from guavajam.supporting_metadata import split_frontmatter
+          p = Publisher(root / 'synthetic')
+          shutil.rmtree(p.repo / 'content')
+          shutil.copytree(root / 'work/content', p.repo / 'content')
+          revision = p.publish('Synthetic qualification of contextual documentation candidate')
+          out = root / 'review-site'
+          m = build_site(p.repo, out, ref='refs/heads/guavajam', **p.trust)
+          assert revision == m['tip']
+          reader = out / 'editions' / revision / 'read'
+          documents = list((root / 'work/content/supporting').glob('*.md'))
+          for source in documents:
+              rendered = reader / 'supporting' / (source.stem + '.html')
+              assert rendered.is_file(), rendered
+              assert source.read_bytes() == rendered.with_suffix('.gfm').read_bytes(), source
+              citation = json.loads(rendered.with_suffix('.citation.json').read_text())
+              assert citation['revision'] == revision
+              assert citation['document'] == 'content/supporting/' + source.name
+              facts, fields, _ = split_frontmatter(source.read_text())
+              expected = 'Native-generated' if source.name.startswith('reference-') else 'Authored'
+              assert dict(fields)['Basis'] == expected
+              if expected == 'Native-generated':
+                  assert facts['title'].startswith('Native reference: ')
+          archive = root / 'review-archive'
+          export(p.repo, revision, archive, **p.trust)
+          check(archive, revision, **p.trust)
+          print(f'CORPUS_PASS supporting={len(documents)}; verified basis and generated titles; exact source downloads and citations; archive recovery passed')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: contextual-documentation-review
+          path: |
+            ${{ runner.temp }}/work/content
+            ${{ runner.temp }}/review-site
+            ${{ runner.temp }}/journey-output.txt
+          if-no-files-found: warn
