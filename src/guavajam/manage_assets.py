@@ -300,7 +300,7 @@ def require_action(repo):
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside the work Git repository. Upload uses an approved source asset origin, readable input and scoped private storage credentials. Collection additionally requires complete history, a stable remote branch/PR inventory and independently retained roots/leases. Apply only through the trusted maintenance workflow with concurrent mutations paused.")
     commands = parser.add_subparsers(dest="command", required=True)
     push = commands.add_parser("upload", description="Verify and stage an original asset privately.")
     push.add_argument("image", type=Path, help="Local original asset file.")

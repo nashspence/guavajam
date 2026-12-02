@@ -37,7 +37,7 @@ def qualify(repo, revision, *, store=None, require_retention=False):
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Select a source repository and a full committed draft SHA. The pinned Pandoc is required. Managed references require an approved asset origin and private read authority (S3_ENV or documented storage configuration). No credentials are needed for text-only source. Does not authorize public delivery.")
     parser.add_argument('--repo', type=Path, default=Path('.'), help="Path to the source Git repository.")
     parser.add_argument('--revision', required=True, help="Exact committed draft to qualify.")
     parser.add_argument('--require-retention', action='store_true', help="Require current verified Object Lock protection for every asset.")

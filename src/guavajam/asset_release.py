@@ -162,7 +162,7 @@ def release_stores(repo, release_env, *, apply=False):
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description='Plan or authorize public delivery of the exact reviewed edition.')
+    parser = argparse.ArgumentParser(prog=prog, description='Plan or authorize public delivery of the exact reviewed edition.', epilog="Use a complete source Git repository, an independently trusted signed accepted edition and the exact reviewed remote publication tip. Provide private read configuration and the distinct owner-only release configuration; both must identify the intended private store and released mappings. Plan first. Applying authorizes irreversible disclosure, not a reversible preview.")
     parser.add_argument('--repo', type=Path, default=Path('.'), help="Path to the source Git repository.")
     parser.add_argument('--revision', required=True, help='exact signed publication commit')
     parser.add_argument('--expected-tip', required=True, help='exact reviewed remote publication tip')

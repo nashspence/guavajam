@@ -202,7 +202,7 @@ def attach(settings, source, output):
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="New work: supply a literal external environment file containing GUAVAJAM_REPO (owner/name), GUAVAJAM_TOOL_REF (full reviewed software SHA), GUAVAJAM_TITLE and GUAVAJAM_AUTHOR, even with --local. Git needs a configured commit identity; --output must be a new directory. Remote creation additionally needs gh authentication and permission to create the public repository and any configured signer secret. Attachment instead needs an existing software repository without a publication branch, title/author settings and a new external worktree. Signing and acceptance are separate.")
     parser.add_argument('kind', choices=('work',), help="Initialize a new work repository.")
     parser.add_argument('--env', type=Path, required=True, help="Explicit configuration environment file.")
     parser.add_argument('--output', type=Path, help="Destination for the new local repository or worktree.")

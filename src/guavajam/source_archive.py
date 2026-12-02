@@ -137,7 +137,7 @@ def check(archive,revision,*,fingerprints=(),allowed_signers=None):
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Export from the source Git repository containing the exact signed commit; check can run outside that repository. Both require Git, pinned Pandoc, external signer trust and the exact expected revision. Export uses public managed dependencies when present and a new external directory. Check uses the saved bundle and objects, not the original service.")
     parser.add_argument('operation', choices=['export', 'check'], help="Export a new archive or verify an existing archive against external trust.")
     parser.add_argument('--revision', required=True, help="Exact signed publication commit.")
     parser.add_argument('--directory', required=True, type=Path, help="New external archive directory for export, or existing archive directory for check.")

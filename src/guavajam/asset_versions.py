@@ -92,7 +92,7 @@ def pin_key(store: ObjectStore, index: Index, key: str, *, version=None, retain_
 
 def argument_parser(prog=None):
     import argparse
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside the work Git repository with scoped storage pin credentials, a stored digest key and its exact bytes. An explicit future retention time and mode are needed together for Object Lock; storage capabilities and immutable version must support that commitment. This is not release authority.")
     parser.add_argument('key', help="Canonical content-addressed asset key.")
     parser.add_argument('--retain-until', type=int, help="Requested retention expiry as a Unix timestamp in milliseconds.")
     parser.add_argument('--retention-mode', choices=['governance', 'compliance'], help="Object Lock retention mode.")

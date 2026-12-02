@@ -125,7 +125,7 @@ def citation(record, anchor=None, document=None, *, provisional=False):
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description='Verify an exact publication commit, source and declared citation anchor.')
+    parser = argparse.ArgumentParser(prog=prog, description='Verify an exact publication commit, source and declared citation anchor.', epilog="Use a repository containing the full selected commit, Git and pinned Pandoc. Supply independently retained SSH allowed signers outside the repository or GPG fingerprints with verification keys available. Online mode also needs anonymous access to managed dependencies; offline mode does not establish public delivery. A valid exact source check alone does not establish acceptance on a selected history.")
     parser.add_argument('--repo', default='.', help="Path to the source Git repository.")
     parser.add_argument('--revision', required=True, help='full Git commit SHA-1, never branch or tag')
     trust = parser.add_mutually_exclusive_group(required=True)

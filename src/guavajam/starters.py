@@ -10,7 +10,7 @@ EXPORTS = {'credentials': 'storage/credentials.env.example',
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run with the installed package; no work repository or provider is required. The destination must not exist. Exported credential templates contain placeholders, not credentials.")
     parser.add_argument('name', choices=EXPORTS, help="Name of an installed optional resource.")
     parser.add_argument('--output', type=Path, required=True, help="New destination path for the resource.")
     return parser

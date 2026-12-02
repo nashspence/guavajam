@@ -66,7 +66,7 @@ def check(root, base=None, *, online=True, all_history=False, require_retention=
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside a complete source Git repository. For content changes, provide exactly one external signer policy: GUAVAJAM_PUBLISHER_SSH_SIGNERS text, or GUAVAJAM_PUBLISHER_GPG_FINGERPRINTS and GUAVAJAM_PUBLISHER_GPG_PUBLIC_KEYS. Git, pinned Pandoc and the corresponding verifier are needed; online checks also require reachable public assets. Retention checking requires online mode.")
     parser.add_argument('--ref', default=PUBLICATION_REF, help="Publication history ref to inspect.")
     parser.add_argument('--base', default=os.environ.get('GUAVAJAM_BASE_SHA', ''), help="Exact previous accepted tip; may be supplied by GUAVAJAM_BASE_SHA.")
     parser.add_argument('--offline', action='store_true', help="Verify source and signatures without public asset requests.")
