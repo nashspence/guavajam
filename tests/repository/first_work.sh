@@ -78,7 +78,7 @@ python - "$CATALOG" "$REV" "$NEXT" "$LAB/citation.json" <<'PY'
 import json, sys
 from pathlib import Path
 catalog = json.loads(Path(sys.argv[1]).read_text())
-assert [e["revision"] for e in catalog["editions"]] == sys.argv[2:]
+assert [e["revision"] for e in catalog["editions"]] == sys.argv[2:4]
 assert catalog["tip"] == sys.argv[3]
 citation = json.loads(Path(sys.argv[4]).read_text())
 assert citation["citation"]["revision"] == sys.argv[2]
