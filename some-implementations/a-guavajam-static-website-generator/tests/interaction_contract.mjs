@@ -482,6 +482,9 @@ export async function keyboardControls(page) {
     });
     if (controls.some(n => n.tabIndex > 0)) throw Error('Positive tabindex changes the reading order');
     controls.forEach((n, index) => n.setAttribute('data-keyboard-test', index));
+    // A caption click may leave body active with a later sequential starting
+    // point. Force a focus transition before auditing from the document start.
+    document.activeElement?.blur();
     document.body.tabIndex = -1; document.body.focus();
     return controls.length;
   });
@@ -1106,4 +1109,24 @@ export async function sqliteDownload(page, scope) {
     assert.equal(database.prepare("SELECT value FROM metadata WHERE key='schema'").get().value,'guavajam.search.v1');
   } finally {database.close();}
   return {href,bytes:bytes.length};
+}
+
+// The native fragment sets the sequential focus starting point. Making the
+// entire main landmark focusable can reset Safari's saved reading position.
+export async function skipLinkBypass(page) {
+  const main = page.locator('main'), skip = page.locator('.guavajam-skip');
+  assert.equal(await main.count(), 1);
+  assert.equal(await main.getAttribute('tabindex'), null);
+  const fragment = '#' + await main.getAttribute('id');
+  assert.equal(await skip.getAttribute('href'), fragment);
+  await page.keyboard.press('Tab');
+  assert(await skip.evaluate(n => n === document.activeElement), 'skip link is the first keyboard target');
+  await page.keyboard.press('Enter');
+  assert.equal(new URL(page.url()).hash, fragment, 'native fragment navigates to the main landmark');
+  assert(await main.evaluate(n => {
+    const r = n.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0;
+  }), 'main content is visible after the bypass');
+  await page.keyboard.press('Tab');
+  assert(await main.evaluate(n => n.contains(document.activeElement) && n !== document.activeElement),
+    'the next Tab continues inside main rather than through preceding navigation');
 }

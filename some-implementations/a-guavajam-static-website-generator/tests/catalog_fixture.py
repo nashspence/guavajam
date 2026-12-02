@@ -29,10 +29,16 @@ def make_catalog_fixture(directory):
         for number, anchor in enumerate(anchors[1:], 1):
             stream.write(f'\n<a id="{anchor}"></a>\n## Evidence {number:02d}\n\n'
                          f'Independently citable observation {number}.\n')
+            if number == 25:
+                stream.write('See [later supporting evidence](supporting/note.md#supplement-30)'
+                             ' and [later manuscript evidence](#evidence-35).\n')
     with (supporting / 'note.md').open('a') as stream:
         for number in range(2, 45):
             anchor = 'supporting-tail' if number == 44 else f'supplement-{number:02d}'
             stream.write(f'\n<a name="{anchor}"></a>\n\nAdditional supporting observation {number}.\n')
+            if number == 25:
+                stream.write('See [later evidence in the manuscript](../manuscript.md#evidence-35)'
+                             ' and [later observation in this document](#supporting-tail).\n')
     publisher.publish('Improve the field observations\n\nAdd independently citable supporting evidence.')
     return {'repo': publisher.repo, 'trust': publisher.trust, 'revisions': publisher.revisions,
             'citation_anchors': anchors, 'passages': len(anchors)}

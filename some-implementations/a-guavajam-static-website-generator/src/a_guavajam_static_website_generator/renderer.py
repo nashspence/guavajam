@@ -237,7 +237,9 @@ def _html(*, title, language, revision_sha, path, body, css, origin, preview, fa
             + '\n'.join(head) + '\n<title>' + escape(title) + ' — GuavaJam</title>\n<style>' + css + '</style></head><body>\n'
             '<a class="guavajam-skip" href="#'+main_id+'">Skip to content</a>\n'
             + status + navigation + '\n'
-            '<main id="'+main_id+'" tabindex="-1"><article class="guavajam-edition"'+semantic+'>\n'
+            # A native fragment bypass needs no focusable main container.
+            # WebKit #272624 can lose the reading position when Back restores its focus.
+            '<main id="'+main_id+'"><article class="guavajam-edition"'+semantic+'>\n'
             + accessible + metadata_html + ('<hr class="guavajam-document-divider">' if metadata_html else '') + body +
             '\n</article></main><footer><p>' +
             ('The committed Git revision identifies the draft source. ' if preview

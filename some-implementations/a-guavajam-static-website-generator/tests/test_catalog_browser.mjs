@@ -5,7 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
-import {keyboardControls, hoverControls, sqliteDownload, iconTextAlignment, publicationMetadataDisclosure, publicationMetadataPrint} from './interaction_contract.mjs';
+import {keyboardControls, hoverControls, sqliteDownload, iconTextAlignment, publicationMetadataDisclosure, publicationMetadataPrint, skipLinkBypass} from './interaction_contract.mjs';
 
 const [fixturePath, output] = process.argv.slice(2);
 assert(fixturePath && output, 'Use tests/run_catalog_browser.py or make test-browser');
@@ -23,7 +23,7 @@ const server = http.createServer(async (req, res) => {
     const types = {'.html': 'text/html; charset=utf-8', '.json': 'application/json',
       '.gfm': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.sqlite': 'application/vnd.sqlite3'};
     res.writeHead(200, {'Content-Type': types[path.extname(filename)] ?? 'application/octet-stream',
-      'X-Content-Type-Options': 'nosniff', 'Content-Length': content.length});
+      'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache', 'Content-Length': content.length});
     res.end(content);
   } catch { res.writeHead(404); res.end('Not found'); }
 });
@@ -40,11 +40,98 @@ const engines = {chromium, firefox, webkit};
 const selected = (process.env.GUAVAJAM_BROWSER_ENGINES || 'chromium,firefox,webkit').split(',');
 assert(selected.length && selected.every(name => Object.hasOwn(engines, name)), 'Unknown browser engine');
 const results = [];
+
+// Page callbacks do not execute with reader JavaScript disabled. Poll only
+// from the Node test runner, with a deadline and two stable observations.
+async function waitForNativeScroll(page, expected) {
+  const deadline = Date.now() + 5000;
+  let actual, stable = 0;
+  do {
+    actual = await page.evaluate(() => scrollY);
+    stable = Math.abs(actual - expected) <= 4 ? stable + 1 : 0;
+    if (stable === 2) return;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  } while (Date.now() < deadline);
+  assert.fail('Native history did not restore its scroll position: ' + JSON.stringify({expected, actual}));
+}
+
+// Exercise real generated links, not a synthetic pushState/scroll-restoration
+// shim. Start well down each reader, away from any initial fragment. Use the
+// browser's own history traversal, and observe the saved viewport before
+// focusing or scrolling anything on return.
+async function readerHistory(page, source, label, expected, {touch = false} = {}) {
+  await page.goto(source);
+  const link = page.getByRole('link', {name: label, exact: true});
+  assert.equal(await link.count(), 1);
+  assert.equal(await link.evaluate(n => n.href), expected);
+  assert(await page.evaluate(() => !document.scripts.length && history.scrollRestoration === 'auto'),
+    'reader history remains native and script-free');
+  await link.scrollIntoViewIfNeeded();
+  const before = await link.evaluate(n => ({y: scrollY, top: n.getBoundingClientRect().top}));
+  assert(before.y > 500 && before.top >= 0 && before.top < await page.evaluate(() => innerHeight),
+    'the departure link is visible well into the reader: ' + JSON.stringify(before));
+  if (touch) await link.tap(); else await link.click();
+  await page.waitForURL(expected);
+  const fragment = new URL(expected).hash.slice(1);
+  assert(await page.evaluate(id => {
+    const target = document.getElementById(id);
+    if (!target) return false;
+    const box = target.getBoundingClientRect();
+    return box.top < innerHeight && box.bottom >= 0;
+  }, fragment), 'the ordinary link reaches its source fragment');
+  const destinationY = await page.evaluate(() => scrollY);
+  await page.goBack();
+  await page.waitForURL(source);
+  await waitForNativeScroll(page, before.y);
+  const returned = await link.evaluate(n => ({y: scrollY, top: n.getBoundingClientRect().top}));
+  assert(Math.abs(returned.y-before.y) <= 4 && Math.abs(returned.top-before.top) <= 4,
+    'Back preserves the reading position and departure link: ' + JSON.stringify({source, before, returned}));
+  await page.goForward();
+  await page.waitForURL(expected);
+  await waitForNativeScroll(page, destinationY);
+  assert.equal(await page.locator('main[tabindex]').count(), 0);
+}
+
+async function readerHistoryJourneys(browser, engine) {
+  const manuscript = base + edition + 'read/index.html';
+  const note = base + edition + 'read/supporting/note.html';
+  const crossDocument = [
+    [manuscript, 'later supporting evidence', note + '#supplement-30', '#opening'],
+    [note, 'later evidence in the manuscript', manuscript + '#evidence-35', '#claim'],
+  ];
+  const inDocument = [
+    [manuscript, 'later manuscript evidence', manuscript + '#evidence-35'],
+    [note, 'later observation in this document', note + '#supporting-tail'],
+  ];
+  // Desktop history traversal plus a touch/mobile-sized browser context.
+  // Desktop WebKit emulation is not a substitute for an actual iOS device.
+  for (const touch of [false, true]) {
+    const context = await browser.newContext({javaScriptEnabled: false,
+      viewport: touch ? {width:390, height:844} : {width:1100, height:900},
+      reducedMotion:'reduce', hasTouch:touch, isMobile:touch && engine!=='firefox'});
+    try {
+      for (const [source,label,target,initial] of crossDocument) {
+        for (const hash of ['', initial]) {
+          const page = await context.newPage();
+          try { await readerHistory(page, source+hash, label, target, {touch}); }
+          finally { await page.close(); }
+        }
+      }
+      for (const [source,label,target] of inDocument) {
+        const page = await context.newPage();
+        try { await readerHistory(page, source, label, target, {touch}); }
+        finally { await page.close(); }
+      }
+    } finally { await context.close(); }
+  }
+}
+
 try {
   for (const name of selected) {
     const executablePath = name === 'chromium' ? process.env.GUAVAJAM_CHROMIUM_EXECUTABLE : undefined;
     const browser = await engines[name].launch(executablePath ? {executablePath} : {});
     try {
+      await readerHistoryJourneys(browser, name);
       const context = await browser.newContext({javaScriptEnabled: false, acceptDownloads: true,
         viewport: {width: 360, height: 900}, reducedMotion: 'reduce'});
       const unexpected = [];
@@ -58,10 +145,7 @@ try {
       assert.equal(await page.locator('.guavajam-navigation h1').textContent(), 'Field Notes, Revised');
       assert.equal(await page.getByRole('heading', {name: 'Versions', exact: true}).count(), 1);
       assert.deepEqual(await page.locator('.guavajam-editions h3 .guavajam-link-label').allTextContents(), ['v2', 'v1']);
-      await page.keyboard.press('Tab');
-      assert.equal(await page.locator(':focus').textContent(), 'Skip to content');
-      await page.keyboard.press('Enter');
-      assert.equal(await page.locator(':focus').evaluate(n => n.tagName), 'MAIN');
+      await skipLinkBypass(page);
       await page.getByRole('link', {name: 'v2', exact: true}).click();
       assert(page.url().endsWith('/read/index.html'));
       assert.equal(await page.locator('.guavajam-version-menu').count(), 1);

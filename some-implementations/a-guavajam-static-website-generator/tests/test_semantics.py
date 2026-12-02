@@ -82,6 +82,7 @@ This source identity must not become a duplicate generated ID.''')
                     with self.subTest(mode=mode, document=relative):
                         page = Structure((directory / relative).read_text())
                         self.assertEqual(1, len(page.tags('main')))
+                        self.assertNotIn('tabindex', page.tags('main')[0]['attrs'])
                         self.assertEqual(1, len(page.classes('guavajam-edition')))
                         self.assertEqual(1, len(page.tags('h1')))
                         heading = page.tags('h1')[0]
