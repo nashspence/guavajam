@@ -227,7 +227,7 @@ def generated_files(facts):
                      facts['distributions'][component]['version'] + '. Use these declarations in preference to '
                      'authored invocation examples. The parser reference does not establish every runtime '
                      'precondition or behavior. See [software versions](reference-distributions.md#versions) '
-                     'and the [manuscript](../manuscript.md) for authored walkthroughs.'))
+                     'and the [manuscript](../manuscript.md) for authored walkthroughs.')
         if not command['context']:
             raise ValueError('native command lacks operational context: ' + title)
         body += block('prerequisites', '**Declared operational context.** ' + command['context'])
