@@ -1,0 +1,65 @@
+{
+  "dispatch_targets": {
+    "archive": "source_archive",
+    "asset-pin": "asset_versions",
+    "asset-policy": "configure_asset_maintenance",
+    "asset-workflow": "asset_workflow",
+    "assets": "manage_assets",
+    "assets-qualify": "qualify_assets",
+    "assets-release": "asset_release",
+    "catalog-export": "export_catalog",
+    "check-publications": "check_publications",
+    "gateway": "deploy_asset_gateway",
+    "init": "bootstrap",
+    "prepare-asset": "prepare_asset",
+    "publication-check": "publication_commit",
+    "publication-prepare": "prepare_publication",
+    "resources": "starters",
+    "validate-sources": "validate_sources",
+    "verify-assets": "verify_source_assets"
+  },
+  "inputs": {
+    "pyproject.toml": {
+      "git_blob": "3c83ee1e4b8cb367d305275d968b5489a352a001",
+      "sha256": "d2a1e621c33ee2e2261f469a19544c91ecd9d4e19a815b751b162dc135a5a094"
+    },
+    "some-implementations/a-chatgpt-conversation-archive-gfm-extractor/pyproject.toml": {
+      "git_blob": "b45c685d60e8e4408b597983cc9697477d9f970d",
+      "sha256": "16375eeae105fb5cdfaf5f37e71c2234151b90c56cf31ee2fe646f7c7888cf12"
+    },
+    "some-implementations/a-chatgpt-conversation-archiver-browser-extension/src/manifest.json": {
+      "git_blob": "2cf6cc8638fea17be8a4c08ed895e982b59ba6f7",
+      "sha256": "a6ab2c26e4cacb67d7413db5758f65e81b33913219fa7b0e9f4257c9022d8018"
+    },
+    "some-implementations/a-guavajam-static-website-generator/pyproject.toml": {
+      "git_blob": "227fc57501144b7b2c17f78ed5c309b799f6b90f",
+      "sha256": "4429d3204bec8652cdf6896b80765c6c3adeb2e2e31e40cdc4100266f7923117"
+    },
+    "src/guavajam/cli.py": {
+      "git_blob": "66188b7c15e4f8069620a9db02e16a7e09f59388",
+      "sha256": "6fb20b8e4f66072dfb3444aa26473fd83dfd0b8567cbe28e5fadd4e0f5809abb"
+    },
+    "src/guavajam/export_catalog.py": {
+      "git_blob": "a77675ebb2a258bfa97e1651dd1a52c829521bd7",
+      "sha256": "1189d1b071892323241c47ec80b5937881b875d063318208709dd1bcc0684e6a"
+    },
+    "src/guavajam/identifiers.py": {
+      "git_blob": "9567d10a695a7dd815560ccf7daf50c1b6d72fef",
+      "sha256": "e516a38a788f9e4222e4168b906fafa269ead6eec10ab571f94fb24c81ad29cc"
+    }
+  },
+  "owners": {
+    "catalog-export": "src/guavajam/export_catalog.py#main",
+    "commands": "src/guavajam/cli.py#COMMANDS",
+    "release-facts": [
+      "pyproject.toml",
+      "some-implementations/a-guavajam-static-website-generator/pyproject.toml",
+      "some-implementations/a-chatgpt-conversation-archive-gfm-extractor/pyproject.toml",
+      "some-implementations/a-chatgpt-conversation-archiver-browser-extension/src/manifest.json"
+    ],
+    "rights": "src/guavajam/identifiers.py#RIGHTS",
+    "work-identifiers": "src/guavajam/identifiers.py#WORK_IDS"
+  },
+  "scope": "reference-only partial projection; no public Python or full schema/behavior claims",
+  "source_commit": "c03796e3bae2ba57f8d93909badb8a8dcb580f13"
+}
