@@ -1,54 +1,40 @@
 ---
-title: Core source and package facts
-abstract: Native core constants and validated metadata vocabulary.
+title: "Native source declarations"
+abstract: "Current source vocabulary and bounded image declarations used by the native validators."
+metadata:
+  Kind: Contract
+  Topic: ["Source","Assets"]
+  Component: "guavajam"
 ---
 
-<a name="scope"></a>
-
-Generated from core package metadata, constants and a work sample checked by the native validator. This is the declared core CLI scope; optional implementations own their commands and behavior.
+<a name="metadata"></a>
 
 <a name="facts"></a>
 
-```json
-{
-  "assets": {
-    "image_mime_types": {
-      "jpeg": "image/jpeg",
-      "jpg": "image/jpeg",
-      "png": "image/png",
-      "svg": "image/svg+xml",
-      "webp": "image/webp"
-    },
-    "max_assets": 128,
-    "max_image_bytes": 10485760,
-    "max_total_bytes": 104857600
-  },
-  "package": {
-    "entry_points": {
-      "guavajam": "guavajam.cli:main"
-    },
-    "name": "guavajam",
-    "version": "0.1.0"
-  },
-  "scope": "guavajam.core.cli.v1",
-  "source": {
-    "catalog_schema": "guavajam.catalog.v1",
-    "publication_ref": "refs/heads/guavajam",
-    "rights": [
-      "Apache-2.0",
-      "CC-BY-4.0",
-      "CC-BY-NC-ND-4.0",
-      "CC-BY-ND-4.0",
-      "CC0-1.0",
-      "all-rights-reserved"
-    ],
-    "work_identifiers": [
-      "arxiv",
-      "concept_doi",
-      "openalex",
-      "wikidata"
-    ],
-    "work_schema": "guavajam.work.v1"
-  }
-}
-```
+| Declaration | Native values |
+| --- | --- |
+| Work format | `guavajam.work.v1` |
+| Publication ref | `refs/heads/guavajam` |
+| Catalog format | `guavajam.catalog.v1` |
+| Required work fields | `language`, `rights`, `schema`, `title` |
+| Additional work fields | `abstract`, `author`, `author_orcid`, `authors`, `identifiers`, `keywords`, `schema_type`, `subjects` |
+| Rights | `Apache-2.0`, `CC-BY-4.0`, `CC-BY-NC-ND-4.0`, `CC-BY-ND-4.0`, `CC0-1.0`, `all-rights-reserved` |
+| Work identifiers | `arxiv`, `concept_doi`, `openalex`, `wikidata` |
+| Subject fields | `classification_code`, `language`, `scheme_uri`, `subject`, `subject_scheme`, `value_uri` |
+| Media fields | `id`, `kind`, `src`, `title`, `transcript` |
+| Video-specific fields | `captions`, `label`, `language`, `poster`, `sound` |
+| Asset pin fields | `byte_count`, `content_type`, `etag`, `extension`, `retain_until`, `retention_mode`, `schema`, `sha256`, `version_id` |
+
+<a name="asset-limits"></a>
+
+Image bytes: 10485760; asset count: 128; aggregate bytes: 104857600. See the asset contract for scope and media exceptions.
+
+<a name="image-types"></a>
+
+| Extension | Media type |
+| --- | --- |
+| `jpeg` | `image/jpeg` |
+| `jpg` | `image/jpeg` |
+| `png` | `image/png` |
+| `svg` | `image/svg+xml` |
+| `webp` | `image/webp` |

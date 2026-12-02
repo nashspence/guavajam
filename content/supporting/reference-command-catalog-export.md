@@ -1,11 +1,13 @@
 ---
-title: guavajam catalog-export
-abstract: Native command syntax and parser defaults.
+title: "guavajam catalog-export"
+abstract: "Export the verified edition history and retain a continuity checkpoint."
+metadata:
+  Kind: Contract
+  Topic: ["Publication","Trust"]
+  Component: "guavajam"
 ---
 
-<a name="scope"></a>
-
-Generated from the native `guavajam catalog-export` parser. This reference describes syntax; the manuscript explains tasks, trust, outputs and failures.
+<a name="metadata"></a>
 
 <a name="usage"></a>
 
@@ -13,27 +15,19 @@ Generated from the native `guavajam catalog-export` parser. This reference descr
 usage: guavajam catalog-export [-h] [--repo REPO] [--ref REF] [--output OUTPUT]
                                [--previous-catalog PREVIOUS_CATALOG]
                                (--trusted-gpg-fingerprint TRUSTED_GPG_FINGERPRINT | --ssh-allowed-signers SSH_ALLOWED_SIGNERS)
-
-Export one work's verified first-parent edition history from Git objects.
-
-options:
-  -h, --help            show this help message and exit
-  --repo REPO
-  --ref REF
-  --output OUTPUT
-  --previous-catalog PREVIOUS_CATALOG
-  --trusted-gpg-fingerprint TRUSTED_GPG_FINGERPRINT
-  --ssh-allowed-signers SSH_ALLOWED_SIGNERS
 ```
 
 <a name="arguments"></a>
 
-| Argument | Required | Default | Choices | Type |
+| Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| -h, --help | no | ==SUPPRESS== | — | — |
-| --repo | no | . | — | Path |
-| --ref | no | refs/heads/guavajam | — | — |
-| --output | no | .build/guavajam/CATALOG.json | — | Path |
-| --previous-catalog | no | — | — | Path |
-| --trusted-gpg-fingerprint | no | [] | — | — |
-| --ssh-allowed-signers | no | — | — | Path |
+| `--repo` | — | Optional | `.` | — |
+| `--ref` | — | Optional | `refs/heads/guavajam` | — |
+| `--output` | — | Optional | `.build/guavajam/CATALOG.json` | — |
+| `--previous-catalog` | — | Optional | — | — |
+| `--trusted-gpg-fingerprint` | — | See alternatives | — | — |
+| `--ssh-allowed-signers` | — | See alternatives | — | — |
+
+<a name="alternatives-1"></a>
+
+Choose exactly one of `--trusted-gpg-fingerprint`; `--ssh-allowed-signers`.

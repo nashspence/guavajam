@@ -1,11 +1,13 @@
 ---
-title: guavajam archive
-abstract: Native command syntax and parser defaults.
+title: "guavajam archive"
+abstract: "Export or independently verify a complete exact source archive."
+metadata:
+  Kind: Contract
+  Topic: ["Preservation","Trust"]
+  Component: "guavajam"
 ---
 
-<a name="scope"></a>
-
-Generated from the native `guavajam archive` parser. This reference describes syntax; the manuscript explains tasks, trust, outputs and failures.
+<a name="metadata"></a>
 
 <a name="usage"></a>
 
@@ -13,28 +15,18 @@ Generated from the native `guavajam archive` parser. This reference describes sy
 usage: guavajam archive [-h] --revision REVISION --directory DIRECTORY
                         (--trusted-gpg-fingerprint TRUSTED_GPG_FINGERPRINT | --ssh-allowed-signers SSH_ALLOWED_SIGNERS)
                         {export,check}
-
-Preserve signed source Git objects and deduplicated assets; verify against external
-trust.
-
-positional arguments:
-  {export,check}
-
-options:
-  -h, --help            show this help message and exit
-  --revision REVISION
-  --directory DIRECTORY
-  --trusted-gpg-fingerprint TRUSTED_GPG_FINGERPRINT
-  --ssh-allowed-signers SSH_ALLOWED_SIGNERS
 ```
 
 <a name="arguments"></a>
 
-| Argument | Required | Default | Choices | Type |
+| Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| -h, --help | no | ==SUPPRESS== | — | — |
-| operation | yes | — | export, check | — |
-| --revision | yes | — | — | — |
-| --directory | yes | — | — | Path |
-| --trusted-gpg-fingerprint | no | [] | — | — |
-| --ssh-allowed-signers | no | — | — | Path |
+| `operation` | — | Required | — | `export`, `check` |
+| `--revision` | — | Required | — | — |
+| `--directory` | — | Required | — | — |
+| `--trusted-gpg-fingerprint` | — | See alternatives | — | — |
+| `--ssh-allowed-signers` | — | See alternatives | — | — |
+
+<a name="alternatives-1"></a>
+
+Choose exactly one of `--trusted-gpg-fingerprint`; `--ssh-allowed-signers`.

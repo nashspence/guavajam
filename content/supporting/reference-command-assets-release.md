@@ -1,11 +1,13 @@
 ---
-title: guavajam assets-release
-abstract: Native command syntax and parser defaults.
+title: "guavajam assets-release"
+abstract: "Plan or explicitly authorize public delivery for an accepted edition at an exact remote tip."
+metadata:
+  Kind: Contract
+  Topic: ["Assets","Publication","Custody"]
+  Component: "guavajam"
 ---
 
-<a name="scope"></a>
-
-Generated from the native `guavajam assets-release` parser. This reference describes syntax; the manuscript explains tasks, trust, outputs and failures.
+<a name="metadata"></a>
 
 <a name="usage"></a>
 
@@ -14,41 +16,22 @@ usage: guavajam assets-release [-h] [--repo REPO] --revision REVISION --expected
                                EXPECTED_TIP [--remote REMOTE] --release-env RELEASE_ENV
                                [--apply] [--require-retention]
                                (--trusted-gpg-fingerprint TRUSTED_GPG_FINGERPRINT | --ssh-allowed-signers SSH_ALLOWED_SIGNERS)
-
-Release verified assets only for an externally trusted edition on remote publication
-tip. Private pins do not authorize delivery. Public eligibility and object identity are
-monotonic; retention may only extend. Records are written by a separately privileged
-operator, never a PR job or the optional view. Missing records deny delivery. Multiple
-object writes are intentionally not a distributed transaction: retry reconciles exact
-records and public delivery without signing another edition.
-
-options:
-  -h, --help            show this help message and exit
-  --repo REPO
-  --revision REVISION   exact signed publication commit
-  --expected-tip EXPECTED_TIP
-                        exact reviewed remote publication tip
-  --remote REMOTE
-  --release-env RELEASE_ENV
-                        owner-only S3 configuration for the separate release-prefix
-                        authority
-  --apply               authorize public disclosure; default verifies without writes
-  --require-retention
-  --trusted-gpg-fingerprint TRUSTED_GPG_FINGERPRINT
-  --ssh-allowed-signers SSH_ALLOWED_SIGNERS
 ```
 
 <a name="arguments"></a>
 
-| Argument | Required | Default | Choices | Type |
+| Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| -h, --help | no | ==SUPPRESS== | — | — |
-| --repo | no | . | — | Path |
-| --revision | yes | — | — | — |
-| --expected-tip | yes | — | — | — |
-| --remote | no | origin | — | — |
-| --release-env | yes | — | — | Path |
-| --apply | no | False | — | — |
-| --require-retention | no | False | — | — |
-| --trusted-gpg-fingerprint | no | [] | — | — |
-| --ssh-allowed-signers | no | — | — | Path |
+| `--repo` | — | Optional | `.` | — |
+| `--revision` | exact signed publication commit | Required | — | — |
+| `--expected-tip` | exact reviewed remote publication tip | Required | — | — |
+| `--remote` | — | Optional | `origin` | — |
+| `--release-env` | owner-only S3 configuration for the separate release-prefix authority | Required | — | — |
+| `--apply` | authorize public disclosure; default verifies without writes | Optional | no | — |
+| `--require-retention` | — | Optional | no | — |
+| `--trusted-gpg-fingerprint` | — | See alternatives | — | — |
+| `--ssh-allowed-signers` | — | See alternatives | — | — |
+
+<a name="alternatives-1"></a>
+
+Choose exactly one of `--trusted-gpg-fingerprint`; `--ssh-allowed-signers`.
