@@ -188,7 +188,7 @@ def generate(output, *, revision=None, working_copy=False):
     return manifest
 
 
-def check_generated(root, *, require_clean_origin=True):
+def check_generated(root, *, require_clean_origin=True, verify_origin=None):
     root = Path(root).expanduser().absolute()
     if root.resolve(strict=True) != root:
         raise ValueError('documentation source must not use symlink ancestors')
@@ -217,6 +217,28 @@ def check_generated(root, *, require_clean_origin=True):
     if not isinstance(origin['tools'], dict) or set(origin['tools']) != {'python', 'uv', 'pandoc'} or not all(
             isinstance(v, str) and re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', v) for v in origin['tools'].values()):
         raise ValueError('invalid origin tool evidence')
+    facts = native_facts()
+    files = generated_files(facts)
+    # One explicit namespace covers the complete owned set, including unexpected extensions/subdirectories.
+    owned = {p.relative_to(root).as_posix() for p in (root / 'content').rglob('reference-*')}
+    owned |= {p.relative_to(root).as_posix() for p in (root / 'content').glob('guavajam-reference*')}
+    if owned != set(files) | {MANIFEST}:
+        raise ValueError('missing or unexpected generated reference output')
+    if manifest['facts'] != facts or manifest['files'] != {name: hashlib.sha256(raw).hexdigest() for name, raw in files.items()}:
+        raise ValueError('stale native reference facts')
+    for name, raw in files.items():
+        path = root / name
+        if path.is_symlink() or path.resolve() != path.absolute() or not path.is_file() or path.read_bytes() != raw:
+            raise ValueError('altered generated reference: ' + name)
+    if verify_origin is None:
+        check_current_origin(origin)
+    else:
+        verify_origin(manifest)
+    return manifest
+
+
+def check_current_origin(origin):
+    clean = origin['kind'] == 'clean-git'
     selected = source_identity(working_copy=not clean)
     tools = verified_tools()
     if origin['tools'] != tools:
@@ -231,24 +253,10 @@ def check_generated(root, *, require_clean_origin=True):
             raise ValueError('origin differs from the selected clean software tree')
     elif {k: v for k, v in origin.items() if k != 'tools'} != selected:
         raise ValueError('working-copy origin differs from the actual source snapshot')
-    facts = native_facts()
-    files = generated_files(facts)
-    # One explicit namespace covers the complete owned set, including unexpected extensions/subdirectories.
-    owned = {p.relative_to(root).as_posix() for p in (root / 'content').rglob('reference-*')}
-    owned |= {p.relative_to(root).as_posix() for p in (root / 'content').glob('guavajam-reference*')}
-    if owned != set(files) | {MANIFEST}:
-        raise ValueError('missing or unexpected generated reference output')
-    if manifest['facts'] != facts or manifest['files'] != {name: hashlib.sha256(raw).hexdigest() for name, raw in files.items()}:
-        raise ValueError('stale native reference facts')
-    for name, raw in files.items():
-        path = root / name
-        if path.is_symlink() or path.resolve() != path.absolute() or not path.is_file() or path.read_bytes() != raw:
-            raise ValueError('altered generated reference: ' + name)
-    return manifest
 
 
-def check_work(root, *, require_clean_origin=True):
-    manifest = check_generated(root, require_clean_origin=require_clean_origin)
+def check_work(root, *, require_clean_origin=True, verify_origin=None):
+    manifest = check_generated(root, require_clean_origin=require_clean_origin, verify_origin=verify_origin)
     root = Path(root).absolute()
     paths = [p.relative_to(root) for p in (root / 'content').rglob('*') if p.is_file()]
     errors = validate_repository(root, paths, enforce_version=True)

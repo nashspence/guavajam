@@ -30,7 +30,7 @@ jobs:
         run: |
           mise exec -- uv sync --locked --package "${{ matrix.package }}" --group dev
       - name: Enforce repository documentation policy
-        run: make test-repository PYTHON=.venv/bin/python
+        run: mise exec -- make test-repository PYTHON=.venv/bin/python
       - name: Enforce package boundaries
         run: .venv/bin/python tools/check_boundaries.py
       - name: Verify coordinated versions
