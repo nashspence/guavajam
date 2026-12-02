@@ -1,0 +1,52 @@
+---
+title: "Supporting document format"
+abstract: "The title, abstract, literal metadata, stable block anchors and same-edition references of supporting GFM."
+metadata:
+  Kind: Contract
+  Topic: ["Source","Reading"]
+  Component: "guavajam"
+---
+
+<a name="metadata"></a>
+
+<a name="front"></a>
+
+## Document identity and metadata
+
+<a name="rules"></a>
+
+A supporting document occupies a flat `content/supporting/<slug>.md` path. Its front matter requires title, permits an abstract, and may contain a metadata map. Title and abstract are plain single-line text; their maximum size is 4 KiB each. Metadata is a map of at most 64 unique nonempty single-line labels and literal strings or lists of strings, within 64 KiB. YAML aliases, anchors, directives, tags and nested structures are rejected. Scalar spelling and list order are preserved.
+
+<a name="example"></a>
+
+```markdown
+---
+title: Site observations
+abstract: Notes about the recorded observation.
+metadata:
+  Kind: Observation
+  Topic: [Water, Weather]
+---
+
+<a name="metadata"></a>
+
+<a name="observation"></a>
+
+The tide was low at the recorded observation.
+```
+
+<a name="identity"></a>
+
+The first explicit unannotated anchor identifies the metadata block when fields are present. Every following top-level body block has its own explicit stable anchor. Headings use H2–H5 with a coherent outline; automatic heading IDs cannot collide with explicit anchors. Metadata describes the document and remains separate from edition provenance.
+
+<a name="references"></a>
+
+## References and passages
+
+<a name="reference-rules"></a>
+
+A local fragment identifies an existing explicit anchor. A canonical sibling document path, or ../manuscript.md, optionally followed by a stable fragment, identifies another document in the same committed edition. Other relative links, queries, ambiguous escapes and paths outside the work are rejected; external HTTPS and mail links remain available under the native rules. Images require the approved managed HTTPS origin. A complete-work check resolves document references; syntax acceptance of a single file does not establish that its targets exist.
+
+<a name="forms"></a>
+
+Supporting GFM preserves literal code, text, tables, math and supported attributed quotations, semantic times and title-only tooltips under its native rules. It does not execute HTML or allow arbitrary interactive programs. Exact syntax and negative examples are maintained by the [supporting validator](https://github.com/nashspence/guavajam/blob/4538caddfe5fca7adec330db2d0b6140ed31e820/src/guavajam/supporting_gfm.py) and [metadata parser](https://github.com/nashspence/guavajam/blob/4538caddfe5fca7adec330db2d0b6140ed31e820/src/guavajam/supporting_metadata.py). See [Work source](contract-work-source.md), [Publisher trust and citations](contract-trust.md) and [native declarations](reference-source-contract.md).
