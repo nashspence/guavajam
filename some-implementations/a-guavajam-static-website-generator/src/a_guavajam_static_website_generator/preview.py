@@ -88,7 +88,7 @@ def serve(output, manifest, values, *, port=0):
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use a complete local source repository, exact commit or explicit local ref, pinned Pandoc and a new output directory. Private managed assets need scoped read-only S3 configuration; serving them needs the isolated session server. Preview is not accepted publication.")
     from .icons import normalize_site_origin
     parser.add_argument('--repo', type=Path, required=True, help="Path to the source Git repository.")
     parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')

@@ -138,7 +138,7 @@ def transcript(conversation, tip):
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use the installed extractor, Git and pinned Pandoc. Provide a readable private native archive or conversations JSON; --list reports available IDs. Extraction needs a selected ID and a new .md file in an existing directory outside Git worktrees. Optional --tip selects an actual node and --metadata supplies a local literal YAML map. Review/redact before publication.")
     parser.add_argument("source", type=Path, help="private native capture/export ZIP or conversations JSON file")
     select = parser.add_mutually_exclusive_group(required=True)
     select.add_argument("--list", action="store_true", help="print IDs and titles locally as JSON lines")

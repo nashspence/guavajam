@@ -31,6 +31,7 @@ class DocumentationReferenceTests(unittest.TestCase):
                 parser = importlib.import_module('guavajam.' + module).argument_parser(prog='guavajam ' + command)
                 with patch('subprocess.run', side_effect=AssertionError('parser must not run programs')):
                     self.assertIn('usage:', parser.format_help())
+                self.assertTrue(parser.epilog)
                 entry = 'from guavajam.cli import main; raise SystemExit(main())'
                 result = subprocess.run([sys.executable, '-c', entry, command, '--help'],
                                         cwd=self.root, capture_output=True, text=True)
@@ -44,7 +45,7 @@ class DocumentationReferenceTests(unittest.TestCase):
         generated = sorted((target / 'content/supporting').glob('reference-*.md'))
         links = '\n'.join('- [Reference](' + p.name + ')' for p in generated)
         guide = target / 'content/supporting/guide.md'
-        guide.write_text('---\ntitle: Native references\nmetadata:\n  Component: guavajam\n  Basis: Authored\n---\n\n<a name="references"></a>\n\n' + links + '\n')
+        guide.write_text('---\ntitle: Native references\nmetadata:\n  Component: guavajam\n  Basis: Authored\n---\n\n<a name="metadata"></a>\n\n<a name="references"></a>\n\n' + links + '\n')
         manuscript = '---\n' + yaml.safe_dump(facts, sort_keys=False) + '---\n\n<a id="commands"></a>\n## Native command references\n\n' + '[Guide](supporting/guide.md#references)\n'
         (target / 'content/manuscript.md').write_text(manuscript)
         paths = [p.relative_to(target) for p in (target / 'content').rglob('*') if p.is_file()]

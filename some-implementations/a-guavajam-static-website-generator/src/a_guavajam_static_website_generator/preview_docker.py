@@ -114,7 +114,7 @@ def run(repo, *, port=8082, site_origin=None):
 
 
 def argument_parser(prog=None):
-    parser=argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser=argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use Docker and an independently reviewed digest-pinned GUAVAJAM_PREVIEW_IMAGE, a local committed work repository, and a free local port. If the work uses private assets, provide owner-only read-only S3_ENV. Do not mount publisher signing keys or release credentials.")
     from .icons import normalize_site_origin
     parser.add_argument('--repo', default='.', help="Path to the source Git repository.")
     parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')

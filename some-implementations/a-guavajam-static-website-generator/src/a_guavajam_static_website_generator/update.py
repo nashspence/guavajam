@@ -259,7 +259,7 @@ def update(repo, output=Path('.build/site'), *, ref=PUBLICATION_REF, remote='ori
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use a complete local source repository with a configured remote/ref unless --no-fetch selects an independently refreshed local history. Supply Git, pinned Pandoc, independent publisher trust and reachable public dependencies. If no explicit trust flags, use TRUSTED_GPG_FINGERPRINT or SSH_ALLOWED_SIGNERS (default external file ~/.config/guavajam/allowed_signers). The output is a managed root; serve only current, not private caches.")
     parser.add_argument('--repo', type=Path, required=True, help="Path to the source Git repository.")
     parser.add_argument('--output', type=Path, default=Path('.build/site'), help="Managed root for cached and currently selected site generations.")
     parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
