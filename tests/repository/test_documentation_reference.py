@@ -122,6 +122,19 @@ class DocumentationReferenceTests(unittest.TestCase):
         self.assertEqual({'guavajam'}, set(before['package']['entry_points']))
         self.assertEqual('guavajam.public-surface.v1', before['scope'])
 
+    def test_first_work_cells_must_match_trusted_fixture(self):
+        from guavajam.supporting_metadata import document_frontmatter
+        path = self.root / 'content/supporting/guide-compose.md'
+        path.parent.mkdir(parents=True)
+        body = ''.join(reference.block('cell-' + str(i), '```bash\n' + cell + '\n```')
+                       for i, cell in enumerate(reference.first_work_cells()))
+        source = document_frontmatter('Synthetic cells') + body.rstrip() + '\n'
+        path.write_text(source)
+        reference.check_first_work(self.root)
+        path.write_text(source.replace('set -eu', 'set -e', 1))
+        with self.assertRaisesRegex(ValueError, 'command cells differ'):
+            reference.check_first_work(self.root)
+
     def test_first_publication_journey(self):
         env = {**os.environ, 'TMPDIR': str(self.root),
                'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_SYSTEM': os.devnull,

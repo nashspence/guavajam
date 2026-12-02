@@ -1,5 +1,6 @@
 # cell setup
 set -eu
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 LAB=$(mktemp -d)
 WORK="$LAB/field-notes"
 READER="$LAB/reader"
@@ -52,7 +53,7 @@ git switch guavajam
 printf 'publisher namespaces="git" %s\n' "$(cat "$LAB/publisher.pub")" > "$SIGNERS"
 git clone --no-local --single-branch --branch guavajam --no-tags "$WORK" "$READER"
 guavajam publication-check --repo "$READER" --revision "$REV" \
-  --ssh-allowed-signers "$SIGNERS" --anchor observation --offline
+  --ssh-allowed-signers "$SIGNERS" --anchor observation --offline > "$LAB/citation.json"
 guavajam catalog-export --repo "$READER" --ref refs/remotes/origin/guavajam \
   --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
 # cell revise
@@ -73,11 +74,15 @@ if guavajam catalog-export --repo "$READER" --ref "$REV" \
   exit 1
 fi
 cmp "$CATALOG" "$LAB/retained-copy.json"
-python - "$CATALOG" "$REV" "$NEXT" <<'PY'
+python - "$CATALOG" "$REV" "$NEXT" "$LAB/citation.json" <<'PY'
 import json, sys
 from pathlib import Path
 catalog = json.loads(Path(sys.argv[1]).read_text())
 assert [e["revision"] for e in catalog["editions"]] == sys.argv[2:]
 assert catalog["tip"] == sys.argv[3]
+citation = json.loads(Path(sys.argv[4]).read_text())
+assert citation["citation"]["revision"] == sys.argv[2]
+assert citation["citation"]["anchor"] == "observation"
+assert citation["assets_verified"] is False
 print("Two editions retained; rollback refused; checkpoint unchanged.")
 PY
