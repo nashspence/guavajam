@@ -8,6 +8,7 @@ from html import escape
 import json
 import os
 import re
+from guavajam.publication_ref import PUBLICATION_REF
 from pathlib import Path
 import sys
 import tempfile
@@ -165,7 +166,7 @@ def _build(repo, catalog, output, *, fingerprints, allowed_signers, view_cache,
     return manifest
 
 
-def build_site(repo, output, *, ref='refs/heads/main', fingerprints=(), allowed_signers=None,
+def build_site(repo, output, *, ref=PUBLICATION_REF, fingerprints=(), allowed_signers=None,
                previous=None, view_cache=None, repository='', search_assets=None, site_origin=None):
     """Discover Git directly; a catalog supplied by a website never authorizes editions."""
     site_origin = normalize_site_origin(site_origin)
@@ -189,7 +190,7 @@ def build_site(repo, output, *, ref='refs/heads/main', fingerprints=(), allowed_
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repo', required=True, type=Path)
-    parser.add_argument('--ref', default='refs/heads/main')
+    parser.add_argument('--ref', default=PUBLICATION_REF)
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
     parser.add_argument('--previous-catalog', type=Path)

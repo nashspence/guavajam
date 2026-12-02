@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import subprocess
+from guavajam.publication_ref import PUBLICATION_BRANCH
 
 
 def command(repo, *args, env=None):
@@ -51,8 +52,8 @@ rights: CC-BY-4.0
 
 class Publisher(Draft):
     """An independent SSH identity, outside the signed repository under test."""
-    def __init__(self, directory):
-        super().__init__(directory, branch='main', commit=False)
+    def __init__(self, directory, *, branch=PUBLICATION_BRANCH):
+        super().__init__(directory, branch=branch, commit=False)
         self.home = self.root / 'keys'
         self.home.mkdir(mode=0o700)
         self.key = self.home / 'publisher'

@@ -65,7 +65,7 @@ class PortableViewTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name) / 'source'
         self.root.mkdir()
-        command(self.root, 'git','init','-q','-b','main')
+        command(self.root, 'git','init','-q','-b','guavajam')
         command(self.root, 'git','config','user.name','Fixture')
         command(self.root, 'git','config','user.email','fixture@example.org')
         (self.root/'content').mkdir(exist_ok=True)

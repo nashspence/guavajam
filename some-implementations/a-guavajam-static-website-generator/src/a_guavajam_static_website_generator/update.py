@@ -11,6 +11,7 @@ from contextlib import contextmanager
 import hashlib
 import json
 import os
+from guavajam.publication_ref import PUBLICATION_REF
 from pathlib import Path
 import platform
 import re
@@ -20,7 +21,7 @@ import tempfile
 import uuid
 
 from guavajam.catalog import CatalogError, encoded, read_catalog
-from guavajam.publication_protocol import ancestor, discover, resolve, run
+from guavajam.publication_protocol import first_parent_contains, discover, resolve, run
 from .site import build_site
 from .icons import normalize_site_origin
 from .search_index import runtime_identity
@@ -156,7 +157,7 @@ def trust_identity(fingerprints, allowed_signers):
     return digest(path.read_bytes())
 
 
-def fetch(repo, output, *, ref='refs/heads/main', remote='origin'):
+def fetch(repo, output, *, ref=PUBLICATION_REF, remote='origin'):
     if not re.fullmatch(r'refs/heads/[A-Za-z0-9._/-]+', ref) or '..' in ref:
         raise CatalogError('fetch requires an explicit source branch')
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', remote):
@@ -183,7 +184,7 @@ def verify_public_delivery(repo, catalog, *, previous=None, fingerprints=(), all
                    allowed_signers=allowed_signers, online_media=True)
 
 
-def update(repo, output=Path('.build/site'), *, ref='refs/heads/main', remote='origin',
+def update(repo, output=Path('.build/site'), *, ref=PUBLICATION_REF, remote='origin',
            no_fetch=False, fingerprints=(), allowed_signers=None, rebuild=False, site_origin=None):
     site_origin = normalize_site_origin(site_origin)
     repo = Path(repo).expanduser().resolve(strict=True)
@@ -194,11 +195,11 @@ def update(repo, output=Path('.build/site'), *, ref='refs/heads/main', remote='o
         previous = read_catalog(site / 'CATALOG.json') if site else None
         tip = resolve(repo, ref) if no_fetch else fetch(repo, root, ref=ref, remote=remote)
         if receipt:
-            ancestor(repo, receipt['source_tip'], tip)
+            first_parent_contains(repo, receipt['source_tip'], tip)
         last = root / '.last.json'
         if last.exists():
             recorded = read_json(last)
-            ancestor(repo, recorded['source_tip'], tip)
+            first_parent_contains(repo, recorded['source_tip'], tip)
         # Signatures are reverified on every poll, including no-ops. Revoked or
         # removed authorization never becomes a cached `verified: true` flag.
         catalog, evidence = discover(repo, ref=tip, fingerprints=fingerprints,
@@ -262,7 +263,7 @@ def main(argv=None):
     parser.add_argument('--repo', type=Path, required=True)
     parser.add_argument('--output', type=Path, default=Path('.build/site'))
     parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
-    parser.add_argument('--ref', default='refs/heads/main')
+    parser.add_argument('--ref', default=PUBLICATION_REF)
     parser.add_argument('--remote', default='origin')
     parser.add_argument('--no-fetch', action='store_true', help='read the selected local branch, e.g. an independently refreshed mirror')
     parser.add_argument('--rebuild', action='store_true', help='requalify views without using the private render cache')

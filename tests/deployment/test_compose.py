@@ -123,7 +123,7 @@ class ComposeLifecycleTests(unittest.TestCase):
             p.git('remote','add','origin',str(bare))
             (served/'index.yaml').write_text(json.dumps({'repositories':[source_url]}))
             def publish_server():
-                p.git('push','-q','origin','main')
+                p.git('push','-q','origin','guavajam')
                 run(['git','--git-dir',str(bare),'update-server-info'])
                 for path in [served,*served.rglob('*')]:
                     if not path.is_symlink():path.chmod(0o755 if path.is_dir() else 0o644)

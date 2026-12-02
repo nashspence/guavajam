@@ -18,7 +18,7 @@ PUBLICATION = 'refs/heads/guavajam'
 class PublicationRefTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.publisher = Publisher(self.root / 'publisher')
+        self.publisher = Publisher(self.root / 'publisher', branch='main')
 
     def test_exact_ref_relocation_preserves_checkpoint_and_edition_identity(self):
         p = self.publisher

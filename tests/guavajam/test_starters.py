@@ -50,7 +50,7 @@ class BootstrapTests(unittest.TestCase):
         self.assertFalse((destination / 'Makefile').exists())
         self.assertFalse((destination / '.env').exists())
         self.assertFalse((destination / 'guavajam.json').exists())
-        workflow = (destination / '.github/workflows/verify.yml').read_text()
+        workflow = subprocess.check_output(['git', 'show', 'main:.github/workflows/verify.yml'], cwd=destination).decode()
         self.assertIn(REF, workflow)
         self.assertIn('mise where pandoc', workflow)
         self.assertIn('secrets.GUAVAJAM_ALLOWED_SIGNERS', workflow)
@@ -80,7 +80,7 @@ class BootstrapTests(unittest.TestCase):
             bootstrap.bootstrap(self.env_file(), self.root / 'field-notes', local=False)
         self.assertEqual(['repo', 'secret'], [args[1] for args, _ in commands])
         self.assertEqual(self.signers.read_text(), commands[-1][1])
-        self.assertEqual(REF, (self.root / 'field-notes/.github/workflows/verify.yml').read_text().split('ref: ')[1].splitlines()[0])
+        self.assertIn(REF, subprocess.check_output(['git', 'show', 'main:.github/workflows/verify.yml'], cwd=self.root / 'field-notes').decode())
         self.assertIn('refs/heads/main', subprocess.check_output(['git', '--git-dir=' + str(upstream), 'show-ref']).decode())
 
     def test_no_shell_evaluation_or_unpinned_tool_ref(self):

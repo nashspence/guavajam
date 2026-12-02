@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .repository import repository_root
+from .publication_ref import PUBLICATION_BRANCH
 import argparse
 import fcntl
 import html
@@ -109,7 +110,7 @@ def remote_roots(repo):
             if pr["state"] != "open" or name in roots:
                 raise ValueError()
             roots[name] = pr["head"]["sha"]
-        if ("branch:main" not in roots or len(roots) > 1000
+        if ("branch:" + PUBLICATION_BRANCH not in roots or len(roots) > 1000
                 or any(not isinstance(sha, str) or not SHA.fullmatch(sha) for sha in roots.values())):
             raise ValueError()
     except (KeyError, TypeError, ValueError):
@@ -166,15 +167,15 @@ def scan_blobs(root, objects):
 
 def retained_assets(root, repo):
     if git(root, "rev-parse", "--is-shallow-repository").strip() != b"false":
-        raise AssetError("asset cleanup requires complete main history, not a shallow clone")
+        raise AssetError("asset cleanup requires complete publication history, not a shallow clone")
     grafts = Path(os.fsdecode(git(root, "rev-parse", "--git-path", "info/grafts").strip()))
     if (root / grafts).exists() or git(root, "replace", "--list").strip():
         raise AssetError("asset cleanup requires unmodified Git history without grafts or replacements")
     roots = remote_roots(repo)
     commits = sorted(set(roots.values()))
     git(root, "fetch", "--no-tags", "--no-write-fetch-head", "origin", *commits)
-    main = roots["branch:main"]
-    objects = set(git(root, "rev-list", "--objects", "--no-object-names", main).decode().splitlines())
+    publication = roots["branch:" + PUBLICATION_BRANCH]
+    objects = set(git(root, "rev-list", "--objects", "--no-object-names", publication).decode().splitlines())
     local = git(root, "for-each-ref", "--format=%(objectname)", "refs/heads").decode().splitlines()
     for commit in set(commits + local):
         for row in git(root, "ls-tree", "-r", "-z", commit).split(b"\0"):
