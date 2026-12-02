@@ -2,6 +2,7 @@
 """Export one work's verified first-parent edition history from Git objects."""
 import argparse
 import os
+from guavajam.publication_ref import PUBLICATION_REF
 from pathlib import Path
 import sys
 import tempfile
@@ -10,7 +11,7 @@ from .publication_protocol import discover
 from .catalog import encoded, read_catalog
 
 
-def export(repo, output, *, ref='refs/heads/main', fingerprints=(), allowed_signers=None, previous=None):
+def export(repo, output, *, ref=PUBLICATION_REF, fingerprints=(), allowed_signers=None, previous=None):
     output = Path(output).absolute()
     if output.is_symlink():
         raise ValueError('catalog destination may not be a symlink')
@@ -33,7 +34,7 @@ def export(repo, output, *, ref='refs/heads/main', fingerprints=(), allowed_sign
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repo', type=Path, default=Path('.'))
-    parser.add_argument('--ref', default='refs/heads/main')
+    parser.add_argument('--ref', default=PUBLICATION_REF)
     parser.add_argument('--output', type=Path, default=Path('.build/guavajam/CATALOG.json'))
     parser.add_argument('--previous-catalog', type=Path)
     trust = parser.add_mutually_exclusive_group(required=True)

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Plan or install the branch-deletion-only ruleset for a dedicated maintenance App."""
 from .repository import repository_root
+from .publication_ref import PUBLICATION_REF
 import argparse
 import json
 import os
@@ -28,25 +29,32 @@ def configure(repo, slug, *, apply=False):
         raise AssetError("maintenance App must have only Contents write and Metadata read")
     expected = deletion_ruleset(app["id"])
     existing = pages(repo, "rulesets?per_page=100")
-    main_safe = False
+    metadata = json.loads(gh("api", "repos/" + repo))
+    default = metadata.get("default_branch")
+    if not isinstance(default, str) or not default:
+        raise AssetError("cannot establish the repository default branch")
+    protected = {PUBLICATION_REF, "refs/heads/main", "refs/heads/" + default}
+    protections = {ref: set() for ref in protected}
     matches = []
     for item in existing:
         detail = api(repo, "rulesets/" + str(item["id"]))
         if detail["name"] == RULESET_NAME:
             matches.append(detail)
-        # Keep a separate rule with no bypass that unconditionally forbids main
-        # deletion. The maintenance App never receives a main-protection bypass.
+        # Independent no-bypass rules must outlive the maintenance App's grant.
         refs = detail.get("conditions", {}).get("ref_name", {})
         if (detail.get("target") == "branch" and detail.get("enforcement") == "active"
-                and refs.get("include") == ["refs/heads/main"] and not refs.get("exclude")
-                and not detail.get("bypass_actors")
-                and any(rule.get("type") == "deletion" for rule in detail["rules"])):
-            main_safe = True
-    if not main_safe:
-        raise AssetError("main requires its independent active no-bypass deletion protection")
+                and not refs.get("exclude") and not detail.get("bypass_actors")):
+            includes = refs.get("include", [])
+            for ref in protected:
+                if (ref in includes or "~ALL" in includes
+                        or ref == "refs/heads/" + default and "~DEFAULT_BRANCH" in includes):
+                    protections[ref].update(rule.get("type") for rule in detail["rules"])
+    if (any("deletion" not in rules for rules in protections.values())
+            or "non_fast_forward" not in protections[PUBLICATION_REF]):
+        raise AssetError("administrative/default branches require independent no-bypass deletion protection; "
+                         "the publication branch also requires non-fast-forward protection")
     if len(matches) > 1 or matches and any(matches[0].get(k) != v for k, v in expected.items()):
         raise AssetError("existing maintenance ruleset differs; resolve drift before activating")
-    metadata = json.loads(gh("api", "repos/" + repo))
     if metadata["delete_branch_on_merge"]:
         raise AssetError("disable automatic branch deletion before activating maintenance")
     print(json.dumps(expected, indent=2))
@@ -61,7 +69,7 @@ def configure(repo, slug, *, apply=False):
         created = json.loads(result.stdout)
         if any(created.get(k) != v for k, v in expected.items()):
             raise AssetError("created maintenance ruleset differs from the approved plan")
-    print("Branch retirement protection is active; main protection was not modified.")
+    print("Branch retirement protection is active; independent administrative and publication protection was not modified.")
 
 
 def main():

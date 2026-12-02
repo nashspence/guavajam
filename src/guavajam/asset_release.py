@@ -1,4 +1,4 @@
-"""Release verified assets only for an externally trusted edition on remote main.
+"""Release verified assets only for an externally trusted edition on remote publication tip.
 
 Private pins do not authorize delivery. Public eligibility and object identity
 are monotonic; retention may only extend. Records are written by a separately privileged
@@ -18,6 +18,7 @@ from .asset_storage import S3, credentials
 from .gateway_index import validate as validate_pin
 from .object_store import RELEASE_PREFIX, check_response
 from .publication_protocol import discover, oid, resolve, run
+from .publication_ref import PUBLICATION_REF
 from .publication_commit import verify
 from .prepare_publication import prepare
 
@@ -97,44 +98,44 @@ class Releases:
         return True
 
 
-def remote_main(repo, expected, remote='origin'):
-    """Fetch only the operator-configured remote main; never trust a PR's HEAD."""
+def remote_publication(repo, expected, remote='origin'):
+    """Fetch only the operator-configured remote publication tip; never trust a PR's HEAD."""
     oid(expected)
     if not isinstance(remote, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', remote):
         raise AssetError('use an operator-configured remote name')
-    ref = 'refs/guavajam/asset-release/main'
+    ref = 'refs/guavajam/asset-release/publication'
     run(repo, '-c', 'protocol.ext.allow=never', '-c', 'fetch.fsckObjects=true',
         'fetch', '--no-tags', '--no-write-fetch-head', '--no-recurse-submodules',
-        remote, 'refs/heads/main:' + ref, limit=65536)
+        remote, PUBLICATION_REF + ':' + ref, limit=65536)
     tip = resolve(repo, ref)
     if tip != expected:
-        raise AssetError('remote main differs from the reviewed release tip; retry against its exact tip')
+        raise AssetError('remote publication tip differs from the reviewed release tip; retry against its exact tip')
     return tip
 
 
-def release(repo, revision, expected_main, *, store, release_store, fingerprints=(), allowed_signers=None,
+def release(repo, revision, expected_tip, *, store, release_store, fingerprints=(), allowed_signers=None,
             remote='origin', apply=False, require_retention=False):
     repo = Path(repo).resolve(strict=True)
     oid(revision)
-    tip = remote_main(repo, expected_main, remote)
+    tip = remote_publication(repo, expected_tip, remote)
     trust = {'fingerprints': fingerprints, 'allowed_signers': allowed_signers}
-    # Only a content-changing commit on accepted first-parent main history
+    # Only a content-changing commit on accepted first-parent publication history
     # qualifies. Source programs, hooks and filters never run.
     catalog, _ = discover(repo, ref=tip, **trust)
     if revision not in {edition['revision'] for edition in catalog['editions']}:
-        raise AssetError('release revision is not an edition on accepted first-parent main history')
+        raise AssetError('release revision is not an edition on accepted first-parent publication history')
     prepared = prepare(repo, revision, store=store, require_retention=require_retention)
     releases = Releases(release_store)
     origin = prepared['asset_origin']
     mappings = {item['key']: {k: v for k, v in item.items() if k != 'key'} for item in prepared['assets']}
     for key, mapping in mappings.items():
         releases.check(key, mapping, origin)
-    result = {'schema': 'guavajam.asset-release-result.v1', 'revision': revision, 'main_tip': tip,
+    result = {'schema': 'guavajam.asset-release-result.v1', 'revision': revision, 'publication_tip': tip,
               'assets': len(mappings), 'applied': False, 'public_delivery_verified': False}
     if not apply:
         return result
-    # A concurrent main advance rejects this execution before the first public write.
-    remote_main(repo, expected_main, remote)
+    # A concurrent publication advance rejects this execution before the first public write.
+    remote_publication(repo, expected_tip, remote)
     for key, mapping in mappings.items():
         releases.put(key, mapping, revision, origin)
     # Failures here are partial release, not rollback. Issued mappings are kept;
@@ -164,7 +165,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repo', type=Path, default=Path('.'))
     parser.add_argument('--revision', required=True, help='exact signed publication commit')
-    parser.add_argument('--expected-main', required=True, help='exact reviewed remote main tip')
+    parser.add_argument('--expected-tip', required=True, help='exact reviewed remote publication tip')
     parser.add_argument('--remote', default='origin')
     parser.add_argument('--release-env', type=Path, required=True,
                         help='owner-only S3 configuration for the separate release-prefix authority')
@@ -178,7 +179,7 @@ def main(argv=None):
         store, release_store = release_stores(args.repo, args.release_env, apply=args.apply)
         from .manage_assets import operator_lock
         with operator_lock(args.repo):
-            result = release(args.repo, args.revision, args.expected_main, store=store, release_store=release_store,
+            result = release(args.repo, args.revision, args.expected_tip, store=store, release_store=release_store,
                              fingerprints=args.trusted_gpg_fingerprint, allowed_signers=args.ssh_allowed_signers,
                              remote=args.remote, apply=args.apply, require_retention=args.require_retention)
         print(json.dumps(result, sort_keys=True))

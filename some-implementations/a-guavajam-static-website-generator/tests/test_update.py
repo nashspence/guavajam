@@ -140,7 +140,7 @@ class PeriodicUpdateTests(unittest.TestCase):
         self.update(no_fetch=False)
         self.assertEqual(checkout, self.p.git('rev-parse', 'HEAD'))
         selected = self.selected()
-        subprocess.run(['git', '--git-dir=' + str(remote), 'update-ref', 'refs/heads/main', self.revision + '^'], check=True)
+        subprocess.run(['git', '--git-dir=' + str(remote), 'update-ref', 'refs/heads/guavajam', self.revision + '^'], check=True)
         with self.assertRaises(ValueError): self.update(no_fetch=False)
         self.assertEqual(selected, self.selected())
 

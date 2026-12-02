@@ -1,4 +1,4 @@
-"""Private staging -> signed main -> explicit release, with real Git/SSH authority."""
+"""Private staging -> signed publication history -> explicit release, with real Git/SSH authority."""
 from dataclasses import replace
 import json
 import hashlib
@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from guavajam.asset_policy import AssetError
-from guavajam.asset_release import Releases, release, release_stores, remote_main
+from guavajam.asset_release import Releases, release, release_stores, remote_publication
 from guavajam.asset_storage import S3
 from guavajam.asset_versions import pin_key
 from guavajam.gateway_index import Index
@@ -112,7 +112,7 @@ class ReleaseRecordTests(unittest.TestCase):
         self.releases.put(KEY, self.pin, 'a'*40, 'https://assets.example.org')
         name = self.releases.path(KEY)
         for raw in [b'not-json', json.dumps({'schema': 'guavajam.asset.v1', **self.pin}).encode(),
-                    json.dumps({'schema': 'guavajam.asset-release.v1', 'publication': 'main', 'asset': self.pin}).encode(),
+                    json.dumps({'schema': 'guavajam.asset-release.v1', 'publication': 'guavajam', 'asset': self.pin}).encode(),
                     json.dumps({'schema': 'guavajam.asset-release.v1', 'publication': 'a'*40, 'asset': self.pin, 'public': True}).encode()]:
             self.store.upload(name, raw, 'application/json')
             with self.assertRaises(ValueError):
@@ -154,8 +154,8 @@ class ReleaseAuthorityTests(unittest.TestCase):
         self.remote = self.root/'remote.git'
         subprocess.run(['git', 'init', '--bare', '-q', str(self.remote)], check=True)
         self.publisher.git('remote', 'add', 'origin', str(self.remote))
-        self.publisher.git('push', '-q', 'origin', 'main')
-        self.base = self.publisher.git('rev-parse', 'main')
+        self.publisher.git('push', '-q', 'origin', 'guavajam')
+        self.base = self.publisher.git('rev-parse', 'guavajam')
         self.publisher.git('switch', '-c', 'review')
         (self.publisher.repo/'content/asset-policy.json').write_text('{"origin":"https://assets.example.org"}\n')
         self.publisher.source('Field Notes', '![Reviewed diagram](https://assets.example.org/'+KEY+')')
@@ -175,10 +175,10 @@ class ReleaseAuthorityTests(unittest.TestCase):
         self.enterContext(patch('guavajam.asset_release.verify', side_effect=verify))
 
     def merge(self, signed=True):
-        self.publisher.git('switch', 'main')
+        self.publisher.git('switch', 'guavajam')
         self.publisher.git('merge', '--no-ff', 'review', *(['-S'] if signed else []), '-m', 'Merge reviewed content')
-        self.publisher.git('push', '-q', 'origin', 'main')
-        self.tip = self.publisher.git('rev-parse', 'main')
+        self.publisher.git('push', '-q', 'origin', 'guavajam')
+        self.tip = self.publisher.git('rev-parse', 'guavajam')
         self.branch_revision = self.revision
         self.revision = self.tip
 
@@ -186,14 +186,14 @@ class ReleaseAuthorityTests(unittest.TestCase):
         return release(self.publisher.repo, self.revision, getattr(self, 'tip', self.base),
                        store=self.store, release_store=self.store, **self.publisher.trust, **kwargs)
 
-    def test_signed_branch_is_not_main_authority_and_stale_main_is_rejected(self):
+    def test_signed_branch_is_not_publication_authority_and_stale_tip_is_rejected(self):
         before = list(self.store.uploads)
         with self.assertRaises(ValueError):
             self.run_release(apply=True)
         self.assertEqual(before, self.store.uploads)
         self.merge()
         with self.assertRaises(ValueError):
-            remote_main(self.publisher.repo, self.base)
+            remote_publication(self.publisher.repo, self.base)
         self.assertEqual(before, self.store.uploads)
 
     def test_plan_reads_privately_then_release_and_retry_do_not_duplicate(self):
@@ -247,9 +247,9 @@ class ReleaseAuthorityTests(unittest.TestCase):
         with patch.object(self.store, 'upload', side_effect=fail_second), self.assertRaises(AssetError):
             self.run_release(apply=True)
         self.assertEqual(1, sum(Releases(self.store).get(k) is not None for k in (KEY, key)))
-        before = self.publisher.git('rev-parse', 'main')
+        before = self.publisher.git('rev-parse', 'guavajam')
         self.assertTrue(self.run_release(apply=True)['public_delivery_verified'])
-        self.assertEqual(before, self.publisher.git('rev-parse', 'main'))
+        self.assertEqual(before, self.publisher.git('rev-parse', 'guavajam'))
         self.assertEqual(2, len([p for p in self.store.uploads if p[0].startswith(RELEASE_PREFIX)]))
 
     def test_lost_successful_write_response_is_reconciled_on_retry(self):
@@ -298,7 +298,7 @@ class ReleaseAuthorityTests(unittest.TestCase):
         self.assertIsNone(Releases(self.store).get(KEY))
 
     def test_unsigned_content_ancestor_blocks_release_of_a_later_signed_edition(self):
-        self.publisher.git('switch', 'main')
+        self.publisher.git('switch', 'guavajam')
         (self.publisher.repo / 'content/unreviewed.txt').write_text('An unsigned accepted source change\n')
         self.publisher.git('add', 'content/unreviewed.txt')
         self.publisher.git('commit', '-qm', 'Unsigned content change')
@@ -316,18 +316,18 @@ class ReleaseAuthorityTests(unittest.TestCase):
                     release_store=self.store, **self.publisher.trust, apply=True)
         self.assertIsNone(Releases(self.store).get(KEY))
 
-    def test_main_movement_before_first_write_stops_release(self):
+    def test_publication_movement_before_first_write_stops_release(self):
         self.merge()
-        actual = remote_main
+        actual = remote_publication
         calls = 0
         def concurrent(repo, expected, remote):
             nonlocal calls
             calls += 1
             if calls == 2:
-                self.publisher.git('commit', '--allow-empty', '-qm', 'Concurrent main advance')
-                self.publisher.git('push', '-q', 'origin', 'main')
+                self.publisher.git('commit', '--allow-empty', '-qm', 'Concurrent publication advance')
+                self.publisher.git('push', '-q', 'origin', 'guavajam')
             return actual(repo, expected, remote)
-        with patch('guavajam.asset_release.remote_main', side_effect=concurrent), self.assertRaises(ValueError):
+        with patch('guavajam.asset_release.remote_publication', side_effect=concurrent), self.assertRaises(ValueError):
             self.run_release(apply=True)
         self.assertIsNone(Releases(self.store).get(KEY))
 

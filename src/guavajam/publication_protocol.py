@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import json
 import os
+from guavajam.publication_ref import PUBLICATION_REF
 from pathlib import Path
 import re
 import subprocess
@@ -52,7 +53,7 @@ def oid(value):
     return value
 
 
-def resolve(repo, ref='refs/heads/main'):
+def resolve(repo, ref=PUBLICATION_REF):
     if not isinstance(ref, str) or not (OID.fullmatch(ref) or re.fullmatch(
             r'refs/(?:heads|remotes|guavajam)/[A-Za-z0-9._/-]+', ref)):
         fail('select a full commit or explicit publication branch ref')
@@ -69,7 +70,7 @@ def ancestor(repo, before, after):
     run(repo, 'merge-base', '--is-ancestor', before, after)
 
 
-def history(repo, ref='refs/heads/main'):
+def history(repo, ref=PUBLICATION_REF):
     """Return the selected tip and its complete oldest-first publication chain."""
     tip = resolve(repo, ref)
     revisions = run(repo, 'rev-list', '--first-parent', '--reverse',
@@ -120,7 +121,7 @@ def commit(repo, revision):
         raise CatalogError('discovery: invalid UTF-8 commit') from exc
 
 
-def edition_history(repo, ref='refs/heads/main'):
+def edition_history(repo, ref=PUBLICATION_REF):
     """Find changed content trees, without assigning trust or validating source."""
     tip, revisions = history(repo, ref)
     candidates = []
@@ -177,7 +178,7 @@ def _json(raw):
         raise CatalogError('discovery: invalid bounded UTF-8 JSON') from exc
 
 
-def discover(repo, *, ref='refs/heads/main', fingerprints=(), allowed_signers=None, previous=None):
+def discover(repo, *, ref=PUBLICATION_REF, fingerprints=(), allowed_signers=None, previous=None):
     """Verify one work's editions; a catalog is derived data, never authority.
 
     Source validation is offline. Asset delivery/retention is qualified separately.

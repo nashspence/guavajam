@@ -17,6 +17,7 @@ import uuid
 import yaml
 from guavajam.catalog import CatalogError, encoded, https, validate
 from guavajam.publication_protocol import discover, run
+from guavajam.publication_ref import PUBLICATION_REF, PUBLICATION_BRANCH
 from .site import build_site
 from .feed import advance_collection, validate_state, write_collection_feed
 from .search_index import create_index, emit_browser_assets, homepage, runtime_identity
@@ -122,7 +123,7 @@ def prepare_source(root, url):
         temporary = parent / ('.clone-' + uuid.uuid4().hex)
         try:
             result = subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-c', 'protocol.ext.allow=never',
-                                     'clone', '--bare', '--single-branch', '--branch', 'main', '--no-tags',
+                                     'clone', '--bare', '--single-branch', '--branch', PUBLICATION_BRANCH, '--no-tags',
                                      '--', url, str(temporary)], capture_output=True, timeout=300, check=False)
             if result.returncode:
                 raise CatalogError('repository clone failed')
@@ -135,7 +136,7 @@ def prepare_source(root, url):
         if configured != url:
             raise CatalogError('cached repository URL differs')
         run(repo, '-c', 'protocol.ext.allow=never', 'fetch', '--atomic', '--no-tags',
-            '--no-recurse-submodules', 'origin', 'refs/heads/main:refs/heads/main', limit=65536)
+            '--no-recurse-submodules', 'origin', PUBLICATION_REF + ':' + PUBLICATION_REF, limit=65536)
     return repo
 
 

@@ -13,7 +13,7 @@ def make_fixture(directory):
     directory=Path(directory);directory.mkdir(parents=True,exist_ok=True)
     repo=directory/'source';repo.mkdir();work=repo/'content';(work/'supporting').mkdir(parents=True);(work/'assets').mkdir()
     def git(*args):return subprocess.check_output(['git',*args],cwd=repo,stderr=subprocess.PIPE).decode().strip()
-    for args in [('init','-q','-b','main'),('config','user.name','Fixture'),('config','user.email','fixture@example.org')]:git(*args)
+    for args in [('init','-q','-b','guavajam'),('config','user.name','Fixture'),('config','user.email','fixture@example.org')]:git(*args)
     (repo/'content/asset-policy.json').write_text(json.dumps({'origin':ORIGIN}))
     source=(RESOURCES / 'templates/work/manuscript.md').read_text()
     import re

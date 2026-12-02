@@ -11,6 +11,7 @@ import sys
 import yaml
 
 from .resources import ROOT as RESOURCES
+from .publication_ref import PUBLICATION_REF, PUBLICATION_BRANCH
 
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\Z')
 SHA = re.compile(r'[0-9a-f]{40}\Z')
@@ -85,7 +86,7 @@ def from_template(name, ref):
     source = (RESOURCES / 'templates/github' / name).read_text('utf-8')
     if source.count('@@GUAVAJAM_REF@@') != 1:
         raise BootstrapError('invalid packaged workflow template')
-    return source.replace('@@GUAVAJAM_REF@@', ref)
+    return source.replace('@@GUAVAJAM_REF@@', ref).replace('@@GUAVAJAM_PUBLICATION_REF@@', PUBLICATION_REF)
 
 
 def authorized_signers(value, env_file, repo):
@@ -102,7 +103,10 @@ def authorized_signers(value, env_file, repo):
     return file, data
 
 
-def make_work(repo, env, env_file, ref):
+IGNORE = '.env\n.env.*\n.build/\n__pycache__/\n'
+
+
+def draft_document(env):
     title = required(env, 'GUAVAJAM_TITLE')
     author = required(env, 'GUAVAJAM_AUTHOR')
     if any('\n' in value or '\r' in value for value in (title, author)):
@@ -110,23 +114,36 @@ def make_work(repo, env, env_file, ref):
     language = env.get('GUAVAJAM_LANGUAGE', 'en')
     if not re.fullmatch(r'[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*', language):
         raise BootstrapError('invalid GUAVAJAM_LANGUAGE')
-    _, signer_data = authorized_signers(required(env, 'GUAVAJAM_ALLOWED_SIGNERS'), env_file, repo)
     facts = {'schema': 'guavajam.work.v1', 'title': title, 'author': author,
              'language': language, 'rights': env.get('GUAVAJAM_RIGHTS', 'all-rights-reserved')}
-    document = '---\n' + yaml.safe_dump(facts, sort_keys=False, allow_unicode=True) + '---\n\nReplace this paragraph with your manuscript.\n'
+    return '---\n' + yaml.safe_dump(facts, sort_keys=False, allow_unicode=True) + '---\n\nReplace this paragraph with your manuscript.\n'
+
+
+def make_work(repo, env, env_file, ref):
+    document = draft_document(env)
+    signer_data = None
+    if env.get('GUAVAJAM_ALLOWED_SIGNERS'):
+        _, signer_data = authorized_signers(env['GUAVAJAM_ALLOWED_SIGNERS'], env_file, repo)
     put(repo / 'content/manuscript.md', document)
-    put(repo / '.gitignore', '.env\n.env.*\n.build/\n__pycache__/\n')
-    put(repo / 'README.md', '# ' + title + '\n\nThe work lives in `content/`. Review changes in branches and PRs; '
-        'trusted signed changes on `main` publish editions.\n')
+    put(repo / '.gitignore', IGNORE)
+    put(repo / 'README.md', '# ' + env['GUAVAJAM_TITLE'] + '\n\nThe work lives in `content/` on `' +
+        PUBLICATION_BRANCH + '`. Trusted signed content changes on that first-parent history publish editions.\n')
     put(repo / '.github/workflows/verify.yml', from_template('verify-work.yml', ref))
-    # Commit infrastructure only. The untracked manuscript remains a draft until
-    # the publisher explicitly signs its first accepted content-changing commit.
     git(repo, 'add', '--', '.gitignore', 'README.md', '.github/workflows/verify.yml')
-    git(repo, 'commit', '-m', 'Initialize work repository')
+    git(repo, 'commit', '--no-gpg-sign', '-m', 'Initialize work administration')
     return signer_data
 
 
+def finish_work(repo, name, env, state):
+    # The first publication remains unborn until the publisher signs content.
+    # Software/administrative history is never merged into the work.
+    git(repo, 'switch', '--orphan', PUBLICATION_BRANCH)
+    put(repo / '.gitignore', IGNORE)
+
+
 def configure_work(repo, name, env, signer_data):
+    if not signer_data:
+        return
     command('gh', 'secret', 'set', 'GUAVAJAM_ALLOWED_SIGNERS', '--repo', name,
             env=env, data=signer_data)
 
@@ -156,12 +173,32 @@ def bootstrap(settings, output, *, local=False, initialize=make_work,
         if configure_remote is not None:
             configure_remote(repo, name, gh_env, state)
         push(repo, ('-u', 'origin', 'main'), gh_env)
-    if finish is not None:
-        finish(repo, name, None if local else gh_env, state)
+    complete = finish_work if finish is None and initialize is make_work else finish
+    if complete is not None:
+        complete(repo, name, None if local else gh_env, state)
     print('Initialized repository:', repo)
     if local:
         print('Local-only bootstrap: no GitHub repository or secrets were created.')
     return repo
+
+
+def attach(settings, source, output):
+    """Create a private draft worktree without modifying the software checkout."""
+    env, _ = dotenv(settings)
+    document = draft_document(env)
+    source = Path(source).expanduser().absolute()
+    if source.resolve(strict=True) != source or Path(git(source, 'rev-parse', '--show-toplevel')) != source:
+        raise BootstrapError('attach requires an existing repository root without symlink ancestors')
+    destination = Path(output).expanduser().absolute()
+    if (destination.exists() or destination.is_symlink() or destination.resolve() != destination
+            or destination.is_relative_to(source)):
+        raise BootstrapError('worktree output must be a new directory outside the source checkout')
+    if git(source, 'for-each-ref', '--format=%(refname)', PUBLICATION_REF):
+        raise BootstrapError('the repository already has a publication branch')
+    git(source, 'worktree', 'add', '--orphan', '-b', PUBLICATION_BRANCH, str(destination))
+    put(destination / '.gitignore', IGNORE)
+    put(destination / 'content/manuscript.md', document)
+    return destination
 
 
 def main(argv=None):
@@ -170,9 +207,15 @@ def main(argv=None):
     parser.add_argument('--env', type=Path, required=True)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--local', action='store_true', help='Initialize locally, without GitHub operations')
+    parser.add_argument('--attach', type=Path, help='Existing software repository; create a local orphan worktree')
     args = parser.parse_args(argv)
     try:
-        bootstrap(args.env, args.output, local=args.local)
+        if args.attach:
+            if args.output is None:
+                parser.error('--attach requires a new --output worktree directory')
+            attach(args.env, args.attach, args.output)
+        else:
+            bootstrap(args.env, args.output, local=args.local)
     except (BootstrapError, OSError, UnicodeError, yaml.YAMLError, ValueError) as exc:
         parser.exit(1, 'GuavaJam initialization failed: ' + str(exc) + '\n')
     return 0

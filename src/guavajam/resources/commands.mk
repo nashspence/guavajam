@@ -1,7 +1,7 @@
 # Publisher command recipes owned and shipped by guavajam.
 .PHONY: check check-source check-assets asset-credentials image asset-upload assets-gc asset-retire assets-policy-plan assets-policy-apply publication-check gateway-plan gateway-deploy archive-export archive-check asset-pin publication-prepare catalog-export assets-qualify assets-release
 export TITLE AUTHOR LANGUAGE
-export FILE REV OUTPUT TRUSTED_GPG_FINGERPRINT SSH_ALLOWED_SIGNERS S3_ENV S3_RELEASE_ENV BRANCH HEAD_SHA APPLY ASSET_APP KEY RETAIN_UNTIL RETENTION_MODE CLOUDFLARE_ENV ASSET_WORKER SOURCE_REF PREVIOUS_CATALOG REPO REQUIRE_RETENTION MAIN_SHA REMOTE
+export FILE REV OUTPUT TRUSTED_GPG_FINGERPRINT SSH_ALLOWED_SIGNERS S3_ENV S3_RELEASE_ENV BRANCH HEAD_SHA APPLY ASSET_APP KEY RETAIN_UNTIL RETENTION_MODE CLOUDFLARE_ENV ASSET_WORKER SOURCE_REF PREVIOUS_CATALOG REPO REQUIRE_RETENTION PUBLICATION_TIP REMOTE
 
 check: check-source check-assets ## Validate public source/assets. Use assets-qualify for committed private drafts.
 
@@ -27,7 +27,7 @@ assets-gc: ## [APPLY=1]  Dispatch a cleanup preview on main. For APPLY=1, pause 
 asset-retire: ## BRANCH=feature/name HEAD_SHA=40-character-sha  Dispatch exact-tip branch retirement on main.
 	@$(PYTHON) -m guavajam.asset_workflow request-retire
 
-assets-policy-plan: ## ASSET_APP=app-slug  Preview deletion-only branch protection; requires independent no-bypass main protection.
+assets-policy-plan: ## ASSET_APP=app-slug  Preview deletion-only branch protection; requires independent no-bypass administrative/publication protection.
 	@$(PYTHON) -m guavajam.configure_asset_maintenance
 
 assets-policy-apply: ## ASSET_APP=app-slug  Activate the previewed branch-deletion ruleset using the operator's gh credentials.
@@ -58,18 +58,18 @@ publication-prepare: ## REV=full-draft-sha [S3_ENV=.env.assets REQUIRE_RETENTION
 	@set --; case "$${REQUIRE_RETENTION:-0}" in 1) set -- --require-retention;; 0) ;; *) echo "REQUIRE_RETENTION must be 0 or 1" >&2; exit 1;; esac; \
 	$(PYTHON) -m guavajam.prepare_publication --revision "$${REV:?Set REV}" "$$@"
 
-catalog-export: ## [SOURCE_REF=refs/heads/main OUTPUT=.build/guavajam/CATALOG.json] external signer trust as publication-check; discover signed editions from first-parent Git history.
+catalog-export: ## [SOURCE_REF=explicit-ref OUTPUT=.build/guavajam/CATALOG.json] external signer trust as publication-check; discover signed editions from first-parent Git history.
 	@test -z "$$SSH_ALLOWED_SIGNERS" -o -z "$$TRUSTED_GPG_FINGERPRINT" || { echo 'Choose exactly one external trust policy.' >&2; exit 1; }
 	@set --; if [ -n "$$SSH_ALLOWED_SIGNERS" ]; then set -- --ssh-allowed-signers "$$SSH_ALLOWED_SIGNERS"; else set -- --trusted-gpg-fingerprint "$${TRUSTED_GPG_FINGERPRINT:?Set independent signer trust}"; fi; \
-	$(PYTHON) -m guavajam.export_catalog $${REPO:+"--repo=$$REPO"} --ref "$${SOURCE_REF:-refs/heads/main}" --output "$${OUTPUT:-.build/guavajam/CATALOG.json}" $${PREVIOUS_CATALOG:+"--previous-catalog=$$PREVIOUS_CATALOG"} "$$@"
+	$(PYTHON) -m guavajam.export_catalog $${REPO:+"--repo=$$REPO"} $${SOURCE_REF:+"--ref=$$SOURCE_REF"} --output "$${OUTPUT:-.build/guavajam/CATALOG.json}" $${PREVIOUS_CATALOG:+"--previous-catalog=$$PREVIOUS_CATALOG"} "$$@"
 
 assets-qualify: ## REV=full-draft-sha [S3_ENV=private-read.env REQUIRE_RETENTION=1] Verify committed draft dependencies without exposing them.
 	@set --; case "$${REQUIRE_RETENTION:-0}" in 1) set -- --require-retention;; 0) ;; *) echo 'REQUIRE_RETENTION must be 0 or 1'; exit 1;; esac; \
 	$(PYTHON) -m guavajam.qualify_assets --revision "$${REV:?Set exact REV}" "$$@"
 
-assets-release: ## REV=signed-sha MAIN_SHA=exact-remote-main S3_RELEASE_ENV=release.env [APPLY=1 S3_ENV=private-read.env REQUIRE_RETENTION=1] External signer trust required; default read-only plan, APPLY=1 irreversibly authorizes public delivery.
+assets-release: ## REV=signed-sha PUBLICATION_TIP=exact-remote-tip S3_RELEASE_ENV=release.env [APPLY=1 S3_ENV=private-read.env REQUIRE_RETENTION=1] External signer trust required; default read-only plan, APPLY=1 irreversibly authorizes public delivery.
 	@test -z "$$SSH_ALLOWED_SIGNERS" -o -z "$$TRUSTED_GPG_FINGERPRINT" || { echo 'Choose exactly one external trust policy.'; exit 1; }
 	@set --; if [ -n "$$SSH_ALLOWED_SIGNERS" ]; then set -- --ssh-allowed-signers "$$SSH_ALLOWED_SIGNERS"; else set -- --trusted-gpg-fingerprint "$${TRUSTED_GPG_FINGERPRINT:?Set external signer trust}"; fi; \
 	case "$${REQUIRE_RETENTION:-0}" in 1) set -- "$$@" --require-retention;; 0) ;; *) echo 'REQUIRE_RETENTION must be 0 or 1'; exit 1;; esac; \
 	case "$${APPLY:-0}" in 1) set -- "$$@" --apply;; 0) ;; *) echo 'APPLY must be 0 or 1'; exit 1;; esac; \
-	$(PYTHON) -m guavajam.asset_release --revision "$${REV:?Set signed REV}" --release-env "$${S3_RELEASE_ENV:?Set separate release-prefix credential file}" --expected-main "$${MAIN_SHA:?Set exact MAIN_SHA}" --remote "$${REMOTE:-origin}" "$$@"
+	$(PYTHON) -m guavajam.asset_release --revision "$${REV:?Set signed REV}" --release-env "$${S3_RELEASE_ENV:?Set separate release-prefix credential file}" --expected-tip "$${PUBLICATION_TIP:?Set exact PUBLICATION_TIP}" --remote "$${REMOTE:-origin}" "$$@"

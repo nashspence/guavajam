@@ -25,7 +25,7 @@ def make_index(repo, env, env_file, ref):
         '`trust.yaml` to configure independent signer trust. GitHub Actions publishes a derived Pages site; '
         'no HTML is committed here.\n')
     git(repo, 'add', '--', 'index.yaml', 'trust.yaml', '.gitignore', 'README.md')
-    git(repo, 'commit', '-m', 'Initialize publication index')
+    git(repo, 'commit', '--no-gpg-sign', '-m', 'Initialize publication index')
     create_checkpoint(repo)
     # Add the deployment workflow only after the checkpoint and Pages have been set up.
     return (Path(__file__).parent / 'templates/pages-index.yml').read_text().replace('@@GUAVAJAM_REF@@', ref)
@@ -39,7 +39,7 @@ def finish(repo, name, env, workflow):
                 '-f', 'build_type=workflow', env=env)
     put(repo / '.github/workflows/pages.yml', workflow)
     git(repo, 'add', '--', '.github/workflows/pages.yml')
-    git(repo, 'commit', '-m', 'Enable static Pages deployment')
+    git(repo, 'commit', '--no-gpg-sign', '-m', 'Enable static Pages deployment')
     if env is not None:
         push(repo, ('origin', 'main'), env)
 

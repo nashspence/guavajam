@@ -10,24 +10,26 @@ import tempfile
 
 from .publication_commit import verify, PublicationError
 from .publication_protocol import edition_history, history
+from .publication_ref import PUBLICATION_REF
 
 
-def incoming(root, base, *, all_history=False):
+def incoming(root, base, *, all_history=False, ref=PUBLICATION_REF):
     """Never infer publications from signatures/messages on side branches."""
-    tip, revisions = history(root, 'refs/heads/main')
+    tip, revisions = history(root, ref)
     _, candidates = edition_history(root, tip)
-    if base and base != '0' * 40 and not all_history:
+    if base and base != '0' * 40:
         if base not in revisions:
             raise PublicationError('base must remain on the accepted first-parent history')
-        accepted = set(revisions[revisions.index(base) + 1:])
-        candidates = [(sha, tree) for sha, tree in candidates if sha in accepted]
+        if not all_history:
+            accepted = set(revisions[revisions.index(base) + 1:])
+            candidates = [(sha, tree) for sha, tree in candidates if sha in accepted]
     return [sha for sha, _ in candidates]
 
 
-def check(root, base=None, *, online=True, all_history=False, require_retention=False):
+def check(root, base=None, *, online=True, all_history=False, require_retention=False, ref=PUBLICATION_REF):
     if require_retention and not online:
         raise PublicationError('retention verification requires online checks')
-    candidates = incoming(root, base, all_history=all_history)
+    candidates = incoming(root, base, all_history=all_history, ref=ref)
     if not candidates:
         return []
     fingerprints = os.environ.get('GUAVAJAM_PUBLISHER_GPG_FINGERPRINTS', '').split()
@@ -65,6 +67,7 @@ def check(root, base=None, *, online=True, all_history=False, require_retention=
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--ref', default=PUBLICATION_REF)
     parser.add_argument('--base', default=os.environ.get('GUAVAJAM_BASE_SHA', ''))
     parser.add_argument('--offline', action='store_true')
     parser.add_argument('--all', action='store_true', dest='all_history')
@@ -72,7 +75,7 @@ def main():
     args = parser.parse_args()
     try:
         results = check(repository_root(), args.base, online=not args.offline,
-                        all_history=args.all_history, require_retention=args.require_retention)
+                        all_history=args.all_history, require_retention=args.require_retention, ref=args.ref)
     except (PublicationError, OSError, ValueError, subprocess.SubprocessError) as exc:
         print('Publication policy failed: ' + str(exc), file=sys.stderr)
         return 1

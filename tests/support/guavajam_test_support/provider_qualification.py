@@ -176,7 +176,7 @@ def exercise(root, roles, origin, keys, *, retention_seconds=0, strict_maintenan
     p = Publisher(fixture)
     remote = root / 'origin.git'
     subprocess.run(['git', 'init', '--bare', '-q', str(remote)], check=True, capture_output=True)
-    p.git('remote', 'add', 'origin', str(remote)); p.git('push', '-q', 'origin', 'main')
+    p.git('remote', 'add', 'origin', str(remote)); p.git('push', '-q', 'origin', 'guavajam')
     base = p.git('rev-parse', 'HEAD'); p.git('switch', '-c', 'review')
     (p.repo / 'content/asset-policy.json').write_text(json.dumps({'origin': origin}))
     body = '![Synthetic image](' + origin + '/' + keys[0] + ')\n\n'
@@ -189,8 +189,8 @@ def exercise(root, roles, origin, keys, *, retention_seconds=0, strict_maintenan
         except ValueError: pass
         else: raise AssetError('unmerged edition could release')
         require(all(Releases(releaser).get(k) is None for k in keys))
-        p.git('switch', 'main'); p.git('merge', '--no-ff', '-S', 'review', '-m', 'Accept synthetic edition')
-        p.git('push', '-q', 'origin', 'main'); tip = p.git('rev-parse', 'HEAD'); edition = tip
+        p.git('switch', 'guavajam'); p.git('merge', '--no-ff', '-S', 'review', '-m', 'Accept synthetic edition')
+        p.git('push', '-q', 'origin', 'guavajam'); tip = p.git('rev-parse', 'HEAD'); edition = tip
         release(p.repo, edition, tip, apply=False, **kwargs)
         require(all(Releases(releaser).get(k) is None for k in keys))
         try: release(p.repo, edition, tip, apply=True, **{**kwargs, 'release_store': LostWrite(releaser)})

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Dispatch trusted asset maintenance, or retire an exact branch tip in Actions."""
 from .repository import repository_root
+from .publication_ref import PUBLICATION_REF, PUBLICATION_BRANCH
 import argparse
 import json
 import os
@@ -18,8 +19,8 @@ from .github import gh
 def branch_name(root, branch):
     result = subprocess.run(["git", "check-ref-format", "--branch", branch], cwd=root, capture_output=True)
     if (result.returncode or not branch or branch.startswith("-") or result.stdout.strip() != branch.encode()
-            or branch == "main"):
-        raise AssetError("provide a valid feature branch; main cannot be retired")
+            or branch in {"main", PUBLICATION_BRANCH}):
+        raise AssetError("provide a valid feature branch; administrative and publication branches cannot be retired")
     return branch
 
 
@@ -79,10 +80,10 @@ def retire(root, repo, branch, expected, token):
     actual = json.loads(result.stdout)
     if actual.get("ref") != ref or actual.get("object", {}).get("sha") != expected:
         raise AssetError("branch tip differs from the requested SHA; review it before retiring")
-    main="refs/remotes/origin/main"
-    git(root,"fetch","--no-tags","--no-write-fetch-head","origin","refs/heads/main:"+main,expected)
-    # Only first-parent main history publishes editions. A feature branch may
-    # contain signed drafts; retiring it cannot erase editions from main.
+    publication = "refs/remotes/origin/" + PUBLICATION_BRANCH
+    git(root, "fetch", "--no-tags", "--no-write-fetch-head", "origin", PUBLICATION_REF + ":" + publication, expected)
+    # Only first-parent publication history publishes editions. A feature branch may
+    # contain signed drafts; retiring it cannot erase accepted editions.
     # Compare-and-delete in Git, rather than a separate API read followed by an
     # unconditional DELETE. A concurrent push makes the lease fail atomically.
     git(root, "-c", "credential.helper=", "-c", "credential.https://github.com.helper=!gh auth git-credential",

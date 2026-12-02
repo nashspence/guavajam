@@ -7,7 +7,7 @@ its changes. No edition counters, special commit trailers, or authoring commands
 
 Initialize a new GitHub work repository **once**, using a local `.env` containing
 `GUAVAJAM_REPO=owner/work`, `GUAVAJAM_TITLE`, `GUAVAJAM_AUTHOR`,
-`GUAVAJAM_ALLOWED_SIGNERS` (path to an external SSH allowed-signers file),
+optionally `GUAVAJAM_ALLOWED_SIGNERS` (an external SSH allowed-signers file),
 `GUAVAJAM_TOOL_REF` (full reviewed GuavaJam Git commit SHA), and optionally
 `GH_TOKEN` for `gh` authentication:
 
@@ -16,13 +16,13 @@ uvx --from 'git+https://github.com/nashspence/guavajam.git' guavajam init work -
 ```
 
 When publishing, Git must be configured for **SSH signed commits** (`git commit -S`).
-At initialization, `gh` must have permissions to create public repositories and Actions secrets.
-The initializer commits only repository infrastructure, leaving the new
-`content/manuscript.md` untracked as a draft. Its first accepted signed content
-change publishes the first edition. Actions checks PR sources and verifies the
-accepted history on `main`. It does not retain the environment file or private
+Remote initialization requires repository creation permissions, and Actions-secret permissions when signer trust is supplied. Signing configuration and publisher trust can wait until publication.
+The initializer commits administrative infrastructure on `main` and switches to an
+unborn orphan `guavajam` branch, leaving `content/manuscript.md` untracked as a draft. Its first accepted signed content
+change publishes the first edition. The administrative workflow validates an exact draft on manual request and audits the
+accepted history on `guavajam`. It does not retain the environment file or private
 signing key. PRs can be reviewed normally; integrate changes with a trusted
-signed commit on `main`. A GitHub-generated merge or squash commit is not
+signed commit on `guavajam`. A GitHub-generated merge or squash commit is not
 authorized unless its signer is separately trusted. Draft branches remain
 ordinary Git branches. A fast-forward publishes each signed content-changing
 commit; a signed merge publishes its integrated result once.
@@ -54,6 +54,10 @@ and an optional [work search index](some-implementations/a-guavajam-static-websi
 The [storage experiment](some-implementations/a-guavajam-static-website-generator/tests/benchmark_search_storage.py) and
 [download browser contracts](some-implementations/a-guavajam-static-website-generator/tests/test_search_download_browser.mjs)
 cover compact indexes, compressed transfers, caching and fallback.
+
+To attach a private work to an existing software repository without changing its
+files or refs, use `guavajam init work --env .env --attach /path/to/repo --output /path/to/new-worktree`.
+The new orphan worktree remains unsigned and unpublished.
 
 Both initializers accept `--output` to choose the local directory and `--local`
 to generate a local Git repository without creating a remote. Every later edit

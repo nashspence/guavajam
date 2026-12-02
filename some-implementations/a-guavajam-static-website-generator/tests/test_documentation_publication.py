@@ -11,7 +11,7 @@ from guavajam_test_support.discovery_fixture import Publisher
 class DocumentationPublicationTests(unittest.TestCase):
     def test_independent_work_renders_pinned_software_and_supporting_citations(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        p = Publisher(root / 'publisher')
+        p = Publisher(root / 'publisher', branch='main')
         software = p.revisions[0]
         p.git('tag', 'v1.0.0', software)
 
