@@ -1,10 +1,12 @@
 ---
-title: "guavajam gateway"
-abstract: "Plan or apply an authenticated identity-pinned asset gateway."
+title: guavajam gateway
+abstract: Plan/apply the public asset Worker and its certificate-managed Custom Domain.
 metadata:
   Kind: Contract
-  Topic: ["Assets","Delivery"]
-  Component: "guavajam"
+  Topic:
+  - Assets
+  - Delivery
+  Component: guavajam
 ---
 
 <a name="metadata"></a>

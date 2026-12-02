@@ -1,10 +1,12 @@
 ---
-title: "guavajam assets-qualify"
-abstract: "Verify private dependencies of an exact committed draft."
+title: guavajam assets-qualify
+abstract: Qualify one exact committed draft using private storage, without release authority.
 metadata:
   Kind: Contract
-  Topic: ["Assets","Custody"]
-  Component: "guavajam"
+  Topic:
+  - Assets
+  - Custody
+  Component: guavajam
 ---
 
 <a name="metadata"></a>
@@ -20,6 +22,6 @@ usage: guavajam assets-qualify [-h] [--repo REPO] --revision REVISION
 
 | Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| `--repo` | — | Optional | `.` | — |
-| `--revision` | — | Required | — | — |
-| `--require-retention` | — | Optional | no | — |
+| `--repo` | Path to the source Git repository. | Optional | `.` | — |
+| `--revision` | Exact committed draft to qualify. | Required | — | — |
+| `--require-retention` | Require current verified Object Lock protection for every asset. | Optional | no | — |

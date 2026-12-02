@@ -1,10 +1,12 @@
 ---
-title: "guavajam publication-check"
-abstract: "Verify an exact signed source revision and construct document or passage citations."
+title: guavajam publication-check
+abstract: Verify an exact publication commit, source and declared citation anchor.
 metadata:
   Kind: Contract
-  Topic: ["Publication","Trust"]
-  Component: "guavajam"
+  Topic:
+  - Publication
+  - Trust
+  Component: guavajam
 ---
 
 <a name="metadata"></a>
@@ -21,12 +23,12 @@ usage: guavajam publication-check [-h] [--repo REPO] --revision REVISION
 
 | Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| `--repo` | — | Optional | `.` | — |
+| `--repo` | Path to the source Git repository. | Optional | `.` | — |
 | `--revision` | full Git commit SHA-1, never branch or tag | Required | — | — |
-| `--trusted-gpg-fingerprint` | — | See alternatives | — | — |
-| `--ssh-allowed-signers` | — | See alternatives | — | — |
+| `--trusted-gpg-fingerprint` | Externally trusted GPG fingerprint; repeat for multiple trusted signers. | See alternatives; repeatable | — | — |
+| `--ssh-allowed-signers` | External SSH allowed-signers policy file. | See alternatives | — | — |
 | `--offline` | inspect signature and source only; cannot qualify publication assets | Optional | no | — |
-| `--anchor` | — | Optional | — | — |
+| `--anchor` | Declared stable passage anchor in the selected document. | Optional | — | — |
 | `--document` | full reviewed supporting-document path in the published work | Optional | — | — |
 
 <a name="alternatives-1"></a>

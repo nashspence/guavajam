@@ -1,10 +1,12 @@
 ---
-title: "guavajam asset-workflow"
-abstract: "Request trusted maintenance or exact-tip branch retirement."
+title: guavajam asset-workflow
+abstract: Dispatch trusted asset maintenance, or retire an exact branch tip in Actions.
 metadata:
   Kind: Contract
-  Topic: ["Assets","Custody"]
-  Component: "guavajam"
+  Topic:
+  - Assets
+  - Custody
+  Component: guavajam
 ---
 
 <a name="metadata"></a>
@@ -19,4 +21,4 @@ usage: guavajam asset-workflow [-h] {request-gc,request-retire,retire}
 
 | Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| `command` | — | Required | — | `request-gc`, `request-retire`, `retire` |
+| `command` | Request maintenance or retire an exact reviewed branch in Actions. | Required | — | `request-gc`, `request-retire`, `retire` |

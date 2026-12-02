@@ -1,10 +1,12 @@
 ---
-title: "guavajam init"
-abstract: "Initialize a work once, without accepting or publishing a draft."
+title: guavajam init
+abstract: One-time GitHub repository bootstrap; never part of ordinary authoring or publication.
 metadata:
   Kind: Contract
-  Topic: ["Source","Setup"]
-  Component: "guavajam"
+  Topic:
+  - Source
+  - Setup
+  Component: guavajam
 ---
 
 <a name="metadata"></a>
@@ -19,8 +21,8 @@ usage: guavajam init [-h] --env ENV [--output OUTPUT] [--local] [--attach ATTACH
 
 | Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| `kind` | — | Required | — | `work` |
-| `--env` | — | Required | — | — |
-| `--output` | — | Optional | — | — |
+| `kind` | Initialize a new work repository. | Required | — | `work` |
+| `--env` | Explicit configuration environment file. | Required | — | — |
+| `--output` | Destination for the new local repository or worktree. | Optional | — | — |
 | `--local` | Initialize locally, without GitHub operations | Optional | no | — |
 | `--attach` | Existing software repository; create a local orphan worktree | Optional | — | — |

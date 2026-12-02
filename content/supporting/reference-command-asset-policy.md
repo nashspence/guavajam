@@ -1,10 +1,12 @@
 ---
-title: "guavajam asset-policy"
-abstract: "Plan or apply the narrowly scoped asset maintenance ruleset."
+title: guavajam asset-policy
+abstract: Plan or install the branch-deletion-only ruleset for a dedicated maintenance App.
 metadata:
   Kind: Contract
-  Topic: ["Assets","Custody"]
-  Component: "guavajam"
+  Topic:
+  - Assets
+  - Custody
+  Component: guavajam
 ---
 
 <a name="metadata"></a>
@@ -19,4 +21,4 @@ usage: guavajam asset-policy [-h] [--apply]
 
 | Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| `--apply` | — | Optional | no | — |
+| `--apply` | Apply the reviewed maintenance policy; otherwise only plan. | Optional | no | — |

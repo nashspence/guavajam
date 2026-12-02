@@ -1,10 +1,12 @@
 ---
-title: "a-guavajam-static-website-generator preview-docker"
-abstract: "Launch a disposable independently pinned container preview."
+title: a-guavajam-static-website-generator preview-docker
+abstract: Launch the optional static website preview from a publication checkout. Only exact committed author branches are read. Docker runs an independently pinned GuavaJam image with read-only source, optional read-only private S3 access; no source program runs with either credential. No Docker socket is mounted inside the container.
 metadata:
   Kind: Contract
-  Topic: ["Reading","Custody"]
-  Component: "a-guavajam-static-website-generator"
+  Topic:
+  - Reading
+  - Custody
+  Component: a-guavajam-static-website-generator
 ---
 
 <a name="metadata"></a>
@@ -12,9 +14,15 @@ metadata:
 <a name="usage"></a>
 
 ```text
-a-guavajam-static-website-generator preview-docker [--repo REPO] [--site-origin ORIGIN] [--port PORT]
+usage: a-guavajam-static-website-generator preview-docker [-h] [--repo REPO]
+                                                          [--site-origin SITE_ORIGIN]
+                                                          [--port PORT]
 ```
 
 <a name="arguments"></a>
 
-Defaults: repository ., port 8082. Uses the reviewed preview image and read-only source; optional private S3_ENV.
+| Argument | Meaning | Requirement | Default | Choices |
+| --- | --- | --- | --- | --- |
+| `--repo` | Path to the source Git repository. | Optional | `.` | — |
+| `--site-origin` | Optional deployed HTTP(S) origin for link classification | Optional | — | — |
+| `--port` | Local preview service port. | Optional | `8082` | — |

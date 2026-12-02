@@ -1,10 +1,12 @@
 ---
-title: "Native source declarations"
-abstract: "Current source vocabulary and bounded image declarations used by the native validators."
+title: Native source declarations
+abstract: The current source vocabulary and bounded image declarations used by the native validators.
 metadata:
   Kind: Contract
-  Topic: ["Source","Assets"]
-  Component: "guavajam"
+  Topic:
+  - Source
+  - Assets
+  Component: guavajam
 ---
 
 <a name="metadata"></a>

@@ -1,10 +1,12 @@
 ---
-title: "guavajam assets"
-abstract: "Stage content-addressed assets or conservatively collect abandoned objects."
+title: guavajam assets
+abstract: Upload original images or conservatively collect abandoned asset objects.
 metadata:
   Kind: Contract
-  Topic: ["Assets","Custody"]
-  Component: "guavajam"
+  Topic:
+  - Assets
+  - Custody
+  Component: guavajam
 ---
 
 <a name="metadata"></a>
@@ -15,25 +17,13 @@ metadata:
 usage: guavajam assets [-h] {upload,gc} ...
 ```
 
-<a name="gc-section"></a>
-
-## gc
-
-<a name="gc-usage"></a>
-
-```text
-usage: guavajam assets gc [-h] [--apply]
-```
-
-<a name="gc-arguments"></a>
-
-| Argument | Meaning | Requirement | Default | Choices |
-| --- | --- | --- | --- | --- |
-| `--apply` | — | Optional | no | — |
-
 <a name="upload-section"></a>
 
 ## upload
+
+<a name="upload-purpose"></a>
+
+Verify and stage an original asset privately.
 
 <a name="upload-usage"></a>
 
@@ -45,4 +35,24 @@ usage: guavajam assets upload [-h] image
 
 | Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| `image` | — | Required | — | — |
+| `image` | Local original asset file. | Required | — | — |
+
+<a name="gc-section"></a>
+
+## gc
+
+<a name="gc-purpose"></a>
+
+Conservatively identify and collect eligible abandoned assets.
+
+<a name="gc-usage"></a>
+
+```text
+usage: guavajam assets gc [-h] [--apply]
+```
+
+<a name="gc-arguments"></a>
+
+| Argument | Meaning | Requirement | Default | Choices |
+| --- | --- | --- | --- | --- |
+| `--apply` | Collect verified eligible objects; otherwise report a plan. | Optional | no | — |

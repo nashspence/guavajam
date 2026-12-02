@@ -1,10 +1,12 @@
 ---
-title: "guavajam check-publications"
-abstract: "Audit selected first-parent publication changes using independent signer policy."
+title: guavajam check-publications
+abstract: Audit accepted content changes using repository-external publisher trust.
 metadata:
   Kind: Contract
-  Topic: ["Publication","Trust"]
-  Component: "guavajam"
+  Topic:
+  - Publication
+  - Trust
+  Component: guavajam
 ---
 
 <a name="metadata"></a>
@@ -20,8 +22,8 @@ usage: guavajam check-publications [-h] [--ref REF] [--base BASE] [--offline] [-
 
 | Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| `--ref` | — | Optional | `refs/heads/guavajam` | — |
-| `--base` | — | Optional | `` | — |
-| `--offline` | — | Optional | no | — |
-| `--all` | — | Optional | no | — |
-| `--require-retention` | — | Optional | no | — |
+| `--ref` | Publication history ref to inspect. | Optional | `refs/heads/guavajam` | — |
+| `--base` | Exact previous accepted tip; may be supplied by GUAVAJAM_BASE_SHA. | Optional | `` | — |
+| `--offline` | Verify source and signatures without public asset requests. | Optional | no | — |
+| `--all` | Inspect the complete selected history. | Optional | no | — |
+| `--require-retention` | Require current verified Object Lock protection for every asset. | Optional | no | — |

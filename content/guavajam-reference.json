@@ -1,0 +1,2102 @@
+{
+  "facts": {
+    "assets": {
+      "image_mime_types": {
+        "jpeg": "image/jpeg",
+        "jpg": "image/jpeg",
+        "png": "image/png",
+        "svg": "image/svg+xml",
+        "webp": "image/webp"
+      },
+      "max_assets": 128,
+      "max_image_bytes": 10485760,
+      "max_total_bytes": 104857600
+    },
+    "commands": {
+      "archive": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": [
+              "export",
+              "check"
+            ],
+            "default": null,
+            "help": "Export a new archive or verify an existing archive against external trust.",
+            "names": [
+              "operation"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "Exact signed publication commit.",
+            "names": [
+              "--revision"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "New external archive directory for export, or existing archive directory for check.",
+            "names": [
+              "--directory"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": "Path"
+          },
+          {
+            "choices": null,
+            "default": [],
+            "help": "Externally trusted GPG fingerprint; repeat for multiple trusted signers.",
+            "names": [
+              "--trusted-gpg-fingerprint"
+            ],
+            "nargs": null,
+            "repeatable": true,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "External SSH allowed-signers policy file.",
+            "names": [
+              "--ssh-allowed-signers"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": "Path"
+          }
+        ],
+        "description": "Preserve signed source Git objects and deduplicated assets; verify against external trust.",
+        "groups": [
+          {
+            "members": [
+              [
+                "--trusted-gpg-fingerprint"
+              ],
+              [
+                "--ssh-allowed-signers"
+              ]
+            ],
+            "required": true
+          }
+        ],
+        "subcommands": {},
+        "usage": "usage: guavajam archive [-h] --revision REVISION --directory DIRECTORY\n                        (--trusted-gpg-fingerprint TRUSTED_GPG_FINGERPRINT | --ssh-allowed-signers SSH_ALLOWED_SIGNERS)\n                        {export,check}"
+      },
+      "asset-pin": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "Canonical content-addressed asset key.",
+            "names": [
+              "key"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "Requested retention expiry as a Unix timestamp in milliseconds.",
+            "names": [
+              "--retain-until"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": "int"
+          },
+          {
+            "choices": [
+              "governance",
+              "compliance"
+            ],
+            "default": null,
+            "help": "Object Lock retention mode.",
+            "names": [
+              "--retention-mode"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          }
+        ],
+        "description": "Hash and pin stored objects, using versions and retention only when available.",
+        "groups": [],
+        "subcommands": {},
+        "usage": "usage: guavajam asset-pin [-h] [--retain-until RETAIN_UNTIL]\n                          [--retention-mode {governance,compliance}]\n                          key"
+      },
+      "asset-policy": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": false,
+            "help": "Apply the reviewed maintenance policy; otherwise only plan.",
+            "names": [
+              "--apply"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          }
+        ],
+        "description": "Plan or install the branch-deletion-only ruleset for a dedicated maintenance App.",
+        "groups": [],
+        "subcommands": {},
+        "usage": "usage: guavajam asset-policy [-h] [--apply]"
+      },
+      "asset-workflow": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": [
+              "request-gc",
+              "request-retire",
+              "retire"
+            ],
+            "default": null,
+            "help": "Request maintenance or retire an exact reviewed branch in Actions.",
+            "names": [
+              "command"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": null
+          }
+        ],
+        "description": "Dispatch trusted asset maintenance, or retire an exact branch tip in Actions.",
+        "groups": [],
+        "subcommands": {},
+        "usage": "usage: guavajam asset-workflow [-h] {request-gc,request-retire,retire}"
+      },
+      "assets": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          }
+        ],
+        "description": "Upload original images or conservatively collect abandoned asset objects.",
+        "groups": [],
+        "subcommands": {
+          "gc": {
+            "arguments": [
+              {
+                "choices": null,
+                "default": "==SUPPRESS==",
+                "help": "show this help message and exit",
+                "names": [
+                  "-h",
+                  "--help"
+                ],
+                "nargs": 0,
+                "repeatable": false,
+                "required": false,
+                "type": null
+              },
+              {
+                "choices": null,
+                "default": false,
+                "help": "Collect verified eligible objects; otherwise report a plan.",
+                "names": [
+                  "--apply"
+                ],
+                "nargs": 0,
+                "repeatable": false,
+                "required": false,
+                "type": null
+              }
+            ],
+            "description": "Conservatively identify and collect eligible abandoned assets.",
+            "groups": [],
+            "subcommands": {},
+            "usage": "usage: guavajam assets gc [-h] [--apply]"
+          },
+          "upload": {
+            "arguments": [
+              {
+                "choices": null,
+                "default": "==SUPPRESS==",
+                "help": "show this help message and exit",
+                "names": [
+                  "-h",
+                  "--help"
+                ],
+                "nargs": 0,
+                "repeatable": false,
+                "required": false,
+                "type": null
+              },
+              {
+                "choices": null,
+                "default": null,
+                "help": "Local original asset file.",
+                "names": [
+                  "image"
+                ],
+                "nargs": null,
+                "repeatable": false,
+                "required": true,
+                "type": "Path"
+              }
+            ],
+            "description": "Verify and stage an original asset privately.",
+            "groups": [],
+            "subcommands": {},
+            "usage": "usage: guavajam assets upload [-h] image"
+          }
+        },
+        "usage": "usage: guavajam assets [-h] {upload,gc} ..."
+      },
+      "assets-qualify": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": ".",
+            "help": "Path to the source Git repository.",
+            "names": [
+              "--repo"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": "Path"
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "Exact committed draft to qualify.",
+            "names": [
+              "--revision"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": false,
+            "help": "Require current verified Object Lock protection for every asset.",
+            "names": [
+              "--require-retention"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          }
+        ],
+        "description": "Qualify one exact committed draft using private storage, without release authority.",
+        "groups": [],
+        "subcommands": {},
+        "usage": "usage: guavajam assets-qualify [-h] [--repo REPO] --revision REVISION\n                               [--require-retention]"
+      },
+      "assets-release": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": ".",
+            "help": "Path to the source Git repository.",
+            "names": [
+              "--repo"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": "Path"
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "exact signed publication commit",
+            "names": [
+              "--revision"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "exact reviewed remote publication tip",
+            "names": [
+              "--expected-tip"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": "origin",
+            "help": "Remote whose publication tip is independently checked.",
+            "names": [
+              "--remote"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "owner-only S3 configuration for the separate release-prefix authority",
+            "names": [
+              "--release-env"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": "Path"
+          },
+          {
+            "choices": null,
+            "default": false,
+            "help": "authorize public disclosure; default verifies without writes",
+            "names": [
+              "--apply"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": false,
+            "help": "Require current verified Object Lock protection for every asset.",
+            "names": [
+              "--require-retention"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": [],
+            "help": "Externally trusted GPG fingerprint; repeat for multiple trusted signers.",
+            "names": [
+              "--trusted-gpg-fingerprint"
+            ],
+            "nargs": null,
+            "repeatable": true,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "External SSH allowed-signers policy file.",
+            "names": [
+              "--ssh-allowed-signers"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": "Path"
+          }
+        ],
+        "description": "Plan or authorize public delivery of the exact reviewed edition.",
+        "groups": [
+          {
+            "members": [
+              [
+                "--trusted-gpg-fingerprint"
+              ],
+              [
+                "--ssh-allowed-signers"
+              ]
+            ],
+            "required": true
+          }
+        ],
+        "subcommands": {},
+        "usage": "usage: guavajam assets-release [-h] [--repo REPO] --revision REVISION --expected-tip\n                               EXPECTED_TIP [--remote REMOTE] --release-env RELEASE_ENV\n                               [--apply] [--require-retention]\n                               (--trusted-gpg-fingerprint TRUSTED_GPG_FINGERPRINT | --ssh-allowed-signers SSH_ALLOWED_SIGNERS)"
+      },
+      "catalog-export": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": ".",
+            "help": "Path to the source Git repository.",
+            "names": [
+              "--repo"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": "Path"
+          },
+          {
+            "choices": null,
+            "default": "refs/heads/guavajam",
+            "help": "Publication history ref to inspect.",
+            "names": [
+              "--ref"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": ".build/guavajam/CATALOG.json",
+            "help": "Destination for the verified catalog.",
+            "names": [
+              "--output"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": "Path"
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "Previously retained catalog for continuity checks.",
+            "names": [
+              "--previous-catalog"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": "Path"
+          },
+          {
+            "choices": null,
+            "default": [],
+            "help": "Externally trusted GPG fingerprint; repeat for multiple trusted signers.",
+            "names": [
+              "--trusted-gpg-fingerprint"
+            ],
+            "nargs": null,
+            "repeatable": true,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "External SSH allowed-signers policy file.",
+            "names": [
+              "--ssh-allowed-signers"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": "Path"
+          }
+        ],
+        "description": "Export one work's verified first-parent edition history from Git objects.",
+        "groups": [
+          {
+            "members": [
+              [
+                "--trusted-gpg-fingerprint"
+              ],
+              [
+                "--ssh-allowed-signers"
+              ]
+            ],
+            "required": true
+          }
+        ],
+        "subcommands": {},
+        "usage": "usage: guavajam catalog-export [-h] [--repo REPO] [--ref REF] [--output OUTPUT]\n                               [--previous-catalog PREVIOUS_CATALOG]\n                               (--trusted-gpg-fingerprint TRUSTED_GPG_FINGERPRINT | --ssh-allowed-signers SSH_ALLOWED_SIGNERS)"
+      },
+      "check-publications": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": "refs/heads/guavajam",
+            "help": "Publication history ref to inspect.",
+            "names": [
+              "--ref"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": "",
+            "help": "Exact previous accepted tip; may be supplied by GUAVAJAM_BASE_SHA.",
+            "names": [
+              "--base"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": false,
+            "help": "Verify source and signatures without public asset requests.",
+            "names": [
+              "--offline"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": false,
+            "help": "Inspect the complete selected history.",
+            "names": [
+              "--all"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": false,
+            "help": "Require current verified Object Lock protection for every asset.",
+            "names": [
+              "--require-retention"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          }
+        ],
+        "description": "Audit accepted content changes using repository-external publisher trust.",
+        "groups": [],
+        "subcommands": {},
+        "usage": "usage: guavajam check-publications [-h] [--ref REF] [--base BASE] [--offline] [--all]\n                                   [--require-retention]"
+      },
+      "gateway": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": false,
+            "help": "Deploy; otherwise print a plan without API writes",
+            "names": [
+              "--apply"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          }
+        ],
+        "description": "Plan/apply the public asset Worker and its certificate-managed Custom Domain.",
+        "groups": [],
+        "subcommands": {},
+        "usage": "usage: guavajam gateway [-h] [--apply]"
+      },
+      "init": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": [
+              "work"
+            ],
+            "default": null,
+            "help": "Initialize a new work repository.",
+            "names": [
+              "kind"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "Explicit configuration environment file.",
+            "names": [
+              "--env"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": "Path"
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "Destination for the new local repository or worktree.",
+            "names": [
+              "--output"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": "Path"
+          },
+          {
+            "choices": null,
+            "default": false,
+            "help": "Initialize locally, without GitHub operations",
+            "names": [
+              "--local"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "Existing software repository; create a local orphan worktree",
+            "names": [
+              "--attach"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": "Path"
+          }
+        ],
+        "description": "One-time GitHub repository bootstrap; never part of ordinary authoring or publication.",
+        "groups": [],
+        "subcommands": {},
+        "usage": "usage: guavajam init [-h] --env ENV [--output OUTPUT] [--local] [--attach ATTACH] {work}"
+      },
+      "prepare-asset": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "Local source asset file.",
+            "names": [
+              "image"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": "Path"
+          }
+        ],
+        "description": "Prepare original bytes for validated image delivery or an opaque download.",
+        "groups": [],
+        "subcommands": {},
+        "usage": "usage: guavajam prepare-asset [-h] image"
+      },
+      "publication-check": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": ".",
+            "help": "Path to the source Git repository.",
+            "names": [
+              "--repo"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "full Git commit SHA-1, never branch or tag",
+            "names": [
+              "--revision"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "Externally trusted GPG fingerprint; repeat for multiple trusted signers.",
+            "names": [
+              "--trusted-gpg-fingerprint"
+            ],
+            "nargs": null,
+            "repeatable": true,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "External SSH allowed-signers policy file.",
+            "names": [
+              "--ssh-allowed-signers"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": false,
+            "help": "inspect signature and source only; cannot qualify publication assets",
+            "names": [
+              "--offline"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "Declared stable passage anchor in the selected document.",
+            "names": [
+              "--anchor"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "full reviewed supporting-document path in the published work",
+            "names": [
+              "--document"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          }
+        ],
+        "description": "Verify an exact publication commit, source and declared citation anchor.",
+        "groups": [
+          {
+            "members": [
+              [
+                "--trusted-gpg-fingerprint"
+              ],
+              [
+                "--ssh-allowed-signers"
+              ]
+            ],
+            "required": true
+          }
+        ],
+        "subcommands": {},
+        "usage": "usage: guavajam publication-check [-h] [--repo REPO] --revision REVISION\n                                  (--trusted-gpg-fingerprint FINGERPRINTS | --ssh-allowed-signers SSH_ALLOWED_SIGNERS)\n                                  [--offline] [--anchor ANCHOR] [--document DOCUMENT]"
+      },
+      "publication-prepare": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "Exact committed draft revision.",
+            "names": [
+              "--revision"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": false,
+            "help": "Require current, verified Object Lock protection for every asset",
+            "names": [
+              "--require-retention"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          }
+        ],
+        "description": "Qualify an exact content snapshot privately; never sign or authorize delivery.",
+        "groups": [],
+        "subcommands": {},
+        "usage": "usage: guavajam publication-prepare [-h] --revision REVISION [--require-retention]"
+      },
+      "resources": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": [
+              "credentials",
+              "preview"
+            ],
+            "default": null,
+            "help": "Name of an installed optional resource.",
+            "names": [
+              "name"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "New destination path for the resource.",
+            "names": [
+              "--output"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": "Path"
+          }
+        ],
+        "description": "Export optional installed resources without a Git or view dependency.",
+        "groups": [],
+        "subcommands": {},
+        "usage": "usage: guavajam resources [-h] --output OUTPUT {credentials,preview}"
+      },
+      "validate-sources": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          }
+        ],
+        "description": "Strict, offline, fail-closed validator for GuavaJam source format v1. Pandoc is a required dependency; parser warnings fail CI. Git tracks the allowed source set; a public branch must be protected separately.",
+        "groups": [],
+        "subcommands": {},
+        "usage": "usage: guavajam validate-sources [-h]"
+      },
+      "verify-assets": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          }
+        ],
+        "description": "Verify every referenced asset, including media, on every source check.",
+        "groups": [],
+        "subcommands": {},
+        "usage": "usage: guavajam verify-assets [-h]"
+      }
+    },
+    "distributions": {
+      "a-chatgpt-conversation-archive-gfm-extractor": {
+        "dependencies": [
+          "guavajam==0.1.0"
+        ],
+        "requires-python": ">=3.12,<3.13",
+        "scripts": {
+          "a-chatgpt-conversation-archive-gfm-extractor": "a_chatgpt_conversation_archive_gfm_extractor.extractor:main"
+        },
+        "version": "0.1.0"
+      },
+      "a-chatgpt-conversation-archiver-browser-extension": {
+        "manifest_version": 3,
+        "minimum_chrome_version": "156",
+        "permissions": [
+          "activeTab",
+          "scripting"
+        ],
+        "version": "0.1.0"
+      },
+      "a-guavajam-static-website-generator": {
+        "dependencies": [
+          "guavajam==0.1.0"
+        ],
+        "requires-python": ">=3.12,<3.13",
+        "scripts": {
+          "a-guavajam-static-website-generator": "a_guavajam_static_website_generator.renderer:main"
+        },
+        "version": "0.1.0"
+      },
+      "guavajam": {
+        "dependencies": [
+          "PyYAML==6.0.3",
+          "Pillow==13.0.0",
+          "av==19.0.2"
+        ],
+        "requires-python": ">=3.12,<3.13",
+        "scripts": {
+          "guavajam": "guavajam.cli:main"
+        },
+        "version": "0.1.0"
+      }
+    },
+    "optional": {
+      "extractor": {
+        "arguments": [
+          {
+            "choices": null,
+            "default": "==SUPPRESS==",
+            "help": "show this help message and exit",
+            "names": [
+              "-h",
+              "--help"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "private native capture/export ZIP or conversations JSON file",
+            "names": [
+              "source"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": true,
+            "type": "Path"
+          },
+          {
+            "choices": null,
+            "default": false,
+            "help": "print IDs and titles locally as JSON lines",
+            "names": [
+              "--list"
+            ],
+            "nargs": 0,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "exact conversation ID",
+            "names": [
+              "--conversation"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "mapping node to use in place of current_node",
+            "names": [
+              "--tip"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": null
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "new review GFM .md file outside Git worktrees",
+            "names": [
+              "--output"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": "Path"
+          },
+          {
+            "choices": null,
+            "default": null,
+            "help": "optional local YAML mapping of submitter-defined document metadata",
+            "names": [
+              "--metadata"
+            ],
+            "nargs": null,
+            "repeatable": false,
+            "required": false,
+            "type": "Path"
+          }
+        ],
+        "description": "Convert one selected ChatGPT export branch to private GFM for review and redaction.",
+        "groups": [
+          {
+            "members": [
+              [
+                "--list"
+              ],
+              [
+                "--conversation"
+              ]
+            ],
+            "required": true
+          }
+        ],
+        "subcommands": {},
+        "usage": "usage: a-chatgpt-conversation-archive-gfm-extractor [-h]\n                                                    (--list | --conversation CONVERSATION)\n                                                    [--tip TIP] [--output OUTPUT]\n                                                    [--metadata METADATA]\n                                                    source"
+      },
+      "generator": {
+        "index": {
+          "arguments": [
+            {
+              "choices": null,
+              "default": "==SUPPRESS==",
+              "help": "show this help message and exit",
+              "names": [
+                "-h",
+                "--help"
+              ],
+              "nargs": 0,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Public index URL or local YAML index.",
+              "names": [
+                "--index"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": true,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Optional deployed HTTP(S) origin for link classification",
+              "names": [
+                "--site-origin"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "normalize_site_origin"
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "External per-repository trust policy file.",
+              "names": [
+                "--trust"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": true,
+              "type": "Path"
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Destination for the verified collection view.",
+              "names": [
+                "--output"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": true,
+              "type": "Path"
+            },
+            {
+              "choices": null,
+              "default": false,
+              "help": "Build a static GitHub Pages artifact",
+              "names": [
+                "--pages"
+              ],
+              "nargs": 0,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Previously retained Pages checkpoint.",
+              "names": [
+                "--previous-state"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "Path"
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Destination for the verified next Pages checkpoint.",
+              "names": [
+                "--state-output"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "Path"
+            }
+          ],
+          "description": "Optional collection view: a public repository directory plus independent trust.",
+          "groups": [],
+          "subcommands": {},
+          "usage": "usage: a-guavajam-static-website-generator index [-h] --index INDEX\n                                                 [--site-origin SITE_ORIGIN] --trust\n                                                 TRUST --output OUTPUT [--pages]\n                                                 [--previous-state PREVIOUS_STATE]\n                                                 [--state-output STATE_OUTPUT]"
+        },
+        "init": {
+          "arguments": [
+            {
+              "choices": null,
+              "default": "==SUPPRESS==",
+              "help": "show this help message and exit",
+              "names": [
+                "-h",
+                "--help"
+              ],
+              "nargs": 0,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": [
+                "index"
+              ],
+              "default": null,
+              "help": "Initialize a new index repository.",
+              "names": [
+                "kind"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": true,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Explicit configuration environment file.",
+              "names": [
+                "--env"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": true,
+              "type": "Path"
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Destination for the new local index repository.",
+              "names": [
+                "--output"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "Path"
+            },
+            {
+              "choices": null,
+              "default": false,
+              "help": "Initialize locally, without GitHub operations.",
+              "names": [
+                "--local"
+              ],
+              "nargs": 0,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            }
+          ],
+          "description": "Initialize an optional static website index using GuavaJam repository primitives.",
+          "groups": [],
+          "subcommands": {},
+          "usage": "usage: a-guavajam-static-website-generator init [-h] --env ENV [--output OUTPUT]\n                                                [--local]\n                                                {index}"
+        },
+        "preview": {
+          "arguments": [
+            {
+              "choices": null,
+              "default": "==SUPPRESS==",
+              "help": "show this help message and exit",
+              "names": [
+                "-h",
+                "--help"
+              ],
+              "nargs": 0,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Path to the source Git repository.",
+              "names": [
+                "--repo"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": true,
+              "type": "Path"
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Optional deployed HTTP(S) origin for link classification",
+              "names": [
+                "--site-origin"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "normalize_site_origin"
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "full commit or explicit local branch ref",
+              "names": [
+                "--ref"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": true,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "New destination for the explicitly unsigned preview.",
+              "names": [
+                "--output"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": true,
+              "type": "Path"
+            },
+            {
+              "choices": null,
+              "default": false,
+              "help": "Serve the preview in an isolated local session.",
+              "names": [
+                "--serve"
+              ],
+              "nargs": 0,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": 0,
+              "help": "Local preview port; zero chooses a free port.",
+              "names": [
+                "--port"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "int"
+            },
+            {
+              "choices": null,
+              "default": false,
+              "help": "Require current verified Object Lock protection for every asset.",
+              "names": [
+                "--require-retention"
+              ],
+              "nargs": 0,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            }
+          ],
+          "description": "Preview exactly one committed draft without issuing or claiming a publication. An unsigned preview is always labelled as such, even when the selected commit also happens to be signed. Private assets stay behind the isolated session server.",
+          "groups": [],
+          "subcommands": {},
+          "usage": "usage: a-guavajam-static-website-generator preview [-h] --repo REPO\n                                                   [--site-origin SITE_ORIGIN] --ref REF\n                                                   --output OUTPUT [--serve]\n                                                   [--port PORT] [--require-retention]"
+        },
+        "preview-docker": {
+          "arguments": [
+            {
+              "choices": null,
+              "default": "==SUPPRESS==",
+              "help": "show this help message and exit",
+              "names": [
+                "-h",
+                "--help"
+              ],
+              "nargs": 0,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": ".",
+              "help": "Path to the source Git repository.",
+              "names": [
+                "--repo"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Optional deployed HTTP(S) origin for link classification",
+              "names": [
+                "--site-origin"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "normalize_site_origin"
+            },
+            {
+              "choices": null,
+              "default": 8082,
+              "help": "Local preview service port.",
+              "names": [
+                "--port"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "int"
+            }
+          ],
+          "description": "Launch the optional static website preview from a publication checkout. Only exact committed author branches are read. Docker runs an independently pinned GuavaJam image with read-only source, optional read-only private S3 access; no source program runs with either credential. No Docker socket is mounted inside the container.",
+          "groups": [],
+          "subcommands": {},
+          "usage": "usage: a-guavajam-static-website-generator preview-docker [-h] [--repo REPO]\n                                                          [--site-origin SITE_ORIGIN]\n                                                          [--port PORT]"
+        },
+        "render": {
+          "arguments": [
+            {
+              "choices": null,
+              "default": "==SUPPRESS==",
+              "help": "show this help message and exit",
+              "names": [
+                "-h",
+                "--help"
+              ],
+              "nargs": 0,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Path to the source Git repository.",
+              "names": [
+                "--repo"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": true,
+              "type": "Path"
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Full exact commit to render.",
+              "names": [
+                "--revision"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": true,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "New destination for the edition view.",
+              "names": [
+                "--output"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": true,
+              "type": "Path"
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Optional deployed HTTP(S) origin for link classification",
+              "names": [
+                "--site-origin"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "normalize_site_origin"
+            },
+            {
+              "choices": null,
+              "default": [],
+              "help": "Externally trusted GPG fingerprint; repeat for multiple trusted signers.",
+              "names": [
+                "--trusted-gpg-fingerprint"
+              ],
+              "nargs": null,
+              "repeatable": true,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "External SSH allowed-signers policy file.",
+              "names": [
+                "--ssh-allowed-signers"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "Path"
+            },
+            {
+              "choices": null,
+              "default": false,
+              "help": "Render explicitly unverified draft source, never public publication.",
+              "names": [
+                "--unsigned-preview"
+              ],
+              "nargs": 0,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            }
+          ],
+          "description": "Render a pinned GuavaJam-convention Git tree as a disposable, script-free view. No GitHub API, source-program execution, B2 credentials, runtime JavaScript, or release identity is required. Callers explicitly supply an independently trusted revision/signature policy, or request an unmistakable draft preview.",
+          "groups": [
+            {
+              "members": [
+                [
+                  "--trusted-gpg-fingerprint"
+                ],
+                [
+                  "--ssh-allowed-signers"
+                ],
+                [
+                  "--unsigned-preview"
+                ]
+              ],
+              "required": true
+            }
+          ],
+          "subcommands": {},
+          "usage": "usage: a-guavajam-static-website-generator render [-h] --repo REPO --revision REVISION\n                                                  --output OUTPUT\n                                                  [--site-origin SITE_ORIGIN]\n                                                  (--trusted-gpg-fingerprint TRUSTED_GPG_FINGERPRINT | --ssh-allowed-signers SSH_ALLOWED_SIGNERS | --unsigned-preview)"
+        },
+        "site": {
+          "arguments": [
+            {
+              "choices": null,
+              "default": "==SUPPRESS==",
+              "help": "show this help message and exit",
+              "names": [
+                "-h",
+                "--help"
+              ],
+              "nargs": 0,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Path to the source Git repository.",
+              "names": [
+                "--repo"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": true,
+              "type": "Path"
+            },
+            {
+              "choices": null,
+              "default": "refs/heads/guavajam",
+              "help": "Publication history ref to inspect.",
+              "names": [
+                "--ref"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "New destination for the verified site.",
+              "names": [
+                "--output"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": true,
+              "type": "Path"
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Optional deployed HTTP(S) origin for link classification",
+              "names": [
+                "--site-origin"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "normalize_site_origin"
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Previously retained catalog for continuity checks.",
+              "names": [
+                "--previous-catalog"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "Path"
+            },
+            {
+              "choices": null,
+              "default": [],
+              "help": "Externally trusted GPG fingerprint; repeat for multiple trusted signers.",
+              "names": [
+                "--trusted-gpg-fingerprint"
+              ],
+              "nargs": null,
+              "repeatable": true,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "External SSH allowed-signers policy file.",
+              "names": [
+                "--ssh-allowed-signers"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "Path"
+            }
+          ],
+          "description": "Derive a script-free edition directory from one independently verified work.",
+          "groups": [
+            {
+              "members": [
+                [
+                  "--trusted-gpg-fingerprint"
+                ],
+                [
+                  "--ssh-allowed-signers"
+                ]
+              ],
+              "required": true
+            }
+          ],
+          "subcommands": {},
+          "usage": "usage: a-guavajam-static-website-generator site [-h] --repo REPO [--ref REF] --output\n                                                OUTPUT [--site-origin SITE_ORIGIN]\n                                                [--previous-catalog PREVIOUS_CATALOG]\n                                                (--trusted-gpg-fingerprint TRUSTED_GPG_FINGERPRINT | --ssh-allowed-signers SSH_ALLOWED_SIGNERS)"
+        },
+        "update": {
+          "arguments": [
+            {
+              "choices": null,
+              "default": "==SUPPRESS==",
+              "help": "show this help message and exit",
+              "names": [
+                "-h",
+                "--help"
+              ],
+              "nargs": 0,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Path to the source Git repository.",
+              "names": [
+                "--repo"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": true,
+              "type": "Path"
+            },
+            {
+              "choices": null,
+              "default": ".build/site",
+              "help": "Managed root for cached and currently selected site generations.",
+              "names": [
+                "--output"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "Path"
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "Optional deployed HTTP(S) origin for link classification",
+              "names": [
+                "--site-origin"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "normalize_site_origin"
+            },
+            {
+              "choices": null,
+              "default": "refs/heads/guavajam",
+              "help": "Publication history ref to update.",
+              "names": [
+                "--ref"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": "origin",
+              "help": "Remote supplying the selected ref.",
+              "names": [
+                "--remote"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": false,
+              "help": "read the selected local branch, e.g. an independently refreshed mirror",
+              "names": [
+                "--no-fetch"
+              ],
+              "nargs": 0,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": false,
+              "help": "requalify views without using the private render cache",
+              "names": [
+                "--rebuild"
+              ],
+              "nargs": 0,
+              "repeatable": false,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": [],
+              "help": "Externally trusted GPG fingerprint; repeat for multiple trusted signers.",
+              "names": [
+                "--trusted-gpg-fingerprint"
+              ],
+              "nargs": null,
+              "repeatable": true,
+              "required": false,
+              "type": null
+            },
+            {
+              "choices": null,
+              "default": null,
+              "help": "External SSH allowed-signers policy file.",
+              "names": [
+                "--ssh-allowed-signers"
+              ],
+              "nargs": null,
+              "repeatable": false,
+              "required": false,
+              "type": "Path"
+            }
+          ],
+          "description": "One periodic update: fetch, verify, derive, reuse views, atomically switch site. No scheduler is installed. No source checkout, publication, DOI record or remote branch is changed. Only an operator-selected local fetch ref is updated. Serve OUTPUT/current; never serve the private cache or generation parent.",
+          "groups": [
+            {
+              "members": [
+                [
+                  "--trusted-gpg-fingerprint"
+                ],
+                [
+                  "--ssh-allowed-signers"
+                ]
+              ],
+              "required": false
+            }
+          ],
+          "subcommands": {},
+          "usage": "usage: a-guavajam-static-website-generator update [-h] --repo REPO [--output OUTPUT]\n                                                  [--site-origin SITE_ORIGIN]\n                                                  [--ref REF] [--remote REMOTE]\n                                                  [--no-fetch] [--rebuild]\n                                                  [--trusted-gpg-fingerprint TRUSTED_GPG_FINGERPRINT | --ssh-allowed-signers SSH_ALLOWED_SIGNERS]"
+        }
+      }
+    },
+    "package": {
+      "entry_points": {
+        "guavajam": "guavajam.cli:main"
+      },
+      "name": "guavajam",
+      "version": "0.1.0"
+    },
+    "scope": "guavajam.public-surface.v1",
+    "source": {
+      "asset_pin_fields": [
+        "byte_count",
+        "content_type",
+        "etag",
+        "extension",
+        "retain_until",
+        "retention_mode",
+        "schema",
+        "sha256",
+        "version_id"
+      ],
+      "catalog_schema": "guavajam.catalog.v1",
+      "media_required": [
+        "id",
+        "kind",
+        "src",
+        "title",
+        "transcript"
+      ],
+      "media_video_fields": [
+        "captions",
+        "label",
+        "language",
+        "poster",
+        "sound"
+      ],
+      "optional_metadata": [
+        "abstract",
+        "author",
+        "author_orcid",
+        "authors",
+        "identifiers",
+        "keywords",
+        "schema_type",
+        "subjects"
+      ],
+      "publication_ref": "refs/heads/guavajam",
+      "required_metadata": [
+        "language",
+        "rights",
+        "schema",
+        "title"
+      ],
+      "rights": [
+        "Apache-2.0",
+        "CC-BY-4.0",
+        "CC-BY-NC-ND-4.0",
+        "CC-BY-ND-4.0",
+        "CC0-1.0",
+        "all-rights-reserved"
+      ],
+      "subject_fields": [
+        "classification_code",
+        "language",
+        "scheme_uri",
+        "subject",
+        "subject_scheme",
+        "value_uri"
+      ],
+      "work_identifiers": [
+        "arxiv",
+        "concept_doi",
+        "openalex",
+        "wikidata"
+      ],
+      "work_schema": "guavajam.work.v1"
+    }
+  },
+  "files": {
+    "content/supporting/reference-command-archive.md": "f4a3347736ca0251c46fd13f129a5692be8cc04aa3cf5872c04ce9eda800d305",
+    "content/supporting/reference-command-asset-pin.md": "ed435e7da02592479b6fdade8f1f6d901e83927b6157af60e38129d25edccfed",
+    "content/supporting/reference-command-asset-policy.md": "d9bae0e8e453d474e2c242989163f36dbfe7c76e2431edb3b8364d718242028a",
+    "content/supporting/reference-command-asset-workflow.md": "db03626f93b7ee47c4ce73152482393f8600052bf89abe3c036ac739e6a9576c",
+    "content/supporting/reference-command-assets-qualify.md": "adc76f8e10caacf04f7134fbdf3c7852699ed327115840d7a9d1c3a7a50c4552",
+    "content/supporting/reference-command-assets-release.md": "ade219e1287fe818f2e69b017cf3f0954011a328d1c34b1083bf577d17d61ad3",
+    "content/supporting/reference-command-assets.md": "18ce67c0580d0354c20910a6fbaa1e24f748cc220431d98095d63ae8bf9d1dde",
+    "content/supporting/reference-command-catalog-export.md": "e30fcaf1e9e31ad98739d2f8b64e9b862fc77625c4cd2102c11085d091b9bd7d",
+    "content/supporting/reference-command-check-publications.md": "336aab6d7f2217426881c60638a2e4e7e2dc808c7744b775af71addba13d3009",
+    "content/supporting/reference-command-gateway.md": "ba0eeeac007c8b67d44fc94fa18d100bcc5a1915ca9bac3833fc718a63da5113",
+    "content/supporting/reference-command-init.md": "5a6e71ef7980065ed2a435ab5f2738a4b9e9ccca9354f7ac4433bfbf37408211",
+    "content/supporting/reference-command-prepare-asset.md": "1769754ec63263f6b444bc6b423f8eb44df004216b2a2ccb79eef7e7ee616579",
+    "content/supporting/reference-command-publication-check.md": "35102b41fca531c428133aacc956ae95a2ff79dfe63bfe874b226724add028ab",
+    "content/supporting/reference-command-publication-prepare.md": "93bcb7efb0bebea5aef77244fd9b73303a61985f04699f56b4a849ecea1ffb75",
+    "content/supporting/reference-command-resources.md": "6392bea48e592b8f528fa5ef04810237a776bb4717f141ac098314f379493fe0",
+    "content/supporting/reference-command-validate-sources.md": "b96053b8636a34d7236602356c11f510e34ea2d3fb922711ac5f81d0d51612de",
+    "content/supporting/reference-command-verify-assets.md": "7f02b15ab14eb23c74be108ce5b53affa04cb54ba9c81fb02c2f984e5effdb84",
+    "content/supporting/reference-distributions.md": "bd42c18a2cdc0bbc31b876d081f983266d066fd489c2fcbd3edc59718c939d4a",
+    "content/supporting/reference-extractor.md": "68a2b784706b9326b869b007e4e5d56bb63babeec338a63d5dfd9497bb020a9a",
+    "content/supporting/reference-generator-index.md": "d712f4fb47ddcdc0b670320991adc153abaf1fb89028c338a50ed9dc959d4c84",
+    "content/supporting/reference-generator-init.md": "009b4f6c83c6c838e2e53ada6f3537b5baf5406c987c79745e99e0133764295e",
+    "content/supporting/reference-generator-preview-docker.md": "f93ff10bb4e4840037c8f099053f9859cb1424ef6ce292f089038adf6a40dc60",
+    "content/supporting/reference-generator-preview.md": "1115b827d0878eb37070a0cfe35987f01436a037ff9a6e383d88d4ae1ff3d5a0",
+    "content/supporting/reference-generator-render.md": "bf6d3e776f253e21d75926aa77b19e4dd7a9731d512e2140fd8d355da86354ff",
+    "content/supporting/reference-generator-site.md": "4675bb5ebe4b409cd72b033c66a39c006bf9307a93d27a3d832b2107290483fd",
+    "content/supporting/reference-generator-update.md": "a6335e9d7e689aabeeed19b26aa0c7663f2a55fa897bd7f28dd7a36160e26edc",
+    "content/supporting/reference-source-contract.md": "c0843459c3aa24425eda62ede1840b55eaaf85dcddf3a95e23a5443335a003e4"
+  },
+  "origin": {
+    "kind": "clean-git",
+    "revision": "22934734b68e5cb1902601f6632b62600e77c36d",
+    "tools": {
+      "pandoc": "3.12.1",
+      "python": "3.12.12",
+      "uv": "0.11.24"
+    },
+    "tree": "988121c74f169c4a68be08d12941cf38f3d165e9"
+  },
+  "schema": "guavajam.documentation-reference.v1",
+  "scope": "guavajam.public-surface.v1"
+}

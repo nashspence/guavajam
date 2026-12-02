@@ -1,10 +1,11 @@
 ---
-title: "guavajam prepare-asset"
-abstract: "Compute the canonical asset key, URL, byte count and media type without uploading."
+title: guavajam prepare-asset
+abstract: Prepare original bytes for validated image delivery or an opaque download.
 metadata:
   Kind: Contract
-  Topic: ["Assets"]
-  Component: "guavajam"
+  Topic:
+  - Assets
+  Component: guavajam
 ---
 
 <a name="metadata"></a>
@@ -19,4 +20,4 @@ usage: guavajam prepare-asset [-h] image
 
 | Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| `image` | — | Required | — | — |
+| `image` | Local source asset file. | Required | — | — |

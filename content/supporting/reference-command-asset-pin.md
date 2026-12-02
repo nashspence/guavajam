@@ -1,10 +1,12 @@
 ---
-title: "guavajam asset-pin"
-abstract: "Verify stored bytes and bind their storage identity and optional retention."
+title: guavajam asset-pin
+abstract: Hash and pin stored objects, using versions and retention only when available.
 metadata:
   Kind: Contract
-  Topic: ["Assets","Custody"]
-  Component: "guavajam"
+  Topic:
+  - Assets
+  - Custody
+  Component: guavajam
 ---
 
 <a name="metadata"></a>
@@ -21,6 +23,6 @@ usage: guavajam asset-pin [-h] [--retain-until RETAIN_UNTIL]
 
 | Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| `key` | — | Required | — | — |
-| `--retain-until` | — | Optional | — | — |
-| `--retention-mode` | — | Optional | — | `governance`, `compliance` |
+| `key` | Canonical content-addressed asset key. | Required | — | — |
+| `--retain-until` | Requested retention expiry as a Unix timestamp in milliseconds. | Optional | — | — |
+| `--retention-mode` | Object Lock retention mode. | Optional | — | `governance`, `compliance` |

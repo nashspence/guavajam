@@ -1,10 +1,12 @@
 ---
-title: "guavajam resources"
-abstract: "Export installed resource templates or sample assets to a new destination."
+title: guavajam resources
+abstract: Export optional installed resources without a Git or view dependency.
 metadata:
   Kind: Contract
-  Topic: ["Source","Setup"]
-  Component: "guavajam"
+  Topic:
+  - Source
+  - Setup
+  Component: guavajam
 ---
 
 <a name="metadata"></a>
@@ -19,5 +21,5 @@ usage: guavajam resources [-h] --output OUTPUT {credentials,preview}
 
 | Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| `name` | — | Required | — | `credentials`, `preview` |
-| `--output` | — | Required | — | — |
+| `name` | Name of an installed optional resource. | Required | — | `credentials`, `preview` |
+| `--output` | New destination path for the resource. | Required | — | — |

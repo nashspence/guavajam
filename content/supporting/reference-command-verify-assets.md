@@ -1,10 +1,11 @@
 ---
-title: "guavajam verify-assets"
-abstract: "Check the anonymous delivery of referenced public assets."
+title: guavajam verify-assets
+abstract: Verify every referenced asset, including media, on every source check.
 metadata:
   Kind: Contract
-  Topic: ["Assets"]
-  Component: "guavajam"
+  Topic:
+  - Assets
+  Component: guavajam
 ---
 
 <a name="metadata"></a>

@@ -1,10 +1,12 @@
 ---
-title: "a-guavajam-static-website-generator init"
-abstract: "Initialize an optional collection index with independent trust and checkpoint state."
+title: a-guavajam-static-website-generator init
+abstract: Initialize an optional static website index using GuavaJam repository primitives.
 metadata:
   Kind: Contract
-  Topic: ["Discovery","Setup"]
-  Component: "a-guavajam-static-website-generator"
+  Topic:
+  - Discovery
+  - Setup
+  Component: a-guavajam-static-website-generator
 ---
 
 <a name="metadata"></a>
@@ -12,9 +14,16 @@ metadata:
 <a name="usage"></a>
 
 ```text
-a-guavajam-static-website-generator init --env ENV [--output OUTPUT] [--local] {index}
+usage: a-guavajam-static-website-generator init [-h] --env ENV [--output OUTPUT]
+                                                [--local]
+                                                {index}
 ```
 
 <a name="arguments"></a>
 
---env (required): external configuration file; --output: new directory; --local: no GitHub creation. Positional kind is index.
+| Argument | Meaning | Requirement | Default | Choices |
+| --- | --- | --- | --- | --- |
+| `kind` | Initialize a new index repository. | Required | — | `index` |
+| `--env` | Explicit configuration environment file. | Required | — | — |
+| `--output` | Destination for the new local index repository. | Optional | — | — |
+| `--local` | Initialize locally, without GitHub operations. | Optional | no | — |

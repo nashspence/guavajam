@@ -1,10 +1,12 @@
 ---
-title: "guavajam catalog-export"
-abstract: "Export the verified edition history and retain a continuity checkpoint."
+title: guavajam catalog-export
+abstract: Export one work's verified first-parent edition history from Git objects.
 metadata:
   Kind: Contract
-  Topic: ["Publication","Trust"]
-  Component: "guavajam"
+  Topic:
+  - Publication
+  - Trust
+  Component: guavajam
 ---
 
 <a name="metadata"></a>
@@ -21,12 +23,12 @@ usage: guavajam catalog-export [-h] [--repo REPO] [--ref REF] [--output OUTPUT]
 
 | Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| `--repo` | — | Optional | `.` | — |
-| `--ref` | — | Optional | `refs/heads/guavajam` | — |
-| `--output` | — | Optional | `.build/guavajam/CATALOG.json` | — |
-| `--previous-catalog` | — | Optional | — | — |
-| `--trusted-gpg-fingerprint` | — | See alternatives | — | — |
-| `--ssh-allowed-signers` | — | See alternatives | — | — |
+| `--repo` | Path to the source Git repository. | Optional | `.` | — |
+| `--ref` | Publication history ref to inspect. | Optional | `refs/heads/guavajam` | — |
+| `--output` | Destination for the verified catalog. | Optional | `.build/guavajam/CATALOG.json` | — |
+| `--previous-catalog` | Previously retained catalog for continuity checks. | Optional | — | — |
+| `--trusted-gpg-fingerprint` | Externally trusted GPG fingerprint; repeat for multiple trusted signers. | See alternatives; repeatable | — | — |
+| `--ssh-allowed-signers` | External SSH allowed-signers policy file. | See alternatives | — | — |
 
 <a name="alternatives-1"></a>
 

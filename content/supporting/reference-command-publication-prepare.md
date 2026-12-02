@@ -1,10 +1,12 @@
 ---
-title: "guavajam publication-prepare"
-abstract: "Qualify exact committed source and privately held dependencies before acceptance."
+title: guavajam publication-prepare
+abstract: Qualify an exact content snapshot privately; never sign or authorize delivery.
 metadata:
   Kind: Contract
-  Topic: ["Publication","Assets"]
-  Component: "guavajam"
+  Topic:
+  - Publication
+  - Assets
+  Component: guavajam
 ---
 
 <a name="metadata"></a>
@@ -19,5 +21,5 @@ usage: guavajam publication-prepare [-h] --revision REVISION [--require-retentio
 
 | Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| `--revision` | — | Required | — | — |
+| `--revision` | Exact committed draft revision. | Required | — | — |
 | `--require-retention` | Require current, verified Object Lock protection for every asset | Optional | no | — |

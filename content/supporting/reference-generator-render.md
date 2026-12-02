@@ -1,10 +1,12 @@
 ---
-title: "a-guavajam-static-website-generator render"
-abstract: "Render an exact Git revision into a disposable view."
+title: a-guavajam-static-website-generator render
+abstract: Render a pinned GuavaJam-convention Git tree as a disposable, script-free view. No GitHub API, source-program execution, B2 credentials, runtime JavaScript, or release identity is required. Callers explicitly supply an independently trusted revision/signature policy, or request an unmistakable draft preview.
 metadata:
   Kind: Contract
-  Topic: ["Reading","Trust"]
-  Component: "a-guavajam-static-website-generator"
+  Topic:
+  - Reading
+  - Trust
+  Component: a-guavajam-static-website-generator
 ---
 
 <a name="metadata"></a>
@@ -12,9 +14,24 @@ metadata:
 <a name="usage"></a>
 
 ```text
-a-guavajam-static-website-generator render --repo REPO --revision REVISION --output OUTPUT [--site-origin ORIGIN] (--trusted-gpg-fingerprint FINGERPRINT | --ssh-allowed-signers FILE | --unsigned-preview)
+usage: a-guavajam-static-website-generator render [-h] --repo REPO --revision REVISION
+                                                  --output OUTPUT
+                                                  [--site-origin SITE_ORIGIN]
+                                                  (--trusted-gpg-fingerprint TRUSTED_GPG_FINGERPRINT | --ssh-allowed-signers SSH_ALLOWED_SIGNERS | --unsigned-preview)
 ```
 
 <a name="arguments"></a>
 
-Select one of GPG fingerprints, SSH allowed signers, or explicit unsigned preview. The direct invocation without render is also supported. --site-origin is optional.
+| Argument | Meaning | Requirement | Default | Choices |
+| --- | --- | --- | --- | --- |
+| `--repo` | Path to the source Git repository. | Required | — | — |
+| `--revision` | Full exact commit to render. | Required | — | — |
+| `--output` | New destination for the edition view. | Required | — | — |
+| `--site-origin` | Optional deployed HTTP(S) origin for link classification | Optional | — | — |
+| `--trusted-gpg-fingerprint` | Externally trusted GPG fingerprint; repeat for multiple trusted signers. | See alternatives; repeatable | — | — |
+| `--ssh-allowed-signers` | External SSH allowed-signers policy file. | See alternatives | — | — |
+| `--unsigned-preview` | Render explicitly unverified draft source, never public publication. | See alternatives | no | — |
+
+<a name="alternatives-1"></a>
+
+Choose exactly one of `--trusted-gpg-fingerprint`; `--ssh-allowed-signers`; `--unsigned-preview`.

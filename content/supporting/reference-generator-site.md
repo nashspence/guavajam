@@ -1,10 +1,12 @@
 ---
-title: "a-guavajam-static-website-generator site"
-abstract: "Build one work's verified edition directory."
+title: a-guavajam-static-website-generator site
+abstract: Derive a script-free edition directory from one independently verified work.
 metadata:
   Kind: Contract
-  Topic: ["Reading","Publication"]
-  Component: "a-guavajam-static-website-generator"
+  Topic:
+  - Reading
+  - Publication
+  Component: a-guavajam-static-website-generator
 ---
 
 <a name="metadata"></a>
@@ -12,9 +14,24 @@ metadata:
 <a name="usage"></a>
 
 ```text
-a-guavajam-static-website-generator site --repo REPO --output OUTPUT [--ref REF] [--previous-catalog FILE] [--site-origin ORIGIN] (--trusted-gpg-fingerprint FINGERPRINT | --ssh-allowed-signers FILE)
+usage: a-guavajam-static-website-generator site [-h] --repo REPO [--ref REF] --output
+                                                OUTPUT [--site-origin SITE_ORIGIN]
+                                                [--previous-catalog PREVIOUS_CATALOG]
+                                                (--trusted-gpg-fingerprint TRUSTED_GPG_FINGERPRINT | --ssh-allowed-signers SSH_ALLOWED_SIGNERS)
 ```
 
 <a name="arguments"></a>
 
-The default ref is refs/heads/guavajam. Supply exactly one external signer policy. Retain a previous catalog independently.
+| Argument | Meaning | Requirement | Default | Choices |
+| --- | --- | --- | --- | --- |
+| `--repo` | Path to the source Git repository. | Required | — | — |
+| `--ref` | Publication history ref to inspect. | Optional | `refs/heads/guavajam` | — |
+| `--output` | New destination for the verified site. | Required | — | — |
+| `--site-origin` | Optional deployed HTTP(S) origin for link classification | Optional | — | — |
+| `--previous-catalog` | Previously retained catalog for continuity checks. | Optional | — | — |
+| `--trusted-gpg-fingerprint` | Externally trusted GPG fingerprint; repeat for multiple trusted signers. | See alternatives; repeatable | — | — |
+| `--ssh-allowed-signers` | External SSH allowed-signers policy file. | See alternatives | — | — |
+
+<a name="alternatives-1"></a>
+
+Choose exactly one of `--trusted-gpg-fingerprint`; `--ssh-allowed-signers`.

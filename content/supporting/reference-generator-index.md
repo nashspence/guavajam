@@ -1,10 +1,12 @@
 ---
-title: "a-guavajam-static-website-generator index"
-abstract: "Aggregate independently verified work repositories."
+title: a-guavajam-static-website-generator index
+abstract: 'Optional collection view: a public repository directory plus independent trust.'
 metadata:
   Kind: Contract
-  Topic: ["Discovery","Trust"]
-  Component: "a-guavajam-static-website-generator"
+  Topic:
+  - Discovery
+  - Trust
+  Component: a-guavajam-static-website-generator
 ---
 
 <a name="metadata"></a>
@@ -12,9 +14,21 @@ metadata:
 <a name="usage"></a>
 
 ```text
-a-guavajam-static-website-generator index --index INDEX --trust TRUST --output OUTPUT [--site-origin ORIGIN] [--pages --previous-state FILE --state-output FILE]
+usage: a-guavajam-static-website-generator index [-h] --index INDEX
+                                                 [--site-origin SITE_ORIGIN] --trust
+                                                 TRUST --output OUTPUT [--pages]
+                                                 [--previous-state PREVIOUS_STATE]
+                                                 [--state-output STATE_OUTPUT]
 ```
 
 <a name="arguments"></a>
 
---pages requires both checkpoint paths; checkpoint paths are rejected outside Pages mode.
+| Argument | Meaning | Requirement | Default | Choices |
+| --- | --- | --- | --- | --- |
+| `--index` | Public index URL or local YAML index. | Required | — | — |
+| `--site-origin` | Optional deployed HTTP(S) origin for link classification | Optional | — | — |
+| `--trust` | External per-repository trust policy file. | Required | — | — |
+| `--output` | Destination for the verified collection view. | Required | — | — |
+| `--pages` | Build a static GitHub Pages artifact | Optional | no | — |
+| `--previous-state` | Previously retained Pages checkpoint. | Optional | — | — |
+| `--state-output` | Destination for the verified next Pages checkpoint. | Optional | — | — |

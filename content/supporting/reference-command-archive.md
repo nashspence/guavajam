@@ -1,10 +1,12 @@
 ---
-title: "guavajam archive"
-abstract: "Export or independently verify a complete exact source archive."
+title: guavajam archive
+abstract: Preserve signed source Git objects and deduplicated assets; verify against external trust.
 metadata:
   Kind: Contract
-  Topic: ["Preservation","Trust"]
-  Component: "guavajam"
+  Topic:
+  - Preservation
+  - Trust
+  Component: guavajam
 ---
 
 <a name="metadata"></a>
@@ -21,11 +23,11 @@ usage: guavajam archive [-h] --revision REVISION --directory DIRECTORY
 
 | Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| `operation` | — | Required | — | `export`, `check` |
-| `--revision` | — | Required | — | — |
-| `--directory` | — | Required | — | — |
-| `--trusted-gpg-fingerprint` | — | See alternatives | — | — |
-| `--ssh-allowed-signers` | — | See alternatives | — | — |
+| `operation` | Export a new archive or verify an existing archive against external trust. | Required | — | `export`, `check` |
+| `--revision` | Exact signed publication commit. | Required | — | — |
+| `--directory` | New external archive directory for export, or existing archive directory for check. | Required | — | — |
+| `--trusted-gpg-fingerprint` | Externally trusted GPG fingerprint; repeat for multiple trusted signers. | See alternatives; repeatable | — | — |
+| `--ssh-allowed-signers` | External SSH allowed-signers policy file. | See alternatives | — | — |
 
 <a name="alternatives-1"></a>
 

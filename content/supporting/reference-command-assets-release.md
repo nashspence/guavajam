@@ -1,10 +1,13 @@
 ---
-title: "guavajam assets-release"
-abstract: "Plan or explicitly authorize public delivery for an accepted edition at an exact remote tip."
+title: guavajam assets-release
+abstract: Plan or authorize public delivery of the exact reviewed edition.
 metadata:
   Kind: Contract
-  Topic: ["Assets","Publication","Custody"]
-  Component: "guavajam"
+  Topic:
+  - Assets
+  - Publication
+  - Custody
+  Component: guavajam
 ---
 
 <a name="metadata"></a>
@@ -22,15 +25,15 @@ usage: guavajam assets-release [-h] [--repo REPO] --revision REVISION --expected
 
 | Argument | Meaning | Requirement | Default | Choices |
 | --- | --- | --- | --- | --- |
-| `--repo` | — | Optional | `.` | — |
+| `--repo` | Path to the source Git repository. | Optional | `.` | — |
 | `--revision` | exact signed publication commit | Required | — | — |
 | `--expected-tip` | exact reviewed remote publication tip | Required | — | — |
-| `--remote` | — | Optional | `origin` | — |
+| `--remote` | Remote whose publication tip is independently checked. | Optional | `origin` | — |
 | `--release-env` | owner-only S3 configuration for the separate release-prefix authority | Required | — | — |
 | `--apply` | authorize public disclosure; default verifies without writes | Optional | no | — |
-| `--require-retention` | — | Optional | no | — |
-| `--trusted-gpg-fingerprint` | — | See alternatives | — | — |
-| `--ssh-allowed-signers` | — | See alternatives | — | — |
+| `--require-retention` | Require current verified Object Lock protection for every asset. | Optional | no | — |
+| `--trusted-gpg-fingerprint` | Externally trusted GPG fingerprint; repeat for multiple trusted signers. | See alternatives; repeatable | — | — |
+| `--ssh-allowed-signers` | External SSH allowed-signers policy file. | See alternatives | — | — |
 
 <a name="alternatives-1"></a>
 
