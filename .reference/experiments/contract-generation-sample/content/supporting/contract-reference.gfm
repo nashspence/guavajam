@@ -1,0 +1,127 @@
+---
+title: Generated contract reference (experimental subset)
+---
+
+<a name="scope"></a>
+
+Experimental partial reference from [exact code revision](https://github.com/nashspence/guavajam/tree/c03796e3bae2ba57f8d93909badb8a8dcb580f13). This is not a public compatibility declaration. [Machine projection](../reference/contract.json).
+
+<a name="command-archive"></a>
+
+**`guavajam archive`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-asset-pin"></a>
+
+**`guavajam asset-pin`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-asset-policy"></a>
+
+**`guavajam asset-policy`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-asset-workflow"></a>
+
+**`guavajam asset-workflow`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-assets"></a>
+
+**`guavajam assets`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-assets-qualify"></a>
+
+**`guavajam assets-qualify`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-assets-release"></a>
+
+**`guavajam assets-release`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-catalog-export"></a>
+
+**`guavajam catalog-export`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-check-publications"></a>
+
+**`guavajam check-publications`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-gateway"></a>
+
+**`guavajam gateway`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-init"></a>
+
+**`guavajam init`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-prepare-asset"></a>
+
+**`guavajam prepare-asset`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-publication-check"></a>
+
+**`guavajam publication-check`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-publication-prepare"></a>
+
+**`guavajam publication-prepare`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-resources"></a>
+
+**`guavajam resources`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-validate-sources"></a>
+
+**`guavajam validate-sources`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="command-verify-assets"></a>
+
+**`guavajam verify-assets`** — declared core command. [Dispatcher source](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/cli.py).
+
+<a name="catalog-export-repo"></a>
+
+**`--repo`** — default `"."`; action `store`; individually required: false. [Owner](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/export_catalog.py).
+
+<a name="catalog-export-ref"></a>
+
+**`--ref`** — default `"refs/heads/main"`; action `store`; individually required: false. [Owner](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/export_catalog.py).
+
+<a name="catalog-export-output"></a>
+
+**`--output`** — default `".build/guavajam/CATALOG.json"`; action `store`; individually required: false. [Owner](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/export_catalog.py).
+
+<a name="catalog-export-previous-catalog"></a>
+
+**`--previous-catalog`** — default `null`; action `store`; individually required: false. [Owner](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/export_catalog.py).
+
+<a name="catalog-export-trusted-gpg-fingerprint"></a>
+
+**`--trusted-gpg-fingerprint`** — default `[]`; action `append`; individually required: false. [Owner](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/export_catalog.py).
+
+<a name="catalog-export-ssh-allowed-signers"></a>
+
+**`--ssh-allowed-signers`** — default `null`; action `store`; individually required: false. [Owner](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/export_catalog.py).
+
+<a name="catalog-export-trust"></a>
+
+Required mutually exclusive group: `ssh_allowed_signers`, `trusted_gpg_fingerprint`.
+
+<a name="work-rights"></a>
+
+Accepted rights declarations: `CC-BY-4.0`, `CC-BY-NC-ND-4.0`, `CC-BY-ND-4.0`, `CC0-1.0`, `all-rights-reserved`. [Owner](https://github.com/nashspence/guavajam/blob/c03796e3bae2ba57f8d93909badb8a8dcb580f13/src/guavajam/identifiers.py).
+
+<a name="work-identifiers"></a>
+
+Accepted work identifier keys: `arxiv`, `concept_doi`, `openalex`, `wikidata`.
+
+<a name="distribution-a-chatgpt-conversation-archive-gfm-extractor"></a>
+
+**`a-chatgpt-conversation-archive-gfm-extractor`** — version `0.1.0`; Python `>=3.12,<3.13`; entry point `a_chatgpt_conversation_archive_gfm_extractor.extractor:main`.
+
+<a name="distribution-a-guavajam-static-website-generator"></a>
+
+**`a-guavajam-static-website-generator`** — version `0.1.0`; Python `>=3.12,<3.13`; entry point `a_guavajam_static_website_generator.renderer:main`.
+
+<a name="distribution-guavajam"></a>
+
+**`guavajam`** — version `0.1.0`; Python `>=3.12,<3.13`; entry point `guavajam.cli:main`.
+
+<a name="browser-extension"></a>
+
+**`a-chatgpt-conversation-archiver-browser-extension`** — version `0.1.0`; permissions `activeTab`, `scripting`.
