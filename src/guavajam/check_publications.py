@@ -65,13 +65,18 @@ def check(root, base=None, *, online=True, all_history=False, require_retention=
                 os.environ['GNUPGHOME'] = old_home
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument('--ref', default=PUBLICATION_REF)
     parser.add_argument('--base', default=os.environ.get('GUAVAJAM_BASE_SHA', ''))
     parser.add_argument('--offline', action='store_true')
     parser.add_argument('--all', action='store_true', dest='all_history')
     parser.add_argument('--require-retention', action='store_true')
+    return parser
+
+
+def main():
+    parser = argument_parser()
     args = parser.parse_args()
     try:
         results = check(repository_root(), args.base, online=not args.offline,

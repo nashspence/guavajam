@@ -90,13 +90,18 @@ def pin_key(store: ObjectStore, index: Index, key: str, *, version=None, retain_
     return value
 
 
-def main():
+def argument_parser(prog=None):
     import argparse
-    from .asset_storage import S3, credentials
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument('key')
     parser.add_argument('--retain-until', type=int)
     parser.add_argument('--retention-mode', choices=['governance', 'compliance'])
+    return parser
+
+
+def main():
+    from .asset_storage import S3, credentials
+    parser = argument_parser()
     args = parser.parse_args()
     try:
         store = S3(credentials(repository_root()), operation='pin')

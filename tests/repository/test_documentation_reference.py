@@ -1,0 +1,124 @@
+"""Native reference custody, source provenance and complete ordinary-work composition."""
+from pathlib import Path
+import importlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools'))
+import documentation_reference as reference
+from guavajam.validate_sources import validate_repository
+
+
+class DocumentationReferenceTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+
+    def generate(self):
+        target = self.root / 'generated'
+        reference.generate(target, working_copy=True)
+        return target
+
+    def test_all_dispatcher_commands_have_runtime_parser_and_no_help_side_effects(self):
+        for command, module in reference.COMMANDS.items():
+            with self.subTest(command=command):
+                parser = importlib.import_module('guavajam.' + module).argument_parser(prog='guavajam ' + command)
+                with patch('subprocess.run', side_effect=AssertionError('parser must not run programs')):
+                    self.assertIn('usage:', parser.format_help())
+                entry = 'from guavajam.cli import main; raise SystemExit(main())'
+                result = subprocess.run([sys.executable, '-c', entry, command, '--help'],
+                                        cwd=self.root, capture_output=True, text=True)
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertIn('usage:', result.stdout)
+
+    def test_generated_set_validates_as_an_ordinary_apache_documentation_work(self):
+        target = self.generate()
+        facts = {'schema': 'guavajam.work.v1', 'title': 'Synthetic core documentation',
+                 'author': 'Example Author', 'language': 'en', 'rights': 'Apache-2.0'}
+        links = '\n'.join('- [Native ' + name + '](supporting/reference-command-' + name + '.md#usage)'
+                          for name in reference.COMMANDS)
+        manuscript = '---\n' + yaml.safe_dump(facts, sort_keys=False) + '---\n\n<a id="commands"></a>\n## Native command references\n\n' + links + '\n'
+        (target / 'content/manuscript.md').write_text(manuscript)
+        paths = [p.relative_to(target) for p in (target / 'content').rglob('*') if p.is_file()]
+        self.assertEqual([], validate_repository(target, paths, enforce_version=True))
+        manifest = reference.check_work(target, require_clean_origin=False)
+        self.assertEqual(set(reference.COMMANDS), set(manifest['facts']['commands']))
+        self.assertEqual(len(reference.COMMANDS) + 1, len(manifest['files']))
+        self.assertEqual('working-copy', manifest['origin']['kind'])
+        source = target / 'content/manuscript.md'
+        source.write_text(source.read_text().replace(links.splitlines()[0], 'An unlinked command.'))
+        with self.assertRaisesRegex(ValueError, 'every declared command'):
+            reference.check_work(target, require_clean_origin=False)
+        with self.assertRaisesRegex(ValueError, 'clean software provenance'):
+            reference.check_generated(target)
+
+    def test_complete_owned_set_rejects_missing_unexpected_modified_and_stale_output(self):
+        target = self.generate()
+        path = target / 'content/supporting/reference-command-init.md'
+        original = path.read_bytes()
+        for kind in ['missing', 'unexpected', 'altered', 'stale', 'manifest-format']:
+            with self.subTest(kind=kind):
+                manifest = target / reference.MANIFEST
+                saved_manifest = manifest.read_bytes()
+                extra = target / 'content/supporting/reference-extra.bin'
+                if kind == 'missing':path.unlink()
+                elif kind == 'unexpected':extra.write_bytes(b'not owned')
+                elif kind == 'altered':path.write_bytes(original + b'Extra text\n')
+                elif kind == 'manifest-format':manifest.write_bytes(saved_manifest + b'\n')
+                else:
+                    data = json.loads(saved_manifest);data['facts']['source']['publication_ref'] = 'refs/heads/wrong'
+                    manifest.write_bytes(reference.encoded(data))
+                with self.assertRaises(ValueError):reference.check_generated(target, require_clean_origin=False)
+                path.write_bytes(original);extra.unlink(missing_ok=True);manifest.write_bytes(saved_manifest)
+        self.assertTrue(reference.check_generated(target, require_clean_origin=False))
+
+    def test_candidate_programs_stay_inert_and_symlinks_cannot_escape_the_owned_set(self):
+        target = self.generate()
+        marker = self.root / 'executed'
+        (target / 'run.py').write_text('raise AssertionError("candidate must stay inert")\n')
+        (target / 'mise.toml').write_text('[hooks]\nenter = "touch ' + str(marker) + '"\n')
+        reference.check_generated(target, require_clean_origin=False)
+        self.assertFalse(marker.exists())
+        path = target / 'content/supporting/reference-command-init.md'
+        saved = path.read_bytes();path.unlink();outside = self.root / 'outside';outside.write_bytes(saved);path.symlink_to(outside)
+        with self.assertRaises(ValueError):reference.check_generated(target, require_clean_origin=False)
+
+    def test_reference_origin_cannot_claim_different_source_or_tool_evidence(self):
+        target = self.generate()
+        path = target / reference.MANIFEST
+        original = path.read_bytes()
+        for key, value in [('worktree_sha256', '0' * 64), ('tools', {'python': '0.0.0', 'uv': '0.0.0', 'pandoc': '0.0.0'})]:
+            with self.subTest(field=key):
+                data = json.loads(original);data['origin'][key] = value;path.write_bytes(reference.encoded(data))
+                with self.assertRaises(ValueError):reference.check_generated(target, require_clean_origin=False)
+        path.write_bytes(original)
+
+    def test_native_facts_ignore_runtime_environment_and_have_no_optional_authority(self):
+        before = reference.native_facts()
+        with patch.dict(os.environ, {'GUAVAJAM_BASE_SHA': 'f' * 40, 'GH_TOKEN': 'synthetic-never-emit'}):
+            self.assertEqual(before, reference.native_facts())
+        self.assertNotIn('synthetic-never-emit', json.dumps(before))
+        self.assertEqual('guavajam', before['package']['name'])
+        self.assertEqual({'guavajam'}, set(before['package']['entry_points']))
+        self.assertEqual('guavajam.core.cli.v1', before['scope'])
+
+    def test_clean_source_identity_requires_exact_native_git_state(self):
+        repo = self.root / 'software';repo.mkdir()
+        def git(*args):
+            return subprocess.check_output(['git', *args], cwd=repo, stderr=subprocess.PIPE, text=True).strip()
+        git('init', '-q', '-b', 'main');git('config', 'user.name', 'Example');git('config', 'user.email', 'example@example.test')
+        (repo / 'code.py').write_text('print("original")\n');git('add', '.');git('-c', 'commit.gpgsign=false', 'commit', '-qm', 'Initial source')
+        identity = reference.source_identity(repo)
+        self.assertEqual(git('rev-parse', 'HEAD'), identity['revision'])
+        (repo / 'code.py').write_text('print("dirty")\n')
+        with self.assertRaisesRegex(ValueError, 'clean software source required'):reference.source_identity(repo)
+        preview = reference.source_identity(repo, working_copy=True)
+        self.assertIsNone(preview['revision']);self.assertEqual(identity['revision'], preview['base_revision'])
+        (repo / 'untracked.py').write_text('print("new")\n')
+        self.assertNotEqual(preview['worktree_sha256'], reference.source_identity(repo, working_copy=True)['worktree_sha256'])

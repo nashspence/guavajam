@@ -72,9 +72,14 @@ def configure(repo, slug, *, apply=False):
     print("Branch retirement protection is active; independent administrative and publication protection was not modified.")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("--apply", action="store_true")
+    return parser
+
+
+def main():
+    parser = argument_parser()
     args = parser.parse_args()
     try:
         slug = os.environ.get("ASSET_APP", "")

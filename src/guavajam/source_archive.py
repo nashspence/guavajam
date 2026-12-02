@@ -136,9 +136,20 @@ def check(archive,revision,*,fingerprints=(),allowed_signers=None):
         return len(expected)
 
 
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser.add_argument('operation', choices=['export', 'check'])
+    parser.add_argument('--revision', required=True)
+    parser.add_argument('--directory', required=True, type=Path)
+    trust = parser.add_mutually_exclusive_group(required=True)
+    trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[])
+    trust.add_argument('--ssh-allowed-signers', type=Path)
+    return parser
+
+
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('operation',choices=['export','check']);parser.add_argument('--revision',required=True);parser.add_argument('--directory',required=True,type=Path)
-    trust=parser.add_mutually_exclusive_group(required=True);trust.add_argument('--trusted-gpg-fingerprint',action='append',default=[]);trust.add_argument('--ssh-allowed-signers',type=Path);args=parser.parse_args()
+    parser = argument_parser()
+    args = parser.parse_args()
     try:
         trust={'fingerprints':args.trusted_gpg_fingerprint,'allowed_signers':args.ssh_allowed_signers}
         count=export(repository_root(),args.revision,args.directory,**trust) if args.operation=='export' else check(args.directory,args.revision,**trust)

@@ -161,8 +161,8 @@ def release_stores(repo, release_env, *, apply=False):
     return store, release_store
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument('--repo', type=Path, default=Path('.'))
     parser.add_argument('--revision', required=True, help='exact signed publication commit')
     parser.add_argument('--expected-tip', required=True, help='exact reviewed remote publication tip')
@@ -174,6 +174,11 @@ def main(argv=None):
     trust = parser.add_mutually_exclusive_group(required=True)
     trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[])
     trust.add_argument('--ssh-allowed-signers', type=Path)
+    return parser
+
+
+def main(argv=None):
+    parser = argument_parser()
     args = parser.parse_args(argv)
     try:
         store, release_store = release_stores(args.repo, args.release_env, apply=args.apply)

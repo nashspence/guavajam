@@ -89,9 +89,14 @@ def deploy(root, *, apply=False):
     print('S3 asset gateway deployed: '+policy.origin)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("--apply", action="store_true", help="Deploy; otherwise print a plan without API writes")
+    return parser
+
+
+def main():
+    parser = argument_parser()
     args = parser.parse_args()
     try:
         deploy(repository_root(), apply=args.apply)
