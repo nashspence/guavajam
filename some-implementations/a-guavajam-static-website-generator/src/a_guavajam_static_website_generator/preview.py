@@ -90,13 +90,13 @@ def serve(output, manifest, values, *, port=0):
 def argument_parser(prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     from .icons import normalize_site_origin
-    parser.add_argument('--repo', type=Path, required=True)
+    parser.add_argument('--repo', type=Path, required=True, help="Path to the source Git repository.")
     parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
     parser.add_argument('--ref', required=True, help='full commit or explicit local branch ref')
-    parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--serve', action='store_true')
-    parser.add_argument('--port', type=int, default=0)
-    parser.add_argument('--require-retention', action='store_true')
+    parser.add_argument('--output', type=Path, required=True, help="New destination for the explicitly unsigned preview.")
+    parser.add_argument('--serve', action='store_true', help="Serve the preview in an isolated local session.")
+    parser.add_argument('--port', type=int, default=0, help="Local preview port; zero chooses a free port.")
+    parser.add_argument('--require-retention', action='store_true', help="Require current verified Object Lock protection for every asset.")
     return parser
 
 

@@ -1,4 +1,4 @@
-"""Generate/check inert core references from native owners; never publish or sign."""
+"""Generate/check inert public-surface references from native owners; never publish or sign."""
 from pathlib import Path
 import argparse
 from contextlib import contextmanager
@@ -433,7 +433,7 @@ def main(argv=None):
             check_work(args.source, require_clean_origin=not args.allow_working_copy)
     except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         parser.exit(1, 'Documentation reference failed: ' + str(exc) + '\n')
-    print('Core documentation reference:', args.operation, 'passed')
+    print('Documentation reference:', args.operation, 'passed')
 
 
 if __name__ == '__main__':

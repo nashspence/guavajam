@@ -116,9 +116,9 @@ def run(repo, *, port=8082, site_origin=None):
 def argument_parser(prog=None):
     parser=argparse.ArgumentParser(prog=prog, description=__doc__)
     from .icons import normalize_site_origin
-    parser.add_argument('--repo', default='.')
+    parser.add_argument('--repo', default='.', help="Path to the source Git repository.")
     parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
-    parser.add_argument('--port', type=int, default=8082)
+    parser.add_argument('--port', type=int, default=8082, help="Local preview service port.")
     return parser
 
 
