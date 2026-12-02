@@ -187,8 +187,8 @@ def build_site(repo, output, *, ref=PUBLICATION_REF, fingerprints=(), allowed_si
     return manifest
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument('--repo', required=True, type=Path)
     parser.add_argument('--ref', default=PUBLICATION_REF)
     parser.add_argument('--output', required=True, type=Path)
@@ -197,6 +197,11 @@ def main(argv=None):
     trust = parser.add_mutually_exclusive_group(required=True)
     trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[])
     trust.add_argument('--ssh-allowed-signers', type=Path)
+    return parser
+
+
+def main(argv=None):
+    parser = argument_parser()
     args = parser.parse_args(argv)
     try:
         manifest = build_site(args.repo, args.output, ref=args.ref, previous=args.previous_catalog,

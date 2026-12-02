@@ -49,12 +49,17 @@ def bootstrap(settings, output, *, local=False):
                              configure_remote=None, finish=finish)
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument('kind', choices=('index',))
     parser.add_argument('--env', type=Path, required=True)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--local', action='store_true')
+    return parser
+
+
+def main(argv=None):
+    parser = argument_parser()
     args = parser.parse_args(argv)
     try:
         bootstrap(args.env, args.output, local=args.local)

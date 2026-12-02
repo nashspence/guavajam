@@ -87,8 +87,8 @@ def serve(output, manifest, values, *, port=0):
 
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     from .icons import normalize_site_origin
     parser.add_argument('--repo', type=Path, required=True)
     parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
@@ -97,6 +97,11 @@ def main(argv=None):
     parser.add_argument('--serve', action='store_true')
     parser.add_argument('--port', type=int, default=0)
     parser.add_argument('--require-retention', action='store_true')
+    return parser
+
+
+def main(argv=None):
+    parser = argument_parser()
     args = parser.parse_args(argv)
     try:
         if not 0 <= args.port <= 65535:

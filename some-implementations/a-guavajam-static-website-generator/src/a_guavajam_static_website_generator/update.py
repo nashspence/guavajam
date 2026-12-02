@@ -258,8 +258,8 @@ def update(repo, output=Path('.build/site'), *, ref=PUBLICATION_REF, remote='ori
                 'site': str(root / 'current'), 'publications': len(evidence['publications'])}
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument('--repo', type=Path, required=True)
     parser.add_argument('--output', type=Path, default=Path('.build/site'))
     parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
@@ -270,6 +270,11 @@ def main(argv=None):
     trust = parser.add_mutually_exclusive_group()
     trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[])
     trust.add_argument('--ssh-allowed-signers', type=Path)
+    return parser
+
+
+def main(argv=None):
+    parser = argument_parser()
     args = parser.parse_args(argv)
     if not args.trusted_gpg_fingerprint and args.ssh_allowed_signers is None:
         if os.environ.get('TRUSTED_GPG_FINGERPRINT') and os.environ.get('SSH_ALLOWED_SIGNERS'):

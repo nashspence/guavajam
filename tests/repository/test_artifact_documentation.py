@@ -48,8 +48,7 @@ class ArtifactDocumentationTests(unittest.TestCase):
         shutil.copytree(generated / 'content', cls.publisher.repo / 'content')
         facts = {'schema': 'guavajam.work.v1', 'title': 'Artifact qualification documentation',
                  'author': 'Example Author', 'language': 'en', 'rights': 'Apache-2.0'}
-        links = '\n'.join('- [Native ' + name + '](supporting/reference-command-' + name + '.md#usage)'
-                          for name in reference.COMMANDS)
+        links = '\n'.join('- [Reference](supporting/' + p.name + ')' for p in sorted((generated / 'content/supporting').glob('reference-*.md')))
         cls.manuscript = '---\n' + yaml.safe_dump(facts, sort_keys=False) + '---\n\n<a id="commands"></a>\n## Tasks and commands\n\n' + links + '\n'
         (cls.publisher.repo / 'content/manuscript.md').write_text(cls.manuscript)
         # Neither executable content nor repository configuration may choose tools.
@@ -180,7 +179,7 @@ class ArtifactDocumentationTests(unittest.TestCase):
         self.assertEqual(self.selected, documentation['applicability']['software_revision'])
         self.assertEqual('native-facts-behavior-and-review', documentation['applicability']['basis'])
         self.assertEqual({'guavajam', 'documentation-reference'}, {c['name'] for c in documentation['native_behavior']})
-        self.assertEqual(18, len(documentation['generated_files']))
+        self.assertEqual(len(reference.generated_files(reference.native_facts())), len(documentation['generated_files']))
         self.assertEqual(2, len(evidence['artifacts']))
         for name, record in evidence['artifacts'].items():
             self.assertEqual(hashlib.sha256((output / name).read_bytes()).hexdigest(), record['sha256'])
