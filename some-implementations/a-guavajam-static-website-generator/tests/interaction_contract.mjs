@@ -999,8 +999,11 @@ export async function fixedPageHorizontalScroll(page, {touch = false, field = pa
   // iOS focus zoom uses the visual viewport, not document scrollWidth.
   // Keep editable text at its non-magnifying size without disabling user zoom.
   const editable = 'input:not([type=hidden], [type=checkbox], [type=radio]), select, textarea, [contenteditable=true]';
-  assert(await page.locator(editable).evaluateAll(nodes => nodes.every(n =>
-    parseFloat(getComputedStyle(n).fontSize) >= 16)), 'every editable control avoids Safari small-text focus zoom');
+  const small = await page.locator(editable).evaluateAll(nodes => nodes
+    .filter(n => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden')
+    .filter(n => parseFloat(getComputedStyle(n).fontSize) < 16)
+    .map(n => ({tag: n.tagName, name: n.getAttribute('name'), size: getComputedStyle(n).fontSize})));
+  assert.deepEqual(small, [], 'every rendered editable control avoids Safari small-text focus zoom');
   const viewport = await page.locator('meta[name=viewport]').getAttribute('content');
   assert(!/user-scalable\s*=\s*no|maximum-scale\s*=/.test(viewport), 'manual pinch zoom stays available');
   if (prior) await prior.evaluate(n => n.focus());

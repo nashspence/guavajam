@@ -189,10 +189,18 @@ try {
           return box.x >= -1 && box.right <= innerWidth + 1 && box.y >= -1 && box.bottom <= innerHeight + 1;
         });
         const columns=await page.locator('.guavajam-metadata-pickers .sp-trigger-group').evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width};}));
-        assert.equal(columns.length,2);assert.equal(columns[0].y,columns[1].y);
+        assert.equal(columns.length,2);
         assert(Math.abs(columns[0].width-columns[1].width)<1,'Field and Value have equal widths');
         const row=await page.locator('.guavajam-metadata-pickers').boundingBox();
-        assert(Math.abs(columns[0].x-row.x)<1&&Math.abs(columns[1].x+columns[1].width-row.x-row.width)<1,'Metadata controls span their row');
+        const minimum=await page.evaluate(()=>8*parseFloat(getComputedStyle(document.documentElement).fontSize));
+        const gap=await page.locator('.guavajam-metadata-pickers').evaluate(n=>parseFloat(getComputedStyle(n).columnGap));
+        if(row.width+.5>=2*minimum+gap) {
+          assert.equal(columns[0].y,columns[1].y,'Paired metadata controls share their row when they fit');
+          assert(Math.abs(columns[0].x-row.x)<1&&Math.abs(columns[1].x+columns[1].width-row.x-row.width)<1,'Metadata controls span their row');
+        } else {
+          assert(columns[1].y>columns[0].y,'Narrow metadata controls reflow instead of overlapping');
+          assert(columns.every(box=>Math.abs(box.x-row.x)<1&&Math.abs(box.width-row.width)<1),'Reflowed metadata controls each span their row');
+        }
         const box = await values.locator('.sp-panel').boundingBox();
         assert(box.x >= -1 && box.x + box.width <= width + 1 && box.y >= -1 && box.y + box.height <= 845,
           JSON.stringify({width, box}));
