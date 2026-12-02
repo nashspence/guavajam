@@ -2,9 +2,8 @@
 title: "Source archive and independent recovery"
 abstract: "The archive inventory, Git bundle and exact dependency checks needed to recover an edition without the original website."
 metadata:
-  Kind: Contract
-  Topic: ["Preservation","Trust"]
   Component: "guavajam"
+  Basis: Authored
 ---
 
 <a name="metadata"></a>

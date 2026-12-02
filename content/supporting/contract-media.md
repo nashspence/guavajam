@@ -2,9 +2,8 @@
 title: "Media and passive supplements"
 abstract: "How a work declares managed images, downloadable files, audio, video and their accessible transcripts."
 metadata:
-  Kind: Contract
-  Topic: ["Assets","Source","Reading"]
   Component: "guavajam"
+  Basis: Authored
 ---
 
 <a name="metadata"></a>

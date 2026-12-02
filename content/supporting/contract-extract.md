@@ -2,9 +2,8 @@
 title: "Conversation extraction and reviewed GFM"
 abstract: "Exact branch selection, accepted private inputs, transformation limits and metadata handoff."
 metadata:
-  Kind: Contract
-  Topic: ["Conversation","Source","Custody"]
   Component: "a-chatgpt-conversation-archive-gfm-extractor"
+  Basis: Authored
 ---
 
 <a name="metadata"></a>

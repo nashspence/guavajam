@@ -2,9 +2,8 @@
 title: "Release evidence and version applicability"
 abstract: "Keep software versions, format versions, generation provenance and accepted documentation editions distinct."
 metadata:
-  Kind: Contract
-  Topic: ["Software","Publication","Trust"]
   Component: ["guavajam","a-guavajam-static-website-generator","a-chatgpt-conversation-archive-gfm-extractor","a-chatgpt-conversation-archiver-browser-extension"]
+  Basis: Authored
 ---
 
 <a name="metadata"></a>

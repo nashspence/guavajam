@@ -2,9 +2,8 @@
 title: "Catalog format"
 abstract: "The exact accepted-edition sequence and selected history tip retained by a consumer."
 metadata:
-  Kind: Contract
-  Topic: ["Publication","Trust","Discovery"]
   Component: "guavajam"
+  Basis: Authored
 ---
 
 <a name="metadata"></a>

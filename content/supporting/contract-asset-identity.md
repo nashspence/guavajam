@@ -2,9 +2,8 @@
 title: "Asset identity and source policy"
 abstract: "Content-addressed HTTPS locators, approved origin, exact bytes and media-type constraints."
 metadata:
-  Kind: Contract
-  Topic: ["Assets","Source"]
   Component: "guavajam"
+  Basis: Authored
 ---
 
 <a name="metadata"></a>
