@@ -1,32 +1,35 @@
 ---
 title: "Reading and discovering works"
-abstract: "Generate an exact edition or a collection, use metadata to find documents, and keep derived views replaceable."
+abstract: "Turn a verified local history into a reader, then understand discovery across works and private preview boundaries."
 metadata:
-  Kind: Guide
-  Topic: ["Reading","Discovery","Publication"]
   Component: "a-guavajam-static-website-generator"
+  Basis: Authored
 ---
 
 <a name="metadata"></a>
 
-<a name="read"></a>
+<a name="start"></a>
 
-## Read a work
+A reader should be able to move from a repository to a readable work without granting the presentation system publication authority. If you have completed [Following a publication](guide-publish.md), you already have a source mirror, external signer policy and retained catalog. Otherwise obtain those independently before building a view.
 
-<a name="render"></a>
+<a name="setup"></a>
 
-The optional static website generator consumes independently verified source. It does not define publication identity. A reader may open an exact edition, its manuscript, supporting documents, contents, citations and source downloads.
+Install the optional generator at the same reviewed software revision as its GuavaJam dependency using [Software and releases](guide-software.md). It needs the pinned toolchain and complete Git objects; managed public assets need anonymous delivery. Use a new output directory outside the source repository. This example is a fresh Bash session; provide the absolute path of your complete local repository and external signer policy when prompted. Choose the actual local selected ref (refs/heads/guavajam for the bare mirror in the reader guide, or refs/remotes/origin/guavajam for its corresponding remote-tracking ref in an ordinary clone).
 
 <a name="site-example"></a>
 
 ```sh
-a-guavajam-static-website-generator site --repo ./work \
-  --output ../site --ssh-allowed-signers ../allowed-signers
+read -r -p 'Local source repository: ' WORK
+read -r -p 'External allowed-signers file: ' SIGNERS
+read -r -p 'Local publication ref: ' REF
+SITE=$(mktemp -d)/site
+a-guavajam-static-website-generator site --repo "$WORK" --ref "$REF" \
+  --output "$SITE" --ssh-allowed-signers "$SIGNERS"
 ```
 
 <a name="site-detail"></a>
 
-Use [render](reference-generator-render.md) for one exact revision, [site](reference-generator-site.md) for accepted history, and [update](reference-generator-update.md) for atomic periodic updates. Retain independent trust and checkpoints. See [Reader representations](contract-views.md).
+The generator verifies selected history and derives a site directory. For continuity with an earlier observation, also supply --previous-catalog with the independently retained catalog from the reader guide; a new site alone cannot know a previously accepted baseline. Open the generated index.html for static navigation. A single exact revision uses [render](reference-generator-render.md); [site](reference-generator-site.md) generates work history, while [update](reference-generator-update.md) manages successive verified generations and caches. These are native references, not alternative authorities. The [reader representation contract](contract-views.md) explains the citation and source routes.
 
 <a name="collections"></a>
 
@@ -34,20 +37,20 @@ Use [render](reference-generator-render.md) for one exact revision, [site](refer
 
 <a name="index-detail"></a>
 
-An index contains repository locations, not publisher authority. Keep per-repository trust separately. Use [index initialization](reference-generator-init.md) for the optional GitHub index starter, or provide an existing index and trust file to [index](reference-generator-index.md). See [Collections and feeds](contract-index.md).
+For a collection, list public repository URLs in index.yaml and independently configured per-repository signer policies in trust.yaml. The index is a directory, not publisher authority. Use [native index initialization](reference-generator-init.md) to create an optional administrative repository or [index](reference-generator-index.md) with those existing files and a managed output. Follow [Collections and feeds](contract-index.md) for exact formats and retained checkpoints; [Deployment](contract-deployment.md) for optional service and Pages contexts.
 
 <a name="search"></a>
 
-## Choose the question before searching
+## Find a passage
 
 <a name="search-detail"></a>
 
-Document titles and abstracts describe what each document addresses. Document metadata enables literal categorical filtering; work keywords and subjects describe the work. Search across versions, documents and passages within the appropriate scope. A hit identifies a passage or metadata declaration, not an independent verification of the assertion. See [Discovery and search](contract-search.md).
+Choose the appropriate scope: works, editions, documents or passages. The titles and abstracts describe the documents; Component identifies the responsible implementation and Basis distinguishes generated reference from authored explanation in this documentation. Metadata and search help find evidence, not verify its truth. [Discovery and search](contract-search.md) explains the derived representation.
 
 <a name="preview"></a>
 
-## Review without publishing
+## Review without publication
 
 <a name="preview-detail"></a>
 
-Use [preview](reference-generator-preview.md) or [preview-docker](reference-generator-preview-docker.md) to examine a committed draft. Keep private assets behind isolated authenticated access and use read-only credentials. Preview output is not an accepted public edition. See [Deployment and preview](contract-deployment.md).
+For a private committed draft rather than accepted history, use [native preview](reference-generator-preview.md) with the explicit local ref and a new destination; [Docker preview](reference-generator-preview-docker.md) requires a reviewed digest-pinned image. Private assets require separately scoped read-only storage and isolated authenticated access. Preview remains provisional. This guide's site example is illustrative; it is not a fresh browser or provider qualification.

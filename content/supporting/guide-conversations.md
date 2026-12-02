@@ -1,47 +1,53 @@
 ---
 title: "From conversations to reviewed source"
-abstract: "Keep private capture, branch selection, review and publication as separate acts with explicit custody."
+abstract: "Capture a native private conversation, choose a branch for review, and incorporate only reviewed material in a work."
 metadata:
-  Kind: Guide
-  Topic: ["Conversation","Source","Preservation"]
   Component: ["a-chatgpt-conversation-archiver-browser-extension","a-chatgpt-conversation-archive-gfm-extractor"]
+  Basis: Authored
 ---
 
 <a name="metadata"></a>
 
 <a name="capture"></a>
 
-## Capture privately
-
-<a name="capture-detail"></a>
-
-The browser extension captures the native branching conversation from the current supported ChatGPT page. It preserves the returned graph and separately audits selected-branch evidence; it does not reconstruct everything that might ever have been visible. Save the downloaded ZIP privately. See [Native conversation capture](contract-capture.md).
+A conversation can contain alternative responses, private context and omitted material. Preserve the native record before choosing what belongs in a public work. Use the independently built browser archiver at the reviewed software version ([Software and releases](guide-software.md)); it requires supported Chrome and access to the actual supported ChatGPT conversation tab. The [native distribution reference](reference-distributions.md) declares the browser version and permissions. Capture using the extension, save the downloaded ZIP in private storage and keep the original outside Git. The [capture contract](contract-capture.md) explains the native graph and audit limitations.
 
 <a name="select"></a>
 
-## Select a branch for review
+## Choose what to review
+
+<a name="environment"></a>
+
+Install the extractor for the same reviewed software revision, including pinned Pandoc and Git. This Bash session starts with your private archive and an existing review directory outside all Git worktrees. Supply their absolute paths; the output filename below must not already exist.
 
 <a name="list"></a>
 
 ```sh
-a-chatgpt-conversation-archive-gfm-extractor ../private/conversation.zip --list
+read -r -p 'Private archive path: ' ARCHIVE
+read -r -p 'Private review directory: ' REVIEW
+a-chatgpt-conversation-archive-gfm-extractor "$ARCHIVE" --list
 ```
+
+<a name="selection"></a>
+
+The command lists conversation IDs and titles locally. Select the exact ID for the conversation you intend to review. By default extraction follows its recorded current_node, not all alternatives. For another branch, independently inspect the native graph to identify the exact node and add --tip as described in the [native extractor reference](reference-extractor.md#prerequisites).
 
 <a name="extract"></a>
 
 ```sh
-a-chatgpt-conversation-archive-gfm-extractor ../private/conversation.zip --conversation "$ID" \
-  --tip "$NODE" --output ../private/review.md
+read -r -p 'Exact conversation ID: ' ID
+a-chatgpt-conversation-archive-gfm-extractor "$ARCHIVE" --conversation "$ID" \
+  --output "$REVIEW/review.md"
 ```
 
 <a name="review"></a>
 
-Select an exact conversation ID and optionally a mapping node in place of the recorded current node. The output must be a new private Markdown file outside Git worktrees. The optional metadata input is a local YAML literal mapping. See [Extraction contract](contract-extract.md) and [Extractor command](reference-extractor.md).
+The output is a new private review file and diagnostics, not a publication. Review it against the original graph, including attribution, omissions, links and sensitive material; see [Extraction contract](contract-extract.md). The selected native graph cannot establish the truth of an utterance or reveal every event the server did not return.
 
 <a name="publish"></a>
 
-## Review before disclosure
+## Incorporate reviewed source
 
 <a name="publish-detail"></a>
 
-Review visible text, attribution, omissions, links, identities and any embedded sensitive material. Copy only reviewed, appropriate supporting source into the work. A source record can attribute an utterance without establishing its truth. Keep native private JSON and archives outside tracked publication source. Follow [Composing a work](guide-compose.md) and [Publishing and verifying editions](guide-publish.md).
+Only after deliberate review and redaction, copy appropriate supporting GFM into the work under a stable slug, link it from the manuscript, and validate the work. The [first-work guide](guide-compose.md) explains the source and acceptance steps; [Following a publication](guide-publish.md) explains independent verification. Keep the native archive and credentials outside the published source. These commands describe the selected workflow, not a newly captured or executed live conversation.

@@ -1,28 +1,35 @@
 ---
 title: "Preserving and recovering works"
-abstract: "Retain a complete exact source archive and independently verify recovered Git objects and dependencies."
+abstract: "Keep an exact accepted edition and its required dependencies, then verify recovery without the original publisher or site."
 metadata:
-  Kind: Guide
-  Topic: ["Preservation","Trust"]
   Component: "guavajam"
+  Basis: Authored
 ---
 
 <a name="metadata"></a>
 
-<a name="preserve"></a>
+<a name="start"></a>
 
-## Retain what defines the edition
+Choose an edition you have independently accepted in [Following a publication](guide-publish.md) or the [first-work rehearsal](guide-compose.md). Preserve its exact commit identity and the public verification policy independently from the archive. A local copy of rendered HTML is useful for reading, but does not retain all of the evidence required to examine the source again.
 
 <a name="materials"></a>
 
-Retain the full edition SHA, independent publisher policy and verification keys separately from the archive. The archive includes reachable Git objects and each declared managed dependency; ordinary external links are not automatically preserved. A derived website is not a source archive.
+Use the applicable installed GuavaJam, Git, pinned Pandoc and SSH verifier. Export needs a local source repository containing the full signed edition, accessible public managed dependencies (if any), and a new destination outside the repository. For this illustrative Bash session, enter the actual absolute source path, expected full edition SHA and external policy; the temporary parent will hold the new archive. The policy must remain outside the archive.
 
 <a name="export"></a>
 
 ```sh
-guavajam archive export --revision "$REV" --directory ../edition-archive \
-  --ssh-allowed-signers ../allowed-signers
+read -r -p 'Source repository: ' WORK
+read -r -p 'Full accepted edition SHA: ' REV
+read -r -p 'External allowed-signers file: ' SIGNERS
+ARCHIVE=$(mktemp -d)/edition-archive
+(cd "$WORK" && guavajam archive export --revision "$REV" \
+  --directory "$ARCHIVE" --ssh-allowed-signers "$SIGNERS")
 ```
+
+<a name="meaning"></a>
+
+Export creates a Git bundle, an inventory, and saved referenced managed objects. With a text-only work the dependency count is zero. Ordinary external links are not automatically preserved. Retain the complete archive, the expected REV, external trust and (when needed for continuity) your independent catalog. See the [native archive reference](reference-command-archive.md) and [archive format](contract-archive.md).
 
 <a name="check"></a>
 
@@ -30,11 +37,16 @@ guavajam archive export --revision "$REV" --directory ../edition-archive \
 
 <a name="check-example"></a>
 
+The checker uses the archive and independently retained revision and policy, not the original source repository. Once export has succeeded, run it from outside the source. You may move the archive and change ARCHIVE to its new actual path before checking.
+
+<a name="check-code"></a>
+
 ```sh
-guavajam archive check --revision "$REV" --directory ../edition-archive \
-  --ssh-allowed-signers ../allowed-signers
+cd "$(dirname "$ARCHIVE")"
+guavajam archive check --revision "$REV" --directory "$ARCHIVE" \
+  --ssh-allowed-signers "$SIGNERS"
 ```
 
-<a name="meaning"></a>
+<a name="conclusion"></a>
 
-Check restores the Git bundle separately, verifies the exact revision under external trust, and checks dependency identities and bytes. No website or live source deployment is necessary. The check does not establish whether the remote has advanced; preserve a consumer's accepted catalog if continuity also matters. See [Source archive](contract-archive.md), [Archive command](reference-command-archive.md), and [Catalog](contract-catalog.md).
+A successful check verifies the restored Git objects, exact signed source, inventory and saved dependency bytes. It does not prove that nothing newer has been published; [Catalog format](contract-catalog.md) describes the separate retained history. This is an illustrative workflow; use the native archive tests and a rehearsal against your own preserved copy rather than treating an example as a proof of recoverability.
