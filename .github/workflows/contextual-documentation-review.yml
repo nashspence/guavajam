@@ -9,12 +9,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SOFTWARE: 'ba5a50b39d660f04613ecb48b00837408a82a63d'
-      CANDIDATE: 'b2f8a10374e2fb2e3ee24d8b363fb5ef6ade5e60'
+      SOFTWARE: '9d5f22c456dffa562fbf213fb8e979a2705a742c'
+      CANDIDATE: 'c6df8e2c4b09a6548e1a92bc64b74173d86a8bc0'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 'ba5a50b39d660f04613ecb48b00837408a82a63d'
+          ref: '9d5f22c456dffa562fbf213fb8e979a2705a742c'
           fetch-depth: 0
           persist-credentials: false
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
@@ -27,7 +27,7 @@ jobs:
         run: mise exec -- .venv/bin/python -m unittest discover -s tests/repository -p test_documentation_reference.py -v
       - name: Execute the exact trusted first-work fixture and retain observations
         run: |
-          set -eu
+          set -euo pipefail
           mkdir "$RUNNER_TEMP/journey"
           export TMPDIR="$RUNNER_TEMP/journey" CODE="$SOFTWARE"
           export PATH="$PWD/.venv/bin:$PATH"
