@@ -76,7 +76,7 @@ def page(title, body, *, search=False, ancestors=(), breadcrumb_current=None,
              '" href="' + escape(feed_href, quote=True) + '">' if feed_href else '') +
             '<style>' + css + '</style></head>'
             '<body class="guavajam-site"><a class="guavajam-skip" href="#main">Skip to content</a>'
-            + crumb + '<main id="main" tabindex="-1">' + citation_html + (search_icon_templates() if search else '') + body + '</main>'
+            + crumb + '<main id="main">' + citation_html + (search_icon_templates() if search else '') + body + '</main>'
             + generator_footer() + '</body></html>\n', site_origin=site_origin)
 
 

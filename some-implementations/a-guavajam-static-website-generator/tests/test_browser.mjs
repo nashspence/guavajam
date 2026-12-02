@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {chromium, firefox, webkit} from 'playwright';
 import axe from 'axe-core';
-import {publicationMetadataDisclosure, publicationMetadataPrint} from './interaction_contract.mjs';
+import {publicationMetadataDisclosure, publicationMetadataPrint, skipLinkBypass} from './interaction_contract.mjs';
 const fixtureFile=path.resolve(process.argv[2]),output=path.resolve(process.argv[3]);
 const fixture=JSON.parse(await fs.readFile(fixtureFile,'utf8'));
 const root=path.join(path.dirname(fixtureFile),'view');
@@ -253,7 +253,7 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
   assert.equal(await accessible.locator('.guavajam-code .guavajam-media-linkline').first().evaluate(n=>getComputedStyle(n).display),'none');
   assert.equal(await accessible.locator('.guavajam-code pre').first().evaluate(n=>getComputedStyle(n).breakInside),'auto');
   await accessible.close();
-  const page=await open(context,'index.html',360);await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').textContent(),'Skip to content');await page.keyboard.press('Enter');assert.equal(await page.locator(':focus').evaluate(n=>n.tagName),'MAIN');
+  const page=await open(context,'index.html',360);await skipLinkBypass(page);
   const code=page.locator('pre').filter({hasText:'long_identifier'});await code.focus();const before=await code.evaluate(n=>n.scrollLeft);await page.keyboard.press('ArrowRight');await page.waitForTimeout(200);assert((await code.evaluate(n=>n.scrollLeft))>before,engine+' code overflow is not keyboard scrollable');
   // Bring native controls into view before playback; WebKit may suspend offscreen video.
   // WebKit exposes the native play button one Tab after the media element.

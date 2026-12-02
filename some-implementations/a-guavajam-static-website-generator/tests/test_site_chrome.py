@@ -39,6 +39,9 @@ class ChromeTests(unittest.TestCase):
                     citation_authors='Morgan Reed', citation_edition=2,
                     citation_published='2025-01-02')
         nodes = Controls(html).nodes
+        mains = [attrs for tag, attrs in nodes if tag == 'main']
+        self.assertEqual([{'id': 'main'}], mains)
+        self.assertIn('href="#main">Skip to content</a>', html)
         self.assertEqual(1, [tag for tag, _ in nodes].count('h1'))
         self.assertIn('aria-current="page">v2</h1>', html)
         self.assertIn('aria-label="Breadcrumb" tabindex="0"', html)
