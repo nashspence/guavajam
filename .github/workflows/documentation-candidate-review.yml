@@ -1,0 +1,97 @@
+name: Qualify documentation redesign candidate (review only)
+on:
+  push:
+    branches: ['documentation/qualification-156']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SOFTWARE: '22934734b68e5cb1902601f6632b62600e77c36d'
+      CANDIDATE: '496b2de6a5b84d557205b70764be0f93c5842563'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '22934734b68e5cb1902601f6632b62600e77c36d'
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+        with:
+          version: 2026.11.0
+          install: false
+      - run: mise install
+      - run: mise exec -- uv sync --locked --all-packages --group dev
+      - name: Generate native references from exact candidate software and assemble inert source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOFTWARE"
+          git -c core.hooksPath=/dev/null fetch --no-tags origin refs/heads/documentation/a-work-about-guavajam
+          test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE"
+          mkdir "$RUNNER_TEMP/work"
+          git archive "$CANDIDATE" content | tar -xf - -C "$RUNNER_TEMP/work"
+          mise exec -- .venv/bin/python tools/documentation_reference.py generate --source-revision "$SOFTWARE" --output "$RUNNER_TEMP/generated"
+          mise exec -- .venv/bin/python - <<'PY'
+          from pathlib import Path
+          import base64, os, shutil, hashlib
+          root = Path(os.environ['RUNNER_TEMP'])
+          generated = root / 'generated'
+          candidate = root / 'work'
+          actual = {p.relative_to(generated) for p in generated.rglob('reference-*.md')}
+          proposed = {p.relative_to(candidate) for p in candidate.rglob('reference-*.md')}
+          assert actual == proposed, (actual-proposed, proposed-actual)
+          for path in sorted(p for p in generated.rglob('*') if p.is_file()):
+              relative = path.relative_to(generated)
+              raw = path.read_bytes()
+              target = candidate / relative
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(raw)
+              encoded = base64.b64encode(raw).decode('ascii')
+              parts = [encoded[i:i+3000] for i in range(0, len(encoded), 3000)]
+              print('GENERATED_SHA256|' + str(relative) + '|' + hashlib.sha256(raw).hexdigest())
+              for i, chunk in enumerate(parts):
+                  print(f'GENERATED_CHUNK|{relative}|{i}|{len(parts)}|{chunk}')
+          PY
+      - name: Validate assembled work and reading graph
+        run: mise exec -- .venv/bin/python tools/documentation_reference.py check --source "$RUNNER_TEMP/work"
+      - name: Sign only a disposable synthetic history; verify actual corpus, render and recover
+        run: |
+          mise exec -- .venv/bin/python - <<'PY'
+          import json, os, shutil, sys
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          sys.path.insert(0, str(Path('tests/support').resolve()))
+          from guavajam_test_support.discovery_fixture import Publisher
+          from a_guavajam_static_website_generator.site import build_site
+          from guavajam.source_archive import export, check
+          p = Publisher(root / 'synthetic')
+          shutil.rmtree(p.repo / 'content')
+          shutil.copytree(root / 'work/content', p.repo / 'content')
+          revision = p.publish('Synthetic qualification of complete documentation candidate')
+          out = root / 'review-site'
+          m = build_site(p.repo, out, ref='refs/heads/guavajam', **p.trust)
+          assert revision == m['tip']
+          reader = out / 'editions' / revision / 'read'
+          documents = list((root / 'work/content/supporting').glob('*.md'))
+          for source in documents:
+              rendered = reader / 'supporting' / (source.stem + '.html')
+              preserved = rendered.with_suffix('.gfm')
+              assert rendered.is_file(), rendered
+              assert source.read_bytes() == preserved.read_bytes(), preserved
+              citation = json.loads(rendered.with_suffix('.citation.json').read_text())
+              assert citation['revision'] == revision
+              assert citation['document'] == 'content/supporting/' + source.name
+          archive = root / 'review-archive'
+          export(p.repo, revision, archive, **p.trust)
+          check(archive, revision, **p.trust)
+          print(f'CORPUS_PASS supporting={len(documents)}; exact source downloads and citations; signed synthetic history rendered; archive recovery passed')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: documentation-candidate-review
+          path: |
+            ${{ runner.temp }}/work/content
+            ${{ runner.temp }}/review-site
+          if-no-files-found: error
