@@ -73,7 +73,7 @@ def configure(repo, slug, *, apply=False):
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside a GitHub work repository with authenticated gh administrative permissions and ASSET_APP set to the dedicated maintenance App slug. Independent active no-bypass protections and disabled automatic branch deletion are prerequisites; planning does not bypass those checks.")
     parser.add_argument("--apply", action="store_true", help="Apply the reviewed maintenance policy; otherwise only plan.")
     return parser
 

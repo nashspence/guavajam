@@ -73,7 +73,7 @@ def verify_source_assets(root, *, fetcher=fetch_asset, media_verifier=verify_ite
 
 def argument_parser(prog=None):
     import argparse
-    return argparse.ArgumentParser(prog=prog, description=__doc__)
+    return argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside the work Git checkout with the referenced source and approved asset policy. Managed assets require reachable anonymous public delivery; this check does not upload or release private bytes.")
 
 
 def main():

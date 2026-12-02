@@ -32,7 +32,7 @@ def export(repo, output, *, ref=PUBLICATION_REF, fingerprints=(), allowed_signer
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use complete SHA-1 Git history and a selected ref or full commit. Git, pinned Pandoc and an independent SSH or GPG verification policy are needed. If the output exists and no previous catalog is supplied, it is the retained checkpoint. Preserve that output independently from the source cache; export does not fetch the remote.")
     parser.add_argument('--repo', type=Path, default=Path('.'), help="Path to the source Git repository.")
     parser.add_argument('--ref', default=PUBLICATION_REF, help="Publication history ref to inspect.")
     parser.add_argument('--output', type=Path, default=Path('.build/guavajam/CATALOG.json'), help="Destination for the verified catalog.")

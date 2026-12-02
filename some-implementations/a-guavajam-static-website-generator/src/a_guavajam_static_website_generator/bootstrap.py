@@ -50,7 +50,7 @@ def bootstrap(settings, output, *, local=False):
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Supply a literal external env file with GUAVAJAM_REPO and GUAVAJAM_TOOL_REF (exact reviewed SHA), even for --local. Git needs a commit identity; output must be new. Remote initialization also needs gh authentication, repository creation, Actions and Pages configuration authority. The index starts without publisher trust.")
     parser.add_argument('kind', choices=('index',), help="Initialize a new index repository.")
     parser.add_argument('--env', type=Path, required=True, help="Explicit configuration environment file.")
     parser.add_argument('--output', type=Path, help="Destination for the new local index repository.")

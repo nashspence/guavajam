@@ -659,7 +659,7 @@ def git_sources(root: Path) -> list[Path]:
 
 def argument_parser(prog=None):
     import argparse
-    return argparse.ArgumentParser(prog=prog, description=__doc__)
+    return argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside the authoring Git worktree with Git and the pinned Pandoc available. Stage the intended content paths first. Checks read working-tree bytes at tracked paths; validate the committed revision separately before acceptance.")
 
 
 def main() -> int:

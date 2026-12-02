@@ -32,7 +32,7 @@ def prepare(repo, revision, *, store=None, require_retention=False):
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside the source Git repository. Select a full committed draft SHA. The pinned Pandoc is required; if the draft refers to managed assets, supply private read authority through S3_ENV (owner-only file or documented storage configuration). No storage credentials are needed for text-only source. This operation includes private asset qualification.")
     parser.add_argument('--revision', required=True, help="Exact committed draft revision.")
     parser.add_argument('--require-retention', action='store_true', help='Require current, verified Object Lock protection for every asset')
     return parser

@@ -188,7 +188,7 @@ def build_site(repo, output, *, ref=PUBLICATION_REF, fingerprints=(), allowed_si
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use a complete source Git repository and an explicit independently trusted publication history. Supply Git, pinned Pandoc and external signer policy. The build verifies source history; public asset delivery is checked separately. Output is a new directory; use a separately retained catalog to establish continuity.")
     parser.add_argument('--repo', required=True, type=Path, help="Path to the source Git repository.")
     parser.add_argument('--ref', default=PUBLICATION_REF, help="Publication history ref to inspect.")
     parser.add_argument('--output', required=True, type=Path, help="New destination for the verified site.")

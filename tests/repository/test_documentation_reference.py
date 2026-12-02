@@ -31,6 +31,7 @@ class DocumentationReferenceTests(unittest.TestCase):
                 parser = importlib.import_module('guavajam.' + module).argument_parser(prog='guavajam ' + command)
                 with patch('subprocess.run', side_effect=AssertionError('parser must not run programs')):
                     self.assertIn('usage:', parser.format_help())
+                self.assertTrue(parser.epilog)
                 entry = 'from guavajam.cli import main; raise SystemExit(main())'
                 result = subprocess.run([sys.executable, '-c', entry, command, '--help'],
                                         cwd=self.root, capture_output=True, text=True)
@@ -44,7 +45,7 @@ class DocumentationReferenceTests(unittest.TestCase):
         generated = sorted((target / 'content/supporting').glob('reference-*.md'))
         links = '\n'.join('- [Reference](' + p.name + ')' for p in generated)
         guide = target / 'content/supporting/guide.md'
-        guide.write_text('---\ntitle: Native references\n---\n\n<a name="references"></a>\n\n' + links + '\n')
+        guide.write_text('---\ntitle: Native references\nmetadata:\n  Component: guavajam\n  Basis: Authored\n---\n\n<a name="metadata"></a>\n\n<a name="references"></a>\n\n' + links + '\n')
         manuscript = '---\n' + yaml.safe_dump(facts, sort_keys=False) + '---\n\n<a id="commands"></a>\n## Native command references\n\n' + '[Guide](supporting/guide.md#references)\n'
         (target / 'content/manuscript.md').write_text(manuscript)
         paths = [p.relative_to(target) for p in (target / 'content').rglob('*') if p.is_file()]
@@ -52,12 +53,19 @@ class DocumentationReferenceTests(unittest.TestCase):
         manifest = reference.check_work(target, require_clean_origin=False)
         self.assertEqual(set(reference.COMMANDS), set(manifest['facts']['commands']))
         self.assertEqual(len(generated), len(manifest['files']))
-        self.assertEqual(set(reference.GENERATOR_TOPICS), set(manifest['facts']['optional']['generator']))
+        self.assertEqual({'init','render','site','update','index','preview','preview-docker'},
+                         set(manifest['facts']['optional']['generator']))
         self.assertEqual(4, len(manifest['facts']['distributions']))
         for path in generated:
-            self.assertIn('metadata:', path.read_text())
+            self.assertIn('Basis: Native-generated', path.read_text())
+            self.assertIn('Native reference:', path.read_text())
+            self.assertNotIn('Topic:', path.read_text())
             self.assertNotIn('==SUPPRESS==', path.read_text())
         self.assertEqual('working-copy', manifest['origin']['kind'])
+        guide.write_text(guide.read_text().replace('Basis: Authored', 'Basis: Native-generated'))
+        with self.assertRaisesRegex(ValueError, 'incorrect documentation Basis'):
+            reference.check_work(target, require_clean_origin=False)
+        guide.write_text(guide.read_text().replace('Basis: Native-generated', 'Basis: Authored'))
         guide.write_text(guide.read_text().replace(links.splitlines()[0], '- An unlinked reference.'))
         with self.assertRaisesRegex(ValueError, 'unreachable documentation'):
             reference.check_work(target, require_clean_origin=False)
@@ -113,6 +121,29 @@ class DocumentationReferenceTests(unittest.TestCase):
         self.assertEqual('guavajam', before['package']['name'])
         self.assertEqual({'guavajam'}, set(before['package']['entry_points']))
         self.assertEqual('guavajam.public-surface.v1', before['scope'])
+
+    def test_first_work_cells_must_match_trusted_fixture(self):
+        from guavajam.supporting_metadata import document_frontmatter
+        path = self.root / 'content/supporting/guide-compose.md'
+        path.parent.mkdir(parents=True)
+        body = ''.join(reference.block('cell-' + str(i), '```bash\n' + cell + '\n```')
+                       for i, cell in enumerate(reference.first_work_cells()))
+        source = document_frontmatter('Synthetic cells') + body.rstrip() + '\n'
+        path.write_text(source)
+        reference.check_first_work(self.root)
+        path.write_text(source.replace('set -eu', 'set -e', 1))
+        with self.assertRaisesRegex(ValueError, 'command cells differ'):
+            reference.check_first_work(self.root)
+
+    def test_first_publication_journey(self):
+        env = {**os.environ, 'TMPDIR': str(self.root),
+               'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_SYSTEM': os.devnull,
+               'CODE': reference.run('git', 'rev-parse', 'HEAD'),
+               'PATH': str(Path(sys.executable).parent) + os.pathsep + os.environ['PATH']}
+        result = subprocess.run(['bash', str(ROOT / 'tests/repository/first_work.sh')],
+                                cwd=self.root, env=env, capture_output=True, text=True, timeout=180)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn('Two editions retained; rollback refused; checkpoint unchanged.', result.stdout)
 
     def test_clean_source_identity_requires_exact_native_git_state(self):
         repo = self.root / 'software';repo.mkdir()

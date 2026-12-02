@@ -25,7 +25,7 @@ def prepare_image(image):
     return raw, key, media_type
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside a work repository with content/asset-policy.json declaring the approved HTTPS origin. Supply a readable original file. This identifies bytes without uploading them or granting public access.")
     parser.add_argument("image", type=Path, help="Local source asset file.")
     return parser
 

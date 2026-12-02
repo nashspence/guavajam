@@ -90,7 +90,7 @@ def deploy(root, *, apply=False):
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside a work repository with an approved asset origin. Planning reads no provider credentials. Applying needs external Cloudflare and delivery-read S3 configuration, a reviewed target service and applicable zone/account authority; use CLOUDFLARE_ENV and S3_ENV. Never give the gateway private release or deletion authority.")
     parser.add_argument("--apply", action="store_true", help="Deploy; otherwise print a plan without API writes")
     return parser
 
