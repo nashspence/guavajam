@@ -44,7 +44,7 @@ class DocumentationReferenceTests(unittest.TestCase):
         generated = sorted((target / 'content/supporting').glob('reference-*.md'))
         links = '\n'.join('- [Reference](' + p.name + ')' for p in generated)
         guide = target / 'content/supporting/guide.md'
-        guide.write_text('---\ntitle: Native references\n---\n\n<a name="references"></a>\n\n' + links + '\n')
+        guide.write_text('---\ntitle: Native references\nmetadata:\n  Component: guavajam\n  Basis: Authored\n---\n\n<a name="references"></a>\n\n' + links + '\n')
         manuscript = '---\n' + yaml.safe_dump(facts, sort_keys=False) + '---\n\n<a id="commands"></a>\n## Native command references\n\n' + '[Guide](supporting/guide.md#references)\n'
         (target / 'content/manuscript.md').write_text(manuscript)
         paths = [p.relative_to(target) for p in (target / 'content').rglob('*') if p.is_file()]
@@ -52,12 +52,19 @@ class DocumentationReferenceTests(unittest.TestCase):
         manifest = reference.check_work(target, require_clean_origin=False)
         self.assertEqual(set(reference.COMMANDS), set(manifest['facts']['commands']))
         self.assertEqual(len(generated), len(manifest['files']))
-        self.assertEqual(set(reference.GENERATOR_TOPICS), set(manifest['facts']['optional']['generator']))
+        self.assertEqual({'init','render','site','update','index','preview','preview-docker'},
+                         set(manifest['facts']['optional']['generator']))
         self.assertEqual(4, len(manifest['facts']['distributions']))
         for path in generated:
-            self.assertIn('metadata:', path.read_text())
+            self.assertIn('Basis: Native-generated', path.read_text())
+            self.assertIn('Native reference:', path.read_text())
+            self.assertNotIn('Topic:', path.read_text())
             self.assertNotIn('==SUPPRESS==', path.read_text())
         self.assertEqual('working-copy', manifest['origin']['kind'])
+        guide.write_text(guide.read_text().replace('Basis: Authored', 'Basis: Native-generated'))
+        with self.assertRaisesRegex(ValueError, 'incorrect documentation Basis'):
+            reference.check_work(target, require_clean_origin=False)
+        guide.write_text(guide.read_text().replace('Basis: Native-generated', 'Basis: Authored'))
         guide.write_text(guide.read_text().replace(links.splitlines()[0], '- An unlinked reference.'))
         with self.assertRaisesRegex(ValueError, 'unreachable documentation'):
             reference.check_work(target, require_clean_origin=False)
@@ -113,6 +120,16 @@ class DocumentationReferenceTests(unittest.TestCase):
         self.assertEqual('guavajam', before['package']['name'])
         self.assertEqual({'guavajam'}, set(before['package']['entry_points']))
         self.assertEqual('guavajam.public-surface.v1', before['scope'])
+
+    def test_first_publication_journey(self):
+        env = {**os.environ, 'TMPDIR': str(self.root),
+               'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_SYSTEM': os.devnull,
+               'CODE': reference.run('git', 'rev-parse', 'HEAD'),
+               'PATH': str(Path(sys.executable).parent) + os.pathsep + os.environ['PATH']}
+        result = subprocess.run(['bash', str(ROOT / 'tests/repository/first_work.sh')],
+                                cwd=self.root, env=env, capture_output=True, text=True, timeout=180)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn('Two editions retained; rollback refused; checkpoint unchanged.', result.stdout)
 
     def test_clean_source_identity_requires_exact_native_git_state(self):
         repo = self.root / 'software';repo.mkdir()
