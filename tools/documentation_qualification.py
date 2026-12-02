@@ -22,8 +22,12 @@ class CommandFailure(ValueError):
         scripts = {'documentation_reference.py', 'run_tests.py', 'check_artifacts.py', 'build.py'}
         label = next((Path(a).name for a in args if Path(a).name in scripts), Path(args[0]).name)
         names = sorted(set(re.findall(r'(?:ERROR|FAIL): (test_[a-z_]{1,100}|setUpClass)\b', result.stdout + result.stderr)))[:5]
+        allowed = {p.name for p in (ROOT / 'tools').glob('*.py')}
+        frames = [(name, line) for name, line in re.findall(
+            r'File "[^"]*/([a-z_]+\.py)", line ([0-9]+)', result.stdout + result.stderr) if name in allowed][-5:]
         super().__init__('native check ' + label + ' failed (exit ' + str(result.returncode) +
-                         ('; tests: ' + ', '.join(names) if names else '') + ')')
+                         ('; tests: ' + ', '.join(names) if names else '') + ')' +
+                         ('; stages: ' + ', '.join(name + ':' + line for name, line in frames) if frames else ''))
 
 
 def run(args, *, cwd=ROOT, timeout=300, env=None):
