@@ -3,19 +3,20 @@
   "source": {
     "repository": "nashspence/guavajam",
     "commit": "c03796e3bae2ba57f8d93909badb8a8dcb580f13",
-    "verification": "All seven selected native files matched the GitHub pinned Git blob IDs; full checkout unavailable."
+    "verification": "All seven selected native files in the full reference-branch checkout match their pinned base Git blob IDs; the probe checks each exact blob before generation."
   },
   "environment": {
-    "python": "3.13.5",
-    "git": "2.47.3",
-    "pandoc": "3.1.11.1",
-    "repository_pins": "Python >=3.12,<3.13; Pandoc 3.12.1. This is not pinned environment qualification."
+    "python": "3.12.16",
+    "git": "2.56.1",
+    "pandoc": "3.12.1",
+    "repository_pins": "mise.toml pins Python 3.12.12 and Pandoc 3.12.1. This run uses the pinned Pandoc; Python satisfies package range >=3.12,<3.13 but differs from the mise pin. This is not full repository toolchain qualification."
   },
   "command": "python .reference/experiments/contract_generation_probe.py --source /path/to/checkout-at-c03796e3bae2ba57f8d93909badb8a8dcb580f13 --output /path/to/new-output --pandoc",
   "probe": {
     "path": ".reference/experiments/contract_generation_probe.py",
-    "git_blob": "66f7bc6ea793a263b3f4acf1e5e8de1ff432deaf",
-    "sha256": "ded83efcf6bf5bb3186bbe52307dc4f49153b9eca8b7b906a7ba6922416b6563"
+    "git_blob": "6fc201cab384823a60621914268345012b37572e",
+    "sha256": "87c0ab209a24d6484b544827576abf93573763badecaaa47a8bdc9b74703d0f2",
+    "bytes": 16763
   },
   "result": "passed",
   "checks": [
@@ -107,9 +108,9 @@
     {
       "produced": "content/supporting/contract-reference.md",
       "retained": ".reference/experiments/contract-generation-sample/content/supporting/contract-reference.gfm",
-      "bytes": 6902,
-      "sha256": "8ca3d54fdefbfd8c44ac14ae08c4303d7bdabd3c1bde35d52e872f0d3ef374ca",
-      "git_blob": "321882ad342c1fb04e687763ac587f126d9259ea"
+      "bytes": 6852,
+      "sha256": "201b0777e0f6076c73bd7f54ee305f15a0c169e65a599d075542a9e4ae52a98c",
+      "git_blob": "cea8c772e1be7dcb4b66d7cb4b2c0eb1c82bdb50"
     },
     {
       "produced": "trace.json",
@@ -120,10 +121,12 @@
     }
   ],
   "limitations": [
-    "Actual source import or installed package execution was not attempted. The catalog parser is reconstructed only from a whitelisted AST prefix, not a full native runtime qualification; do not adopt AST interpretation as the production parser factory.",
+    "This projection probe imports no GuavaJam source or installed package. The catalog parser is reconstructed only from a whitelisted AST prefix, not a full native runtime qualification; do not adopt AST interpretation as the production parser factory.",
     "Only one command's argument semantics examined; 16 other core command details and all optional CLI details, API exports, full format schemas, behavior, configuration resolution, provider and browser paths not qualified.",
-    "Pandoc parsed the actual supporting GFM blocks with 31 distinct anchors, not GuavaJam source validation/render/citation/search/recovery. Sample is not a complete work or a signed edition.",
+    "Pandoc parsed the actual supporting GFM blocks with 31 distinct anchors. These 19 checks do not run native GuavaJam source validation, rendering, citations, search or recovery. The sample remains a partial document and supplement, not a complete work or signed edition.",
     "Output sample uses .gfm in the reference branch only, byte-identical to generated .md. No production documentation or reference schema declared.",
-    "Initial iteration had a wrong expected anchor count (30 instead of 31); corrected that assertion, improved semantic/trace separation and reran final script. Final result 19/19; GitHub blob hashes of script and all outputs were checked after upload."
-  ]
+    "The prior immutable receipt records the initial 19/19 run, its tooling differences and the corrected initial anchor-count assertion. Current hashes describe the regenerated corrected sample; they are locally verified Git blob identities, not a claim of a new remote upload."
+  ],
+  "prior_receipt": "https://github.com/nashspence/guavajam/blob/4b3289d3041840ba17bf4ce8fe52762565f87968/.reference/experiments/contract_generation_receipt.json",
+  "correction": "The earlier supporting sample linked to ../reference/contract.json, which native GuavaJam supporting-source validation rejects. Remove that link from the generated supporting file; the supplement belongs in a manuscript download link when assembling a whole work. No production grammar change. Reran all 19 original probe checks with Pandoc 3.12.1. Native whole-work validation is a separate audit check, not part of these 19 observations."
 }

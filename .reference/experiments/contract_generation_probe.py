@@ -176,7 +176,8 @@ def render(projection):
         anchors.add(anchor)
         out.extend([f'<a name="{anchor}"></a>', '', text, ''])
 
-    block('scope', 'Experimental partial reference from [exact code revision](' + URL.replace('/blob/', '/tree/').rstrip('/') + '). This is not a public compatibility declaration. [Machine projection](../reference/contract.json).')
+    # Supplement download links belong in the manuscript, not supporting GFM.
+    block('scope', 'Experimental partial reference from [exact code revision](' + URL.replace('/blob/', '/tree/').rstrip('/') + '). This is not a public compatibility declaration.')
     for name in projection['commands']:
         block('command-' + name, f'**`guavajam {name}`** — declared core command. [Dispatcher source]({URL}{CORE}cli.py).')
     for a in projection['catalog-export']['arguments']:
@@ -273,7 +274,7 @@ def run(root, output, pandoc=False):
     for path, data in product.items():
         target = output / path; target.parent.mkdir(parents=True, exist_ok=True); target.write_bytes(data)
     print('OUTPUT', json.dumps({path: {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()} for path, data in sorted(product.items())}, sort_keys=True))
-    print('LIMITATION: partial source/argparse/Pandoc probe, not installed GuavaJam or pinned Pandoc qualification')
+    print('LIMITATION: partial source/argparse/Pandoc probe, not native GuavaJam validation or full repository toolchain qualification')
 
 
 if __name__ == '__main__':

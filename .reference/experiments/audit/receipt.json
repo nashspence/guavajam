@@ -1,0 +1,103 @@
+{
+  "kind": "reference-design-audit-evidence",
+  "native_source_commit": "c03796e3bae2ba57f8d93909badb8a8dcb580f13",
+  "reference_parent_commit": "4b3289d3041840ba17bf4ce8fe52762565f87968",
+  "provenance": "Executed against inspected native owners with reference-only working changes before the audit commit; script hashes identify the executed versions.",
+  "pr": "https://github.com/nashspence/guavajam/pull/146",
+  "reproduction": "Run from a full reference-branch checkout retaining the original parent history. The selected native checkout must contain the inspected base files and their normal source dependencies. These are standalone research probes, outside production CI discovery.",
+  "observations": [
+    {
+      "script": ".reference/experiments/audit/checkpoint_projection_mutation.py",
+      "script_sha256": "ccee3a58fb21db8e2c761187d91daf44c6d2c2fbe519ae4fe59cae2140f20e21",
+      "script_git_blob": "3cc9f11809a437954766956015ef23f993366383",
+      "command": "python .reference/experiments/audit/checkpoint_projection_mutation.py --source /path/to/native-guavajam-checkout",
+      "result": {
+        "experiment": "automatic continuity checkpoint omission",
+        "base_commit": "c03796e3bae2ba57f8d93909badb8a8dcb580f13",
+        "reference_probe_sha256": "87c0ab209a24d6484b544827576abf93573763badecaaa47a8bdc9b74703d0f2",
+        "python_version": "3.12.16",
+        "source": "src/guavajam/export_catalog.py",
+        "mutation": {
+          "before": "old = read_catalog(previous) if previous else (read_catalog(output) if output.exists() else None)",
+          "after": "old = read_catalog(previous) if previous else None"
+        },
+        "native_witness": "tests/guavajam/test_catalog_export.py::CatalogExportTests.test_last_export_is_automatically_a_continuity_checkpoint",
+        "checks": {
+          "pinned_input_blobs_match": true,
+          "projected_contract_identical": true,
+          "generated_reference_identical": true,
+          "source_trace_changes": true,
+          "native_export_passes_existing_catalog_to_discovery": true,
+          "mutant_export_silently_drops_existing_catalog": true,
+          "candidate_output_unchanged_in_both_cases": true
+        },
+        "qualification": "Actual export function executed from reviewed native/mutated source with discovery stubbed to isolate forwarding; no signing, publication, or full runtime qualification. The PR already describes its projection as partial. This counterexample supports keeping behavioral tests distinct from generated interface facts; it does not establish a previously unacknowledged production bug."
+      }
+    },
+    {
+      "script": ".reference/experiments/audit/native_retention_probe.py",
+      "script_sha256": "1e4981f72c438287be910f6075fe23d8a86245a081d033e304e22bd150be2342",
+      "script_git_blob": "20ae6a4f4c6f018a8ff47af569b307b62c08381b",
+      "command": "python .reference/experiments/audit/native_retention_probe.py --source /path/to/native-guavajam-checkout",
+      "result": {
+        "native_base_commit": "c03796e3bae2ba57f8d93909badb8a8dcb580f13",
+        "source_checkout_commit": "4b3289d3041840ba17bf4ce8fe52762565f87968",
+        "native_input_blobs": {
+          "src/guavajam/manage_assets.py": "44c98198d2cc9afd8f054afd963471f82aa22f06",
+          "src/guavajam/object_store.py": "d056a8f990a012c3ceb4c2d2f593e58caafa341e"
+        },
+        "git_version": "git version 2.56.1",
+        "python_version": "3.12.16",
+        "actual_retained_assets_misses_historical_publication_digest": true,
+        "same_native_scanner_over_complete_publication_ancestry_finds_digest": true,
+        "native_candidate_selection_includes_old_unreleased_asset": true,
+        "adding_complete_publication_scan_protects_old_unreleased_asset": true,
+        "existing_released_mapping_protects_asset_even_without_digest": true,
+        "limits": [
+          "Only the two retention owner blobs are pinned; this is not installed-distribution qualification.",
+          "Remote inventory is stubbed; Git transport is local.",
+          "No provider API, collection apply, or real deletion.",
+          "Publication-shaped source is not validated or signed in this probe."
+        ]
+      }
+    },
+    {
+      "script": ".reference/experiments/audit/sample_native_validation.py",
+      "script_sha256": "da0ca30769fb945936e736212ed0f13cb01fae7aa2329c0d7b12bb90a3e8ec3e",
+      "script_git_blob": "197d12f0905f9deb49f66a8501b88986d7934c79",
+      "command": "python .reference/experiments/audit/sample_native_validation.py --source /path/to/native-guavajam-checkout --pandoc /path/to/pandoc-3.12.1/bin/pandoc",
+      "result": {
+        "experiment": "native validation of original and corrected sample composition",
+        "native_source_commit": "c03796e3bae2ba57f8d93909badb8a8dcb580f13",
+        "original_reference_commit": "4b3289d3041840ba17bf4ce8fe52762565f87968",
+        "python": "3.12.16",
+        "pandoc": "pandoc 3.12.1",
+        "pyyaml": "6.0.3",
+        "exact_original_sample_validation_errors": [
+          "content/supporting/contract-reference.md: supporting links require an explicit local fragment, HTTPS or mailto URL"
+        ],
+        "minimal_adjustment": "Move the inert JSON download link from supporting prose to the manuscript; no native format changes.",
+        "corrected_validation_errors": [],
+        "corrected_supporting_anchor_count": 31,
+        "original_supporting_sha256": "8ca3d54fdefbfd8c44ac14ae08c4303d7bdabd3c1bde35d52e872f0d3ef374ca",
+        "original_supporting_bytes": 6902,
+        "corrected_supporting_sha256": "201b0777e0f6076c73bd7f54ee305f15a0c169e65a599d075542a9e4ae52a98c",
+        "corrected_supporting_bytes": 6852,
+        "limits": [
+          "The two validator owners and original sample bytes are verified; this is not full installed-distribution qualification.",
+          "Python patch version is the host runtime, not the repository mise pin.",
+          "No signing, discovery, renderer, browser, or provider qualification.",
+          "Small sample validity does not establish complete reference coverage or readability.",
+          "Fixture rights are synthetic test data, not a rights selection for the actual work."
+        ]
+      }
+    }
+  ],
+  "generation_receipt": ".reference/experiments/contract_generation_receipt.json",
+  "limitations": [
+    "These experiments are reference evidence, not required production contract schemas or a production generator.",
+    "No installed-distribution, full source dependency closure, actual provider, deployment, or migration qualification is claimed.",
+    "Only the native source-validator probe uses Pandoc 3.12.1; host Python 3.12.16 differs from the repository mise pin 3.12.12.",
+    "No source signing, publication ref change, software release, or external asset mutation is performed."
+  ]
+}
