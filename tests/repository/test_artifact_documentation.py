@@ -164,7 +164,7 @@ class ArtifactDocumentationTests(unittest.TestCase):
                 candidate = self.publisher.publish('Signed candidate with ' + case + ' reference evidence')
                 expected = {'missing': 'generated reference output', 'extra': 'generated reference output',
                             'altered': 'altered generated reference', 'stale': 'stale native reference facts',
-                            'origin': 'required command failed'}[case]
+                            'origin': 'native check git failed'}[case]
                 self.inspect(edition=candidate, expect=expected)
 
     def test_prepared_artifacts_bind_real_hashes_origin_applicability_and_inert_source(self):

@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from pathlib import Path
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -15,10 +16,20 @@ from guavajam.publication_ref import PUBLICATION_REF
 from guavajam.source_snapshot import snapshot
 
 
+class CommandFailure(ValueError):
+    """A bounded diagnostic without native output, source text, URLs or private paths."""
+    def __init__(self, args, result):
+        scripts = {'documentation_reference.py', 'run_tests.py', 'check_artifacts.py', 'build.py'}
+        label = next((Path(a).name for a in args if Path(a).name in scripts), Path(args[0]).name)
+        names = sorted(set(re.findall(r'(?:ERROR|FAIL): (test_[a-z_]{1,100}|setUpClass)\b', result.stdout + result.stderr)))[:5]
+        super().__init__('native check ' + label + ' failed (exit ' + str(result.returncode) +
+                         ('; tests: ' + ', '.join(names) if names else '') + ')')
+
+
 def run(args, *, cwd=ROOT, timeout=300, env=None):
     result = subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
     if result.returncode:
-        raise ValueError('required command failed: ' + Path(args[0]).name)
+        raise CommandFailure(args, result)
     return result.stdout.strip()
 
 

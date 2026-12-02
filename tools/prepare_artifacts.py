@@ -9,7 +9,7 @@ import sys
 import tempfile
 from workspace import ROOT, PROJECTS, PYTHON_PROJECTS, ARCHIVER_NAME, DEPENDENCIES, MODULES
 from version import check
-from documentation_qualification import qualify_documentation, software_identity, run, verification_environment
+from documentation_qualification import qualify_documentation, software_identity, run, verification_environment, CommandFailure
 from documentation_reference import verified_tools, encoded
 
 SCHEMA = 'guavajam.prepared-artifacts.v1'
@@ -122,6 +122,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         prepare(**vars(args))
+    except CommandFailure as exc:
+        parser.exit(1, 'Artifact preparation failed: ' + str(exc) + '\n')
     except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError):
         # Native diagnostics can contain private paths, source text or URLs. Keep this boundary controlled.
         parser.exit(1, 'Artifact preparation failed; verify exact identities, accepted history, native checks and output custody.\n')
