@@ -3,6 +3,18 @@ name: Prepare distribution artifacts
 on:
   workflow_dispatch:
     inputs:
+      software_revision:
+        description: Exact reviewed software commit on administrative main
+        required: true
+        type: string
+      documentation_edition:
+        description: Exact accepted core documentation edition (required except archiver-only)
+        required: false
+        type: string
+      documentation_review:
+        description: Applicability rationale if the documentation origin has a different software tree
+        required: false
+        type: string
       version:
         description: Exact coordinated version already committed in project metadata
         required: true
@@ -19,12 +31,35 @@ permissions:
 
 jobs:
   prepare:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
+      - name: Require exact identities before checkout
+        env:
+          SOFTWARE: ${{ inputs.software_revision }}
+          EDITION: ${{ inputs.documentation_edition }}
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          [[ "$SOFTWARE" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$PACKAGE" != a-chatgpt-conversation-archiver-browser-extension ]]; then
+            [[ "$EDITION" =~ ^[0-9a-f]{40}$ ]]
+          fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ inputs.software_revision }}
+          fetch-depth: 0
           persist-credentials: false
+      - name: Verify trusted software ancestry before executing selected tools
+        env:
+          SOFTWARE: ${{ inputs.software_revision }}
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOFTWARE"
+          git merge-base --is-ancestor "$SOFTWARE" refs/remotes/origin/main
+          if [[ "$PACKAGE" != a-chatgpt-conversation-archiver-browser-extension ]]; then
+            git -c core.hooksPath=/dev/null fetch --no-tags origin refs/heads/guavajam:refs/heads/guavajam
+          fi
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
         with:
           version: 2026.11.0
@@ -36,9 +71,21 @@ jobs:
         env:
           PACKAGE: ${{ inputs.package }}
           EXPECTED_VERSION: ${{ inputs.version }}
-        run: mise exec -- .venv/bin/python tools/prepare_artifacts.py --package "$PACKAGE" --version "$EXPECTED_VERSION" --output prepared
+          SOFTWARE: ${{ inputs.software_revision }}
+          EDITION: ${{ inputs.documentation_edition }}
+          REVIEW: ${{ inputs.documentation_review }}
+          ALLOWED_SIGNERS: ${{ vars.GUAVAJAM_DOCUMENTATION_ALLOWED_SIGNERS }}
+        run: |
+          args=(--package "$PACKAGE" --version "$EXPECTED_VERSION" --software-revision "$SOFTWARE" --output "$RUNNER_TEMP/prepared")
+          if [[ "$PACKAGE" != a-chatgpt-conversation-archiver-browser-extension ]]; then
+            test -n "$ALLOWED_SIGNERS"
+            umask 077
+            printf '%s\n' "$ALLOWED_SIGNERS" > "$RUNNER_TEMP/documentation-allowed-signers"
+            args+=(--documentation-edition "$EDITION" --documentation-allowed-signers "$RUNNER_TEMP/documentation-allowed-signers" --documentation-review "$REVIEW")
+          fi
+          mise exec -- .venv/bin/python tools/prepare_artifacts.py "${args[@]}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: guavajam-${{ inputs.package }}-${{ inputs.version }}
-          path: prepared/
+          name: guavajam-${{ inputs.package }}-${{ inputs.version }}-${{ inputs.software_revision }}
+          path: ${{ runner.temp }}/prepared/
           if-no-files-found: error

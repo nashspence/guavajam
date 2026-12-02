@@ -66,4 +66,6 @@ discover and preserve works without the optional `a-guavajam-static-website-gene
 
 The optional [conversation archiver](some-implementations/a-chatgpt-conversation-archiver-browser-extension/) captures native private archives. The separate [archive GFM extractor](some-implementations/a-chatgpt-conversation-archive-gfm-extractor/) selects a branch for private review, consuming GuavaJam’s source contracts. Neither tool signs or publishes a work.
 
+[Published GuavaJam documentation](https://github.com/nashspence/guavajam/tree/guavajam/content).
+
 [Developer onboarding](AGENTS.md). Run `make help` for tooling commands.
