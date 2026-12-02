@@ -1,0 +1,191 @@
+{
+  "catalog-export": {
+    "arguments": [
+      {
+        "action": "store",
+        "default": ".",
+        "dest": "repo",
+        "nargs": null,
+        "options": [
+          "--repo"
+        ],
+        "required": false,
+        "value-kind": "path"
+      },
+      {
+        "action": "store",
+        "default": "refs/heads/main",
+        "dest": "ref",
+        "nargs": null,
+        "options": [
+          "--ref"
+        ],
+        "required": false,
+        "value-kind": "text"
+      },
+      {
+        "action": "store",
+        "default": ".build/guavajam/CATALOG.json",
+        "dest": "output",
+        "nargs": null,
+        "options": [
+          "--output"
+        ],
+        "required": false,
+        "value-kind": "path"
+      },
+      {
+        "action": "store",
+        "default": null,
+        "dest": "previous_catalog",
+        "nargs": null,
+        "options": [
+          "--previous-catalog"
+        ],
+        "required": false,
+        "value-kind": "path"
+      },
+      {
+        "action": "append",
+        "default": [],
+        "dest": "trusted_gpg_fingerprint",
+        "nargs": null,
+        "options": [
+          "--trusted-gpg-fingerprint"
+        ],
+        "required": false,
+        "value-kind": "text"
+      },
+      {
+        "action": "store",
+        "default": null,
+        "dest": "ssh_allowed_signers",
+        "nargs": null,
+        "options": [
+          "--ssh-allowed-signers"
+        ],
+        "required": false,
+        "value-kind": "path"
+      }
+    ],
+    "mutually-exclusive": [
+      {
+        "members": [
+          "ssh_allowed_signers",
+          "trusted_gpg_fingerprint"
+        ],
+        "required": true
+      }
+    ]
+  },
+  "commands": [
+    "archive",
+    "asset-pin",
+    "asset-policy",
+    "asset-workflow",
+    "assets",
+    "assets-qualify",
+    "assets-release",
+    "catalog-export",
+    "check-publications",
+    "gateway",
+    "init",
+    "prepare-asset",
+    "publication-check",
+    "publication-prepare",
+    "resources",
+    "validate-sources",
+    "verify-assets"
+  ],
+  "coverage": {
+    "core-dispatch": 17,
+    "detailed-core-commands": 1,
+    "optional-cli-details": "not inspected",
+    "other-core-commands-unclassified": [
+      "archive",
+      "asset-pin",
+      "asset-policy",
+      "asset-workflow",
+      "assets",
+      "assets-qualify",
+      "assets-release",
+      "check-publications",
+      "gateway",
+      "init",
+      "prepare-asset",
+      "publication-check",
+      "publication-prepare",
+      "resources",
+      "validate-sources",
+      "verify-assets"
+    ],
+    "python-api": "not inspected or declared by this probe",
+    "record-schema-and-behavior": "not inspected"
+  },
+  "release-facts": {
+    "browser-extension": {
+      "action": {
+        "default_popup": "popup.html",
+        "default_title": "Archive this ChatGPT conversation"
+      },
+      "manifest_version": 3,
+      "minimum_chrome_version": "156",
+      "name": "a-chatgpt-conversation-archiver-browser-extension",
+      "permissions": [
+        "activeTab",
+        "scripting"
+      ],
+      "version": "0.1.0"
+    },
+    "python-distributions": {
+      "a-chatgpt-conversation-archive-gfm-extractor": {
+        "dependencies": [
+          "guavajam==0.1.0"
+        ],
+        "license": "Apache-2.0",
+        "requires-python": ">=3.12,<3.13",
+        "scripts": {
+          "a-chatgpt-conversation-archive-gfm-extractor": "a_chatgpt_conversation_archive_gfm_extractor.extractor:main"
+        },
+        "version": "0.1.0"
+      },
+      "a-guavajam-static-website-generator": {
+        "dependencies": [
+          "guavajam==0.1.0"
+        ],
+        "license": "Apache-2.0",
+        "requires-python": ">=3.12,<3.13",
+        "scripts": {
+          "a-guavajam-static-website-generator": "a_guavajam_static_website_generator.renderer:main"
+        },
+        "version": "0.1.0"
+      },
+      "guavajam": {
+        "dependencies": [
+          "PyYAML==6.0.3",
+          "Pillow==13.0.0",
+          "av==19.0.2"
+        ],
+        "license": "Apache-2.0",
+        "requires-python": ">=3.12,<3.13",
+        "scripts": {
+          "guavajam": "guavajam.cli:main"
+        },
+        "version": "0.1.0"
+      }
+    }
+  },
+  "rights": [
+    "CC-BY-4.0",
+    "CC-BY-NC-ND-4.0",
+    "CC-BY-ND-4.0",
+    "CC0-1.0",
+    "all-rights-reserved"
+  ],
+  "work-identifiers": [
+    "arxiv",
+    "concept_doi",
+    "openalex",
+    "wikidata"
+  ]
+}
