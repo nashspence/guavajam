@@ -39,7 +39,9 @@ class GFMSourceTests(unittest.TestCase):
             self.assertEqual({'document-metadata','scope','claim','calculation','code','return'},set(anchors))
             for bad in [
                 NOTE+'\n<script>alert(1)</script>\n', NOTE.replace('#claim','#missing'),
-                NOTE.replace('#claim','../manuscript.md'), NOTE.replace('#claim','javascript:alert(1)'),
+                NOTE.replace('#claim','../reference/record.json'), NOTE.replace('#claim','javascript:alert(1)'),
+                NOTE.replace('#claim','../../other.md'), NOTE.replace('#claim','note.md?version=1'),
+                NOTE.replace('#claim','%6eote.md#claim'), NOTE.replace('#claim','note.md#Bad_ID'),
                 NOTE.replace('name="code"','name="claim"'), NOTE+'\n<a name="dangling"></a>\n',
                 NOTE.replace('<a name="claim"></a>','<a name="Bad_ID"></a>'),
                 NOTE.replace('<a name="claim"></a>','<div id="claim"></div>'),

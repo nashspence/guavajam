@@ -54,6 +54,14 @@ def valid_timestamp(value) -> bool:
     except ValueError:
         return False
 
+def document_link(target: str) -> bool:
+    """Canonical relative document address; resolve in the complete work."""
+    path, marker, fragment = target.partition('#')
+    return ((path == '../manuscript.md' or
+             (path.endswith('.md') and bool(SLUG.fullmatch(path[:-3]))))
+            and (not marker or bool(SLUG.fullmatch(fragment))))
+
+
 def record_path(relative: Path) -> bool:
     parts = relative.parts
     return (len(parts) == 3 and parts[:2] == ("content", "supporting")
@@ -324,8 +332,8 @@ def parse_gfm_record(source, *, policy=None):
             if target.startswith('#'):
                 if target[1:] not in anchors:
                     raise AssetError('supporting link requires an existing explicit anchor: ' + target)
-            elif not valid_source_link(target):
-                raise AssetError('supporting links require an explicit local fragment, HTTPS or mailto URL')
+            elif not document_link(target) and not valid_source_link(target):
+                raise AssetError('supporting links require an explicit local fragment, same-edition document, HTTPS or mailto URL')
         if node.get('t') == 'Image' and not node['c'][2][0].startswith('https://'):
             raise AssetError('supporting images require the approved HTTPS asset origin')
     ast['blocks'] = blocks

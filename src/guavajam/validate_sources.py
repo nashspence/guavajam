@@ -641,7 +641,10 @@ def _validate_repository(root, paths, pandoc, *, enforce_version, inventory):
         if dest.is_file() and relative not in tracked:errors.append(issue(rel,'linked file is not tracked: '+target))
         if manuscript and kind=='Image' and not relative.is_relative_to(rel.parent/'assets'):
             errors.append(issue(rel,'manuscript images must be under '+str(rel.parent/'assets')))
-        if uri.fragment and inventory.contains(relative) and not inventory.has_anchor(relative, unquote(uri.fragment), stable_only=manuscript):
+        supporting_link = kind == 'Link' and record_path(rel) and bool(uri.path)
+        if supporting_link and not inventory.contains(relative):
+            errors.append(issue(rel, 'supporting link requires a declared document: '+target));continue
+        if uri.fragment and inventory.contains(relative) and not inventory.has_anchor(relative, unquote(uri.fragment), stable_only=manuscript or supporting_link):
             errors.append(issue(rel,'unresolved Markdown section link: '+target))
     if Path('content/manuscript.md') not in manuscripts:
         errors.append(issue(Path('content'), 'work directory requires manuscript.md'))

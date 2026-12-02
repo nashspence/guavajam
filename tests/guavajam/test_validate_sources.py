@@ -113,6 +113,21 @@ class StrictSourceTests(unittest.TestCase):
         errors = validate_repository(self.root, [self.source, notes])
         self.assertTrue(any("unresolved Markdown section link" in error for error in errors), errors)
 
+    def test_supporting_links_resolve_only_to_tracked_documents_and_explicit_anchors(self):
+        def note(title, body):
+            return '---\ntitle: '+title+'\n---\n\n'+body
+        a = 'content/supporting/guide.md'
+        b = 'content/supporting/contract.md'
+        leaf = note('Contract', '<a name="declared"></a>\n\n## Exact terms\n\n<a name="meaning"></a>\n\nMeaning.\n')
+        body = '<a name="next"></a>\n\n[Contract](contract.md#declared) and [manuscript](../manuscript.md#sec-1).\n'
+        self.assertEqual([], self.check(other={a: note('Guide', body), b: leaf}))
+        self.assertEqual([], self.check(other={a: note('Guide', body.replace('contract.md#declared', 'contract.md')), b: leaf}))
+        for wrong in ('contract.md#exact-terms', 'contract.md#missing', '../manuscript.md#missing'):
+            self.assert_bad('unresolved Markdown section link', other={a: note('Guide', body.replace('contract.md#declared', wrong)), b: leaf})
+        self.assert_bad('linked file is not tracked', other={a: note('Guide', body)})
+        for wrong in ('../other.md', 'contract.md?version=1', '../../README.md', '../record.json', '%63ontract.md'):
+            self.assert_bad('supporting links require', other={a: note('Guide', body.replace('contract.md#declared', wrong)), b: leaf})
+
     def test_notes_and_gfm_table(self):
         content = MANUSCRIPT + "A note[^ref].\n\n[^ref]: Context.\n\n| A | B |\n|---|---|\n| 1 | 2 |\n"
         self.assertEqual([], self.check(content))

@@ -19,6 +19,8 @@ from guavajam.publication_ref import PUBLICATION_REF
 from guavajam.resources import ROOT as RESOURCES
 from guavajam.validate_sources import validate_work_fields, validate_repository, parse_document
 from guavajam.source_ast import walk
+from guavajam.supporting_gfm import load_gfm_record, record_path
+from urllib.parse import urlsplit, unquote
 from guavajam import asset_policy, catalog
 import yaml
 
@@ -262,14 +264,37 @@ def check_work(root, *, require_clean_origin=True, verify_origin=None):
     errors = validate_repository(root, paths, enforce_version=True)
     if errors:
         raise ValueError('assembled documentation fails native source validation: ' + '; '.join(errors))
-    ast, errors = parse_document(root / 'content/manuscript.md', Path('content/manuscript.md'))
-    if errors or ast is None:
-        raise ValueError('documentation manuscript cannot be parsed')
-    links = {node['c'][2][0].split('#', 1)[0] for node in walk(ast['blocks']) if node.get('t') == 'Link'}
-    required = {'supporting/reference-command-' + name + '.md' for name in COMMANDS}
-    if not required <= links:
-        raise ValueError('authored manuscript must link every declared command reference')
+    check_reading_graph(root, paths)
     return manifest
+
+
+def check_reading_graph(root, paths):
+    """Derive reachability from reviewed ordinary document links."""
+    manuscript = Path('content/manuscript.md')
+    documents = {p for p in paths if p == manuscript or record_path(p)}
+    seen, pending = set(), [manuscript]
+    while pending:
+        path = pending.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        if path == manuscript:
+            ast, errors = parse_document(root / path, path)
+            if errors or ast is None:
+                raise ValueError('documentation manuscript cannot be parsed')
+        else:
+            ast, *_ = load_gfm_record(root / path, root=root)
+        for node in walk(ast['blocks']):
+            if node.get('t') != 'Link':
+                continue
+            uri = urlsplit(node['c'][2][0])
+            if uri.scheme or uri.netloc or not uri.path:
+                continue
+            destination = (root / path.parent / unquote(uri.path)).resolve().relative_to(root)
+            if destination in documents and destination not in seen:
+                pending.append(destination)
+    if documents != seen:
+        raise ValueError('unreachable documentation: ' + ', '.join(map(str, sorted(documents - seen))))
 
 
 def main(argv=None):
