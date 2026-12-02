@@ -113,13 +113,18 @@ def run(repo, *, port=8082, site_origin=None):
         return subprocess.run(argv, check=False).returncode
 
 
-def main(argv=None):
-    parser=argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser=argparse.ArgumentParser(prog=prog, description=__doc__)
     from .icons import normalize_site_origin
-    parser.add_argument('--repo', default='.')
+    parser.add_argument('--repo', default='.', help="Path to the source Git repository.")
     parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
-    parser.add_argument('--port', type=int, default=8082)
-    args=parser.parse_args(argv)
+    parser.add_argument('--port', type=int, default=8082, help="Local preview service port.")
+    return parser
+
+
+def main(argv=None):
+    parser = argument_parser()
+    args = parser.parse_args(argv)
     try:
         return run(args.repo, port=args.port, site_origin=args.site_origin)
     except (AssetError, OSError, subprocess.SubprocessError):

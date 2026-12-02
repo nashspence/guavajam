@@ -1,4 +1,4 @@
-"""Trusted developer qualification of one exact accepted core documentation edition."""
+"""Trusted developer qualification of one exact accepted public-surface documentation edition."""
 from contextlib import contextmanager
 from pathlib import Path
 import json
@@ -113,7 +113,7 @@ def inspect_documentation(software_revision, repo, edition, allowed_signers, *, 
         raise ValueError('software source changed during documentation qualification')
     return {'edition': edition, 'accepted_tip': catalog['tip'], 'publication_ref': PUBLICATION_REF,
             'content_tree': next(e['tree'] for e in catalog['editions'] if e['revision'] == edition),
-            'scope': reference.SCOPE, 'component': 'guavajam', 'origin': origin_evidence,
+            'scope': reference.SCOPE, 'components': sorted(manifest['facts']['distributions']), 'origin': origin_evidence,
             'applicability': {'software_revision': software_revision, 'software_tree': selected['tree'],
                               'basis': 'identical-software-tree' if selected['tree'] == origin_evidence['tree']
                                        else 'native-facts-behavior-and-review',

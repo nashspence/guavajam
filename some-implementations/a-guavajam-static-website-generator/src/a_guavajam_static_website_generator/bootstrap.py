@@ -49,12 +49,17 @@ def bootstrap(settings, output, *, local=False):
                              configure_remote=None, finish=finish)
 
 
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser.add_argument('kind', choices=('index',), help="Initialize a new index repository.")
+    parser.add_argument('--env', type=Path, required=True, help="Explicit configuration environment file.")
+    parser.add_argument('--output', type=Path, help="Destination for the new local index repository.")
+    parser.add_argument('--local', action='store_true', help="Initialize locally, without GitHub operations.")
+    return parser
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('kind', choices=('index',))
-    parser.add_argument('--env', type=Path, required=True)
-    parser.add_argument('--output', type=Path)
-    parser.add_argument('--local', action='store_true')
+    parser = argument_parser()
     args = parser.parse_args(argv)
     try:
         bootstrap(args.env, args.output, local=args.local)

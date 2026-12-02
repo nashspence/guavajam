@@ -25,6 +25,11 @@ class DocumentationPublicationTests(unittest.TestCase):
         (supporting / 'contract.md').write_text(
             '---\ntitle: Public contract\n---\n\n<a name="obligation"></a>\n\n'
             'Every accepted edition preserves its exact committed source.\n')
+        (supporting / 'guide.md').write_text(
+            '---\ntitle: Read the contract\nabstract: A guide to exact obligations.\n'
+            'metadata:\n  Kind: Guide\n  Topic: Publication\n---\n\n<a name="metadata"></a>\n\n'
+            '<a name="continue"></a>\n\n[Read the contract](contract.md#obligation) and '
+            '[return to the manuscript](../manuscript.md).\n')
         first = p.publish('Publish the contract')
         p.source('Project Documentation',
                  'See [the clarified contract](supporting/contract.md#obligation).')
@@ -45,6 +50,10 @@ class DocumentationPublicationTests(unittest.TestCase):
                           (reader / 'index.html').read_text())
             self.assertIn('id="obligation"',
                           (reader / 'supporting/contract.html').read_text())
+            guide = (reader / 'supporting/guide.html').read_text()
+            self.assertIn('href="contract.html#obligation"', guide)
+            self.assertIn('href="../index.html"', guide)
+            self.assertIn('id="metadata"', guide)
             source = reader / 'supporting/contract.gfm'
             self.assertEqual(p.git('show', revision + ':content/supporting/contract.md'),
                              source.read_text().strip())

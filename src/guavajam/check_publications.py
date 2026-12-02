@@ -67,11 +67,11 @@ def check(root, base=None, *, online=True, all_history=False, require_retention=
 
 def argument_parser(prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
-    parser.add_argument('--ref', default=PUBLICATION_REF)
-    parser.add_argument('--base', default=os.environ.get('GUAVAJAM_BASE_SHA', ''))
-    parser.add_argument('--offline', action='store_true')
-    parser.add_argument('--all', action='store_true', dest='all_history')
-    parser.add_argument('--require-retention', action='store_true')
+    parser.add_argument('--ref', default=PUBLICATION_REF, help="Publication history ref to inspect.")
+    parser.add_argument('--base', default=os.environ.get('GUAVAJAM_BASE_SHA', ''), help="Exact previous accepted tip; may be supplied by GUAVAJAM_BASE_SHA.")
+    parser.add_argument('--offline', action='store_true', help="Verify source and signatures without public asset requests.")
+    parser.add_argument('--all', action='store_true', dest='all_history', help="Inspect the complete selected history.")
+    parser.add_argument('--require-retention', action='store_true', help="Require current verified Object Lock protection for every asset.")
     return parser
 
 

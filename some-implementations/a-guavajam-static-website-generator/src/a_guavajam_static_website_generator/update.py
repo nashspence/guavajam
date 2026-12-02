@@ -258,18 +258,23 @@ def update(repo, output=Path('.build/site'), *, ref=PUBLICATION_REF, remote='ori
                 'site': str(root / 'current'), 'publications': len(evidence['publications'])}
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--repo', type=Path, required=True)
-    parser.add_argument('--output', type=Path, default=Path('.build/site'))
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
+    parser.add_argument('--repo', type=Path, required=True, help="Path to the source Git repository.")
+    parser.add_argument('--output', type=Path, default=Path('.build/site'), help="Managed root for cached and currently selected site generations.")
     parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
-    parser.add_argument('--ref', default=PUBLICATION_REF)
-    parser.add_argument('--remote', default='origin')
+    parser.add_argument('--ref', default=PUBLICATION_REF, help="Publication history ref to update.")
+    parser.add_argument('--remote', default='origin', help="Remote supplying the selected ref.")
     parser.add_argument('--no-fetch', action='store_true', help='read the selected local branch, e.g. an independently refreshed mirror')
     parser.add_argument('--rebuild', action='store_true', help='requalify views without using the private render cache')
     trust = parser.add_mutually_exclusive_group()
-    trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[])
-    trust.add_argument('--ssh-allowed-signers', type=Path)
+    trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[], help="Externally trusted GPG fingerprint; repeat for multiple trusted signers.")
+    trust.add_argument('--ssh-allowed-signers', type=Path, help="External SSH allowed-signers policy file.")
+    return parser
+
+
+def main(argv=None):
+    parser = argument_parser()
     args = parser.parse_args(argv)
     if not args.trusted_gpg_fingerprint and args.ssh_allowed_signers is None:
         if os.environ.get('TRUSTED_GPG_FINGERPRINT') and os.environ.get('SSH_ALLOWED_SIGNERS'):

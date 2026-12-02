@@ -429,37 +429,31 @@ def render(repo: Path, sha: str, output: Path, *, fingerprints=(), allowed_signe
     return count
 
 
-def main(argv=None):
-    argv = list(sys.argv[1:] if argv is None else argv)
-    if argv[:1] == ['init']:
-        from .bootstrap import main as init_main
-        return init_main(argv[1:])
-    if argv[:1] == ['preview-docker']:
-        from .preview_docker import main as docker_main
-        return docker_main(argv[1:])
-    if argv[:1] == ['index']:
-        from .index import main as index_main
-        return index_main(argv[1:])
-    if argv[:1] == ['preview']:
-        from .preview import main as preview_main
-        return preview_main(argv[1:])
-    if argv[:1] == ['update']:
-        from .update import main as update_main
-        return update_main(argv[1:])
-    if argv[:1] == ['site']:
-        from .site import main as site_main
-        return site_main(argv[1:])
-    if argv[:1] == ['render']:
-        argv = argv[1:]
-    p=argparse.ArgumentParser(description=__doc__, epilog="Use a-guavajam-static-website-generator site --help for one work and a-guavajam-static-website-generator index --help for a collection.")
-    p.add_argument('--repo',required=True, type=Path)
-    p.add_argument('--revision',required=True)
-    p.add_argument('--output',required=True,type=Path)
+COMMANDS = {'init': 'bootstrap', 'preview-docker': 'preview_docker', 'index': 'index',
+            'preview': 'preview', 'update': 'update', 'site': 'site', 'render': 'renderer'}
+
+
+def argument_parser(prog=None):
+    p=argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use a-guavajam-static-website-generator site --help for one work and a-guavajam-static-website-generator index --help for a collection.")
+    p.add_argument('--repo',required=True, type=Path, help="Path to the source Git repository.")
+    p.add_argument('--revision',required=True, help="Full exact commit to render.")
+    p.add_argument('--output',required=True,type=Path, help="New destination for the edition view.")
     p.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
     trust=p.add_mutually_exclusive_group(required=True)
-    trust.add_argument('--trusted-gpg-fingerprint',action='append',default=[])
-    trust.add_argument('--ssh-allowed-signers',type=Path)
-    trust.add_argument('--unsigned-preview',action='store_true')
+    trust.add_argument('--trusted-gpg-fingerprint',action='append',default=[], help="Externally trusted GPG fingerprint; repeat for multiple trusted signers.")
+    trust.add_argument('--ssh-allowed-signers',type=Path, help="External SSH allowed-signers policy file.")
+    trust.add_argument('--unsigned-preview',action='store_true', help="Render explicitly unverified draft source, never public publication.")
+    return p
+
+
+def main(argv=None):
+    import importlib
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in COMMANDS:
+        command = argv.pop(0)
+        if command != 'render':
+            return importlib.import_module('.' + COMMANDS[command], __package__).main(argv)
+    p = argument_parser()
     args=p.parse_args(argv)
     try:
         number=render(args.repo,args.revision,args.output,

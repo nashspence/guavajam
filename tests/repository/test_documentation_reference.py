@@ -41,19 +41,25 @@ class DocumentationReferenceTests(unittest.TestCase):
         target = self.generate()
         facts = {'schema': 'guavajam.work.v1', 'title': 'Synthetic core documentation',
                  'author': 'Example Author', 'language': 'en', 'rights': 'Apache-2.0'}
-        links = '\n'.join('- [Native ' + name + '](supporting/reference-command-' + name + '.md#usage)'
-                          for name in reference.COMMANDS)
-        manuscript = '---\n' + yaml.safe_dump(facts, sort_keys=False) + '---\n\n<a id="commands"></a>\n## Native command references\n\n' + links + '\n'
+        generated = sorted((target / 'content/supporting').glob('reference-*.md'))
+        links = '\n'.join('- [Reference](' + p.name + ')' for p in generated)
+        guide = target / 'content/supporting/guide.md'
+        guide.write_text('---\ntitle: Native references\n---\n\n<a name="references"></a>\n\n' + links + '\n')
+        manuscript = '---\n' + yaml.safe_dump(facts, sort_keys=False) + '---\n\n<a id="commands"></a>\n## Native command references\n\n' + '[Guide](supporting/guide.md#references)\n'
         (target / 'content/manuscript.md').write_text(manuscript)
         paths = [p.relative_to(target) for p in (target / 'content').rglob('*') if p.is_file()]
         self.assertEqual([], validate_repository(target, paths, enforce_version=True))
         manifest = reference.check_work(target, require_clean_origin=False)
         self.assertEqual(set(reference.COMMANDS), set(manifest['facts']['commands']))
-        self.assertEqual(len(reference.COMMANDS) + 1, len(manifest['files']))
+        self.assertEqual(len(generated), len(manifest['files']))
+        self.assertEqual(set(reference.GENERATOR_TOPICS), set(manifest['facts']['optional']['generator']))
+        self.assertEqual(4, len(manifest['facts']['distributions']))
+        for path in generated:
+            self.assertIn('metadata:', path.read_text())
+            self.assertNotIn('==SUPPRESS==', path.read_text())
         self.assertEqual('working-copy', manifest['origin']['kind'])
-        source = target / 'content/manuscript.md'
-        source.write_text(source.read_text().replace(links.splitlines()[0], 'An unlinked command.'))
-        with self.assertRaisesRegex(ValueError, 'every declared command'):
+        guide.write_text(guide.read_text().replace(links.splitlines()[0], '- An unlinked reference.'))
+        with self.assertRaisesRegex(ValueError, 'unreachable documentation'):
             reference.check_work(target, require_clean_origin=False)
         with self.assertRaisesRegex(ValueError, 'clean software provenance'):
             reference.check_generated(target)
@@ -99,14 +105,14 @@ class DocumentationReferenceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):reference.check_generated(target, require_clean_origin=False)
         path.write_bytes(original)
 
-    def test_native_facts_ignore_runtime_environment_and_have_no_optional_authority(self):
+    def test_native_facts_ignore_runtime_environment_and_preserve_component_ownership(self):
         before = reference.native_facts()
         with patch.dict(os.environ, {'GUAVAJAM_BASE_SHA': 'f' * 40, 'GH_TOKEN': 'synthetic-never-emit'}):
             self.assertEqual(before, reference.native_facts())
         self.assertNotIn('synthetic-never-emit', json.dumps(before))
         self.assertEqual('guavajam', before['package']['name'])
         self.assertEqual({'guavajam'}, set(before['package']['entry_points']))
-        self.assertEqual('guavajam.core.cli.v1', before['scope'])
+        self.assertEqual('guavajam.public-surface.v1', before['scope'])
 
     def test_clean_source_identity_requires_exact_native_git_state(self):
         repo = self.root / 'software';repo.mkdir()

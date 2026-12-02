@@ -1,4 +1,4 @@
-"""Generate/check inert core references from native owners; never publish or sign."""
+"""Generate/check inert public-surface references from native owners; never publish or sign."""
 from pathlib import Path
 import argparse
 from contextlib import contextmanager
@@ -19,12 +19,56 @@ from guavajam.publication_ref import PUBLICATION_REF
 from guavajam.resources import ROOT as RESOURCES
 from guavajam.validate_sources import validate_work_fields, validate_repository, parse_document
 from guavajam.source_ast import walk
+from guavajam.supporting_gfm import load_gfm_record, record_path
+from guavajam.supporting_metadata import document_frontmatter
+from guavajam.validate_sources import META_REQUIRED, META_OPTIONAL
+from guavajam.subject_metadata import SUBJECT_FIELDS
+from guavajam.media import REQUIRED as MEDIA_REQUIRED, VIDEO as MEDIA_VIDEO
+from guavajam.gateway_index import FIELDS as ASSET_FIELDS
+from workspace import PROJECTS, PYTHON_PROJECTS, MODULES, GENERATOR_NAME, EXTRACTOR_NAME, ARCHIVER_NAME
+from urllib.parse import urlsplit, unquote
 from guavajam import asset_policy, catalog
 import yaml
 
 SCHEMA = 'guavajam.documentation-reference.v1'
-SCOPE = 'guavajam.core.cli.v1'
+SCOPE = 'guavajam.public-surface.v1'
 MANIFEST = 'content/guavajam-reference.json'
+
+
+# Editorial placement, not a duplicate of native argument definitions.
+TOPICS = {
+    'init': ['Source', 'Setup'], 'resources': ['Source', 'Setup'],
+    'validate-sources': ['Source'], 'publication-prepare': ['Publication', 'Assets'],
+    'publication-check': ['Publication', 'Trust'], 'check-publications': ['Publication', 'Trust'],
+    'catalog-export': ['Publication', 'Trust'], 'prepare-asset': ['Assets'],
+    'asset-pin': ['Assets', 'Custody'], 'assets-qualify': ['Assets', 'Custody'],
+    'verify-assets': ['Assets'], 'assets': ['Assets', 'Custody'],
+    'assets-release': ['Assets', 'Publication', 'Custody'], 'asset-workflow': ['Assets', 'Custody'],
+    'asset-policy': ['Assets', 'Custody'], 'gateway': ['Assets', 'Delivery'],
+    'archive': ['Preservation', 'Trust'],
+}
+GENERATOR_TOPICS = {
+    'init': ['Discovery', 'Setup'], 'render': ['Reading', 'Trust'],
+    'site': ['Reading', 'Publication'], 'update': ['Reading', 'Publication'],
+    'index': ['Discovery', 'Trust'], 'preview': ['Reading', 'Custody'],
+    'preview-docker': ['Reading', 'Custody'],
+}
+
+
+def optional_facts():
+    # Developer tooling reads each existing owner without changing installed dependencies.
+    for name in (GENERATOR_NAME, EXTRACTOR_NAME):
+        sys.path.insert(0, str(PYTHON_PROJECTS[name] / 'src'))
+    try:
+        generator = importlib.import_module(MODULES[GENERATOR_NAME] + '.renderer')
+        commands = {name: parser_facts(importlib.import_module(MODULES[GENERATOR_NAME] + '.' + module)
+                                       .argument_parser(prog=GENERATOR_NAME + ' ' + name))
+                    for name, module in generator.COMMANDS.items()}
+        extractor = parser_facts(importlib.import_module(MODULES[EXTRACTOR_NAME] + '.extractor')
+                                 .argument_parser(prog=EXTRACTOR_NAME))
+    finally:
+        del sys.path[:2]
+    return {'generator': commands, 'extractor': extractor}
 
 
 def encoded(value):
@@ -68,23 +112,40 @@ def parser_facts(parser):
                           'default': plain(action.default),
                           'choices': None if action.choices is None else list(action.choices),
                           'type': getattr(action.type, '__name__', None),
-                          'help': action.help})
-    return {'help': parser.format_help(), 'arguments': arguments, 'subcommands': commands}
+                          'help': action.help,
+                          'repeatable': isinstance(action, (argparse._AppendAction, argparse._AppendConstAction))})
+    groups = [{'required': group.required,
+               'members': [a.option_strings or [a.dest] for a in group._group_actions]}
+              for group in parser._mutually_exclusive_groups]
+    return {'description': ' '.join((parser.description or '').split()),
+            'usage': parser.format_usage().strip(), 'arguments': arguments,
+            'groups': groups, 'subcommands': commands}
 
 
 def native_facts():
     with parser_environment():
         commands = {name: parser_facts(importlib.import_module('guavajam.' + module).argument_parser(
                     prog='guavajam ' + name)) for name, module in COMMANDS.items()}
+        optional = optional_facts()
     sample = yaml.safe_load((RESOURCES / 'templates/work/manuscript.md').read_text().split('---', 2)[1])
     if validate_work_fields(Path('content/manuscript.md'), sample):
         raise ValueError('packaged work metadata fails the native validator')
     package = tomllib.loads((ROOT / 'pyproject.toml').read_text())['project']
-    return {'scope': SCOPE, 'package': {'name': package['name'], 'version': package['version'],
+    distributions = {}
+    for name, path in PYTHON_PROJECTS.items():
+        data = tomllib.loads((path / 'pyproject.toml').read_text())['project']
+        distributions[name] = {k: data[k] for k in ('version', 'requires-python', 'dependencies', 'scripts')}
+    browser = json.loads((PROJECTS[ARCHIVER_NAME] / 'src/manifest.json').read_text())
+    distributions[ARCHIVER_NAME] = {k: browser[k] for k in ('version', 'minimum_chrome_version', 'manifest_version', 'permissions')}
+    return {'scope': SCOPE, 'optional': optional, 'distributions': distributions,
+            'package': {'name': package['name'], 'version': package['version'],
             'entry_points': package['scripts']}, 'commands': commands,
             'source': {'work_schema': sample['schema'], 'rights': sorted(RIGHTS),
                        'work_identifiers': sorted(WORK_IDS), 'publication_ref': PUBLICATION_REF,
-                       'catalog_schema': catalog.SCHEMA},
+                       'catalog_schema': catalog.SCHEMA, 'required_metadata': sorted(META_REQUIRED),
+                       'optional_metadata': sorted(META_OPTIONAL), 'subject_fields': sorted(SUBJECT_FIELDS),
+                       'media_required': sorted(MEDIA_REQUIRED), 'media_video_fields': sorted(MEDIA_VIDEO),
+                       'asset_pin_fields': sorted(ASSET_FIELDS)},
             'assets': {'image_mime_types': asset_policy.MIME,
                        'max_image_bytes': asset_policy.MAX_BYTES,
                        'max_assets': asset_policy.MAX_ASSETS,
@@ -125,43 +186,101 @@ def block(anchor, text):
     return '<a name="' + anchor + '"></a>\n\n' + text + '\n\n'
 
 
-def document(title, abstract, body):
-    return ('---\n' + yaml.safe_dump({'title': title, 'abstract': abstract}, sort_keys=False) + '---\n\n' + body.rstrip() + '\n').encode()
+def document(title, abstract, body, *, topics, component):
+    metadata = [('Kind', 'Contract'), ('Topic', topics), ('Component', component)]
+    return (document_frontmatter(title, abstract=abstract, metadata=metadata)
+            + '<a name="metadata"></a>\n\n' + body.rstrip() + '\n').encode()
 
 
 def table_cell(value):
-    if value is None:
-        return '—'
     return str(value).replace('|', r'\|').replace('\n', ' ')
 
 
-def command_blocks(facts, prefix=''):
-    body = block(prefix + 'usage', '```text\n' + facts['help'].rstrip() + '\n```')
-    rows = ['| Argument | Required | Default | Choices | Type |', '| --- | --- | --- | --- | --- |']
+def literal(value):
+    if isinstance(value, list):
+        return ', '.join(literal(v) for v in value) or '—'
+    if value is None or value == argparse.SUPPRESS:
+        return '—'
+    if isinstance(value, bool):
+        return 'yes' if value else 'no'
+    return '`' + table_cell(value) + '`'
+
+
+def command_blocks(facts, prefix='', level=2):
+    body = block(prefix + 'usage', '```text\n' + facts['usage'] + '\n```')
+    members = {tuple(names) for group in facts['groups'] for names in group['members']}
+    rows = ['| Argument | Meaning | Requirement | Default | Choices |',
+            '| --- | --- | --- | --- | --- |']
     for a in facts['arguments']:
-        rows.append('| ' + ' | '.join(table_cell(v) for v in [', '.join(a['names']),
-                    'yes' if a['required'] else 'no', a['default'],
-                    None if a['choices'] is None else ', '.join(a['choices']), a['type']]) + ' |')
-    body += block(prefix + 'arguments', '\n'.join(rows))
+        if '-h' in a['names'] or a['help'] == argparse.SUPPRESS:
+            continue
+        requirement = ('See alternatives' if tuple(a['names']) in members else
+                       'Required' if a['required'] else 'Optional')
+        if a['repeatable']:
+            requirement += '; repeatable'
+        rows.append('| ' + ' | '.join([', '.join(literal(n) for n in a['names']),
+                    table_cell(a['help'] or '—'), requirement, literal(a['default']),
+                    literal(a['choices'])]) + ' |')
+    if len(rows) > 2:
+        body += block(prefix + 'arguments', '\n'.join(rows))
+    for i, group in enumerate(facts['groups'], 1):
+        body += block(prefix + 'alternatives-' + str(i),
+                      ('Choose exactly one of ' if group['required'] else 'Choose at most one of ')
+                      + '; '.join(' or '.join(literal(n) for n in names) for names in group['members']) + '.')
     for name, child in facts['subcommands'].items():
-        body += block('command-' + name + '-section', '## Subcommand: ' + name)
-        body += command_blocks(child, name + '-')
+        body += block(prefix + name + '-section', '#' * level + ' ' + name)
+        if child['description']:
+            body += block(prefix + name + '-purpose', child['description'])
+        body += command_blocks(child, prefix + name + '-', level + 1)
     return body
 
 
 def generated_files(facts):
     files = {}
+    def command_reference(prefix, name, command, topics, component):
+        title = component + ' ' + name if name else component
+        abstract = command['description'] or 'Command invocation and accepted arguments.'
+        path = 'content/supporting/' + prefix + (name + '.md' if name else '.md')
+        files[path] = document(title, abstract, command_blocks(command), topics=topics, component=component)
+    if set(TOPICS) != set(facts['commands']) or set(GENERATOR_TOPICS) != set(facts['optional']['generator']):
+        raise ValueError('assign every native command to an editorial topic')
     for name, command in facts['commands'].items():
-        body = block('scope', 'Generated from the native `guavajam ' + name +
-                     '` parser. This reference describes syntax; the manuscript explains tasks, trust, outputs and failures.')
-        body += command_blocks(command)
-        files['content/supporting/reference-command-' + name + '.md'] = document(
-            'guavajam ' + name, 'Native command syntax and parser defaults.', body)
-    body = block('scope', 'Generated from core package metadata, constants and a work sample checked by the native validator. '
-                 'This is the declared core CLI scope; optional implementations own their commands and behavior.')
-    body += block('facts', '```json\n' + encoded({k: v for k, v in facts.items() if k != 'commands'}).decode().rstrip() + '\n```')
+        command_reference('reference-command-', name, command, TOPICS[name], 'guavajam')
+    for name, command in facts['optional']['generator'].items():
+        command_reference('reference-generator-', name, command, GENERATOR_TOPICS[name], GENERATOR_NAME)
+    command_reference('reference-extractor', '', facts['optional']['extractor'], ['Conversation', 'Source'], EXTRACTOR_NAME)
+    fields = facts['source']
+    rows = ['| Declaration | Native values |', '| --- | --- |']
+    for label, key in [('Work format', 'work_schema'), ('Publication ref', 'publication_ref'),
+                       ('Catalog format', 'catalog_schema'), ('Required work fields', 'required_metadata'),
+                       ('Additional work fields', 'optional_metadata'), ('Rights', 'rights'),
+                       ('Work identifiers', 'work_identifiers'), ('Subject fields', 'subject_fields'),
+                       ('Media fields', 'media_required'), ('Video-specific fields', 'media_video_fields'),
+                       ('Asset pin fields', 'asset_pin_fields')]:
+        rows.append('| ' + label + ' | ' + literal(fields[key]) + ' |')
+    body = block('facts', '\n'.join(rows))
+    assets = facts['assets']
+    body += block('asset-limits', 'Image bytes: ' + str(assets['max_image_bytes']) +
+                  '; asset count: ' + str(assets['max_assets']) + '; aggregate bytes: ' +
+                  str(assets['max_total_bytes']) + '. See the asset contract for scope and media exceptions.')
+    body += block('image-types', '| Extension | Media type |\n| --- | --- |\n' +
+                  '\n'.join('| ' + literal(ext) + ' | ' + literal(mime) + ' |'
+                            for ext, mime in sorted(assets['image_mime_types'].items())))
     files['content/supporting/reference-source-contract.md'] = document(
-        'Core source and package facts', 'Native core constants and validated metadata vocabulary.', body)
+        'Native source declarations', 'The current source vocabulary and bounded image declarations used by the native validators.',
+        body, topics=['Source', 'Assets'], component='guavajam')
+    rows = ['| Distribution | Version | Runtime |', '| --- | --- | --- |']
+    for name, data in sorted(facts['distributions'].items()):
+        runtime = ('Chrome ' + data['minimum_chrome_version'] + ' or later' if 'minimum_chrome_version' in data
+                   else 'Python ' + data['requires-python'])
+        rows.append('| ' + literal(name) + ' | ' + literal(data['version']) + ' | ' + table_cell(runtime) + ' |')
+    body = block('versions', '\n'.join(rows))
+    browser = facts['distributions'][ARCHIVER_NAME]
+    body += block('browser-permissions', 'Browser manifest version ' + str(browser['manifest_version']) +
+                  '; declared permissions: ' + literal(browser['permissions']) + '.')
+    files['content/supporting/reference-distributions.md'] = document(
+        'Software distributions', 'Coordinated software version, distribution names, runtime requirements and browser permissions.',
+        body, topics=['Software'], component=list(facts['distributions']))
     return files
 
 
@@ -262,14 +381,37 @@ def check_work(root, *, require_clean_origin=True, verify_origin=None):
     errors = validate_repository(root, paths, enforce_version=True)
     if errors:
         raise ValueError('assembled documentation fails native source validation: ' + '; '.join(errors))
-    ast, errors = parse_document(root / 'content/manuscript.md', Path('content/manuscript.md'))
-    if errors or ast is None:
-        raise ValueError('documentation manuscript cannot be parsed')
-    links = {node['c'][2][0].split('#', 1)[0] for node in walk(ast['blocks']) if node.get('t') == 'Link'}
-    required = {'supporting/reference-command-' + name + '.md' for name in COMMANDS}
-    if not required <= links:
-        raise ValueError('authored manuscript must link every declared command reference')
+    check_reading_graph(root, paths)
     return manifest
+
+
+def check_reading_graph(root, paths):
+    """Derive reachability from reviewed ordinary document links."""
+    manuscript = Path('content/manuscript.md')
+    documents = {p for p in paths if p == manuscript or record_path(p)}
+    seen, pending = set(), [manuscript]
+    while pending:
+        path = pending.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        if path == manuscript:
+            ast, errors = parse_document(root / path, path)
+            if errors or ast is None:
+                raise ValueError('documentation manuscript cannot be parsed')
+        else:
+            ast, *_ = load_gfm_record(root / path, root=root)
+        for node in walk(ast['blocks']):
+            if node.get('t') != 'Link':
+                continue
+            uri = urlsplit(node['c'][2][0])
+            if uri.scheme or uri.netloc or not uri.path:
+                continue
+            destination = (root / path.parent / unquote(uri.path)).resolve().relative_to(root)
+            if destination in documents and destination not in seen:
+                pending.append(destination)
+    if documents != seen:
+        raise ValueError('unreachable documentation: ' + ', '.join(map(str, sorted(documents - seen))))
 
 
 def main(argv=None):
@@ -291,7 +433,7 @@ def main(argv=None):
             check_work(args.source, require_clean_origin=not args.allow_working_copy)
     except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         parser.exit(1, 'Documentation reference failed: ' + str(exc) + '\n')
-    print('Core documentation reference:', args.operation, 'passed')
+    print('Documentation reference:', args.operation, 'passed')
 
 
 if __name__ == '__main__':

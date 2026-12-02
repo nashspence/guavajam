@@ -48,8 +48,7 @@ class ArtifactDocumentationTests(unittest.TestCase):
         shutil.copytree(generated / 'content', cls.publisher.repo / 'content')
         facts = {'schema': 'guavajam.work.v1', 'title': 'Artifact qualification documentation',
                  'author': 'Example Author', 'language': 'en', 'rights': 'Apache-2.0'}
-        links = '\n'.join('- [Native ' + name + '](supporting/reference-command-' + name + '.md#usage)'
-                          for name in reference.COMMANDS)
+        links = '\n'.join('- [Reference](supporting/' + p.name + ')' for p in sorted((generated / 'content/supporting').glob('reference-*.md')))
         cls.manuscript = '---\n' + yaml.safe_dump(facts, sort_keys=False) + '---\n\n<a id="commands"></a>\n## Tasks and commands\n\n' + links + '\n'
         (cls.publisher.repo / 'content/manuscript.md').write_text(cls.manuscript)
         # Neither executable content nor repository configuration may choose tools.
@@ -83,7 +82,7 @@ class ArtifactDocumentationTests(unittest.TestCase):
     def payload(self, **changes):
         values = {'software_revision': self.selected, 'repo': str(self.publisher.repo),
                   'edition': self.edition, 'allowed_signers': str(self.publisher.allowed_signers),
-                  'review': 'Core CLI scope, references and behavior reviewed; only README changed.'}
+                  'review': 'Public-surface references and behavior reviewed; only README changed.'}
         values.update(changes)
         return values
 
@@ -162,7 +161,7 @@ class ArtifactDocumentationTests(unittest.TestCase):
                     data['origin']['revision'] = self.edition
                     manifest_path.write_bytes(reference.encoded(data))
                 candidate = self.publisher.publish('Signed candidate with ' + case + ' reference evidence')
-                expected = {'missing': 'generated reference output', 'extra': 'generated reference output',
+                expected = {'missing': 'broken local link', 'extra': 'generated reference output',
                             'altered': 'altered generated reference', 'stale': 'stale native reference facts',
                             'origin': 'native check git failed'}[case]
                 self.inspect(edition=candidate, expect=expected)
@@ -180,7 +179,7 @@ class ArtifactDocumentationTests(unittest.TestCase):
         self.assertEqual(self.selected, documentation['applicability']['software_revision'])
         self.assertEqual('native-facts-behavior-and-review', documentation['applicability']['basis'])
         self.assertEqual({'guavajam', 'documentation-reference'}, {c['name'] for c in documentation['native_behavior']})
-        self.assertEqual(18, len(documentation['generated_files']))
+        self.assertEqual(len(reference.generated_files(reference.native_facts())), len(documentation['generated_files']))
         self.assertEqual(2, len(evidence['artifacts']))
         for name, record in evidence['artifacts'].items():
             self.assertEqual(hashlib.sha256((output / name).read_bytes()).hexdigest(), record['sha256'])
@@ -203,9 +202,12 @@ class ArtifactDocumentationTests(unittest.TestCase):
 
     def test_archiver_remains_independent_and_output_custody_is_enforced(self):
         output = self.root / 'prepared-archiver'
-        self.prepare(output, package=ARCHIVER_NAME, docs=False)
+        self.assertNotEqual(0, self.prepare(output, package=ARCHIVER_NAME, docs=False, check=False).returncode)
+        self.assertFalse(output.exists())
+        self.prepare(output, package=ARCHIVER_NAME)
         evidence = json.loads((output / 'EVIDENCE.json').read_bytes())
-        self.assertIsNone(evidence['documentation'])
+        self.assertEqual(self.edition, evidence['documentation']['edition'])
+        self.assertIn(ARCHIVER_NAME, evidence['documentation']['components'])
         self.assertEqual([ARCHIVER_NAME], evidence['packages'])
         self.assertEqual(1, len(evidence['artifacts']))
         self.assertNotEqual(0, self.prepare(self.software / 'inside-source', docs=False, check=False).returncode)
@@ -217,6 +219,8 @@ class ArtifactDocumentationTests(unittest.TestCase):
         # GitHub dispatch and trust choices are part of the artifact authority boundary.
         workflow = yaml.safe_load((ROOT / '.github/workflows/prepare-release.yml').read_text())
         self.assertEqual({'contents': 'read'}, workflow['permissions'])
+        dispatch = workflow.get('on', workflow.get(True))['workflow_dispatch']
+        self.assertIs(True, dispatch['inputs']['documentation_edition']['required'])
         job = workflow['jobs']['prepare']
         self.assertEqual("github.ref == 'refs/heads/main'", job['if'])
         checkout = next(s for s in job['steps'] if s.get('uses', '').startswith('actions/checkout@'))

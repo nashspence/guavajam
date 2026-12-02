@@ -33,7 +33,7 @@ def prepare(repo, revision, *, store=None, require_retention=False):
 
 def argument_parser(prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
-    parser.add_argument('--revision', required=True)
+    parser.add_argument('--revision', required=True, help="Exact committed draft revision.")
     parser.add_argument('--require-retention', action='store_true', help='Require current, verified Object Lock protection for every asset')
     return parser
 

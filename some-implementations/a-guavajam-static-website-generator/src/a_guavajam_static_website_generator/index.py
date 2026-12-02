@@ -333,16 +333,21 @@ def build_pages(index, trust_file, output, previous_state, state_output, *, site
     return {'repositories': len(urls), 'output': str(destination), 'checkpoint': str(state_file)}
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     from .icons import normalize_site_origin
-    parser.add_argument('--index', required=True)
+    parser.add_argument('--index', required=True, help="Public index URL or local YAML index.")
     parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
-    parser.add_argument('--trust', required=True, type=Path)
-    parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--trust', required=True, type=Path, help="External per-repository trust policy file.")
+    parser.add_argument('--output', required=True, type=Path, help="Destination for the verified collection view.")
     parser.add_argument('--pages', action='store_true', help='Build a static GitHub Pages artifact')
-    parser.add_argument('--previous-state', type=Path)
-    parser.add_argument('--state-output', type=Path)
+    parser.add_argument('--previous-state', type=Path, help="Previously retained Pages checkpoint.")
+    parser.add_argument('--state-output', type=Path, help="Destination for the verified next Pages checkpoint.")
+    return parser
+
+
+def main(argv=None):
+    parser = argument_parser()
     args = parser.parse_args(argv)
     if args.pages and (not args.previous_state or not args.state_output):
         parser.error('--pages requires --previous-state and --state-output')

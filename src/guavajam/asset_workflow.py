@@ -95,7 +95,7 @@ def retire(root, repo, branch, expected, token):
 
 def argument_parser(prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
-    parser.add_argument("command", choices=["request-gc", "request-retire", "retire"])
+    parser.add_argument("command", choices=["request-gc", "request-retire", "retire"], help="Request maintenance or retire an exact reviewed branch in Actions.")
     return parser
 
 

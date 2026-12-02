@@ -11,8 +11,8 @@ EXPORTS = {'credentials': 'storage/credentials.env.example',
 
 def argument_parser(prog=None):
     parser = argparse.ArgumentParser(prog=prog, description=__doc__)
-    parser.add_argument('name', choices=EXPORTS)
-    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('name', choices=EXPORTS, help="Name of an installed optional resource.")
+    parser.add_argument('--output', type=Path, required=True, help="New destination path for the resource.")
     return parser
 
 

@@ -137,8 +137,8 @@ def transcript(conversation, tip):
     }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("source", type=Path, help="private native capture/export ZIP or conversations JSON file")
     select = parser.add_mutually_exclusive_group(required=True)
     select.add_argument("--list", action="store_true", help="print IDs and titles locally as JSON lines")
@@ -146,6 +146,11 @@ def main():
     parser.add_argument("--tip", help="mapping node to use in place of current_node")
     parser.add_argument("--output", type=Path, help="new review GFM .md file outside Git worktrees")
     parser.add_argument("--metadata", type=Path, help="optional local YAML mapping of submitter-defined document metadata")
+    return parser
+
+
+def main():
+    parser = argument_parser()
     args = parser.parse_args()
     if args.list and (args.tip or args.output or args.metadata) or not args.list and not args.output:
         parser.error("use --list alone, or --conversation with --output and an optional --tip")
