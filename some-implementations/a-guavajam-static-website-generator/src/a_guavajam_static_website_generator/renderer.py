@@ -434,7 +434,7 @@ COMMANDS = {'init': 'bootstrap', 'preview-docker': 'preview_docker', 'index': 'i
 
 
 def argument_parser(prog=None):
-    p=argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use a complete source Git repository with the exact full commit and the pinned Pandoc toolchain. Supply external SSH or GPG trust for verified rendering; unsigned preview is explicitly provisional. The output directory must be new. Online verified rendering requires referenced public assets. Use site for a work history and index for a collection.")
+    p=argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use a complete source Git repository with the exact full commit and the pinned Pandoc toolchain. Supply external SSH or GPG trust for verified rendering; unsigned preview is explicitly provisional. The output directory must be new. Verified rendering checks source and signatures without verifying public asset delivery; readers need access to referenced assets. Use site for a work history and index for a collection.")
     p.add_argument('--repo',required=True, type=Path, help="Path to the source Git repository.")
     p.add_argument('--revision',required=True, help="Full exact commit to render.")
     p.add_argument('--output',required=True,type=Path, help="New destination for the edition view.")
