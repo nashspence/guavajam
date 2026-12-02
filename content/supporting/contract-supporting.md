@@ -2,9 +2,8 @@
 title: "Supporting document format"
 abstract: "The title, abstract, literal metadata, stable block anchors and same-edition references of supporting GFM."
 metadata:
-  Kind: Contract
-  Topic: ["Source","Reading"]
   Component: "guavajam"
+  Basis: Authored
 ---
 
 <a name="metadata"></a>

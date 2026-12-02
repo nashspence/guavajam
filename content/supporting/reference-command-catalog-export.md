@@ -1,15 +1,20 @@
 ---
-title: guavajam catalog-export
+title: 'Native reference: guavajam catalog-export'
 abstract: Export one work's verified first-parent edition history from Git objects.
 metadata:
-  Kind: Contract
-  Topic:
-  - Publication
-  - Trust
   Component: guavajam
+  Basis: Native-generated
 ---
 
 <a name="metadata"></a>
+
+<a name="context"></a>
+
+Native-generated parser facts for guavajam 0.1.0. Use these declarations in preference to authored invocation examples. The parser reference does not establish every runtime precondition or behavior. See [software versions](reference-distributions.md#versions) and the [manuscript](../manuscript.md) for authored walkthroughs.
+
+<a name="prerequisites"></a>
+
+**Declared operational context.** Use complete SHA-1 Git history and a selected ref or full commit. Git, pinned Pandoc and an independent SSH or GPG verification policy are needed. If the output exists and no previous catalog is supplied, it is the retained checkpoint. Preserve that output independently from the source cache; export does not fetch the remote.
 
 <a name="usage"></a>
 

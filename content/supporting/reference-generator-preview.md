@@ -1,15 +1,20 @@
 ---
-title: a-guavajam-static-website-generator preview
+title: 'Native reference: a-guavajam-static-website-generator preview'
 abstract: Preview exactly one committed draft without issuing or claiming a publication. An unsigned preview is always labelled as such, even when the selected commit also happens to be signed. Private assets stay behind the isolated session server.
 metadata:
-  Kind: Contract
-  Topic:
-  - Reading
-  - Custody
   Component: a-guavajam-static-website-generator
+  Basis: Native-generated
 ---
 
 <a name="metadata"></a>
+
+<a name="context"></a>
+
+Native-generated parser facts for a-guavajam-static-website-generator 0.1.0. Use these declarations in preference to authored invocation examples. The parser reference does not establish every runtime precondition or behavior. See [software versions](reference-distributions.md#versions) and the [manuscript](../manuscript.md) for authored walkthroughs.
+
+<a name="prerequisites"></a>
+
+**Declared operational context.** Use a complete local source repository, exact commit or explicit local ref, pinned Pandoc and a new output directory. Private managed assets need scoped read-only S3 configuration; serving them needs the isolated session server. Preview is not accepted publication.
 
 <a name="usage"></a>
 

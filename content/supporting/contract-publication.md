@@ -2,9 +2,8 @@
 title: "Publication history and continuity"
 abstract: "How the selected Git history establishes editions, and the conditions under which a consumer rejects changed history."
 metadata:
-  Kind: Contract
-  Topic: ["Publication","Trust"]
   Component: "guavajam"
+  Basis: Authored
 ---
 
 <a name="metadata"></a>

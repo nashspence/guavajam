@@ -92,6 +92,7 @@
             "type": "Path"
           }
         ],
+        "context": "Export from the source Git repository containing the exact signed commit; check can run outside that repository. Both require Git, pinned Pandoc, external signer trust and the exact expected revision. Export uses public managed dependencies when present and a new external directory. Check uses the saved bundle and objects, not the original service.",
         "description": "Preserve signed source Git objects and deduplicated assets; verify against external trust.",
         "groups": [
           {
@@ -164,6 +165,7 @@
             "type": null
           }
         ],
+        "context": "Run inside the work Git repository with scoped storage pin credentials, a stored digest key and its exact bytes. An explicit future retention time and mode are needed together for Object Lock; storage capabilities and immutable version must support that commitment. This is not release authority.",
         "description": "Hash and pin stored objects, using versions and retention only when available.",
         "groups": [],
         "subcommands": {},
@@ -197,6 +199,7 @@
             "type": null
           }
         ],
+        "context": "Run inside a GitHub work repository with authenticated gh administrative permissions and ASSET_APP set to the dedicated maintenance App slug. Independent active no-bypass protections and disabled automatic branch deletion are prerequisites; planning does not bypass those checks.",
         "description": "Plan or install the branch-deletion-only ruleset for a dedicated maintenance App.",
         "groups": [],
         "subcommands": {},
@@ -234,6 +237,7 @@
             "type": null
           }
         ],
+        "context": "Run inside the work Git repository with an authenticated gh CLI and the trusted administrative workflow. request-gc uses APPLY; request-retire needs BRANCH and HEAD_SHA. The retire operation itself is restricted to trusted Actions context with RETIRE_BRANCH, RETIRE_HEAD_SHA and GUAVAJAM_ASSET_RETIRE_TOKEN. Pause concurrent changes before destructive work.",
         "description": "Dispatch trusted asset maintenance, or retire an exact branch tip in Actions.",
         "groups": [],
         "subcommands": {},
@@ -255,6 +259,7 @@
             "type": null
           }
         ],
+        "context": "Run inside the work Git repository. Upload uses an approved source asset origin, readable input and scoped private storage credentials. Collection additionally requires complete history, a stable remote branch/PR inventory and independently retained roots/leases. Apply only through the trusted maintenance workflow with concurrent mutations paused.",
         "description": "Upload original images or conservatively collect abandoned asset objects.",
         "groups": [],
         "subcommands": {
@@ -286,6 +291,7 @@
                 "type": null
               }
             ],
+            "context": "",
             "description": "Conservatively identify and collect eligible abandoned assets.",
             "groups": [],
             "subcommands": {},
@@ -319,6 +325,7 @@
                 "type": "Path"
               }
             ],
+            "context": "",
             "description": "Verify and stage an original asset privately.",
             "groups": [],
             "subcommands": {},
@@ -379,6 +386,7 @@
             "type": null
           }
         ],
+        "context": "Select a source repository and a full committed draft SHA. The pinned Pandoc is required. Managed references require an approved asset origin and private read authority (S3_ENV or documented storage configuration). No credentials are needed for text-only source. Does not authorize public delivery.",
         "description": "Qualify one exact committed draft using private storage, without release authority.",
         "groups": [],
         "subcommands": {},
@@ -508,6 +516,7 @@
             "type": "Path"
           }
         ],
+        "context": "Use a complete source Git repository, an independently trusted signed accepted edition and the exact reviewed remote publication tip. Provide private read configuration and the distinct owner-only release configuration; both must identify the intended private store and released mappings. Plan first. Applying authorizes irreversible disclosure, not a reversible preview.",
         "description": "Plan or authorize public delivery of the exact reviewed edition.",
         "groups": [
           {
@@ -613,6 +622,7 @@
             "type": "Path"
           }
         ],
+        "context": "Use complete SHA-1 Git history and a selected ref or full commit. Git, pinned Pandoc and an independent SSH or GPG verification policy are needed. If the output exists and no previous catalog is supplied, it is the retained checkpoint. Preserve that output independently from the source cache; export does not fetch the remote.",
         "description": "Export one work's verified first-parent edition history from Git objects.",
         "groups": [
           {
@@ -706,6 +716,7 @@
             "type": null
           }
         ],
+        "context": "Run inside a complete source Git repository. For content changes, provide exactly one external signer policy: GUAVAJAM_PUBLISHER_SSH_SIGNERS text, or GUAVAJAM_PUBLISHER_GPG_FINGERPRINTS and GUAVAJAM_PUBLISHER_GPG_PUBLIC_KEYS. Git, pinned Pandoc and the corresponding verifier are needed; online checks also require reachable public assets. Retention checking requires online mode.",
         "description": "Audit accepted content changes using repository-external publisher trust.",
         "groups": [],
         "subcommands": {},
@@ -739,6 +750,7 @@
             "type": null
           }
         ],
+        "context": "Run inside a work repository with an approved asset origin. Planning reads no provider credentials. Applying needs external Cloudflare and delivery-read S3 configuration, a reviewed target service and applicable zone/account authority; use CLOUDFLARE_ENV and S3_ENV. Never give the gateway private release or deletion authority.",
         "description": "Plan/apply the public asset Worker and its certificate-managed Custom Domain.",
         "groups": [],
         "subcommands": {},
@@ -822,6 +834,7 @@
             "type": "Path"
           }
         ],
+        "context": "New work: supply a literal external environment file containing GUAVAJAM_REPO (owner/name), GUAVAJAM_TOOL_REF (full reviewed software SHA), GUAVAJAM_TITLE and GUAVAJAM_AUTHOR, even with --local. Git needs a configured commit identity; --output must be a new directory. Remote creation additionally needs gh authentication and permission to create the public repository and any configured signer secret. Attachment instead needs an existing software repository without a publication branch, title/author settings and a new external worktree. Signing and acceptance are separate.",
         "description": "One-time GitHub repository bootstrap; never part of ordinary authoring or publication.",
         "groups": [],
         "subcommands": {},
@@ -855,6 +868,7 @@
             "type": "Path"
           }
         ],
+        "context": "Run inside a work repository with content/asset-policy.json declaring the approved HTTPS origin. Supply a readable original file. This identifies bytes without uploading them or granting public access.",
         "description": "Prepare original bytes for validated image delivery or an opaque download.",
         "groups": [],
         "subcommands": {},
@@ -960,6 +974,7 @@
             "type": null
           }
         ],
+        "context": "Use a repository containing the full selected commit, Git and pinned Pandoc. Supply independently retained SSH allowed signers outside the repository or GPG fingerprints with verification keys available. Online mode also needs anonymous access to managed dependencies; offline mode does not establish public delivery. A valid exact source check alone does not establish acceptance on a selected history.",
         "description": "Verify an exact publication commit, source and declared citation anchor.",
         "groups": [
           {
@@ -1017,6 +1032,7 @@
             "type": null
           }
         ],
+        "context": "Run inside the source Git repository. Select a full committed draft SHA. The pinned Pandoc is required; if the draft refers to managed assets, supply private read authority through S3_ENV (owner-only file or documented storage configuration). No storage credentials are needed for text-only source. This operation includes private asset qualification.",
         "description": "Qualify an exact content snapshot privately; never sign or authorize delivery.",
         "groups": [],
         "subcommands": {},
@@ -1065,6 +1081,7 @@
             "type": "Path"
           }
         ],
+        "context": "Run with the installed package; no work repository or provider is required. The destination must not exist. Exported credential templates contain placeholders, not credentials.",
         "description": "Export optional installed resources without a Git or view dependency.",
         "groups": [],
         "subcommands": {},
@@ -1086,6 +1103,7 @@
             "type": null
           }
         ],
+        "context": "Run inside the authoring Git worktree with Git and the pinned Pandoc available. Stage the intended content paths first. Checks read working-tree bytes at tracked paths; validate the committed revision separately before acceptance.",
         "description": "Strict, offline, fail-closed validator for GuavaJam source format v1. Pandoc is a required dependency; parser warnings fail CI. Git tracks the allowed source set; a public branch must be protected separately.",
         "groups": [],
         "subcommands": {},
@@ -1107,6 +1125,7 @@
             "type": null
           }
         ],
+        "context": "Run inside the work Git checkout with the referenced source and approved asset policy. Managed assets require reachable anonymous public delivery; this check does not upload or release private bytes.",
         "description": "Verify every referenced asset, including media, on every source check.",
         "groups": [],
         "subcommands": {},
@@ -1245,6 +1264,7 @@
             "type": "Path"
           }
         ],
+        "context": "Use the installed extractor, Git and pinned Pandoc. Provide a readable private native archive or conversations JSON; --list reports available IDs. Extraction needs a selected ID and a new .md file in an existing directory outside Git worktrees. Optional --tip selects an actual node and --metadata supplies a local literal YAML map. Review/redact before publication.",
         "description": "Convert one selected ChatGPT export branch to private GFM for review and redaction.",
         "groups": [
           {
@@ -1363,6 +1383,7 @@
               "type": "Path"
             }
           ],
+          "context": "Use Git, pinned Pandoc, a public HTTPS index URL or local YAML file listing repositories, and an independently supplied trust YAML with external keys. Verify every selected public dependency. The managed output retains state; Pages mode requires both previous-state and state-output, and those arguments are invalid outside Pages mode.",
           "description": "Optional collection view: a public repository directory plus independent trust.",
           "groups": [],
           "subcommands": {},
@@ -1434,6 +1455,7 @@
               "type": null
             }
           ],
+          "context": "Supply a literal external env file with GUAVAJAM_REPO and GUAVAJAM_TOOL_REF (exact reviewed SHA), even for --local. Git needs a commit identity; output must be new. Remote initialization also needs gh authentication, repository creation, Actions and Pages configuration authority. The index starts without publisher trust.",
           "description": "Initialize an optional static website index using GuavaJam repository primitives.",
           "groups": [],
           "subcommands": {},
@@ -1539,6 +1561,7 @@
               "type": null
             }
           ],
+          "context": "Use a complete local source repository, exact commit or explicit local ref, pinned Pandoc and a new output directory. Private managed assets need scoped read-only S3 configuration; serving them needs the isolated session server. Preview is not accepted publication.",
           "description": "Preview exactly one committed draft without issuing or claiming a publication. An unsigned preview is always labelled as such, even when the selected commit also happens to be signed. Private assets stay behind the isolated session server.",
           "groups": [],
           "subcommands": {},
@@ -1596,6 +1619,7 @@
               "type": "int"
             }
           ],
+          "context": "Use Docker and an independently reviewed digest-pinned GUAVAJAM_PREVIEW_IMAGE, a local committed work repository, and a free local port. If the work uses private assets, provide owner-only read-only S3_ENV. Do not mount publisher signing keys or release credentials.",
           "description": "Launch the optional static website preview from a publication checkout. Only exact committed author branches are read. Docker runs an independently pinned GuavaJam image with read-only source, optional read-only private S3 access; no source program runs with either credential. No Docker socket is mounted inside the container.",
           "groups": [],
           "subcommands": {},
@@ -1701,6 +1725,7 @@
               "type": null
             }
           ],
+          "context": "Use a complete source Git repository with the exact full commit and the pinned Pandoc toolchain. Supply external SSH or GPG trust for verified rendering; unsigned preview is explicitly provisional. The output directory must be new. Verified rendering checks source and signatures without verifying public asset delivery; readers need access to referenced assets. Use site for a work history and index for a collection.",
           "description": "Render a pinned GuavaJam-convention Git tree as a disposable, script-free view. No GitHub API, source-program execution, B2 credentials, runtime JavaScript, or release identity is required. Callers explicitly supply an independently trusted revision/signature policy, or request an unmistakable draft preview.",
           "groups": [
             {
@@ -1821,6 +1846,7 @@
               "type": "Path"
             }
           ],
+          "context": "Use a complete source Git repository and an explicit independently trusted publication history. Supply Git, pinned Pandoc and external signer policy. The build verifies source history; public asset delivery is checked separately. Output is a new directory; use a separately retained catalog to establish continuity.",
           "description": "Derive a script-free edition directory from one independently verified work.",
           "groups": [
             {
@@ -1962,6 +1988,7 @@
               "type": "Path"
             }
           ],
+          "context": "Use a complete local source repository with a configured remote/ref unless --no-fetch selects an independently refreshed local history. Supply Git, pinned Pandoc, independent publisher trust and reachable public dependencies. If no explicit trust flags, use TRUSTED_GPG_FINGERPRINT or SSH_ALLOWED_SIGNERS (default external file ~/.config/guavajam/allowed_signers). The output is a managed root; serve only current, not private caches.",
           "description": "One periodic update: fetch, verify, derive, reuse views, atomically switch site. No scheduler is installed. No source checkout, publication, DOI record or remote branch is changed. Only an operator-selected local fetch ref is updated. Serve OUTPUT/current; never serve the private cache or generation parent.",
           "groups": [
             {
@@ -2059,43 +2086,43 @@
     }
   },
   "files": {
-    "content/supporting/reference-command-archive.md": "f4a3347736ca0251c46fd13f129a5692be8cc04aa3cf5872c04ce9eda800d305",
-    "content/supporting/reference-command-asset-pin.md": "ed435e7da02592479b6fdade8f1f6d901e83927b6157af60e38129d25edccfed",
-    "content/supporting/reference-command-asset-policy.md": "d9bae0e8e453d474e2c242989163f36dbfe7c76e2431edb3b8364d718242028a",
-    "content/supporting/reference-command-asset-workflow.md": "db03626f93b7ee47c4ce73152482393f8600052bf89abe3c036ac739e6a9576c",
-    "content/supporting/reference-command-assets-qualify.md": "adc76f8e10caacf04f7134fbdf3c7852699ed327115840d7a9d1c3a7a50c4552",
-    "content/supporting/reference-command-assets-release.md": "ade219e1287fe818f2e69b017cf3f0954011a328d1c34b1083bf577d17d61ad3",
-    "content/supporting/reference-command-assets.md": "18ce67c0580d0354c20910a6fbaa1e24f748cc220431d98095d63ae8bf9d1dde",
-    "content/supporting/reference-command-catalog-export.md": "e30fcaf1e9e31ad98739d2f8b64e9b862fc77625c4cd2102c11085d091b9bd7d",
-    "content/supporting/reference-command-check-publications.md": "336aab6d7f2217426881c60638a2e4e7e2dc808c7744b775af71addba13d3009",
-    "content/supporting/reference-command-gateway.md": "ba0eeeac007c8b67d44fc94fa18d100bcc5a1915ca9bac3833fc718a63da5113",
-    "content/supporting/reference-command-init.md": "5a6e71ef7980065ed2a435ab5f2738a4b9e9ccca9354f7ac4433bfbf37408211",
-    "content/supporting/reference-command-prepare-asset.md": "1769754ec63263f6b444bc6b423f8eb44df004216b2a2ccb79eef7e7ee616579",
-    "content/supporting/reference-command-publication-check.md": "35102b41fca531c428133aacc956ae95a2ff79dfe63bfe874b226724add028ab",
-    "content/supporting/reference-command-publication-prepare.md": "93bcb7efb0bebea5aef77244fd9b73303a61985f04699f56b4a849ecea1ffb75",
-    "content/supporting/reference-command-resources.md": "6392bea48e592b8f528fa5ef04810237a776bb4717f141ac098314f379493fe0",
-    "content/supporting/reference-command-validate-sources.md": "b96053b8636a34d7236602356c11f510e34ea2d3fb922711ac5f81d0d51612de",
-    "content/supporting/reference-command-verify-assets.md": "7f02b15ab14eb23c74be108ce5b53affa04cb54ba9c81fb02c2f984e5effdb84",
-    "content/supporting/reference-distributions.md": "bd42c18a2cdc0bbc31b876d081f983266d066fd489c2fcbd3edc59718c939d4a",
-    "content/supporting/reference-extractor.md": "68a2b784706b9326b869b007e4e5d56bb63babeec338a63d5dfd9497bb020a9a",
-    "content/supporting/reference-generator-index.md": "d712f4fb47ddcdc0b670320991adc153abaf1fb89028c338a50ed9dc959d4c84",
-    "content/supporting/reference-generator-init.md": "009b4f6c83c6c838e2e53ada6f3537b5baf5406c987c79745e99e0133764295e",
-    "content/supporting/reference-generator-preview-docker.md": "f93ff10bb4e4840037c8f099053f9859cb1424ef6ce292f089038adf6a40dc60",
-    "content/supporting/reference-generator-preview.md": "1115b827d0878eb37070a0cfe35987f01436a037ff9a6e383d88d4ae1ff3d5a0",
-    "content/supporting/reference-generator-render.md": "bf6d3e776f253e21d75926aa77b19e4dd7a9731d512e2140fd8d355da86354ff",
-    "content/supporting/reference-generator-site.md": "4675bb5ebe4b409cd72b033c66a39c006bf9307a93d27a3d832b2107290483fd",
-    "content/supporting/reference-generator-update.md": "a6335e9d7e689aabeeed19b26aa0c7663f2a55fa897bd7f28dd7a36160e26edc",
-    "content/supporting/reference-source-contract.md": "c0843459c3aa24425eda62ede1840b55eaaf85dcddf3a95e23a5443335a003e4"
+    "content/supporting/reference-command-archive.md": "f5fbd57126a270f40ee558179999b254526fb7079e9cb3c6514f87a702553732",
+    "content/supporting/reference-command-asset-pin.md": "2966ee2eb6aa713ed79c2043f975175e395bedbeb2ce889dd95799550c701c0a",
+    "content/supporting/reference-command-asset-policy.md": "4a26d7070c6cc37eae985c992525dc923fdd1971a350805804c024512acd994e",
+    "content/supporting/reference-command-asset-workflow.md": "702b1b68134767da2c5b882767177eccc81ad9d7c26ed1c93b11d930125a2ee3",
+    "content/supporting/reference-command-assets-qualify.md": "95d9a6a95aad23e03e9e6f18fc0c049a735adb425a1571e53ea9a17ff69a50bd",
+    "content/supporting/reference-command-assets-release.md": "2e51dfe484efe97b63a27b18a8b9ec81cd2798659d9d2068c171b1cc2ab4a570",
+    "content/supporting/reference-command-assets.md": "039385259dd00eff01cd67906440025ce4d291944e511e2a4f65518790f84eec",
+    "content/supporting/reference-command-catalog-export.md": "948e900337a9724365ff113cc842972772de158f089dbaaa0323317ab1b3b6f4",
+    "content/supporting/reference-command-check-publications.md": "13a5596bffd32ce2ca0f55adabfcf16c1f7fdf11599804879ec8eda4c8d12d93",
+    "content/supporting/reference-command-gateway.md": "1a30fa83c8d82e2626c15e4806040b43c50b3adfe78490da255b9f4837689f9e",
+    "content/supporting/reference-command-init.md": "4b574e4cb99008d20efc3f86ea2fa8d9fa951e062618a30c433d8f8a85592d12",
+    "content/supporting/reference-command-prepare-asset.md": "8b39ef58c29d2f1e7eb6c0ff147abf1a2792c7481ba71b908e622d0709b3da26",
+    "content/supporting/reference-command-publication-check.md": "573c6ebfd241c2b9a4aebd793fb533547dd47de51b32b05da4265b11a0508a13",
+    "content/supporting/reference-command-publication-prepare.md": "194c58d9a0d0627b4874309122ac2a4a8a2affb81d3744ad300f0ceb0e9ed2d3",
+    "content/supporting/reference-command-resources.md": "395e1895439fc946572bad2f3d01851287c711dc5d0f19f8e82d543105ee1f45",
+    "content/supporting/reference-command-validate-sources.md": "61f04cc6e3c6cf67ae1c3deff2215b2cfe49b134b256cad6b717eb326e809b44",
+    "content/supporting/reference-command-verify-assets.md": "fd52b1458c21fb152daebe76a31581a5e58d6a115fc65b7382809f88c59e4342",
+    "content/supporting/reference-distributions.md": "08ae9a2020fc7d491cb6671f58cfcdf85fe10225494d78e6b1375515b3668d23",
+    "content/supporting/reference-extractor.md": "25cc8a0a64abb91e4c90be40a8bdf2bbbd4f85bcffac40ccc0d431235ace4f67",
+    "content/supporting/reference-generator-index.md": "d5a1c68f49701c0f183cdbaf885a4e2fad553d3b912c383a487af9b474d9f1e5",
+    "content/supporting/reference-generator-init.md": "b6cfb6181580eef879906047dfa27ffcd5272f8bac057ff55bb032ee72292217",
+    "content/supporting/reference-generator-preview-docker.md": "efbf28309ddb3b9bb61e33c50d90af3c1cf06e3711f9293d2075490e7cd12284",
+    "content/supporting/reference-generator-preview.md": "44b9e9838853dff2768d023622ddf208af36060bfd5a74ba6a1d2fecadb57c27",
+    "content/supporting/reference-generator-render.md": "d6ea3390167e9366480e941e812a3f30da0746582efe0221420f814ee4254d3e",
+    "content/supporting/reference-generator-site.md": "40128e809d9445b2e683ebc2c14c8e515a9c3428cbeb5f07543f95ed4f0b7c17",
+    "content/supporting/reference-generator-update.md": "0aeba8dd6fa6256fd01893169f247eb1dc07d35177dc307d62e6085452042990",
+    "content/supporting/reference-source-contract.md": "b3dc5b558eca113bba1303005bd462809f91be9227a8d9c8f1901745c5e79b02"
   },
   "origin": {
     "kind": "clean-git",
-    "revision": "22934734b68e5cb1902601f6632b62600e77c36d",
+    "revision": "35210b34cda1eff501d762af9f4e7c4da15dc7c5",
     "tools": {
       "pandoc": "3.12.1",
       "python": "3.12.12",
       "uv": "0.11.24"
     },
-    "tree": "988121c74f169c4a68be08d12941cf38f3d165e9"
+    "tree": "c0740c947ac83c0d357db2fd34463b6d344aa366"
   },
   "schema": "guavajam.documentation-reference.v1",
   "scope": "guavajam.public-surface.v1"

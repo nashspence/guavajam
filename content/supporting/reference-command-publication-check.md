@@ -1,15 +1,20 @@
 ---
-title: guavajam publication-check
+title: 'Native reference: guavajam publication-check'
 abstract: Verify an exact publication commit, source and declared citation anchor.
 metadata:
-  Kind: Contract
-  Topic:
-  - Publication
-  - Trust
   Component: guavajam
+  Basis: Native-generated
 ---
 
 <a name="metadata"></a>
+
+<a name="context"></a>
+
+Native-generated parser facts for guavajam 0.1.0. Use these declarations in preference to authored invocation examples. The parser reference does not establish every runtime precondition or behavior. See [software versions](reference-distributions.md#versions) and the [manuscript](../manuscript.md) for authored walkthroughs.
+
+<a name="prerequisites"></a>
+
+**Declared operational context.** Use a repository containing the full selected commit, Git and pinned Pandoc. Supply independently retained SSH allowed signers outside the repository or GPG fingerprints with verification keys available. Online mode also needs anonymous access to managed dependencies; offline mode does not establish public delivery. A valid exact source check alone does not establish acceptance on a selected history.
 
 <a name="usage"></a>
 

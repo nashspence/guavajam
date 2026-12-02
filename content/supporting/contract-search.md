@@ -2,9 +2,8 @@
 title: "Discovery, metadata and search scopes"
 abstract: "How the supplied generator derives independently scoped search representations and literal metadata facets."
 metadata:
-  Kind: Contract
-  Topic: ["Reading","Discovery"]
   Component: "a-guavajam-static-website-generator"
+  Basis: Authored
 ---
 
 <a name="metadata"></a>

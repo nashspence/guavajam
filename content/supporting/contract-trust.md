@@ -2,9 +2,8 @@
 title: "Publisher trust and citations"
 abstract: "Independent signature policy, verified-source records, and exact document and passage locators."
 metadata:
-  Kind: Contract
-  Topic: ["Trust","Publication","Reading"]
   Component: "guavajam"
+  Basis: Authored
 ---
 
 <a name="metadata"></a>

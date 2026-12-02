@@ -2,9 +2,8 @@
 title: "Work source and manuscript metadata"
 abstract: "The committed work boundary, required bibliography, optional declarations and manuscript passage identity."
 metadata:
-  Kind: Contract
-  Topic: ["Source","Publication"]
   Component: "guavajam"
+  Basis: Authored
 ---
 
 <a name="metadata"></a>

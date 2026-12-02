@@ -1,66 +1,108 @@
 ---
-title: "Publishing and verifying editions"
-abstract: "Move from reviewed source to accepted editions, independent signer verification and retained history."
+title: "Following a publication"
+abstract: "Establish independent signer trust, select and retain a real work's accepted history, and understand later publication decisions."
 metadata:
-  Kind: Guide
-  Topic: ["Publication","Trust"]
   Component: "guavajam"
+  Basis: Authored
 ---
 
 <a name="metadata"></a>
 
-<a name="accept"></a>
+<a name="start"></a>
 
-## Accept reviewed source
+The local [first-work rehearsal](guide-compose.md) shows a publisher accepting an edition and a reader discovering it. Here the publisher and reader need not be on the same machine. This is the context for a real relationship, not a continuation that assumes you still have the rehearsal shell.
 
-<a name="principle"></a>
+<a name="trust"></a>
 
-Review the committed draft and its dependencies first. A trusted signed integration on the selected publication history makes an edition when the content tree changes. A signed draft elsewhere is not accepted. A fast-forward and a signed merge have different edition effects; see [Publication history](contract-publication.md).
+## Obtain a work and its trust material
 
-<a name="prepare"></a>
+<a name="inputs"></a>
 
-For a draft with managed dependencies, qualify the exact reviewed revision using externally configured private read authority. Neither operation publishes.
+Use the GuavaJam version selected in [Software and releases](guide-software.md), with Git, pinned Pandoc and SSH signature verification available. Obtain a public repository URL from the publisher and a separate SSH allowed-signers file from your own trust decision. Check the key identity through a channel you trust; copying a key out of candidate source is insufficient. For GPG, use the independently configured fingerprints and public keys instead.
 
-<a name="prepare-example"></a>
+<a name="setup"></a>
+
+Choose a new local directory for the repository, and a separate location for trust and retained history. In the following Bash example, enter the actual repository URL and absolute path to your independently prepared policy when prompted. The temporary reader directory is new; record its path and keep the catalog independently when replacing the source checkout. Run the examples in a dedicated Bash shell in order; stop on an unexpected failure.
+
+<a name="clone"></a>
 
 ```sh
-S3_ENV=../private-read.env guavajam publication-prepare --revision "$REV"
-S3_ENV=../private-read.env guavajam assets-qualify --revision "$REV"
+read -r -p 'Public HTTPS repository URL: ' URL
+read -r -p 'Absolute allowed-signers file: ' SIGNERS
+LAB=$(mktemp -d)
+WORK="$LAB/source"
+CATALOG="$LAB/accepted.json"
+git clone --single-branch --branch guavajam --no-tags "$URL" "$WORK"
 ```
 
-<a name="prepare-details"></a>
+<a name="catalog"></a>
 
-See [Preparation](reference-command-publication-prepare.md) and [Private asset qualification](reference-command-assets-qualify.md). Configure publisher signing outside the source; independently configure consumer trust. A hosting provider's signature is not automatically a publisher signature.
+## Establish and retain a baseline
+
+<a name="export"></a>
+
+```sh
+guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \
+  --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
+```
+
+<a name="interpret"></a>
+
+If this succeeds, the retained catalog contains the accepted sequence and the observed tip. The [native catalog reference](reference-command-catalog-export.md) specifies the actual arguments; [Catalog format](contract-catalog.md) explains what the record means. When the output already exists, it is the continuity baseline unless an explicit previous catalog is supplied. Do not discard it when replacing the cache. Discovery does not verify public delivery of assets.
+
+<a name="refresh"></a>
+
+## Refresh without silently resetting continuity
+
+<a name="fetch"></a>
+
+On a subsequent visit in this reader context, fetch the publication branch into the local reader repository, then export using the same output. A fetch can change the local candidate ref but must not erase the independently retained checkpoint. A forced update of that local cache is not acceptance.
+
+<a name="refresh-example"></a>
+
+```sh
+git -C "$WORK" fetch --no-tags origin \
+   +refs/heads/guavajam:refs/remotes/origin/guavajam &&
+guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \
+  --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
+```
+
+<a name="continuity"></a>
+
+If the ref is missing, fetch fails; do not proceed with stale cached history as if it were current. If the history rewinds, changes its accepted prefix or loses its previous tip from first-parent history, export rejects it and leaves the old checkpoint. A successful check does not establish that the remote has disclosed every edition.
 
 <a name="verify"></a>
 
-## Verify exact source
+## Inspect a particular edition
+
+<a name="choose"></a>
+
+Select a revision from the accepted catalog, not a moving branch or an arbitrary signed draft. The following uses the most recent accepted edition in this retained catalog; it assumes at least one edition was discovered and that Python from the selected toolchain is available.
 
 <a name="verify-example"></a>
 
 ```sh
-guavajam publication-check --revision "$REV" --ssh-allowed-signers ../allowed-signers --offline
+REV=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["editions"][-1]["revision"])' "$CATALOG")
+guavajam publication-check --repo "$WORK" --revision "$REV" \
+  --ssh-allowed-signers "$SIGNERS" --offline
 ```
 
 <a name="verify-details"></a>
 
-Here REV is a full reviewed Git commit identity. The offline option verifies source and signature without claiming anonymous delivery. Omit it for online verification. Select a supporting document and explicit anchor for a passage citation. See [Publisher trust and citations](contract-trust.md) and [Publication check](reference-command-publication-check.md).
+The result verifies exact source and signature. Use --document and --anchor for a specific reviewed passage; omit --offline only when referenced public assets should also be checked. The [native publication-check declaration](reference-command-publication-check.md) and [trust and citation contract](contract-trust.md) describe the inputs and limits.
 
-<a name="continuity"></a>
+<a name="accept"></a>
 
-## Retain an accepted history
+## If you maintain the publisher's history
 
-<a name="continuity-example"></a>
+<a name="principle"></a>
 
-```sh
-guavajam catalog-export --ssh-allowed-signers ../allowed-signers \
-  --previous-catalog ../retained/CATALOG.json --output ../next/CATALOG.json
-```
-
-<a name="continuity-details"></a>
-
-On first observation, omit the previous catalog. An existing output catalog supplies the retained baseline unless another is explicitly selected. Retain it independently of the work and cache. Use [incoming publication checks](reference-command-check-publications.md) for exact first-parent changes and [catalog export](reference-command-catalog-export.md) for the accepted history. The [catalog contract](contract-catalog.md) specifies the records and rejection conditions.
+Work in your own authoring checkout, not the reader's clone. Review and prepare a committed draft, integrate with a trusted signed commit on the selected first-parent publication branch, and never amend an accepted edition. A signed merge accepts its integrated content once; a fast-forward may accept multiple signed changes. Native [publication preparation](reference-command-publication-prepare.md) and [incoming history checks](reference-command-check-publications.md) have different responsibilities; the latter requires the operator's externally supplied policy and base when auditing incoming changes. See [Publication history](contract-publication.md).
 
 <a name="delivery"></a>
 
-Acceptance and delivery remain distinct. Follow [Managing assets](guide-assets.md) when a reviewed edition requires private dependencies to become public. A source check does not perform that disclosure.
+This guide concerns text source and accepted history, not storage authority. Managed dependencies need the separate qualification and release sequence in [Publishing with external assets](guide-assets.md). For rendering and recovery, follow [Reading a work](guide-read.md) and [Preservation](guide-preserve.md).
+
+<a name="limits"></a>
+
+The exact command facts take precedence over the authored examples here. The real-remote path is an explained application of the local exercised journey, not a claimed live-provider test.

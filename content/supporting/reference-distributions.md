@@ -1,18 +1,20 @@
 ---
-title: Software distributions
+title: 'Native reference: Software distributions'
 abstract: Coordinated software version, distribution names, runtime requirements and browser permissions.
 metadata:
-  Kind: Contract
-  Topic:
-  - Software
   Component:
-  - guavajam
-  - a-guavajam-static-website-generator
   - a-chatgpt-conversation-archive-gfm-extractor
   - a-chatgpt-conversation-archiver-browser-extension
+  - a-guavajam-static-website-generator
+  - guavajam
+  Basis: Native-generated
 ---
 
 <a name="metadata"></a>
+
+<a name="context"></a>
+
+Native-generated package and browser manifest facts. The edition source file content/guavajam-reference.json records the exact clean software commit, toolchain, scope and generated file hashes. For issued software, use its retained release evidence to select the applicable documentation edition. These declarations take precedence over authored examples.
 
 <a name="versions"></a>
 

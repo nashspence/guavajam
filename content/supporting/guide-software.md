@@ -1,55 +1,65 @@
 ---
-title: "Software and releases"
-abstract: "Choose the appropriate distribution and locate the documentation and verification evidence for an exact software revision."
+title: "Software, reference and release evidence"
+abstract: "Select applicable software, prepare the tools, and distinguish native-generated declarations from authored explanation."
 metadata:
-  Kind: Guide
-  Topic: ["Software","Setup"]
   Component: ["guavajam","a-guavajam-static-website-generator","a-chatgpt-conversation-archiver-browser-extension","a-chatgpt-conversation-archive-gfm-extractor"]
+  Basis: Authored
 ---
 
 <a name="metadata"></a>
 
 <a name="choose"></a>
 
-## Choose the software
+## Begin with the software you intend to use
 
 <a name="components"></a>
 
-GuavaJam owns the source and publication contracts. The optional generator owns derived views. The browser archiver is independently distributable; the extractor consumes the source contract and transforms private data. None of these roles transfers authority over unrelated state. See [Software distributions](reference-distributions.md#versions).
+The core owns source and publication conventions. The optional generator consumes those conventions to build derived views; the extractor consumes them for private review. The browser archiver is independently distributed. The [native software distribution reference](reference-distributions.md#versions) states the coordinated version and runtime requirements. Use the corresponding documentation edition, not a moving latest page.
+
+<a name="identity"></a>
+
+For an issued release, retain its evidence identifying the actual software revision, artifacts and accepted documentation edition. For the software described by this work, the [reference manifest in the manuscript](../manuscript.md#software) records the exact generation origin, tool versions and generated file hashes. A software version, format identifier and edition commit identify different things. The [release evidence contract](contract-release.md) describes applicability to later code.
 
 <a name="install"></a>
 
-For development, use the repository's pinned mise/uv environment. For installation from Git, select an exact reviewed software commit for the core and any optional Python consumers; do not treat an arbitrary branch or package version as exact provenance.
+## Prepare a reviewed checkout
+
+<a name="prerequisite"></a>
+
+You need Git, Bash and [mise](https://mise.jdx.dev/getting-started.html) installed, and access to the public software repository and pinned package dependencies. In a fresh Bash shell, use the following setup to select an exact reviewed commit. Review its configuration before trusting it with mise; stop on failure. Obtain that full 40-character SHA from independently retained release evidence or the manifest in a documentation edition you trust; entering an arbitrary branch here defeats the provenance choice.
 
 <a name="install-example"></a>
 
 ```sh
-uvx --from "git+https://github.com/nashspence/guavajam.git@$CODE" guavajam --help
+read -r -p 'Exact reviewed software commit SHA: ' CODE
+SOFTWARE=$(mktemp -d)/guavajam
+git clone https://github.com/nashspence/guavajam.git "$SOFTWARE"
+cd "$SOFTWARE"
+git checkout --detach "$CODE"
+mise trust
+mise install
+mise exec -- uv sync --locked --package guavajam --no-dev
+export PATH="$PWD/.venv/bin:$PATH"
+export CODE="$(git rev-parse HEAD)"
+mise exec -- bash
 ```
 
-<a name="archiver"></a>
+<a name="explanation"></a>
 
-The browser extension is separately built from its native package and manifest. See [Native capture](contract-capture.md).
+In the resulting dedicated shell, guavajam is the core entry point and Git, Python and pinned Pandoc are available. For optional Python consumers, install the selected package from the same software checkout and locked workspace instead of mixing arbitrary versions; for example run uv sync under mise with --package a-guavajam-static-website-generator or --package a-chatgpt-conversation-archive-gfm-extractor. Installing a different workspace selection may remove previously installed optional packages; choose the component you need. The browser extension has its separate native build and distribution; see [Native conversation capture](contract-capture.md).
 
-<a name="versions"></a>
+<a name="basis"></a>
 
-## Identify the relevant version
+## Read the evidence at its proper scope
 
-<a name="applicability"></a>
+<a name="authorities"></a>
 
-A software version identifies a distribution; a schema identifier identifies a format; an edition commit identifies this work's source. They are different identities. Find the declared coordinated version in [Software distributions](reference-distributions.md#versions). For an issued release, retain its artifact evidence and follow its exact documentation edition rather than assuming the latest work applies. See [Release evidence](contract-release.md).
+Supporting documents declare Component and Basis. Native-generated documents are mechanically projected from native parsers, package metadata, validators' declared values and browser manifest. Use those reference facts in preference to authored examples and explanatory restatements for the same software. Their operational context comes from native help declarations; code and executable behavioral tests remain the authority for what actually happens. Authored documents are explanations and worked examples, not alternative executable declarations. A signature over a work does not make every interpretation correct.
+
+<a name="custody"></a>
+
+The generated set and its exact bytes are checked against trusted software. A Basis label alone is not proof: this work's checker verifies that native-generated files belong to the manifest's owned set and that authored files do not claim that status. Release evidence binds the selected accepted edition and actual distribution artifacts. No renderer or document taxonomy defines that authority.
 
 <a name="operation"></a>
 
-## Find the exact operational interface
-
-<a name="operation-links"></a>
-
-- [Configuration and command recipes](contract-configuration.md)
-- [Release evidence and compatibility](contract-release.md)
-- [Source tools](guide-compose.md)
-- [Publication tools](guide-publish.md)
-- [Asset tools](guide-assets.md)
-- [Optional website tools](guide-read.md)
-- [Archive tools](guide-preserve.md)
-- [Conversation tools](guide-conversations.md)
+The [first-work journey](guide-compose.md) shows the local author-to-reader experience. [Following a publication](guide-publish.md), [assets](guide-assets.md), [reading](guide-read.md), [recovery](guide-preserve.md) and [conversation review](guide-conversations.md) apply the model to particular contexts. The [configuration and command recipes](contract-configuration.md) describe other shipped operational inputs. All examples assume the applicable native reference; do not copy commands across versions without checking it.

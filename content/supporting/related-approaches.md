@@ -2,9 +2,8 @@
 title: Related approaches and design choices
 abstract: Existing publishing, identification and preservation practices, and the choices GuavaJam makes within them.
 metadata:
-  Kind: Analysis
-  Topic: [Architecture, Publication, Preservation]
   Component: guavajam
+  Basis: Authored
 ---
 
 <a name="metadata"></a>

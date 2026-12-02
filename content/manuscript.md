@@ -76,7 +76,7 @@ Preservation still requires people and institutions to keep copies, maintain acc
 
 ## About this work
 
-This documentation describes GuavaJam's publication conventions and supplied implementations. Its guides lead to the precise contracts and generated references. [Software and releases](supporting/guide-software.md) explains which documentation applies to particular software and how that relationship is checked.
+This documentation describes GuavaJam's publication conventions and supplied implementations. Its authored guides explain complete journeys; native-generated references take precedence over authored examples for the declarations they represent. The [reference manifest](guavajam-reference.json) records their exact software origin and file identities. [Software and releases](supporting/guide-software.md) explains which documentation applies to particular software and how that relationship is checked.
 
 The aim is to leave a later reader enough evidence to return to the work, even as the tools around it change.
 

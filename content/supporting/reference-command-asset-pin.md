@@ -1,15 +1,20 @@
 ---
-title: guavajam asset-pin
+title: 'Native reference: guavajam asset-pin'
 abstract: Hash and pin stored objects, using versions and retention only when available.
 metadata:
-  Kind: Contract
-  Topic:
-  - Assets
-  - Custody
   Component: guavajam
+  Basis: Native-generated
 ---
 
 <a name="metadata"></a>
+
+<a name="context"></a>
+
+Native-generated parser facts for guavajam 0.1.0. Use these declarations in preference to authored invocation examples. The parser reference does not establish every runtime precondition or behavior. See [software versions](reference-distributions.md#versions) and the [manuscript](../manuscript.md) for authored walkthroughs.
+
+<a name="prerequisites"></a>
+
+**Declared operational context.** Run inside the work Git repository with scoped storage pin credentials, a stored digest key and its exact bytes. An explicit future retention time and mode are needed together for Object Lock; storage capabilities and immutable version must support that commitment. This is not release authority.
 
 <a name="usage"></a>
 
