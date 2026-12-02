@@ -15,7 +15,7 @@ metadata:
 
 <a name="boundary-rules"></a>
 
-A work uses `content/manuscript.md` and zero or more flat `content/supporting/<slug>.md` documents; other tracked regular files may be passive inputs. Source is UTF-8 with LF, not symlinks or submodules. Verification reads exact Git blobs, never the mutable checkout or repository programs.
+A work uses `content/manuscript.md` and zero or more flat `content/supporting/<slug>.md` documents; other tracked regular files may be passive inputs. Markdown source is strict UTF-8 with LF and one terminal newline. Committed source excludes symlinks and submodules. Verification reads exact Git blobs, never the mutable checkout or repository programs.
 
 <a name="fields"></a>
 
@@ -63,4 +63,4 @@ The manuscript uses the pinned GFM/Pandoc profile. Headings start at H2 and carr
 
 <a name="evidence"></a>
 
-Source validation checks structure and declarations, not truth, authorship rights or independent publisher trust. The [native work field and source validator](https://github.com/nashspence/guavajam/blob/4538caddfe5fca7adec330db2d0b6140ed31e820/src/guavajam/validate_sources.py) and [source contract tests](https://github.com/nashspence/guavajam/blob/4538caddfe5fca7adec330db2d0b6140ed31e820/tests/guavajam/test_gfm_source_contract.py) govern exact acceptance.
+Source validation checks structure and declarations, not truth, authorship rights or independent publisher trust. The [native work field and source validator](https://github.com/nashspence/guavajam/blob/22934734b68e5cb1902601f6632b62600e77c36d/src/guavajam/validate_sources.py) and [source contract tests](https://github.com/nashspence/guavajam/blob/22934734b68e5cb1902601f6632b62600e77c36d/tests/guavajam/test_gfm_source_contract.py) govern exact acceptance.

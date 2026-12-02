@@ -45,7 +45,7 @@ metadata:
 
 <a name="wrapper-inputs"></a>
 
-The native [publisher recipe file](https://github.com/nashspence/guavajam/blob/4538caddfe5fca7adec330db2d0b6140ed31e820/src/guavajam/resources/commands.mk) owns exact bindings: FILE, REV, OUTPUT, REPO, SOURCE_REF, PREVIOUS_CATALOG, PUBLICATION_TIP, REMOTE, KEY, RETAIN_UNTIL, RETENTION_MODE, REQUIRE_RETENTION and the scoped trust/storage/maintenance settings. CLI values and wrapper defaults must agree with their native owner. See [Storage operations](contract-asset-operations.md).
+The native [publisher recipe file](https://github.com/nashspence/guavajam/blob/22934734b68e5cb1902601f6632b62600e77c36d/src/guavajam/resources/commands.mk) owns exact bindings: FILE, REV, OUTPUT, REPO, SOURCE_REF, PREVIOUS_CATALOG, PUBLICATION_TIP, REMOTE, KEY, RETAIN_UNTIL, RETENTION_MODE, REQUIRE_RETENTION and the scoped trust/storage/maintenance settings. CLI values and wrapper defaults must agree with their native owner. See [Storage operations](contract-asset-operations.md).
 
 <a name="optional"></a>
 
@@ -53,4 +53,4 @@ The native [publisher recipe file](https://github.com/nashspence/guavajam/blob/4
 
 <a name="optional-detail"></a>
 
-The [generator Makefile](https://github.com/nashspence/guavajam/blob/4538caddfe5fca7adec330db2d0b6140ed31e820/some-implementations/a-guavajam-static-website-generator/Makefile) owns render, site, index, update, preview and preview-docker recipes; their inputs include REPO, REV, OUTPUT, SITE_ORIGIN, SOURCE_REF, INDEX, TRUST, REMOTE, NO_FETCH, REBUILD, PREVIEW, SERVE, PORT and independent trust. Developer setup, test and benchmark targets are operational tooling, not work source. The [extractor Makefile](https://github.com/nashspence/guavajam/blob/4538caddfe5fca7adec330db2d0b6140ed31e820/some-implementations/a-chatgpt-conversation-archive-gfm-extractor/Makefile) owns list and extract wrappers. See [deployment](contract-deployment.md) and [software distributions](reference-distributions.md).
+The [generator Makefile](https://github.com/nashspence/guavajam/blob/22934734b68e5cb1902601f6632b62600e77c36d/some-implementations/a-guavajam-static-website-generator/Makefile) owns render, site, index, update, preview and preview-docker recipes; their inputs include REPO, REV, OUTPUT, SITE_ORIGIN, SOURCE_REF, INDEX, TRUST, REMOTE, NO_FETCH, REBUILD, PREVIEW, SERVE, PORT and independent trust. Developer setup, test and benchmark targets are operational tooling, not work source. The [extractor Makefile](https://github.com/nashspence/guavajam/blob/22934734b68e5cb1902601f6632b62600e77c36d/some-implementations/a-chatgpt-conversation-archive-gfm-extractor/Makefile) owns list and extract wrappers. See [deployment](contract-deployment.md) and [software distributions](reference-distributions.md).
