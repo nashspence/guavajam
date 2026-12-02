@@ -1,15 +1,20 @@
 ---
-title: a-guavajam-static-website-generator index
+title: 'Native reference: a-guavajam-static-website-generator index'
 abstract: 'Optional collection view: a public repository directory plus independent trust.'
 metadata:
-  Kind: Contract
-  Topic:
-  - Discovery
-  - Trust
   Component: a-guavajam-static-website-generator
+  Basis: Native-generated
 ---
 
 <a name="metadata"></a>
+
+<a name="context"></a>
+
+Native-generated parser facts for a-guavajam-static-website-generator 0.1.0. Use these declarations in preference to authored invocation examples. The parser reference does not establish every runtime precondition or behavior. See [software versions](reference-distributions.md#versions) and the [manuscript](../manuscript.md) for authored walkthroughs.
+
+<a name="prerequisites"></a>
+
+**Declared operational context.** Use Git, pinned Pandoc, a public HTTPS index URL or local YAML file listing repositories, and an independently supplied trust YAML with external keys. Verify every selected public dependency. The managed output retains state; Pages mode requires both previous-state and state-output, and those arguments are invalid outside Pages mode.
 
 <a name="usage"></a>
 
