@@ -31,8 +31,8 @@ def export(repo, output, *, ref=PUBLICATION_REF, fingerprints=(), allowed_signer
     return evidence, True
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument('--repo', type=Path, default=Path('.'))
     parser.add_argument('--ref', default=PUBLICATION_REF)
     parser.add_argument('--output', type=Path, default=Path('.build/guavajam/CATALOG.json'))
@@ -40,6 +40,11 @@ def main(argv=None):
     trust = parser.add_mutually_exclusive_group(required=True)
     trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[])
     trust.add_argument('--ssh-allowed-signers', type=Path)
+    return parser
+
+
+def main(argv=None):
+    parser = argument_parser()
     args = parser.parse_args(argv)
     try:
         evidence, changed = export(args.repo, args.output, ref=args.ref, fingerprints=args.trusted_gpg_fingerprint,

@@ -58,3 +58,10 @@ test-a-chatgpt-conversation-archiver-browser-extension: ## Verify archive captur
 	@$(MAKE) -C some-implementations/a-chatgpt-conversation-archiver-browser-extension test PYTHON="$(PYTHON)"
 test-chatgpt-handoff: ## Verify downloaded archives through isolated extractor artifacts.
 	@$(PYTHON) tools/check_chatgpt_handoff.py
+
+.PHONY: documentation-reference documentation-check
+export SOFTWARE_REV DOCUMENTATION_SOURCE
+documentation-reference: ## SOFTWARE_REV=exact-clean-sha OUTPUT=new-external-directory Generate core references from native owners.
+	@$(PYTHON) tools/documentation_reference.py generate --source-revision "$${SOFTWARE_REV:?Set exact clean SOFTWARE_REV}" --output "$${OUTPUT:?Set new external OUTPUT}"
+documentation-check: ## DOCUMENTATION_SOURCE=external-worktree Check complete generated output and the assembled ordinary work.
+	@$(PYTHON) tools/documentation_reference.py check --source "$${DOCUMENTATION_SOURCE:?Set DOCUMENTATION_SOURCE}"

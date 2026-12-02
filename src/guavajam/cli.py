@@ -16,9 +16,14 @@ COMMANDS = {
 }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, usage='%(prog)s COMMAND [arguments]')
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__, usage='%(prog)s COMMAND [arguments]')
     parser.add_argument('command', choices=COMMANDS)
+    return parser
+
+
+def main():
+    parser = argument_parser()
     args = parser.parse_args(sys.argv[1:2])
     command = args.command
     sys.argv = [sys.argv[0] + ' ' + command, *sys.argv[2:]]

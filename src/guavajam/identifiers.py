@@ -4,7 +4,7 @@ import re
 WORK_IDS = frozenset({"concept_doi", "arxiv", "openalex", "wikidata"})
 
 
-RIGHTS = frozenset({"all-rights-reserved", "CC-BY-4.0", "CC-BY-ND-4.0", "CC-BY-NC-ND-4.0", "CC0-1.0"})
+RIGHTS = frozenset({"Apache-2.0", "all-rights-reserved", "CC-BY-4.0", "CC-BY-ND-4.0", "CC-BY-NC-ND-4.0", "CC0-1.0"})
 
 
 LANGUAGE = re.compile(r"[a-z]{2,3}(?:-[A-Z]{2})?\Z")

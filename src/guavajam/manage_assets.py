@@ -299,13 +299,18 @@ def require_action(repo):
         raise AssetError("deletion requires a manual dispatch of the main-branch asset maintenance Action")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     push = commands.add_parser("upload")
     push.add_argument("image", type=Path)
     gc = commands.add_parser("gc")
     gc.add_argument("--apply", action="store_true")
+    return parser
+
+
+def main():
+    parser = argument_parser()
     args = parser.parse_args()
     root = repository_root()
     try:

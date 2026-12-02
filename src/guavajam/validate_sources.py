@@ -654,7 +654,13 @@ def git_sources(root: Path) -> list[Path]:
     return [Path(b.decode("utf-8")) for b in result.stdout.split(b"\0") if b]
 
 
+def argument_parser(prog=None):
+    import argparse
+    return argparse.ArgumentParser(prog=prog, description=__doc__)
+
+
 def main() -> int:
+    argument_parser().parse_args()
     root = repository_root()
     paths = git_sources(root)
     if not paths:

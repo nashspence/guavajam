@@ -9,10 +9,15 @@ EXPORTS = {'credentials': 'storage/credentials.env.example',
            'preview': 'storage/preview.svg'}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument('name', choices=EXPORTS)
     parser.add_argument('--output', type=Path, required=True)
+    return parser
+
+
+def main():
+    parser = argument_parser()
     args = parser.parse_args()
     source = RESOURCES / EXPORTS[args.name]
     if args.output.exists() or args.output.is_symlink():

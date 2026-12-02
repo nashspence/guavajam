@@ -36,11 +36,16 @@ def qualify(repo, revision, *, store=None, require_retention=False):
     return mappings
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument('--repo', type=Path, default=Path('.'))
     parser.add_argument('--revision', required=True)
     parser.add_argument('--require-retention', action='store_true')
+    return parser
+
+
+def main(argv=None):
+    parser = argument_parser()
     args = parser.parse_args(argv)
     try:
         items = qualify(args.repo, args.revision, require_retention=args.require_retention)

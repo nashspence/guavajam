@@ -71,7 +71,13 @@ def verify_source_assets(root, *, fetcher=fetch_asset, media_verifier=verify_ite
     return len(remote_sizes)+len({url for item in all_media for key,url in item.items() if key in {'src','poster','captions'}})
 
 
+def argument_parser(prog=None):
+    import argparse
+    return argparse.ArgumentParser(prog=prog, description=__doc__)
+
+
 def main():
+    argument_parser().parse_args()
     try:count=verify_source_assets(repository_root())
     except (AssetError,OSError,ValueError,TypeError) as exc:
         print('ERROR:',exc,file=sys.stderr);return 1

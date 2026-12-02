@@ -93,9 +93,14 @@ def retire(root, repo, branch, expected, token):
     summary({"branch": branch, "expected_head": expected, "retirement": "deleted"})
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("command", choices=["request-gc", "request-retire", "retire"])
+    return parser
+
+
+def main():
+    parser = argument_parser()
     args = parser.parse_args()
     root = repository_root()
     try:

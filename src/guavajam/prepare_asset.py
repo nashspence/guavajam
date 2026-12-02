@@ -24,9 +24,14 @@ def prepare_image(image):
     key = f"sha256/{hashlib.sha256(raw).hexdigest()}.{extension}"
     return raw, key, media_type
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument("image", type=Path)
+    return parser
+
+
+def main():
+    parser = argument_parser()
     args = parser.parse_args()
     try:
         policy = load_policy(repository_root())

@@ -201,13 +201,18 @@ def attach(settings, source, output):
     return destination
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument('kind', choices=('work',))
     parser.add_argument('--env', type=Path, required=True)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--local', action='store_true', help='Initialize locally, without GitHub operations')
     parser.add_argument('--attach', type=Path, help='Existing software repository; create a local orphan worktree')
+    return parser
+
+
+def main(argv=None):
+    parser = argument_parser()
     args = parser.parse_args(argv)
     try:
         if args.attach:

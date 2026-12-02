@@ -124,8 +124,8 @@ def citation(record, anchor=None, document=None, *, provisional=False):
     return result
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def argument_parser(prog=None):
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__)
     parser.add_argument('--repo', default='.')
     parser.add_argument('--revision', required=True, help='full Git commit SHA-1, never branch or tag')
     trust = parser.add_mutually_exclusive_group(required=True)
@@ -134,6 +134,11 @@ def main(argv=None):
     parser.add_argument('--offline', action='store_true', help='inspect signature and source only; cannot qualify publication assets')
     parser.add_argument('--anchor')
     parser.add_argument('--document',help='full reviewed supporting-document path in the published work')
+    return parser
+
+
+def main(argv=None):
+    parser = argument_parser()
     args = parser.parse_args(argv)
     try:
         result = verify(Path(args.repo), args.revision,
