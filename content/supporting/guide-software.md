@@ -26,7 +26,7 @@ For an issued release, retain its evidence identifying the actual software revis
 
 <a name="prerequisite"></a>
 
-You need Git, Bash and [mise](https://mise.jdx.dev/getting-started.html) installed, and access to the public software repository and pinned package dependencies. In a fresh shell, use the following setup to select an exact reviewed commit. Obtain that full 40-character SHA from independently retained release evidence or the manifest in a documentation edition you trust; entering an arbitrary branch here defeats the provenance choice.
+You need Git, Bash and [mise](https://mise.jdx.dev/getting-started.html) installed, and access to the public software repository and pinned package dependencies. In a fresh Bash shell, use the following setup to select an exact reviewed commit. Review its configuration before trusting it with mise; stop on failure. Obtain that full 40-character SHA from independently retained release evidence or the manifest in a documentation edition you trust; entering an arbitrary branch here defeats the provenance choice.
 
 <a name="install-example"></a>
 
@@ -36,6 +36,7 @@ SOFTWARE=$(mktemp -d)/guavajam
 git clone https://github.com/nashspence/guavajam.git "$SOFTWARE"
 cd "$SOFTWARE"
 git checkout --detach "$CODE"
+mise trust
 mise install
 mise exec -- uv sync --locked --package guavajam --no-dev
 export PATH="$PWD/.venv/bin:$PATH"

@@ -14,7 +14,7 @@ A reader should be able to move from a repository to a readable work without gra
 
 <a name="setup"></a>
 
-Install the optional generator at the same reviewed software revision as its GuavaJam dependency using [Software and releases](guide-software.md). It needs the pinned toolchain and complete Git objects; managed public assets need anonymous delivery. Use a new output directory outside the source repository. This example is a fresh Bash session; provide the absolute path of your complete local repository and external signer policy when prompted. Choose the actual local selected ref (refs/heads/guavajam for the bare mirror in the reader guide, or refs/remotes/origin/guavajam for its corresponding remote-tracking ref in an ordinary clone).
+Install the optional generator at the same reviewed software revision as its GuavaJam dependency using [Software and releases](guide-software.md). It needs the pinned toolchain and complete Git objects; managed public assets need anonymous delivery. Use a new output directory outside the source repository. This example is a fresh Bash session; provide the absolute paths of your complete local reader repository, external signer policy, and independently retained catalog when prompted. Use the ref refs/remotes/origin/guavajam from the reader guide, or deliberately select the actual complete local publication history. If you have not yet retained a catalog, establish your first observation in the reader guide before proceeding.
 
 <a name="site-example"></a>
 
@@ -22,14 +22,15 @@ Install the optional generator at the same reviewed software revision as its Gua
 read -r -p 'Local source repository: ' WORK
 read -r -p 'External allowed-signers file: ' SIGNERS
 read -r -p 'Local publication ref: ' REF
+read -r -p 'Retained catalog file: ' CATALOG
 SITE=$(mktemp -d)/site
 a-guavajam-static-website-generator site --repo "$WORK" --ref "$REF" \
-  --output "$SITE" --ssh-allowed-signers "$SIGNERS"
+  --output "$SITE" --ssh-allowed-signers "$SIGNERS" --previous-catalog "$CATALOG"
 ```
 
 <a name="site-detail"></a>
 
-The generator verifies selected history and derives a site directory. For continuity with an earlier observation, also supply --previous-catalog with the independently retained catalog from the reader guide; a new site alone cannot know a previously accepted baseline. Open the generated index.html for static navigation. A single exact revision uses [render](reference-generator-render.md); [site](reference-generator-site.md) generates work history, while [update](reference-generator-update.md) manages successive verified generations and caches. These are native references, not alternative authorities. The [reader representation contract](contract-views.md) explains the citation and source routes.
+The generator verifies selected history and derives a site directory. The retained catalog supplies the continuity baseline; a new site alone cannot know what you previously accepted. Open the generated index.html for static navigation. A single exact revision uses [render](reference-generator-render.md); [site](reference-generator-site.md) generates work history, while [update](reference-generator-update.md) manages successive verified generations and caches. These are native references, not alternative authorities. The [reader representation contract](contract-views.md) explains the citation and source routes.
 
 <a name="collections"></a>
 

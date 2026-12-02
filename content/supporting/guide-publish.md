@@ -22,7 +22,7 @@ Use the GuavaJam version selected in [Software and releases](guide-software.md),
 
 <a name="setup"></a>
 
-Choose a new local directory for the repository, and a separate location for trust and retained history. In the following Bash example, enter the actual repository URL and absolute path to your independently prepared policy when prompted. The temporary reader directory is new; preserve its catalog after the session if you want to detect changes on a later visit.
+Choose a new local directory for the repository, and a separate location for trust and retained history. In the following Bash example, enter the actual repository URL and absolute path to your independently prepared policy when prompted. The temporary reader directory is new; record its path and keep the catalog independently when replacing the source checkout. Run the examples in a dedicated Bash shell in order; stop on an unexpected failure.
 
 <a name="clone"></a>
 
@@ -32,7 +32,7 @@ read -r -p 'Absolute allowed-signers file: ' SIGNERS
 LAB=$(mktemp -d)
 WORK="$LAB/source"
 CATALOG="$LAB/accepted.json"
-git clone --bare --single-branch --branch guavajam --no-tags "$URL" "$WORK"
+git clone --single-branch --branch guavajam --no-tags "$URL" "$WORK"
 ```
 
 <a name="catalog"></a>
@@ -42,7 +42,7 @@ git clone --bare --single-branch --branch guavajam --no-tags "$URL" "$WORK"
 <a name="export"></a>
 
 ```sh
-guavajam catalog-export --repo "$WORK" --ref refs/heads/guavajam \
+guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \
   --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
 ```
 
@@ -56,14 +56,14 @@ If this succeeds, the retained catalog contains the accepted sequence and the ob
 
 <a name="fetch"></a>
 
-On a subsequent visit in this reader context, fetch the publication branch into the local bare repository, then export using the same output. A fetch can change the local candidate ref but must not erase the independently retained checkpoint. A forced update of that local cache is not acceptance.
+On a subsequent visit in this reader context, fetch the publication branch into the local reader repository, then export using the same output. A fetch can change the local candidate ref but must not erase the independently retained checkpoint. A forced update of that local cache is not acceptance.
 
 <a name="refresh-example"></a>
 
 ```sh
 git -C "$WORK" fetch --no-tags origin \
-  +refs/heads/guavajam:refs/heads/guavajam
-guavajam catalog-export --repo "$WORK" --ref refs/heads/guavajam \
+   +refs/heads/guavajam:refs/remotes/origin/guavajam &&
+guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \
   --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
 ```
 
@@ -97,7 +97,7 @@ The result verifies exact source and signature. Use --document and --anchor for 
 
 <a name="principle"></a>
 
-Work in your own authoring checkout, not the reader's bare mirror. Review and prepare a committed draft, integrate with a trusted signed commit on the selected first-parent publication branch, and never amend an accepted edition. A signed merge accepts its integrated content once; a fast-forward may accept multiple signed changes. Native [publication preparation](reference-command-publication-prepare.md) and [incoming history checks](reference-command-check-publications.md) have different responsibilities; the latter requires the operator's externally supplied policy and base when auditing incoming changes. See [Publication history](contract-publication.md).
+Work in your own authoring checkout, not the reader's clone. Review and prepare a committed draft, integrate with a trusted signed commit on the selected first-parent publication branch, and never amend an accepted edition. A signed merge accepts its integrated content once; a fast-forward may accept multiple signed changes. Native [publication preparation](reference-command-publication-prepare.md) and [incoming history checks](reference-command-check-publications.md) have different responsibilities; the latter requires the operator's externally supplied policy and base when auditing incoming changes. See [Publication history](contract-publication.md).
 
 <a name="delivery"></a>
 

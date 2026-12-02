@@ -18,11 +18,18 @@ Let us write a field note and return to it after a correction. We will use a loc
 
 <a name="software"></a>
 
-Use a trusted GuavaJam software checkout at the revision selected by your release evidence or the origin recorded in this edition's [reference manifest](../manuscript.md#software). A version number alone is insufficient. You need Git with SSH signing support, OpenSSH's ssh-keygen, Bash, and the pinned Python, uv and Pandoc toolchain. The [native distribution reference](reference-distributions.md#versions) identifies the package. Install [mise](https://mise.jdx.dev/getting-started.html) if necessary. In the selected software checkout, prepare the core package and enter a dedicated shell:
+You need Git with SSH signing support, OpenSSH's ssh-keygen, Bash, standard shell utilities, and [mise](https://mise.jdx.dev/getting-started.html). Select the exact reviewed software SHA from your release evidence or the origin recorded in this edition's [reference manifest](../manuscript.md#software); a version number alone is insufficient. The [native distribution reference](reference-distributions.md#versions) identifies the package. In a fresh Bash shell, acquire that exact software, review its configuration, install the pinned tools and core package, and enter a dedicated shell. Do not run software you have not chosen to trust.
 
 <a name="install"></a>
 
 ```sh
+set -e
+read -r -p 'Exact reviewed software commit SHA: ' CODE
+SOFTWARE=$(mktemp -d)/guavajam
+git clone https://github.com/nashspence/guavajam.git "$SOFTWARE"
+cd "$SOFTWARE"
+git checkout --detach "$CODE"
+mise trust
 mise install
 mise exec -- uv sync --locked --package guavajam --no-dev
 export CODE="$(git rev-parse HEAD)"
@@ -32,7 +39,7 @@ mise exec -- bash
 
 <a name="scope"></a>
 
-This installation assumes that you have reviewed and selected the software checkout; it may download pinned dependencies. The journey below assumes the tools are now available in this shell. Run the Bash cells in order in that same shell. The software-side fixture exercises precisely these cells; the installation step and real remote hosting are outside that fixture. We use temporary example identities and a new SSH key, not your real publication credentials. If a command fails, stop and investigate before continuing.
+This setup may download pinned dependencies. If you already have the same reviewed checkout and pinned core environment, start in its dedicated shell with CODE set to that full software commit instead. The journey below assumes the tools are now available in this shell. Run the Bash cells in order in that same shell. The software-side fixture exercises precisely these cells; the installation step and real remote hosting are outside that fixture. We use temporary example identities and a new SSH key, not your real publication credentials. If a command fails, stop and investigate before continuing.
 
 <a name="variables"></a>
 

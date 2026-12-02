@@ -22,7 +22,7 @@ This is an operational guide, not an observed provider transcript. Begin with a 
 
 <a name="inputs"></a>
 
-Run from the authoring Git root in a dedicated Bash shell. Keep the original and owner-only credential files outside the work. Enter actual absolute paths to your photograph and your staging configuration, and the approved origin (for example an operator-configured https://assets.example.org, not an S3 endpoint).
+Run from the authoring Git root on a private draft branch, not the accepted publication branch, in a dedicated Bash shell. Keep the original and owner-only credential files outside the work. Stop on any failed command. Enter actual absolute paths to your photograph and your staging configuration, and the approved origin (for example an operator-configured https://assets.example.org, not an S3 endpoint).
 
 <a name="setup"></a>
 
@@ -33,13 +33,18 @@ read -r -p 'Approved HTTPS asset origin: ' ASSET_ORIGIN
 python - "$ASSET_ORIGIN" <<'PY'
 import json, sys
 from pathlib import Path
-Path('content/asset-policy.json').write_text(json.dumps({'origin': sys.argv[1]}) + '\n')
+policy = Path('content/asset-policy.json')
+if policy.exists():
+    assert json.loads(policy.read_text()) == {'origin': sys.argv[1]}, 'Existing origin differs; review before proceeding'
+else:
+    with policy.open('x') as f:
+        f.write(json.dumps({'origin': sys.argv[1]}) + '\n')
 PY
 ```
 
 <a name="policy"></a>
 
-Only create that policy if this is a new asset-enabled work. If the work already declares an origin, use it instead of replacing the policy: previous editions keep their declared identities. Check that the approved origin is actually configured for delivery.
+The command creates a policy only when absent and otherwise checks that the existing origin matches your selection. It never replaces an existing policy. Previous editions keep their declared identities. Check that the approved origin is actually configured for delivery.
 
 <a name="prepare"></a>
 
