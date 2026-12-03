@@ -39,7 +39,7 @@ Follow [the first-work setup](guide-compose.md#setup) to acquire the reviewed so
 
 <a name="explanation"></a>
 
-To install an optional Python consumer, return to the same reviewed software checkout and use the pinned uv environment. Select the optional package with `--package` instead of the core package; its declared core dependency is installed with it. If you need both optional consumers at once, select both. A different workspace selection may remove packages not selected. Use `mise install node` for the browser/build development tools when the relevant native build instructions require it.
+To install an optional Python consumer, return to the same reviewed software checkout and use the pinned uv environment. Select the optional package with `--package` instead of the core package; its declared core dependency is installed with it. If you need both optional consumers at once, select both. A different workspace selection may remove packages not selected. Leave the dedicated core shell before using the wider workspace's Node-based build tools; the rehearsal excludes Node only within that shell. Follow the relevant native build instructions.
 
 <a name="basis"></a>
 

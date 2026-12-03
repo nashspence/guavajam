@@ -265,7 +265,7 @@ usage: guavajam COMMAND [arguments]
 
 <a name="scope"></a>
 
-From here onward, the Bash cells are identical to the trusted exercised fixture. Text blocks show output, not commands. In excerpts, angle-bracketed values vary and `...` omits lines. Silent commands return to the prompt. Here `<mise>` denotes your mise data directory.
+This is an authored rehearsal; native-generated reference takes precedence for the declarations it covers. The following Bash cells match the trusted exercised fixture. Text blocks show output, not commands. In excerpts, angle-bracketed values vary and `...` omits lines. Silent commands return to the prompt. Here `<mise>` denotes your mise data directory.
 
 <a name="lab"></a>
 
