@@ -167,9 +167,11 @@ def block(anchor, text):
     return '<a name="' + anchor + '"></a>\n\n' + text + '\n\n'
 
 
-def document(title, abstract, body, *, component):
-    metadata = [('Component', component), ('Basis', 'Native-generated')]
-    title = 'Native reference: ' + title
+def document(title, abstract, body, *, component, version=None):
+    metadata = [('Component', component)]
+    if version is not None:
+        metadata.append(('Version', version))
+    metadata.append(('Basis', 'Generated'))
     return (document_frontmatter(title, abstract=abstract, metadata=metadata)
             + '<a name="metadata"></a>\n\n' + body.rstrip() + '\n').encode()
 
@@ -223,15 +225,8 @@ def generated_files(facts):
         title = component + ' ' + name if name else component
         abstract = command['description'] or 'Command invocation and accepted arguments.'
         path = 'content/supporting/' + prefix + (name + '.md' if name else '.md')
-        body = block('context', 'Native-generated parser facts for ' + component + ' ' +
-                     facts['distributions'][component]['version'] + '. Use these declarations in preference to '
-                     'authored invocation examples. The parser reference does not establish every runtime '
-                     'precondition or behavior. See [software versions](reference-distributions.md#versions) '
-                     'and the [manuscript](../manuscript.md) for authored walkthroughs.')
-        if not command['context']:
-            raise ValueError('native command lacks operational context: ' + title)
-        body += block('prerequisites', '**Declared operational context.** ' + command['context'])
-        files[path] = document(title, abstract, body + command_blocks(command), component=component)
+        files[path] = document(title, abstract, command_blocks(command),
+                               component=component, version=facts['distributions'][component]['version'])
     for name, command in facts['commands'].items():
         command_reference('reference-command-', name, command, 'guavajam')
     for name, command in facts['optional']['generator'].items():
@@ -246,31 +241,23 @@ def generated_files(facts):
                        ('Media fields', 'media_required'), ('Video-specific fields', 'media_video_fields'),
                        ('Asset pin fields', 'asset_pin_fields')]:
         rows.append('| ' + label + ' | ' + literal(fields[key]) + ' |')
-    body = block('context', 'Native-generated vocabulary and limits for GuavaJam ' + facts['package']['version'] +
-                 '. These declarations take precedence over authored examples. They are not the complete validation '
-                 'grammar; use the native validators and their executable tests for behavioral requirements. '
-                 'See [software versions](reference-distributions.md#versions).')
-    body += block('facts', '\n'.join(rows))
+    body = block('facts', '\n'.join(rows))
     assets = facts['assets']
     body += block('asset-limits', 'Image bytes: ' + str(assets['max_image_bytes']) +
                   '; asset count: ' + str(assets['max_assets']) + '; aggregate bytes: ' +
-                  str(assets['max_total_bytes']) + '. See the asset contract for scope and media exceptions.')
+                  str(assets['max_total_bytes']) + '.')
     body += block('image-types', '| Extension | Media type |\n| --- | --- |\n' +
                   '\n'.join('| ' + literal(ext) + ' | ' + literal(mime) + ' |'
                             for ext, mime in sorted(assets['image_mime_types'].items())))
     files['content/supporting/reference-source-contract.md'] = document(
-        'Native source declarations', 'The current source vocabulary and bounded image declarations used by the native validators.',
-        body, component='guavajam')
+        'Source declarations', 'Source vocabulary and bounded image declarations used by the native validators.',
+        body, component='guavajam', version=facts['package']['version'])
     rows = ['| Distribution | Version | Runtime |', '| --- | --- | --- |']
     for name, data in sorted(facts['distributions'].items()):
         runtime = ('Chrome ' + data['minimum_chrome_version'] + ' or later' if 'minimum_chrome_version' in data
                    else 'Python ' + data['requires-python'])
         rows.append('| ' + literal(name) + ' | ' + literal(data['version']) + ' | ' + table_cell(runtime) + ' |')
-    body = block('context', 'Native-generated package and browser manifest facts. The edition source file '
-                 'content/guavajam-reference.json records the exact clean software commit, toolchain, scope '
-                 'and generated file hashes. For issued software, use its retained release evidence to select '
-                 'the applicable documentation edition. These declarations take precedence over authored examples.')
-    body += block('versions', '\n'.join(rows))
+    body = block('versions', '\n'.join(rows))
     browser = facts['distributions'][ARCHIVER_NAME]
     body += block('browser-permissions', 'Browser manifest version ' + str(browser['manifest_version']) +
                   '; declared permissions: ' + literal(browser['permissions']) + '.')
@@ -389,7 +376,7 @@ def check_document_basis(root, paths, generated):
         if not record_path(path):
             continue
         _, fields, _ = split_frontmatter((root / path).read_text('utf-8'))
-        expected = 'Native-generated' if path.as_posix() in generated else 'Authored'
+        expected = 'Generated' if path.as_posix() in generated else 'Authored'
         if dict(fields).get('Basis') != expected:
             raise ValueError('incorrect documentation Basis: ' + path.as_posix())
 

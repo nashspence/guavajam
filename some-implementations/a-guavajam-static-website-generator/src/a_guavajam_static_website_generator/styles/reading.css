@@ -329,6 +329,23 @@ figcaption { margin-top: .45rem; color: var(--guavajam-muted); font-size: .88em;
 .footnote-back { margin-left: .3em; }
 li { margin: .25em 0; }
 li > p { margin-bottom: .5em; }
+
+/* A standalone, substantial numbered passage is a reading unit. Preserve
+   normal list layout elsewhere (including nested lists and quotations). */
+.guavajam-edition > .guavajam-supporting-element > ol:has(> li:only-child > p:first-child + *) {
+  padding-inline-start: 0;
+  margin-inline-start: 0;
+  list-style-position: inside;
+}
+.guavajam-edition > .guavajam-supporting-element > ol:has(> li:only-child > p:first-child + *) > li > p:first-child { display: inline; }
+.guavajam-edition > .guavajam-supporting-element > ol:has(> li:only-child > p:first-child + *) > li > p:first-child + p { margin-block-start: .9em; }
+.guavajam-edition > .guavajam-supporting-element > ol:has(> li:only-child > p:first-child + *) > li::marker { font-variant-numeric: tabular-nums; }
+.guavajam-edition > .guavajam-supporting-element > ol:has(> li:only-child > p:first-child + *) > li :is(ol, ul) { list-style-position: outside; }
+@media (min-width: 720px) {
+  .guavajam-edition > .guavajam-supporting-element > ol:has(> li:only-child > p:first-child + *) { list-style-position: outside; }
+  .guavajam-edition > .guavajam-supporting-element > ol:has(> li:only-child > p:first-child + *) > li > p:first-child { display: block; }
+  .guavajam-edition > .guavajam-supporting-element > ol:has(> li:only-child > p:first-child + *) > li > p:first-child + p { margin-block-start: 0; }
+}
 input[type='checkbox'] { accent-color: auto; }
 footer {
   margin-top: 3rem;
