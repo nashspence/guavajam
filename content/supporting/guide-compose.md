@@ -24,6 +24,10 @@ Write a field note. Give a reader a copy. Correct the note and see what the read
 
 **Starting point:** Ubuntu 24.04 LTS on an x86-64 computer, with a normal user account permitted to use `sudo`, working Ubuntu package repositories (including Universe), and internet access. No development tools, GitHub account, cloud storage or signing key are assumed. This rehearsal installs some system packages; the work and the separately installed toolchain stay in temporary directories under your home directory.
 
+<a name="observations"></a>
+
+Quoted terminal output comes from the [clean Ubuntu rehearsal](https://github.com/nashspence/guavajam/actions/runs/47020940268). Angle brackets replace varying values; `...` on its own line marks omitted output. These are observations, not a promise of identical results on another machine. Unquoted command blocks are the inputs.
+
 <a name="setup"></a>
 
 ## 1. Begin in Ubuntu
@@ -51,12 +55,12 @@ uname -m
 
 <a name="os-output"></a>
 
-```text
-...
-VERSION_ID="24.04"
-...
-x86_64
-```
+> ```text
+> ...
+> VERSION_ID="24.04"
+> ...
+> x86_64
+> ```
 
 <a name="os-note"></a>
 
@@ -126,9 +130,9 @@ git --version
 
 <a name="git-output"></a>
 
-```text
-git version 2.43.0
-```
+> ```text
+> git version 2.43.0
+> ```
 
 <a name="git-note"></a>
 
@@ -167,9 +171,9 @@ printf '%s\n' "$SETUP"
 
 <a name="setup-path"></a>
 
-```text
-/home/<user>/guavajam-setup.<random>
-```
+> ```text
+> /home/<user>/guavajam-setup.<random>
+> ```
 
 <a name="clone-intro"></a>
 
@@ -184,10 +188,9 @@ git clone https://github.com/nashspence/guavajam.git "$SOFTWARE"
 
 <a name="clone-result"></a>
 
-```text
-Cloning into '<SETUP>/guavajam'...
-...
-```
+> ```text
+> Cloning into '<SETUP>/guavajam'...
+> ```
 
 <a name="checkout-intro"></a>
 
@@ -202,9 +205,9 @@ git checkout --detach "$CODE"
 
 <a name="checkout-result"></a>
 
-```text
-HEAD is now at <short SHA> <commit message>
-```
+> ```text
+> HEAD is now at <short SHA> <commit message>
+> ```
 
 <a name="check-intro"></a>
 
@@ -237,13 +240,13 @@ cat mise.toml
 
 <a name="pins-output"></a>
 
-```text
-[tools]
-python = "3.12.12"
-uv = "0.11.24"
-node = "24.10.0"
-pandoc = "3.12.1"
-```
+> ```text
+> [tools]
+> python = "3.12.12"
+> uv = "0.11.24"
+> node = "24.10.0"
+> pandoc = "3.12.1"
+> ```
 
 <a name="pin-context"></a>
 
@@ -343,10 +346,9 @@ minisign -Vm SHASUMS256.txt \
 
 <a name="mise-signature-output"></a>
 
-```text
-Signature and comment signature verified
-...
-```
+> ```text
+> Signature and comment signature verified
+> ```
 
 <a name="mise-checksum-intro"></a>
 
@@ -360,9 +362,9 @@ sha256sum --check --ignore-missing SHASUMS256.txt
 
 <a name="mise-checksum-output"></a>
 
-```text
-./mise-v2026.11.0-linux-x64: OK
-```
+> ```text
+> ./mise-v2026.11.0-linux-x64: OK
+> ```
 
 <a name="mise-install-intro"></a>
 
@@ -384,10 +386,10 @@ mise --version
 
 <a name="mise-version-output"></a>
 
-```text
-<SETUP>/bin/mise
-2026.11.0 linux-x64 ...
-```
+> ```text
+> <SETUP>/bin/mise
+> 2026.11.0 linux-x64 (2026-11-03)
+> ```
 
 <a name="mise-state-intro"></a>
 
@@ -448,9 +450,9 @@ mise where python
 
 <a name="python-path"></a>
 
-```text
-<SETUP>/mise/data/installs/python/3.12.12
-```
+> ```text
+> <SETUP>/mise/data/installs/python/3.12.12
+> ```
 
 <a name="uv"></a>
 
@@ -474,9 +476,9 @@ mise where uv
 
 <a name="uv-path"></a>
 
-```text
-<SETUP>/mise/data/installs/uv/0.11.24
-```
+> ```text
+> <SETUP>/mise/data/installs/uv/0.11.24
+> ```
 
 <a name="pandoc"></a>
 
@@ -500,9 +502,9 @@ mise where pandoc
 
 <a name="pandoc-path"></a>
 
-```text
-<SETUP>/mise/data/installs/pandoc/3.12.1
-```
+> ```text
+> <SETUP>/mise/data/installs/pandoc/3.12.1
+> ```
 
 <a name="package"></a>
 
@@ -526,16 +528,16 @@ mise exec -- uv sync --locked --package guavajam --no-dev
 
 <a name="sync-result"></a>
 
-Installation output (excerpt):
+Recorded installation output (excerpt):
 
 <a name="sync-output"></a>
 
-```text
-Using CPython 3.12.12 interpreter at: ...
-Creating virtual environment at: .venv
-...
- + guavajam==0.1.0 (from file://<SOFTWARE>)
-```
+> ```text
+> Using CPython 3.12.12 interpreter at: <SETUP>/mise/data/installs/python/3.12.12/bin/python3
+> Creating virtual environment at: .venv
+> ...
+>  + guavajam==0.1.0 (from file://<SOFTWARE>)
+> ```
 
 <a name="ssh-tool"></a>
 
@@ -559,9 +561,9 @@ command -v ssh-keygen
 
 <a name="ssh-output"></a>
 
-```text
-/usr/bin/ssh-keygen
-```
+> ```text
+> /usr/bin/ssh-keygen
+> ```
 
 <a name="ssh-note"></a>
 
@@ -603,15 +605,14 @@ guavajam --help
 
 <a name="help-output"></a>
 
-```text
-Python 3.12.12
-uv 0.11.24 ...
-pandoc 3.12.1
-...
-<SOFTWARE>/.venv/bin/guavajam
-usage: guavajam COMMAND [arguments]
-...
-```
+> ```text
+> Python 3.12.12
+> uv 0.11.24 (x86_64-unknown-linux-gnu)
+> pandoc 3.12.1
+> <SOFTWARE>/.venv/bin/guavajam
+> usage: guavajam COMMAND [arguments]
+> ...
+> ```
 
 <a name="help-result"></a>
 
@@ -619,7 +620,7 @@ The versions must match the selected configuration, and the GuavaJam path must b
 
 <a name="scope"></a>
 
-This is an authored rehearsal; [native-generated reference](guide-software.md#basis) takes precedence for the declarations it covers. Text blocks show output, not commands. Angle-bracketed paths and commit identities vary; `...` omits lines. Silent commands return to the prompt. The following Bash cells match the trusted exercised fixture.
+This is an authored rehearsal; [native-generated reference](guide-software.md#basis) takes precedence for the declarations it covers. Silent commands return to the prompt. The following Bash cells match the trusted exercised fixture.
 
 <a name="lab"></a>
 
@@ -705,14 +706,14 @@ guavajam init work --env "$LAB/work.env" --output "$WORK" --local
 
 <a name="init-output"></a>
 
-Output:
+Recorded output:
 
 <a name="init-result"></a>
 
-```text
-Initialized repository: <LAB>/field-notes
-Local-only bootstrap: no GitHub repository or secrets were created.
-```
+> ```text
+> Initialized repository: <LAB>/field-notes
+> Local-only bootstrap: no GitHub repository or secrets were created.
+> ```
 
 <a name="enter-action"></a>
 
@@ -727,9 +728,9 @@ git branch --show-current
 
 <a name="branch-output"></a>
 
-```text
-guavajam
-```
+> ```text
+> guavajam
+> ```
 
 <a name="draft"></a>
 
@@ -779,9 +780,9 @@ git ls-files content
 
 <a name="stage-output"></a>
 
-```text
-content/manuscript.md
-```
+> ```text
+> content/manuscript.md
+> ```
 
 <a name="validate-action"></a>
 
@@ -795,9 +796,9 @@ guavajam validate-sources
 
 <a name="validation"></a>
 
-```text
-Source policy passed: 1 tracked paths checked
-```
+> ```text
+> Source policy passed: 1 tracked paths checked
+> ```
 
 <a name="commit-action"></a>
 
@@ -812,16 +813,16 @@ git commit --no-gpg-sign -m "Record the observation"
 
 <a name="commit-result"></a>
 
-Expect a new `draft` branch and a root commit:
+Git creates the draft branch and reports its root commit:
 
 <a name="draft-commit-output"></a>
 
-```text
-Switched to a new branch 'draft'
-[draft (root-commit) <short SHA>] Record the observation
- 1 file changed, 12 insertions(+)
-...
-```
+> ```text
+> Switched to a new branch 'draft'
+> [draft (root-commit) <short SHA>] Record the observation
+>  1 file changed, 12 insertions(+)
+>  create mode 100644 content/manuscript.md
+> ```
 
 <a name="draft-id-intro"></a>
 
@@ -850,21 +851,22 @@ guavajam publication-prepare --revision "$DRAFT"
 
 <a name="prepare-result"></a>
 
-JSON output (excerpt):
+Recorded JSON output (excerpt):
 
 <a name="prepare-output"></a>
 
-```text
-{
-  "asset_origin": null,
-  "assets": [],
-  "assets_verified": true,
-  ...
-  "public_delivery_verified": false,
-  ...
-  "revision": "<DRAFT>"
-}
-```
+> ```text
+> {
+>   "asset_origin": null,
+>   "assets": [],
+>   "assets_verified": true,
+>   ...
+>   "public_delivery_verified": false,
+>   ...
+>   "revision": "<DRAFT>",
+>   ...
+> }
+> ```
 
 <a name="prepare-meaning"></a>
 
@@ -1011,23 +1013,23 @@ cat "$LAB/citation.json"
 
 <a name="citation-output"></a>
 
-Output (excerpt):
+Recorded JSON output (excerpt):
 
 <a name="citation-excerpt"></a>
 
-```text
-{
-  "assets_verified": false,
-  ...
-  "citation": {
-    "anchor": "observation",
-    ...
-    "revision": "<REV>",
-    ...
-  },
-  ...
-}
-```
+> ```text
+> {
+>   ...
+>   "assets_verified": false,
+>   "citation": {
+>     "anchor": "observation",
+>     ...
+>     "revision": "<REV>",
+>     ...
+>   },
+>   ...
+> }
+> ```
 
 <a name="first-observation"></a>
 
@@ -1051,9 +1053,9 @@ guavajam catalog-export --repo "$READER" --ref refs/remotes/origin/guavajam \
 
 <a name="catalog-output"></a>
 
-```text
-Wrote <LAB>/accepted.json for 1 publication(s) at <REV>
-```
+> ```text
+> Wrote <LAB>/accepted.json for 1 publication(s) at <REV>
+> ```
 
 <a name="catalog-inspect"></a>
 
@@ -1101,9 +1103,9 @@ guavajam validate-sources
 
 <a name="revalidate-output"></a>
 
-```text
-Source policy passed: 1 tracked paths checked
-```
+> ```text
+> Source policy passed: 1 tracked paths checked
+> ```
 
 <a name="publish-change"></a>
 
@@ -1133,14 +1135,14 @@ git -C "$READER" fetch origin refs/heads/guavajam:refs/remotes/origin/guavajam
 
 <a name="fetch-result"></a>
 
-Expected update:
+Recorded update:
 
 <a name="fetch-output"></a>
 
-```text
-From <LAB>/field-notes
-   <old short SHA>..<new short SHA>  guavajam   -> origin/guavajam
-```
+> ```text
+> From <LAB>/field-notes
+>    <old short SHA>..<new short SHA>  guavajam   -> origin/guavajam
+> ```
 
 <a name="update-intro"></a>
 
@@ -1155,9 +1157,9 @@ guavajam catalog-export --repo "$READER" --ref refs/remotes/origin/guavajam \
 
 <a name="update-output"></a>
 
-```text
-Wrote <LAB>/accepted.json for 2 publication(s) at <NEXT>
-```
+> ```text
+> Wrote <LAB>/accepted.json for 2 publication(s) at <NEXT>
+> ```
 
 <a name="inspect-two"></a>
 
@@ -1207,9 +1209,9 @@ fi
 
 <a name="rollback-output"></a>
 
-```text
-Catalog export failed: discovery: accepted revision must remain on the first-parent history
-```
+> ```text
+> Catalog export failed: discovery: accepted revision must remain on the first-parent history
+> ```
 
 <a name="rollback-meaning"></a>
 
@@ -1224,9 +1226,9 @@ printf '%s\n' 'Rollback refused; checkpoint unchanged.'
 
 <a name="final-output"></a>
 
-```text
-Rollback refused; checkpoint unchanged.
-```
+> ```text
+> Rollback refused; checkpoint unchanged.
+> ```
 
 <a name="interpretation"></a>
 
