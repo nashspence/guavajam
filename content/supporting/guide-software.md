@@ -32,7 +32,7 @@ Start with [the first-work setup](guide-compose.md#setup). It installs the Ubunt
 
 <a name="software-observations"></a>
 
-Quoted output comes from the same [clean Ubuntu rehearsal](https://github.com/nashspence/guavajam/actions/runs/47020940268). Angle brackets replace varying paths and commit identities; `...` marks omitted text. A silent operation or prompt is described in ordinary prose.
+Quoted output comes from the same [clean Ubuntu rehearsal](https://github.com/nashspence/guavajam/actions/runs/47042854331). Angle brackets replace varying paths and commit identities; `...` marks omitted text. A silent operation or prompt is described in ordinary prose.
 
 <a name="resume"></a>
 

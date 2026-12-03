@@ -26,7 +26,7 @@ Write a field note. Give a reader a copy. Correct the note and see what the read
 
 <a name="observations"></a>
 
-Quoted output comes from the [clean Ubuntu rehearsal](https://github.com/nashspence/guavajam/actions/runs/47020940268). Angle brackets replace varying values; `...` marks omissions, including within long lines. Package versions, transfer rates and durations vary. Unquoted command blocks are inputs. A silent operation or interactive prompt is described in prose, not invented as terminal output.
+Quoted output comes from the [clean Ubuntu rehearsal](https://github.com/nashspence/guavajam/actions/runs/47042854331). Angle brackets replace varying values; `...` marks omissions, including within long lines. Package versions, transfer rates and durations vary. Unquoted command blocks are inputs. A silent operation or interactive prompt is described in prose, not invented as terminal output.
 
 <a name="setup"></a>
 
