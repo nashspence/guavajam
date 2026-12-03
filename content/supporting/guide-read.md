@@ -14,7 +14,7 @@ A reader should be able to move from a repository to a readable work without gra
 
 <a name="setup"></a>
 
-Install the optional generator at the same reviewed software revision as its GuavaJam dependency using [Software and releases](guide-software.md). It needs the pinned toolchain and complete Git objects. Building the source view does not verify asset delivery; readers need access to referenced public assets. Use a new output directory outside the source repository. This example is a fresh Bash session; provide the absolute paths of your complete local reader repository, external signer policy, and independently retained catalog when prompted. Use the ref refs/remotes/origin/guavajam from the reader guide, or deliberately select the actual complete local publication history. If you have not yet retained a catalog, establish your first observation in the reader guide before proceeding.
+[Install and check the optional generator](guide-software.md#install-generator) in the reviewed tool shell. Stay in that shell while running the commands below. It needs the pinned toolchain and complete Git objects. Building the source view does not verify asset delivery; readers need access to referenced public assets. Use a new output directory outside the source repository. This example establishes its own work and trust paths; provide the absolute paths of your complete local reader repository, external signer policy, and independently retained catalog when prompted. Use the ref refs/remotes/origin/guavajam from the reader guide, or deliberately select the actual complete local publication history. If you have not yet retained a catalog, establish your first observation in the reader guide before proceeding.
 
 <a name="site-example"></a>
 

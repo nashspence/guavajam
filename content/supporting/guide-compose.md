@@ -22,28 +22,15 @@ Write a field note. Give a reader a copy. Correct the note and see what the read
 
 <a name="limits"></a>
 
-**Scope:** a local rehearsal on Ubuntu or a comparable Bash environment. Internet access for installation; no hosting account, cloud storage or real signing key. Output examples are from the Ubuntu run; paths and commit IDs vary. For an existing installation, an install command may report no changes.
+**Starting point:** Ubuntu 24.04 LTS on an x86-64 computer, with a normal user account permitted to use `sudo`, working Ubuntu package repositories (including Universe), and internet access. No development tools, GitHub account, cloud storage or signing key are assumed. This rehearsal installs some system packages; the work and the separately installed toolchain stay in temporary directories under your home directory.
 
 <a name="setup"></a>
 
-## 1. Prepare your terminal
+## 1. Begin in Ubuntu
 
 <a name="software"></a>
 
-Check these tools in order. Install a missing tool using its linked instructions before continuing.
-
-<a name="preflight"></a>
-
-| Tool | Why you need it | Check |
-| --- | --- | --- |
-| [Bash](https://www.gnu.org/software/bash/) | Runs the command cells | `bash --version` |
-| [Git](https://git-scm.com/install/) | Keeps source and signed history | `git --version` (2.34 or newer, with SSH signing) |
-| [OpenSSH](https://www.openssh.com/) | Creates and verifies signing keys | `command -v ssh-keygen` (an executable path) |
-| [mise](https://mise.jdx.dev/getting-started.html) | Selects the project's pinned tools | `mise --version` |
-
-<a name="shell"></a>
-
-Open a disposable Bash session. Run the cells in order; stop on an unexpected error.
+Open your Terminal application. Use Bash so the commands below have the same syntax:
 
 <a name="open-shell"></a>
 
@@ -51,34 +38,160 @@ Open a disposable Bash session. Run the cells in order; stop on an unexpected er
 bash --noprofile --norc
 ```
 
+<a name="shell"></a>
+
+Check the operating system and processor before using these installation instructions:
+
+<a name="preflight"></a>
+
+```sh
+cat /etc/os-release
+uname -m
+```
+
+<a name="os-output"></a>
+
+```text
+...
+VERSION_ID="24.04"
+...
+x86_64
+```
+
+<a name="os-note"></a>
+
+The first command identifies Ubuntu's release; the second identifies its processor architecture. If either differs, use the installation instructions for your platform rather than these Ubuntu x86-64 downloads.
+
+<a name="stop-rule"></a>
+
+Keep this shell open. Stop on any unexpected error; the following command also stops the dedicated shell on a failed operation or pipeline.
+
+<a name="failure-mode"></a>
+
+```sh
+set -e -o pipefail
+```
+
+<a name="apt-intro"></a>
+
+**APT** installs software from Ubuntu's package repositories. Refresh its package list; `sudo` requests administrator permission. If prompted, enter your own password (it may not appear as you type).
+
+<a name="apt-update"></a>
+
+```sh
+sudo apt-get update
+```
+
+<a name="apt-result"></a>
+
+Expect package-index download messages and a successful return to the prompt. Stop if the update fails. In the install commands below, `--yes` confirms installation of the named package and its dependencies; omit it to review the transaction before agreeing. Already installed packages need not be installed again.
+
+<a name="certificates"></a>
+
+### Prepare HTTPS access
+
+<a name="ca-explanation"></a>
+
+Git and our later downloads use HTTPS. Ubuntu's certificate bundle lets them verify servers' TLS certificates.
+
+<a name="ca-install"></a>
+
+```sh
+sudo apt-get install --yes --no-install-recommends ca-certificates
+```
+
+<a name="ca-result"></a>
+
+APT reports the certificate bundle installed or already at its selected version. `--no-install-recommends` installs required dependencies without unrelated recommended packages.
+
+<a name="git-tool"></a>
+
+### Obtain Git
+
+<a name="git-purpose"></a>
+
+Git retrieves the source and later records its editions.
+
+<a name="git-install"></a>
+
+```sh
+sudo apt-get install --yes --no-install-recommends git
+```
+
+<a name="git-check"></a>
+
+```sh
+git --version
+```
+
+<a name="git-output"></a>
+
+```text
+git version 2.43.0
+```
+
+<a name="git-note"></a>
+
+Ubuntu may supply a patched or newer version. Git 2.34 or newer is needed for SSH signing.
+
 <a name="selected"></a>
 
-## 2. Obtain the software
+## 2. Obtain the reviewed software
 
 <a name="selection"></a>
 
-From the [reference manifest](../manuscript.md#software) or release evidence, obtain the exact reviewed software SHA (the manifest's `origin.revision`). Paste it at the prompt.
+Open the [reference manifest](../manuscript.md#software) linked under *About this work*. Find `origin.revision` and copy its full 40-character software commit (not `tree` or the documentation edition). For released software use its retained release evidence instead.
 
 <a name="choose-code"></a>
 
 ```sh
 read -r -p 'Exact reviewed software commit SHA: ' CODE
+[[ "$CODE" =~ ^[0-9a-f]{40}$ ]]
 ```
+
+<a name="selection-result"></a>
+
+The prompt reads your selection into `CODE`. The second line accepts only a full lowercase Git SHA-1; it is silent on success. If it fails, restart this setup with the correct identity.
 
 <a name="clone-context"></a>
 
-Create a temporary destination; clone the software into it.
+Create a private setup directory. Keep its printed path if you want to return later.
+
+<a name="setup-directory"></a>
+
+```sh
+umask 077
+SETUP=$(mktemp -d "$HOME/guavajam-setup.XXXXXX")
+printf '%s\n' "$SETUP"
+```
+
+<a name="setup-path"></a>
+
+```text
+/home/<user>/guavajam-setup.<random>
+```
+
+<a name="clone-intro"></a>
+
+Give the software checkout a path inside `SETUP`; clone the public repository there.
 
 <a name="clone-code"></a>
 
 ```sh
-SOFTWARE=$(mktemp -d)/guavajam
+SOFTWARE="$SETUP/guavajam"
 git clone https://github.com/nashspence/guavajam.git "$SOFTWARE"
 ```
 
 <a name="clone-result"></a>
 
-When the clone finishes, enter it and select the reviewed commit.
+```text
+Cloning into '<SETUP>/guavajam'...
+...
+```
+
+<a name="checkout-intro"></a>
+
+Enter the new checkout and select the reviewed commit. `--detach` selects a commit rather than a moving branch.
 
 <a name="checkout-code"></a>
 
@@ -89,25 +202,32 @@ git checkout --detach "$CODE"
 
 <a name="checkout-result"></a>
 
-Check the selected commit:
+```text
+HEAD is now at <short SHA> <commit message>
+```
+
+<a name="check-intro"></a>
+
+Confirm the full selected identity:
 
 <a name="check-code"></a>
 
 ```sh
 git rev-parse HEAD
+[[ "$(git rev-parse HEAD)" == "$CODE" ]]
 ```
 
 <a name="commit-match"></a>
 
-The printed SHA must match `CODE`. Review the source and configuration before trusting it.
+The first line prints the commit. The second stops if it differs from `CODE`. Review the chosen source and its configuration before running any of its code.
 
 <a name="toolchain"></a>
 
-## 3. Install the tools, one at a time
+## 3. Assemble the toolchain
 
 <a name="pins"></a>
 
-Read the checkout's pinned tool versions:
+GuavaJam records the tool versions it expects. Inspect that configuration:
 
 <a name="read-pins"></a>
 
@@ -115,87 +235,282 @@ Read the checkout's pinned tool versions:
 cat mise.toml
 ```
 
+<a name="pins-output"></a>
+
+```text
+[tools]
+python = "3.12.12"
+uv = "0.11.24"
+node = "24.10.0"
+pandoc = "3.12.1"
+```
+
 <a name="pin-context"></a>
 
-Only Python, uv and Pandoc are needed for this exercise. After reviewing the configuration, trust it and exclude Node (used by other workspace tooling) for this shell.
+We need Python, uv and Pandoc for the core. Node is used by other workspace tooling; this rehearsal leaves it out.
+
+<a name="mise-tool"></a>
+
+### Obtain mise
+
+<a name="mise-purpose"></a>
+
+[mise](https://mise.jdx.dev/installing-mise.html) selects the recorded versions. We will install a specific upstream release, verify it before execution, and keep it in `SETUP` instead of replacing any existing installation.
+
+<a name="curl-intro"></a>
+
+**curl** retrieves the release files over HTTPS.
+
+<a name="curl-install"></a>
+
+```sh
+sudo apt-get install --yes --no-install-recommends curl
+```
+
+<a name="curl-check"></a>
+
+```sh
+curl --version
+```
+
+<a name="curl-output"></a>
+
+Expect a version line starting with `curl`. Do not continue on a missing-command error.
+
+<a name="minisign-intro"></a>
+
+**minisign** verifies the publisher's signature on the release's checksum list.
+
+<a name="minisign-install"></a>
+
+```sh
+sudo apt-get install --yes --no-install-recommends minisign
+```
+
+<a name="minisign-check"></a>
+
+```sh
+minisign -v
+```
+
+<a name="minisign-output"></a>
+
+Expect a version report from minisign (Ubuntu 24.04 supplies the 0.11 series).
+
+<a name="mise-files"></a>
+
+Choose the [mise 2026.11.0 release](https://github.com/jdx/mise/releases/tag/v2026.11.0) used for this rehearsal. Make separate directories for downloaded files and the executable, then enter the download directory.
+
+<a name="mise-location"></a>
+
+```sh
+mkdir "$SETUP/download" "$SETUP/bin"
+cd "$SETUP/download"
+MISE_RELEASE=https://github.com/jdx/mise/releases/download/v2026.11.0
+MISE_ASSET=mise-v2026.11.0-linux-x64
+```
+
+<a name="mise-location-result"></a>
+
+Silent. The two variables identify the release URL and the Linux x86-64 binary.
+
+<a name="mise-download-intro"></a>
+
+Download the executable, checksum list and its detached signature. The flags reject HTTP errors (`--fail`), follow redirects (`--location`), and save each original filename (`--remote-name`).
+
+<a name="mise-download"></a>
+
+```sh
+curl --fail --location --remote-name "$MISE_RELEASE/$MISE_ASSET"
+curl --fail --location --remote-name "$MISE_RELEASE/SHASUMS256.txt"
+curl --fail --location --remote-name "$MISE_RELEASE/SHASUMS256.txt.minisig"
+```
+
+<a name="mise-download-output"></a>
+
+Expect three transfer-progress reports and three files in the current directory. A download is not yet a verified installation.
+
+<a name="mise-verify-intro"></a>
+
+Verify the checksum list against mise's expected public signing key. This key is published in the [upstream manual installation instructions](https://mise.jdx.dev/installing-mise.html#manual-download); your trust decision should come from that source, not from the downloaded signature.
+
+<a name="mise-signature"></a>
+
+```sh
+minisign -Vm SHASUMS256.txt \
+  -P RWTC3g8W3z4RZK3V3qv7fa1QY4JEWyBtqIHW+85QlJpZc5yG+uNYNBSZ
+```
+
+<a name="mise-signature-output"></a>
+
+```text
+Signature and comment signature verified
+...
+```
+
+<a name="mise-checksum-intro"></a>
+
+Check the downloaded binary against that verified list. `--ignore-missing` skips other platform files that we did not download. Only the selected binary should be present among the release payloads.
+
+<a name="mise-checksum"></a>
+
+```sh
+sha256sum --check --ignore-missing SHASUMS256.txt
+```
+
+<a name="mise-checksum-output"></a>
+
+```text
+./mise-v2026.11.0-linux-x64: OK
+```
+
+<a name="mise-install-intro"></a>
+
+Only after both checks succeed, copy the binary to `SETUP/bin/mise` with executable permissions. Put that directory first on this shell's command search path (`PATH`).
+
+<a name="mise-install"></a>
+
+```sh
+install -m 0755 "$MISE_ASSET" "$SETUP/bin/mise"
+export PATH="$SETUP/bin:$PATH"
+```
+
+<a name="mise-version"></a>
+
+```sh
+command -v mise
+mise --version
+```
+
+<a name="mise-version-output"></a>
+
+```text
+<SETUP>/bin/mise
+2026.11.0 linux-x64 ...
+```
+
+<a name="mise-state-intro"></a>
+
+Keep mise's installed tools, configuration, cache and trust state inside the setup directory. These [directory variables](https://mise.jdx.dev/directories.html) affect this shell and its children, not your shell startup files.
+
+<a name="mise-state"></a>
+
+```sh
+export MISE_DATA_DIR="$SETUP/mise/data"
+export MISE_CONFIG_DIR="$SETUP/mise/config"
+export MISE_CACHE_DIR="$SETUP/mise/cache"
+export MISE_STATE_DIR="$SETUP/mise/state"
+```
+
+<a name="mise-state-result"></a>
+
+Silent. Each directory has a separate purpose; the tools will live under `MISE_DATA_DIR`.
+
+<a name="trust-config-intro"></a>
+
+Return to the software checkout. Approve the reviewed tool configuration explicitly, then exclude Node for this exercise.
 
 <a name="trust-config"></a>
 
 ```sh
+cd "$SOFTWARE"
 mise trust
 export MISE_DISABLE_TOOLS=node
 ```
 
 <a name="trust-context"></a>
 
-`mise trust` records a local trust decision. The environment assignment does not change `mise.toml`.
+mise records configuration trust locally. Neither command changes the committed `mise.toml`.
 
 <a name="python"></a>
 
-**Python** runs GuavaJam. Install it; locate the selected installation:
+### Python
+
+<a name="python-purpose"></a>
+
+Python runs GuavaJam. Ask mise to install the version selected by `mise.toml`:
 
 <a name="python-install"></a>
 
 ```sh
 mise install python
-mise where python
 ```
 
-<a name="python-result"></a>
+<a name="python-locate"></a>
 
-Installed path (example; `<mise>` is your mise data directory):
+Check where mise installed it:
+
+<a name="python-where"></a>
+
+```sh
+mise where python
+```
 
 <a name="python-path"></a>
 
 ```text
-<mise>/installs/python/3.12.12
+<SETUP>/mise/data/installs/python/3.12.12
 ```
 
 <a name="uv"></a>
 
-**uv** installs GuavaJam and its locked dependencies:
+### uv
+
+<a name="uv-purpose"></a>
+
+uv installs the Python package and its locked dependencies.
 
 <a name="uv-install"></a>
 
 ```sh
 mise install uv
-mise where uv
 ```
 
-<a name="uv-result"></a>
+<a name="uv-where"></a>
 
-Example installation path:
+```sh
+mise where uv
+```
 
 <a name="uv-path"></a>
 
 ```text
-<mise>/installs/uv/0.11.24
+<SETUP>/mise/data/installs/uv/0.11.24
 ```
 
 <a name="pandoc"></a>
 
-**Pandoc** parses and validates the manuscript:
+### Pandoc
+
+<a name="pandoc-purpose"></a>
+
+Pandoc parses the Markdown source so GuavaJam can validate its structure.
 
 <a name="pandoc-install"></a>
 
 ```sh
 mise install pandoc
-mise where pandoc
 ```
 
-<a name="pandoc-result"></a>
+<a name="pandoc-where"></a>
 
-Example installation path:
+```sh
+mise where pandoc
+```
 
 <a name="pandoc-path"></a>
 
 ```text
-<mise>/installs/pandoc/3.12.1
+<SETUP>/mise/data/installs/pandoc/3.12.1
 ```
 
 <a name="package"></a>
 
-**GuavaJam.** Install the core package from this checkout:
+### GuavaJam
+
+<a name="package-purpose"></a>
+
+Stay in `SOFTWARE`. Run uv using mise's tools to install the core package from the reviewed checkout.
 
 <a name="install"></a>
 
@@ -205,9 +520,9 @@ mise exec -- uv sync --locked --package guavajam --no-dev
 
 <a name="sync-explain"></a>
 
-- `--locked` refuses changes to the dependency lock.
-- `--package guavajam` selects the core.
-- `--no-dev` omits development dependencies.
+- `--locked`: reject a required change to the dependency lock.
+- `--package guavajam`: select the core package.
+- `--no-dev`: omit development dependencies.
 
 <a name="sync-result"></a>
 
@@ -222,50 +537,89 @@ Creating virtual environment at: .venv
  + guavajam==0.1.0 (from file://<SOFTWARE>)
 ```
 
+<a name="ssh-tool"></a>
+
+### OpenSSH
+
+<a name="ssh-purpose"></a>
+
+We will sign an edition and verify its signature. OpenSSH supplies `ssh-keygen`, which Git uses for both.
+
+<a name="ssh-install"></a>
+
+```sh
+sudo apt-get install --yes --no-install-recommends openssh-client
+```
+
+<a name="ssh-check"></a>
+
+```sh
+command -v ssh-keygen
+```
+
+<a name="ssh-output"></a>
+
+```text
+/usr/bin/ssh-keygen
+```
+
+<a name="ssh-note"></a>
+
+System installation ends here. The remaining operations run as your regular user.
+
 <a name="enter-tools"></a>
 
-Enter the pinned tool environment:
+### Enter the tool environment
+
+<a name="environment-intro"></a>
+
+The installed Python entry point lives in the checkout's `.venv/bin` directory. Export the paths needed later, add the entry point to `PATH`, then start Bash with mise's selected tools.
 
 <a name="environment"></a>
 
 ```sh
-export CODE SOFTWARE
+export CODE SOFTWARE SETUP
 export PATH="$SOFTWARE/.venv/bin:$PATH"
 mise exec -- bash --noprofile --norc
 ```
 
 <a name="env-explain"></a>
 
-- Export the selected commit and checkout path.
-- Add the installed entry point to `PATH`.
-- Start a Bash session with the pinned tools.
+You are now in a second shell. Keep it open as you move between the software checkout and the work. These paths remain available even outside the software repository.
 
 <a name="check-tools"></a>
 
-Confirm the installed command:
+Confirm the tools that this shell will actually use:
 
 <a name="check-guavajam"></a>
 
 ```sh
+python --version
+uv --version
+pandoc --version
 command -v guavajam
 guavajam --help
 ```
 
-<a name="help-result"></a>
-
-Expected start of the output:
-
 <a name="help-output"></a>
 
 ```text
+Python 3.12.12
+uv 0.11.24 ...
+pandoc 3.12.1
+...
 <SOFTWARE>/.venv/bin/guavajam
 usage: guavajam COMMAND [arguments]
 ...
 ```
 
+<a name="help-result"></a>
+
+The versions must match the selected configuration, and the GuavaJam path must be inside the reviewed checkout. The help lists commands. If any check differs, stop and resolve the tool selection before creating source.
+
 <a name="scope"></a>
 
-This is an authored rehearsal; native-generated reference takes precedence for the declarations it covers. The following Bash cells match the trusted exercised fixture. Text blocks show output, not commands. In excerpts, angle-bracketed values vary and `...` omits lines. Silent commands return to the prompt. Here `<mise>` denotes your mise data directory.
+This is an authored rehearsal; [native-generated reference](guide-software.md#basis) takes precedence for the declarations it covers. Text blocks show output, not commands. Angle-bracketed paths and commit identities vary; `...` omits lines. Silent commands return to the prompt. The following Bash cells match the trusted exercised fixture.
 
 <a name="lab"></a>
 
@@ -286,7 +640,7 @@ printf '%s\n' "$LAB"
 
 <a name="context"></a>
 
-The printed path is `LAB`. It holds both repositories, the example key and the reader's files.
+The printed path is `LAB`. It holds both repositories, the example key and the reader's files, separately from `SETUP`.
 
 <a name="identity-intro"></a>
 
@@ -880,7 +1234,7 @@ Rollback refused; checkpoint unchanged.
 
 <a name="end"></a>
 
-Keep `LAB` to inspect, or discard it and its example key when finished. Exit both dedicated shells.
+Record the absolute paths of `SETUP` and `LAB` if you want to continue. To leave, type `exit` in the tool shell, then again in the setup shell. Keep both directories to inspect or resume; remove the rehearsal directories and example key when no longer needed. Ubuntu packages installed with APT remain installed.
 
 <a name="continue"></a>
 

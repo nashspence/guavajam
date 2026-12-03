@@ -18,11 +18,11 @@ The local [first-work rehearsal](guide-compose.md) shows a publisher accepting a
 
 <a name="inputs"></a>
 
-Use the GuavaJam version selected in [Software and releases](guide-software.md), with Git, pinned Pandoc and SSH signature verification available. Obtain a public repository URL from the publisher and a separate SSH allowed-signers file from your own trust decision. Check the key identity through a channel you trust; copying a key out of candidate source is insufficient. For GPG, use the independently configured fingerprints and public keys instead.
+Enter the pinned tool shell through [Software and releases](guide-software.md#prerequisite), or [resume an existing setup](guide-software.md#resume). Check that Git, GuavaJam, pinned Pandoc and ssh-keygen are available. Obtain a public repository URL from the publisher and a separate SSH allowed-signers file from your own trust decision. Check the key identity through a channel you trust; copying a key out of candidate source is insufficient. For GPG, use the independently configured fingerprints and public keys instead.
 
 <a name="setup"></a>
 
-Choose a new local directory for the repository, and a separate location for trust and retained history. In the following Bash example, enter the actual repository URL and absolute path to your independently prepared policy when prompted. The temporary reader directory is new; record its path and keep the catalog independently when replacing the source checkout. Run the examples in a dedicated Bash shell in order; stop on an unexpected failure.
+Choose a new local directory for the repository, and a separate location for trust and retained history. In the following Bash example, enter the actual repository URL and absolute path to your independently prepared policy when prompted. The temporary reader directory is new; record its path and keep the catalog independently when replacing the source checkout. Run the examples in the pinned Bash session in order; stop on an unexpected failure.
 
 <a name="clone"></a>
 

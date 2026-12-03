@@ -18,7 +18,7 @@ A conversation can contain alternative responses, private context and omitted ma
 
 <a name="environment"></a>
 
-Install the extractor for the same reviewed software revision, including pinned Pandoc and Git. This Bash session starts with your private archive and an existing review directory outside all Git worktrees. Supply their absolute paths; the output filename below must not already exist.
+[Install and check the extractor](guide-software.md#install-extractor) in the reviewed tool shell. Stay in that shell; Git and pinned Pandoc must remain available. This Bash session starts with your private archive and an existing review directory outside all Git worktrees. Supply their absolute paths; the output filename below must not already exist.
 
 <a name="list"></a>
 
