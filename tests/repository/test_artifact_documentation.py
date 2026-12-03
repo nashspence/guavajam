@@ -48,8 +48,14 @@ class ArtifactDocumentationTests(unittest.TestCase):
         shutil.copytree(generated / 'content', cls.publisher.repo / 'content')
         facts = {'schema': 'guavajam.work.v1', 'title': 'Artifact qualification documentation',
                  'author': 'Example Author', 'language': 'en', 'rights': 'Apache-2.0'}
-        links = '\n'.join('- [Reference](supporting/' + p.name + ')' for p in sorted((generated / 'content/supporting').glob('reference-*.md')))
-        cls.manuscript = '---\n' + yaml.safe_dump(facts, sort_keys=False) + '---\n\n<a id="commands"></a>\n## Tasks and commands\n\n' + links + '\n'
+        links = '\n'.join('- [Reference](' + p.name + ')' for p in sorted((generated / 'content/supporting').glob('reference-*.md')))
+        guide = ('---\ntitle: Follow the software\nmetadata:\n  type: guided workflow\n'
+                 '  component: guavajam\n  basis: authored\n---\n\n'
+                 '<a id="metadata"></a>\n\n<a id="references"></a>\n\n' + links + '\n')
+        (cls.publisher.repo / 'content/supporting/guide.md').write_text(guide)
+        cls.manuscript = ('---\n' + yaml.safe_dump(facts, sort_keys=False) + '---\n\n'
+                          '<a id="commands"></a>\n## Tasks and commands\n\n'
+                          '[Follow the software](supporting/guide.md#references).\n')
         (cls.publisher.repo / 'content/manuscript.md').write_text(cls.manuscript)
         # Neither executable content nor repository configuration may choose tools.
         cls.marker = cls.root / 'candidate-executed'

@@ -24,6 +24,9 @@ class DocumentToolsTests(unittest.TestCase):
 title: Evidence note
 abstract: Independent observations supporting the manuscript.
 metadata:
+  type: contract element
+  basis: authored
+  Type: Observation
   Scope: '<script>literal evidence</script>'
   Stations:
     - North & South
@@ -175,6 +178,44 @@ See [the declared fields](#metadata).
         self.assertEqual('application/vnd.sqlite3', download['type'])
         self.assertIn('download', download)
         self.assertTrue(download['href'].endswith('/search/passages.sqlite'))
+
+    def test_literal_document_types_survive_reader_search_and_facet_discovery(self):
+        import sqlite3
+        from a_guavajam_static_website_generator.facet_options import emit_options
+        source = self.publisher.git('show', self.revision + ':content/supporting/note.md')
+        self.assertEqual(source + '\n', (self.read / 'supporting/note.gfm').read_text())
+        header = (self.read / 'supporting/note.html').read_text().split('<hr class="guavajam-document-divider">')[0]
+        expected = {'type': 'contract element', 'basis': 'authored', 'Type': 'Observation'}
+        for key, value in expected.items():
+            self.assertIn('<dt>' + key + '</dt><dd>' + value + '</dd>', header)
+        for database in (self.output / 'history.sqlite', self.edition / 'search/documents.sqlite',
+                         self.edition / 'search/passages.sqlite'):
+            with sqlite3.connect(database) as connection:
+                fields = dict(connection.execute(
+                    'SELECT f.key,f.value FROM document_facets f JOIN documents d ON d.id=f.document_id '
+                    'JOIN editions e ON e.id=d.edition_id WHERE e.revision=? AND d.path=?',
+                    (self.revision, 'content/supporting/note.md')))
+                self.assertEqual(expected, {key: fields[key] for key in expected})
+                matches = connection.execute(
+                    'SELECT d.path FROM documents d JOIN document_facets t ON t.document_id=d.id '
+                    'JOIN document_facets b ON b.document_id=d.id '
+                    'WHERE t.key=? AND t.value=? AND b.key=? AND b.value=?',
+                    ('type', 'contract element', 'basis', 'authored')).fetchall()
+                self.assertEqual([('content/supporting/note.md',)], matches)
+            def items(descriptor):
+                node = json.loads((database.parent / descriptor['url']).read_bytes())
+                if 'items' in node:
+                    yield from node['items']
+                else:
+                    for child in node['children']:
+                        yield from items(child)
+            descriptor = emit_options(database)
+            root = json.loads((database.parent / descriptor['url']).read_bytes())
+            options = {item['key']: item for item in items(root['metadata'])}
+            for key, value in expected.items():
+                self.assertEqual(key, options[key]['name'])
+                values = list(items(options[key]['values']))
+                self.assertEqual([(value, value)], [(item['key'], item['name']) for item in values])
 
     def test_repository_download_restores_the_exact_edition_without_private_branches(self):
         for revision in self.publisher.revisions:

@@ -45,7 +45,7 @@ class DocumentationReferenceTests(unittest.TestCase):
         generated = sorted((target / 'content/supporting').glob('reference-*.md'))
         links = '\n'.join('- [Reference](' + p.name + ')' for p in generated)
         guide = target / 'content/supporting/guide.md'
-        guide.write_text('---\ntitle: Native references\nmetadata:\n  Component: guavajam\n  Basis: Authored\n---\n\n<a name="metadata"></a>\n\n<a name="references"></a>\n\n' + links + '\n')
+        guide.write_text('---\ntitle: Native references\nmetadata:\n  type: guided workflow\n  component: guavajam\n  basis: authored\n---\n\n<a name="metadata"></a>\n\n<a name="references"></a>\n\n' + links + '\n')
         manuscript = '---\n' + yaml.safe_dump(facts, sort_keys=False) + '---\n\n<a id="commands"></a>\n## Native command references\n\n' + '[Guide](supporting/guide.md#references)\n'
         (target / 'content/manuscript.md').write_text(manuscript)
         paths = [p.relative_to(target) for p in (target / 'content').rglob('*') if p.is_file()]
@@ -57,21 +57,22 @@ class DocumentationReferenceTests(unittest.TestCase):
                          set(manifest['facts']['optional']['generator']))
         self.assertEqual(4, len(manifest['facts']['distributions']))
         for path in generated:
-            self.assertIn('Basis: Generated', path.read_text())
+            self.assertIn('type: contract element', path.read_text())
+            self.assertIn('basis: generated', path.read_text())
             self.assertNotIn('Native reference:', path.read_text())
             self.assertNotIn('Declared operational context', path.read_text())
             self.assertNotIn('Native-generated parser facts', path.read_text())
             if path.name != 'reference-distributions.md':
-                self.assertIn('Version:', path.read_text())
+                self.assertIn('version:', path.read_text())
             self.assertNotIn('Topic:', path.read_text())
             self.assertNotIn('==SUPPRESS==', path.read_text())
         self.assertEqual('working-copy', manifest['origin']['kind'])
-        guide.write_text(guide.read_text().replace('Basis: Authored', 'Basis: Generated'))
-        with self.assertRaisesRegex(ValueError, 'incorrect documentation Basis'):
+        guide.write_text(guide.read_text().replace('basis: authored', 'basis: generated'))
+        with self.assertRaisesRegex(ValueError, 'incorrect documentation basis'):
             reference.check_work(target, require_clean_origin=False)
-        guide.write_text(guide.read_text().replace('Basis: Generated', 'Basis: Authored'))
+        guide.write_text(guide.read_text().replace('basis: generated', 'basis: authored'))
         guide.write_text(guide.read_text().replace(links.splitlines()[0], '- An unlinked reference.'))
-        with self.assertRaisesRegex(ValueError, 'unreachable documentation'):
+        with self.assertRaisesRegex(ValueError, 'contract elements unreachable from guided workflows'):
             reference.check_work(target, require_clean_origin=False)
         with self.assertRaisesRegex(ValueError, 'clean software provenance'):
             reference.check_generated(target)
@@ -184,3 +185,83 @@ class DocumentationReferenceTests(unittest.TestCase):
         self.assertIsNone(preview['revision']);self.assertEqual(identity['revision'], preview['base_revision'])
         (repo / 'untracked.py').write_text('print("new")\n')
         self.assertNotEqual(preview['worktree_sha256'], reference.source_identity(repo, working_copy=True)['worktree_sha256'])
+
+
+class DocumentationReadingTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (self.root / 'content/supporting').mkdir(parents=True)
+        self.manuscript = Path('content/manuscript.md')
+        self.write_manuscript('[Install](supporting/install.md). [Read](supporting/read.md).')
+        self.write_document('install', 'guided workflow', '[Read](read.md).')
+        self.write_document('read', 'guided workflow', '[Publication](publication.md).')
+        self.write_document('publication', 'contract element', '[Arguments](arguments.md).')
+        self.write_document('arguments', 'contract element', '[Publication](publication.md).')
+
+    def write_manuscript(self, body):
+        fields = {'schema': 'guavajam.work.v1', 'title': 'Synthetic software work',
+                  'author': 'Example Author', 'language': 'en', 'rights': 'Apache-2.0'}
+        (self.root / self.manuscript).write_text(
+            '---\n' + yaml.safe_dump(fields, sort_keys=False) + '---\n\n'
+            '<a id="entry"></a>\n\n' + body + '\n')
+
+    def write_document(self, name, kind, body, **changes):
+        metadata = {'type': kind, 'component': 'guavajam', 'basis': 'authored', **changes}
+        path = Path('content/supporting') / (name + '.md')
+        (self.root / path).write_text(reference.document_frontmatter(name, metadata=metadata.items()) +
+            '<a name="metadata"></a>\n\n' + reference.block('body', body).rstrip() + '\n')
+        return path
+
+    def check(self, generated=()):
+        paths = [self.manuscript, *(path.relative_to(self.root)
+                                  for path in (self.root / 'content/supporting').glob('*.md'))]
+        kinds = reference.check_document_metadata(self.root, paths, generated)
+        reference.check_reading_graph(self.root, paths, kinds)
+
+    def test_shared_workflows_and_deeper_contract_links_form_valid_reading_paths(self):
+        self.check()
+        self.write_document('read', 'guided workflow', '[Publication](publication.md#body). [Install](install.md).')
+        self.check()
+
+    def test_every_workflow_needs_a_manuscript_entry_even_when_another_workflow_links_it(self):
+        self.write_manuscript('[Install](supporting/install.md).')
+        with self.assertRaisesRegex(ValueError, 'guided workflows missing from manuscript: content/supporting/read.md'):
+            self.check()
+
+    def test_manuscript_links_and_disconnected_cycles_do_not_supply_workflow_context(self):
+        self.write_document('read', 'guided workflow', '[Introduction](../manuscript.md#entry).')
+        self.write_manuscript('[Install](supporting/install.md). [Read](supporting/read.md). '
+                              '[Publication](supporting/publication.md).')
+        with self.assertRaisesRegex(ValueError, 'contract elements unreachable from guided workflows'):
+            self.check()
+
+    def test_lowercase_types_and_basis_are_a_scoped_convention_with_independent_meanings(self):
+        path = self.root / 'content/supporting/publication.md'
+        source = path.read_text()
+        for old, new, diagnostic in [
+            ('type: contract element', 'Type: contract element', 'labels must be lowercase'),
+            ('type: contract element', 'type: context research', 'incorrect documentation type'),
+            ('type: contract element', 'type: Contract Element', 'incorrect documentation type'),
+            ('  type: contract element\n', '', 'incorrect documentation type'),
+            ('basis: authored', 'basis: Authored', 'incorrect documentation basis'),
+            ('basis: authored', 'basis: generated', 'incorrect documentation basis'),
+            ('component: guavajam', 'component: unknown', 'incorrect documentation component'),
+        ]:
+            with self.subTest(new=new):
+                path.write_text(source.replace(old, new))
+                # The ordinary source parser still preserves any literal label/value.
+                reference.split_frontmatter(path.read_text())
+                with self.assertRaisesRegex(ValueError, diagnostic):
+                    self.check()
+        path.write_text(source)
+        self.write_document('arguments', 'contract element', 'Native arguments.', basis='generated')
+        self.check(generated={'content/supporting/arguments.md'})
+        self.write_document('arguments', 'guided workflow', 'Native arguments.', basis='generated')
+        with self.assertRaisesRegex(ValueError, 'generated documentation must be a contract element'):
+            self.check(generated={'content/supporting/arguments.md'})
+
+    def test_contract_only_inventory_cannot_stand_in_for_guided_workflows(self):
+        self.write_document('install', 'contract element', '[Read](read.md).')
+        self.write_document('read', 'contract element', '[Publication](publication.md).')
+        with self.assertRaisesRegex(ValueError, 'documentation needs a guided workflow'):
+            self.check()

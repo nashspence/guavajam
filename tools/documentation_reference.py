@@ -168,10 +168,10 @@ def block(anchor, text):
 
 
 def document(title, abstract, body, *, component, version=None):
-    metadata = [('Component', component)]
+    metadata = [('type', 'contract element'), ('component', component)]
     if version is not None:
-        metadata.append(('Version', version))
-    metadata.append(('Basis', 'Generated'))
+        metadata.append(('version', version))
+    metadata.append(('basis', 'generated'))
     return (document_frontmatter(title, abstract=abstract, metadata=metadata)
             + '<a name="metadata"></a>\n\n' + body.rstrip() + '\n').encode()
 
@@ -364,21 +364,36 @@ def check_work(root, *, require_clean_origin=True, verify_origin=None):
     errors = validate_repository(root, paths, enforce_version=True)
     if errors:
         raise ValueError('assembled documentation fails native source validation: ' + '; '.join(errors))
-    check_reading_graph(root, paths)
-    check_document_basis(root, paths, manifest['files'])
+    document_types = check_document_metadata(root, paths, manifest['files'])
+    check_reading_graph(root, paths, document_types)
     check_first_work(root)
     return manifest
 
 
-def check_document_basis(root, paths, generated):
+def check_document_metadata(root, paths, generated):
     # This is this work's editorial check, not a new GuavaJam source rule.
+    document_types = {}
     for path in paths:
         if not record_path(path):
             continue
         _, fields, _ = split_frontmatter((root / path).read_text('utf-8'))
-        expected = 'Generated' if path.as_posix() in generated else 'Authored'
-        if dict(fields).get('Basis') != expected:
-            raise ValueError('incorrect documentation Basis: ' + path.as_posix())
+        if any(key != key.lower() for key, _ in fields):
+            raise ValueError('documentation metadata labels must be lowercase: ' + path.as_posix())
+        metadata = dict(fields)
+        kind = metadata.get('type')
+        if kind not in ('guided workflow', 'contract element'):
+            raise ValueError('incorrect documentation type: ' + path.as_posix())
+        expected = 'generated' if path.as_posix() in generated else 'authored'
+        if metadata.get('basis') != expected:
+            raise ValueError('incorrect documentation basis: ' + path.as_posix())
+        if expected == 'generated' and kind != 'contract element':
+            raise ValueError('generated documentation must be a contract element: ' + path.as_posix())
+        components = metadata.get('component')
+        components = components if isinstance(components, list) else [components]
+        if not components or any(component not in PROJECTS for component in components):
+            raise ValueError('incorrect documentation component: ' + path.as_posix())
+        document_types[path] = kind
+    return document_types
 
 
 def first_work_cells():
@@ -398,16 +413,12 @@ def check_first_work(root):
         raise ValueError('first-work command cells differ from the native exercised fixture')
 
 
-def check_reading_graph(root, paths):
-    """Derive reachability from reviewed ordinary document links."""
+def check_reading_graph(root, paths, document_types):
+    """Check this software work's entry points and supporting reading paths."""
     manuscript = Path('content/manuscript.md')
     documents = {p for p in paths if p == manuscript or record_path(p)}
-    seen, pending = set(), [manuscript]
-    while pending:
-        path = pending.pop()
-        if path in seen:
-            continue
-        seen.add(path)
+    links = {path: set() for path in documents}
+    for path in documents:
         if path == manuscript:
             ast, errors = parse_document(root / path, path)
             if errors or ast is None:
@@ -421,10 +432,27 @@ def check_reading_graph(root, paths):
             if uri.scheme or uri.netloc or not uri.path:
                 continue
             destination = (root / path.parent / unquote(uri.path)).resolve().relative_to(root)
-            if destination in documents and destination not in seen:
-                pending.append(destination)
-    if documents != seen:
-        raise ValueError('unreachable documentation: ' + ', '.join(map(str, sorted(documents - seen))))
+            if destination in documents:
+                links[path].add(destination)
+    workflows = {path for path, kind in document_types.items() if kind == 'guided workflow'}
+    contracts = {path for path, kind in document_types.items() if kind == 'contract element'}
+    if not workflows:
+        raise ValueError('documentation needs a guided workflow')
+    missing = workflows - links[manuscript]
+    if missing:
+        raise ValueError('guided workflows missing from manuscript: ' + ', '.join(map(str, sorted(missing))))
+    seen, pending = set(), list(workflows)
+    while pending:
+        path = pending.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        # Returning to the manuscript must not make a contract appear to have
+        # workflow context. Supporting cross-links can lead to deeper detail.
+        pending.extend(links[path] - seen - {manuscript})
+    if missing := contracts - seen:
+        raise ValueError('contract elements unreachable from guided workflows: ' +
+                         ', '.join(map(str, sorted(missing))))
 
 
 def main(argv=None):
