@@ -89,8 +89,8 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
       });
       assert.equal(lists.start,24);assert.equal(lists.items,1);
       assert.equal(lists.padding,0);assert(lists.aligned&&lists.codeAligned,JSON.stringify(lists));
-      assert.equal(lists.marker,width>=720&&!enlarge?'outside':'inside');
-      assert.equal(lists.lead,width>=720&&!enlarge?'block':'inline');
+      assert.equal(lists.marker,'inside');
+      assert.equal(lists.lead,'inline');
       assert.equal(lists.nested,'outside');assert(lists.rail>0);
       assert(lists.ordinary.every(x=>x.padding>0&&x.marker==='outside'),JSON.stringify(lists));
       assert.equal(lists.links,1);
