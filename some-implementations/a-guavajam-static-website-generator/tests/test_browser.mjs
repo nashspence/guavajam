@@ -70,6 +70,31 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
     const title=page.locator('.guavajam-reader-metadata h1');
     assert.equal(await title.evaluate(n=>getComputedStyle(n).font),await title.locator('..').evaluate(n=>getComputedStyle(n).font));
     assert.equal(shape.h1,1);assert.equal(shape.main,1);assert.equal(shape.scripts,0);assert.equal(shape.ids.length,new Set(shape.ids).size);if(shape.width>shape.viewport+1){const overflow=await page.evaluate(()=>[...document.querySelectorAll('main *')].map(n=>({tag:n.tagName,id:n.id,cls:n.className?.baseVal??n.className,left:n.getBoundingClientRect().left,right:n.getBoundingClientRect().right})).filter(n=>n.right>innerWidth+1||n.left< -1).slice(0,12));assert.fail(`${engine} ${name} ${width} enlarged=${enlarge} overflows: ${JSON.stringify(overflow)}`);}assert(shape.csp.includes("script-src 'none'"));
+    if(name==='supporting/note.html'){
+      const lists=await page.evaluate(()=>{
+        const passage=document.querySelector('#numbered-passage'),list=passage.querySelector(':scope > ol');
+        const item=list.firstElementChild,lead=item.firstElementChild;
+        const rect=n=>n.getBoundingClientRect(),style=n=>getComputedStyle(n);
+        const ordinary=['ordinary-numbered-list','ordinary-single-item','ordinary-bullet-list','quoted-numbered-list'].map(id=>{
+          const node=document.querySelector('#'+id).querySelector('ol,ul');
+          return {padding:parseFloat(style(node).paddingInlineStart),marker:style(node).listStylePosition};
+        });
+        return {start:list.start,items:list.children.length,padding:parseFloat(style(list).paddingInlineStart),
+          marker:style(list).listStylePosition,lead:style(lead).display,
+          aligned:Math.abs(rect(item).left-rect(passage).left)<1,
+          codeAligned:Math.abs(rect(item.querySelector(':scope > pre, :scope > div.sourceCode')).left-rect(passage).left)<1,
+          nested:style(item.querySelector('ul')).listStylePosition,
+          rail:parseFloat(style(item.querySelector('blockquote')).borderInlineStartWidth),
+          ordinary,links:passage.querySelectorAll('.guavajam-permalink').length};
+      });
+      assert.equal(lists.start,7);assert.equal(lists.items,1);
+      assert.equal(lists.padding,0);assert(lists.aligned&&lists.codeAligned,JSON.stringify(lists));
+      assert.equal(lists.marker,width>=720?'outside':'inside');
+      assert.equal(lists.lead,width>=720?'block':'inline');
+      assert.equal(lists.nested,'outside');assert(lists.rail>0);
+      assert(lists.ordinary.every(x=>x.padding>0&&x.marker==='outside'),JSON.stringify(lists));
+      assert.equal(lists.links,1);
+    }
     if(name==='index.html'){
       const units=await page.locator(':is(.guavajam-media-unit-video,.guavajam-media-unit-audio)').evaluateAll(nodes=>nodes.map(unit=>{
         const transcript=unit.querySelector('.guavajam-transcript'),heading=transcript.firstElementChild;
