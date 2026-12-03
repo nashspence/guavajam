@@ -68,4 +68,4 @@ The [generator Makefile](https://github.com/nashspence/guavajam/blob/22934734b68
 
 <a name="search-owner"></a>
 
-The generator's [runtime selection](https://github.com/nashspence/guavajam/blob/6a346271d240663cbfa6e933a1c435eb069f279e/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/search_index.py) owns these settings. [Prepare browser search](guide-search.md) sets them in the shell used for generation; they are not declarations in the published work.
+The generator's [runtime selection](https://github.com/nashspence/guavajam/blob/56938cb6ffd227b34bf21289c4d922bab66a83a7/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/search_index.py) owns these settings. [Prepare browser search](guide-search.md) sets them in the shell used for generation; they are not declarations in the published work.
