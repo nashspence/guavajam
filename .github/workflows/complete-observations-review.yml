@@ -1,0 +1,118 @@
+name: Qualify complete command observations (review only)
+on:
+  push:
+    branches: ['documentation/qualification-complete-observations']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CODE: '93f610b3ccdb4222b162c4acfa9f750c74df331e'
+      CANDIDATE: 'b0a819fd29316b7cd0da3c4d9d7545262e611559'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: review
+          persist-credentials: false
+      - name: Prepare fixed trusted shell fixtures
+        run: |
+          set -euo pipefail
+          FIXTURES="$GITHUB_WORKSPACE/review/.reference/experiments/complete-observations"
+          python3 "$FIXTURES/prepare.py" "$RUNNER_TEMP/bootstrap"
+          cp "$FIXTURES/container.sh" "$RUNNER_TEMP/bootstrap/"
+          chmod 755 "$RUNNER_TEMP/bootstrap"
+      - name: Exercise every reader cell from plain Ubuntu
+        run: |
+          set -euo pipefail
+          docker pull --platform linux/amd64 ubuntu:24.04
+          docker image inspect --format '{{index .RepoDigests 0}}' ubuntu:24.04
+          docker run --rm --platform linux/amd64 -e CODE \
+            -v "$RUNNER_TEMP/bootstrap:/review:ro" ubuntu:24.04 \
+            bash /review/container.sh 2>&1 | tee "$RUNNER_TEMP/bootstrap-output.txt"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '93f610b3ccdb4222b162c4acfa9f750c74df331e'
+          path: software
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+        with:
+          version: 2026.11.0
+          install: false
+          working_directory: software
+      - name: Prepare pinned native tools and exercise reference tests
+        working-directory: software
+        run: |
+          mise install
+          mise exec -- uv sync --locked --all-packages --group dev
+          mise exec -- .venv/bin/python -m unittest discover -s tests/repository -p test_documentation_reference.py -v
+      - name: Regenerate references and validate exact reader cells and outcomes
+        working-directory: software
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CODE"
+          cmp tests/repository/first_work.sh "$GITHUB_WORKSPACE/review/.reference/experiments/complete-observations/publication-cells.sh"
+          git -c core.hooksPath=/dev/null fetch --no-tags origin refs/heads/documentation/complete-command-observations
+          test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE"
+          mkdir "$RUNNER_TEMP/work"
+          git archive "$CANDIDATE" content | tar -xf - -C "$RUNNER_TEMP/work"
+          mise exec -- .venv/bin/python tools/documentation_reference.py generate --source-revision "$CODE" --output "$RUNNER_TEMP/generated"
+          mise exec -- .venv/bin/python - <<'PY'
+          import base64, hashlib, os
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          generated, work = root / 'generated', root / 'work'
+          paths = sorted(p.relative_to(generated) for p in generated.rglob('reference-*.md'))
+          assert set(paths) == {p.relative_to(work) for p in work.rglob('reference-*.md')}
+          for path in paths:
+              assert (generated / path).read_bytes() == (work / path).read_bytes(), path
+          print(f'REFERENCE_IDENTICAL {len(paths)} native reference documents unchanged')
+          raw = (generated / 'content/guavajam-reference.json').read_bytes()
+          (work / 'content/guavajam-reference.json').write_bytes(raw)
+          print('MANIFEST_SHA256|' + hashlib.sha256(raw).hexdigest())
+          encoded = base64.b64encode(raw).decode('ascii')
+          parts = [encoded[i:i+3000] for i in range(0, len(encoded), 3000)]
+          for i, part in enumerate(parts):
+              print(f'MANIFEST_CHUNK|{i}|{len(parts)}|{part}')
+          PY
+          mise exec -- .venv/bin/python tools/documentation_reference.py check --source "$RUNNER_TEMP/work"
+          PYTHONPATH="$PWD/src" mise exec -- .venv/bin/python "$GITHUB_WORKSPACE/review/.reference/experiments/complete-observations/compare.py" "$RUNNER_TEMP/work" "$GITHUB_WORKSPACE/review/.reference/experiments/complete-observations"
+      - name: Render exact source and verify citations
+        working-directory: software
+        run: |
+          mise exec -- .venv/bin/python - <<'PY'
+          import json, os, shutil, sys
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          sys.path.insert(0, str(Path('tests/support').resolve()))
+          from guavajam_test_support.discovery_fixture import Publisher
+          from a_guavajam_static_website_generator.site import build_site
+          p = Publisher(root / 'synthetic')
+          shutil.rmtree(p.repo / 'content')
+          shutil.copytree(root / 'work/content', p.repo / 'content')
+          rev = p.publish('Synthetic qualification of complete command observations')
+          out = root / 'review-site'
+          manifest = build_site(p.repo, out, ref='refs/heads/guavajam', **p.trust)
+          assert rev == manifest['tip']
+          reader = out / 'editions' / rev / 'read'
+          documents = list((root / 'work/content/supporting').glob('*.md'))
+          for source in documents:
+              html = reader / 'supporting' / (source.stem + '.html')
+              assert html.is_file(), html
+              assert source.read_bytes() == html.with_suffix('.gfm').read_bytes(), source
+              citation = json.loads(html.with_suffix('.citation.json').read_text())
+              assert citation['revision'] == rev
+              assert citation['document'] == 'content/supporting/' + source.name
+          print(f'CORPUS_PASS supporting={len(documents)}; exact downloads and citations')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: complete-observations-review
+          path: |
+            ${{ runner.temp }}/bootstrap-output.txt
+            ${{ runner.temp }}/work/content
+            ${{ runner.temp }}/review-site
+          if-no-files-found: warn
