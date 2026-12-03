@@ -324,7 +324,6 @@ Choose the Python packages you need. The generator and extractor selections are 
    > ```text
    > ...
    >  + a-guavajam-static-website-generator==0.1.0 (from file://<SOFTWARE>/some-implementations/a-guavajam-static-website-generator)
-   > ...
    > ```
 
    Notice the effects of:
@@ -394,7 +393,6 @@ Choose the Python packages you need. The generator and extractor selections are 
    > ...
    >  + a-chatgpt-conversation-archive-gfm-extractor==0.1.0 (from file://<SOFTWARE>/some-implementations/a-chatgpt-conversation-archive-gfm-extractor)
    >  - a-guavajam-static-website-generator==0.1.0 (from file://<SOFTWARE>/some-implementations/a-guavajam-static-website-generator)
-   > ...
    > ```
 
    Notice the effects of:
@@ -459,7 +457,6 @@ Choose the Python packages you need. The generator and extractor selections are 
    > ```text
    > ...
    >  + a-guavajam-static-website-generator==0.1.0 (from file://<SOFTWARE>/some-implementations/a-guavajam-static-website-generator)
-   > ...
    > ```
 
    Notice the effects of:
