@@ -1,0 +1,97 @@
+name: Qualify complete first-work bootstrap (review only)
+on:
+  push:
+    branches: ['documentation/qualification-complete-first-work']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CODE: '3f6ff4301b36b4208789791c7497d8767f3701d7'
+      CANDIDATE: '6539ca67bf277d7b525f29410271ba5c25c8fa14'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: review
+          persist-credentials: false
+      - name: Prepare the trusted shell fixtures
+        run: |
+          set -euo pipefail
+          FIXTURES="$GITHUB_WORKSPACE/review/.reference/experiments/complete-first-work-bootstrap"
+          python3 "$FIXTURES/prepare.py" "$RUNNER_TEMP/bootstrap"
+          cp "$FIXTURES/container.sh" "$RUNNER_TEMP/bootstrap/"
+          chmod 755 "$RUNNER_TEMP/bootstrap"
+      - name: Exercise the missing-tool path from plain Ubuntu
+        run: |
+          set -euo pipefail
+          docker pull --platform linux/amd64 ubuntu:24.04
+          docker image inspect --format '{{index .RepoDigests 0}}' ubuntu:24.04
+          docker run --rm --platform linux/amd64 -e CODE \
+            -v "$RUNNER_TEMP/bootstrap:/review:ro" ubuntu:24.04 \
+            bash /review/container.sh 2>&1 | tee "$RUNNER_TEMP/bootstrap-output.txt"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '3f6ff4301b36b4208789791c7497d8767f3701d7'
+          path: software
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+        with:
+          version: 2026.11.0
+          install: false
+          working_directory: software
+      - name: Prepare the independent native validation environment
+        working-directory: software
+        run: |
+          mise install
+          mise exec -- uv sync --locked --all-packages --group dev
+      - name: Validate exact committed documentation and all command-cell relationships
+        working-directory: software
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CODE"
+          git -c core.hooksPath=/dev/null fetch --no-tags origin refs/heads/documentation/complete-first-work-bootstrap
+          test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE"
+          mkdir "$RUNNER_TEMP/work"
+          git archive "$CANDIDATE" content | tar -xf - -C "$RUNNER_TEMP/work"
+          mise exec -- .venv/bin/python tools/documentation_reference.py check --source "$RUNNER_TEMP/work"
+          PYTHONPATH="$PWD/src" mise exec -- .venv/bin/python "$GITHUB_WORKSPACE/review/.reference/experiments/complete-first-work-bootstrap/compare.py" "$RUNNER_TEMP/work" "$GITHUB_WORKSPACE/review/.reference/experiments/complete-first-work-bootstrap"
+      - name: Render the reviewed candidate with disposable signing
+        working-directory: software
+        run: |
+          mise exec -- .venv/bin/python - <<'PY'
+          import json, os, shutil, sys
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          sys.path.insert(0, str(Path('tests/support').resolve()))
+          from guavajam_test_support.discovery_fixture import Publisher
+          from a_guavajam_static_website_generator.site import build_site
+          p = Publisher(root / 'synthetic')
+          shutil.rmtree(p.repo / 'content')
+          shutil.copytree(root / 'work/content', p.repo / 'content')
+          rev = p.publish('Synthetic qualification of complete first-work bootstrap')
+          out = root / 'review-site'
+          m = build_site(p.repo, out, ref='refs/heads/guavajam', **p.trust)
+          assert rev == m['tip']
+          reader = out / 'editions' / rev / 'read'
+          documents = list((root / 'work/content/supporting').glob('*.md'))
+          for source in documents:
+              html = reader / 'supporting' / (source.stem + '.html')
+              assert html.is_file(), html
+              assert source.read_bytes() == html.with_suffix('.gfm').read_bytes(), source
+              citation = json.loads(html.with_suffix('.citation.json').read_text())
+              assert citation['revision'] == rev
+              assert citation['document'] == 'content/supporting/' + source.name
+          print(f'CORPUS_PASS supporting={len(documents)}; exact downloads and citations')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: complete-first-work-review
+          path: |
+            ${{ runner.temp }}/bootstrap-output.txt
+            ${{ runner.temp }}/work/content
+            ${{ runner.temp }}/review-site
+          if-no-files-found: warn
