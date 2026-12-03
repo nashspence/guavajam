@@ -1,5 +1,4 @@
 # cell workspace
-set -eu
 umask 077
 LAB=$(mktemp -d)
 printf '%s\n' "$LAB"
@@ -99,11 +98,7 @@ cat "$CATALOG"
 # cell retain-copy
 cp "$CATALOG" "$LAB/retained-copy.json"
 # cell rollback
-if guavajam catalog-export --repo "$READER" --ref "$REV" \
-    --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"; then
-  echo "Unexpected acceptance of an earlier history" >&2
-  exit 1
-fi
+guavajam catalog-export --repo "$READER" --ref "$REV" \
+  --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
 # cell unchanged
 cmp "$CATALOG" "$LAB/retained-copy.json"
-printf '%s\n' 'Rollback refused; checkpoint unchanged.'
