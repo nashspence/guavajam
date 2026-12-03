@@ -26,7 +26,7 @@ Write a field note. Give a reader a copy. Correct the note and see what the read
 
 <a name="observations"></a>
 
-Quoted terminal output comes from the [clean Ubuntu rehearsal](https://github.com/nashspence/guavajam/actions/runs/47020940268). Angle brackets replace varying values; `...` on its own line marks omitted output. These are observations, not a promise of identical results on another machine. Unquoted command blocks are the inputs.
+Quoted output comes from the [clean Ubuntu rehearsal](https://github.com/nashspence/guavajam/actions/runs/47020940268). Angle brackets replace varying values; `...` marks omissions, including within long lines. Package versions, transfer rates and durations vary. Unquoted command blocks are inputs. A silent operation or interactive prompt is described in prose, not invented as terminal output.
 
 <a name="setup"></a>
 
@@ -41,6 +41,10 @@ Open your Terminal application. Use Bash so the commands below have the same syn
 ```sh
 bash --noprofile --norc
 ```
+
+<a name="open-shell-result"></a>
+
+A new Bash prompt appears. Use that shell for the next commands.
 
 <a name="shell"></a>
 
@@ -68,13 +72,11 @@ The first command identifies Ubuntu's release; the second identifies its process
 
 <a name="stop-rule"></a>
 
-Keep this shell open. Stop on any unexpected error; the following command also stops the dedicated shell on a failed operation or pipeline.
+Keep this shell open. Run one cell at a time. Stop on an unexpected error.
 
 <a name="failure-mode"></a>
 
-```sh
-set -e -o pipefail
-```
+Do not paste the whole guide as a script; inspect each result before continuing.
 
 <a name="apt-intro"></a>
 
@@ -86,9 +88,15 @@ set -e -o pipefail
 sudo apt-get update
 ```
 
+<a name="apt-update-output"></a>
+
+> ```text
+> Reading package lists...
+> ```
+
 <a name="apt-result"></a>
 
-Expect package-index download messages and a successful return to the prompt. Stop if the update fails. In the install commands below, `--yes` confirms installation of the named package and its dependencies; omit it to review the transaction before agreeing. Already installed packages need not be installed again.
+Continue only if the update succeeds. In the install commands below, `--yes` confirms installation; omit it to review the transaction before agreeing. Already installed packages need not be installed again.
 
 <a name="certificates"></a>
 
@@ -104,9 +112,15 @@ Git and our later downloads use HTTPS. Ubuntu's certificate bundle lets them ver
 sudo apt-get install --yes --no-install-recommends ca-certificates
 ```
 
+<a name="ca-install-output"></a>
+
+> ```text
+> Setting up ca-certificates (<package version>) ...
+> ```
+
 <a name="ca-result"></a>
 
-APT reports the certificate bundle installed or already at its selected version. `--no-install-recommends` installs required dependencies without unrelated recommended packages.
+This is the fresh-install message; an existing installation may report no change. `--no-install-recommends` omits recommended but non-required packages.
 
 <a name="git-tool"></a>
 
@@ -121,6 +135,12 @@ Git retrieves the source and later records its editions.
 ```sh
 sudo apt-get install --yes --no-install-recommends git
 ```
+
+<a name="git-install-output"></a>
+
+> ```text
+> Setting up git (<package version>) ...
+> ```
 
 <a name="git-check"></a>
 
@@ -150,12 +170,11 @@ Open the [reference manifest](../manuscript.md#software) linked under *About thi
 
 ```sh
 read -r -p 'Exact reviewed software commit SHA: ' CODE
-[[ "$CODE" =~ ^[0-9a-f]{40}$ ]]
 ```
 
 <a name="selection-result"></a>
 
-The prompt reads your selection into `CODE`. The second line accepts only a full lowercase Git SHA-1; it is silent on success. If it fails, restart this setup with the correct identity.
+At the prompt `Exact reviewed software commit SHA:`, paste the full lowercase 40-character commit, then press Enter. No further output.
 
 <a name="clone-context"></a>
 
@@ -217,12 +236,17 @@ Confirm the full selected identity:
 
 ```sh
 git rev-parse HEAD
-[[ "$(git rev-parse HEAD)" == "$CODE" ]]
 ```
+
+<a name="selected-commit-output"></a>
+
+> ```text
+> <CODE>
+> ```
 
 <a name="commit-match"></a>
 
-The first line prints the commit. The second stops if it differs from `CODE`. Review the chosen source and its configuration before running any of its code.
+The displayed commit must equal the full SHA you selected. If it differs, stop. Review the chosen source and configuration before running its code.
 
 <a name="toolchain"></a>
 
@@ -270,15 +294,27 @@ We need Python, uv and Pandoc for the core. Node is used by other workspace tool
 sudo apt-get install --yes --no-install-recommends curl
 ```
 
+<a name="curl-install-output"></a>
+
+> ```text
+> Setting up curl (<package version>) ...
+> ```
+
 <a name="curl-check"></a>
 
 ```sh
 curl --version
 ```
 
+<a name="curl-version-output"></a>
+
+> ```text
+> curl 8.5.0 (x86_64-pc-linux-gnu) ...
+> ```
+
 <a name="curl-output"></a>
 
-Expect a version line starting with `curl`. Do not continue on a missing-command error.
+The first line identifies the installed curl.
 
 <a name="minisign-intro"></a>
 
@@ -290,15 +326,27 @@ Expect a version line starting with `curl`. Do not continue on a missing-command
 sudo apt-get install --yes --no-install-recommends minisign
 ```
 
+<a name="minisign-install-output"></a>
+
+> ```text
+> Setting up minisign (0.11-1) ...
+> ```
+
 <a name="minisign-check"></a>
 
 ```sh
 minisign -v
 ```
 
+<a name="minisign-version-output"></a>
+
+> ```text
+> minisign 0.11
+> ```
+
 <a name="minisign-output"></a>
 
-Expect a version report from minisign (Ubuntu 24.04 supplies the 0.11 series).
+Ubuntu 24.04 supplies the 0.11 series.
 
 <a name="mise-files"></a>
 
@@ -315,7 +363,7 @@ MISE_ASSET=mise-v2026.11.0-linux-x64
 
 <a name="mise-location-result"></a>
 
-Silent. The two variables identify the release URL and the Linux x86-64 binary.
+No terminal output. The current directory holds the downloads; the variables select the release and binary.
 
 <a name="mise-download-intro"></a>
 
@@ -329,9 +377,19 @@ curl --fail --location --remote-name "$MISE_RELEASE/SHASUMS256.txt"
 curl --fail --location --remote-name "$MISE_RELEASE/SHASUMS256.txt.minisig"
 ```
 
+<a name="mise-transfer-output"></a>
+
+> ```text
+> 100  167M  100  167M    0     0   147M      0  0:00:01  0:00:01 --:--:--  175M
+> ...
+> 100  3688  100  3688    0     0  27387      0 --:--:-- --:--:-- 27387
+> ...
+> 100   309  100   309    0     0   2009      0 --:--:-- --:--:--  2009
+> ```
+
 <a name="mise-download-output"></a>
 
-Expect three transfer-progress reports and three files in the current directory. A download is not yet a verified installation.
+These final progress lines show three completed transfers. A download is not yet a verified installation.
 
 <a name="mise-verify-intro"></a>
 
@@ -377,6 +435,10 @@ install -m 0755 "$MISE_ASSET" "$SETUP/bin/mise"
 export PATH="$SETUP/bin:$PATH"
 ```
 
+<a name="mise-install-result"></a>
+
+No terminal output. The executable is in `SETUP/bin`, now first on `PATH`.
+
 <a name="mise-version"></a>
 
 ```sh
@@ -406,7 +468,7 @@ export MISE_STATE_DIR="$SETUP/mise/state"
 
 <a name="mise-state-result"></a>
 
-Silent. Each directory has a separate purpose; the tools will live under `MISE_DATA_DIR`.
+No terminal output. The variables select separate data, configuration, cache and state directories.
 
 <a name="trust-config-intro"></a>
 
@@ -420,9 +482,15 @@ mise trust
 export MISE_DISABLE_TOOLS=node
 ```
 
+<a name="trust-config-output"></a>
+
+> ```text
+> mise trusted ~/guavajam-setup.<random>/guavajam
+> ```
+
 <a name="trust-context"></a>
 
-mise records configuration trust locally. Neither command changes the committed `mise.toml`.
+mise records configuration trust locally. The environment assignment does not change the committed configuration.
 
 <a name="python"></a>
 
@@ -437,6 +505,12 @@ Python runs GuavaJam. Ask mise to install the version selected by `mise.toml`:
 ```sh
 mise install python
 ```
+
+<a name="python-install-output"></a>
+
+> ```text
+> mise ✓ python@3.12.12  ...
+> ```
 
 <a name="python-locate"></a>
 
@@ -468,6 +542,12 @@ uv installs the Python package and its locked dependencies.
 mise install uv
 ```
 
+<a name="uv-install-output"></a>
+
+> ```text
+> mise ✓ uv@0.11.24  ...
+> ```
+
 <a name="uv-where"></a>
 
 ```sh
@@ -493,6 +573,12 @@ Pandoc parses the Markdown source so GuavaJam can validate its structure.
 ```sh
 mise install pandoc
 ```
+
+<a name="pandoc-install-output"></a>
+
+> ```text
+> mise ✓ pandoc@3.12.1  ...
+> ```
 
 <a name="pandoc-where"></a>
 
@@ -520,6 +606,15 @@ Stay in `SOFTWARE`. Run uv using mise's tools to install the core package from t
 mise exec -- uv sync --locked --package guavajam --no-dev
 ```
 
+<a name="sync-output"></a>
+
+> ```text
+> Using CPython 3.12.12 interpreter at: <SETUP>/mise/data/installs/python/3.12.12/bin/python3
+> Creating virtual environment at: .venv
+> ...
+>  + guavajam==0.1.0 (from file://<SOFTWARE>)
+> ```
+
 <a name="sync-explain"></a>
 
 - `--locked`: reject a required change to the dependency lock.
@@ -529,15 +624,6 @@ mise exec -- uv sync --locked --package guavajam --no-dev
 <a name="sync-result"></a>
 
 Recorded installation output (excerpt):
-
-<a name="sync-output"></a>
-
-> ```text
-> Using CPython 3.12.12 interpreter at: <SETUP>/mise/data/installs/python/3.12.12/bin/python3
-> Creating virtual environment at: .venv
-> ...
->  + guavajam==0.1.0 (from file://<SOFTWARE>)
-> ```
 
 <a name="ssh-tool"></a>
 
@@ -552,6 +638,12 @@ We will sign an edition and verify its signature. OpenSSH supplies `ssh-keygen`,
 ```sh
 sudo apt-get install --yes --no-install-recommends openssh-client
 ```
+
+<a name="ssh-install-output"></a>
+
+> ```text
+> Setting up openssh-client (<package version>) ...
+> ```
 
 <a name="ssh-check"></a>
 
@@ -587,7 +679,7 @@ mise exec -- bash --noprofile --norc
 
 <a name="env-explain"></a>
 
-You are now in a second shell. Keep it open as you move between the software checkout and the work. These paths remain available even outside the software repository.
+A second Bash prompt appears, now with the pinned tools. Keep this shell open as you move between the software and work repositories.
 
 <a name="check-tools"></a>
 
@@ -620,7 +712,7 @@ The versions must match the selected configuration, and the GuavaJam path must b
 
 <a name="scope"></a>
 
-This is an authored rehearsal; [native-generated reference](guide-software.md#basis) takes precedence for the declarations it covers. Silent commands return to the prompt. The following Bash cells match the trusted exercised fixture.
+This is an authored rehearsal; [native-generated reference](guide-software.md#basis) takes precedence for the declarations it covers. The Bash cells below match the trusted exercised fixture. Execute one cell, inspect its result, then continue.
 
 <a name="lab"></a>
 
@@ -628,16 +720,21 @@ This is an authored rehearsal; [native-generated reference](guide-software.md#ba
 
 <a name="lab-intro"></a>
 
-Create a private temporary workspace. `set -eu` stops on errors or missing variables; `umask 077` restricts newly created files.
+Create a private temporary workspace. `umask 077` restricts newly created files.
 
 <a name="variables"></a>
 
 ```bash
-set -eu
 umask 077
 LAB=$(mktemp -d)
 printf '%s\n' "$LAB"
 ```
+
+<a name="lab-output"></a>
+
+> ```text
+> <LAB>
+> ```
 
 <a name="context"></a>
 
@@ -657,7 +754,7 @@ export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EM
 
 <a name="identity-result"></a>
 
-Silent. No persistent Git configuration is changed.
+No terminal output. No persistent Git configuration is changed.
 
 <a name="new-work"></a>
 
@@ -681,6 +778,10 @@ GUAVAJAM_TOOL_REF=$CODE
 EOF
 ```
 
+<a name="settings-created"></a>
+
+No terminal output. The settings file is at `$LAB/work.env`.
+
 <a name="settings-result"></a>
 
 - `WORK` is the destination.
@@ -698,6 +799,13 @@ Create the work with the [native initializer](reference-command-init.md#prerequi
 guavajam init work --env "$LAB/work.env" --output "$WORK" --local
 ```
 
+<a name="init-result"></a>
+
+> ```text
+> Initialized repository: <LAB>/field-notes
+> Local-only bootstrap: no GitHub repository or secrets were created.
+> ```
+
 <a name="init-args"></a>
 
 - `--env`: settings file.
@@ -706,14 +814,7 @@ guavajam init work --env "$LAB/work.env" --output "$WORK" --local
 
 <a name="init-output"></a>
 
-Recorded output:
-
-<a name="init-result"></a>
-
-> ```text
-> Initialized repository: <LAB>/field-notes
-> Local-only bootstrap: no GitHub repository or secrets were created.
-> ```
+The new repository is local; nothing has been published.
 
 <a name="enter-action"></a>
 
@@ -765,7 +866,7 @@ EOF
 
 <a name="write-result"></a>
 
-Silent. One observation is now in `content/manuscript.md`.
+No terminal output. One observation is now in `content/manuscript.md`.
 
 <a name="stage-action"></a>
 
@@ -811,18 +912,18 @@ git switch -c draft
 git commit --no-gpg-sign -m "Record the observation"
 ```
 
-<a name="commit-result"></a>
-
-Git creates the draft branch and reports its root commit:
-
 <a name="draft-commit-output"></a>
 
 > ```text
 > Switched to a new branch 'draft'
-> [draft (root-commit) <short SHA>] Record the observation
+> [draft (root-commit) <draft short SHA>] Record the observation
 >  1 file changed, 12 insertions(+)
 >  create mode 100644 content/manuscript.md
 > ```
+
+<a name="commit-result"></a>
+
+Git creates the draft branch and reports its root commit:
 
 <a name="draft-id-intro"></a>
 
@@ -837,7 +938,9 @@ printf '%s\n' "$DRAFT"
 
 <a name="draft-id-output"></a>
 
-Output: a 40-character Git commit SHA.
+> ```text
+> <DRAFT>
+> ```
 
 <a name="prepare-action"></a>
 
@@ -848,10 +951,6 @@ Output: a 40-character Git commit SHA.
 ```bash
 guavajam publication-prepare --revision "$DRAFT"
 ```
-
-<a name="prepare-result"></a>
-
-Recorded JSON output (excerpt):
 
 <a name="prepare-output"></a>
 
@@ -867,6 +966,10 @@ Recorded JSON output (excerpt):
 >   ...
 > }
 > ```
+
+<a name="prepare-result"></a>
+
+The excerpt identifies the exact prepared draft and its asset state.
 
 <a name="prepare-meaning"></a>
 
@@ -890,13 +993,17 @@ Create a disposable SSH key outside the repository:
 ssh-keygen -q -t ed25519 -N '' -f "$LAB/publisher"
 ```
 
+<a name="key-output"></a>
+
+No terminal output (`-q`). The private key and public key are now separate files in `LAB`.
+
 <a name="key-result"></a>
 
 - `-q`: quiet.
 - `-t ed25519`: key type.
 - `-N ''`: no passphrase, for this rehearsal only.
 - `-f`: external key path.
-- Silent; `publisher` is private, `publisher.pub` is public. Never reuse this unprotected key.
+- `publisher` is private, `publisher.pub` is public. Never reuse this unprotected key.
 
 <a name="config-action"></a>
 
@@ -911,7 +1018,7 @@ git config --local user.signingkey "$LAB/publisher"
 
 <a name="config-meaning"></a>
 
-First line: use SSH signatures. Second: select the private key. Both are silent.
+No terminal output. The first line selects SSH signatures; the second selects the private key.
 
 <a name="sign-intro"></a>
 
@@ -925,9 +1032,17 @@ REV=$(git rev-parse HEAD)
 printf '%s\n' "$REV"
 ```
 
+<a name="sign-output"></a>
+
+> ```text
+> [draft <signed short SHA>] Publish the observation
+> ...
+> <REV>
+> ```
+
 <a name="sign-result"></a>
 
-Git reports the amended commit; the final line is `REV`, its new full SHA.
+The last line is `REV`, the new signed commit.
 
 <a name="select-history"></a>
 
@@ -940,9 +1055,15 @@ git branch guavajam "$REV"
 git switch guavajam
 ```
 
+<a name="accepted-output"></a>
+
+> ```text
+> Switched to branch 'guavajam'
+> ```
+
 <a name="authorization"></a>
 
-Expected: `Switched to branch 'guavajam'`. The edition is accepted locally, not uploaded.
+The edition is accepted locally, not uploaded.
 
 <a name="verify"></a>
 
@@ -959,11 +1080,16 @@ READER="$LAB/reader"
 git clone --no-local --single-branch --branch guavajam --no-tags "$WORK" "$READER"
 ```
 
+<a name="reader-output"></a>
+
+> ```text
+> Cloning into '<LAB>/reader'...
+> ```
+
 <a name="reader-result"></a>
 
 - `--no-local`: Git transport, not shared local objects.
 - `--single-branch --branch guavajam --no-tags`: only the publication branch.
-- Output: `Cloning into '<LAB>/reader'...`.
 
 <a name="trust"></a>
 
@@ -978,7 +1104,7 @@ printf 'publisher namespaces="git" %s\n' "$(cat "$LAB/publisher.pub")" > "$SIGNE
 
 <a name="policy-result"></a>
 
-Silent. `SIGNERS` contains a principal, Git signing namespace and public key. The private key is not copied.
+No terminal output. `SIGNERS` contains a principal, Git signing namespace and public key. The private key is not copied.
 
 <a name="verify-intro"></a>
 
@@ -990,6 +1116,10 @@ Silent. `SIGNERS` contains a principal, Git signing namespace and public key. Th
 guavajam publication-check --repo "$READER" --revision "$REV" \
   --ssh-allowed-signers "$SIGNERS" --anchor observation --offline > "$LAB/citation.json"
 ```
+
+<a name="verification-file"></a>
+
+No terminal output. `>` saves the JSON in `$LAB/citation.json`.
 
 <a name="verify-args"></a>
 
@@ -1003,17 +1133,13 @@ guavajam publication-check --repo "$READER" --revision "$REV" \
 
 <a name="verify-result"></a>
 
-`>` saves the JSON instead of printing it. Read it:
+Read the saved citation:
 
 <a name="citation"></a>
 
 ```bash
 cat "$LAB/citation.json"
 ```
-
-<a name="citation-output"></a>
-
-Recorded JSON output (excerpt):
 
 <a name="citation-excerpt"></a>
 
@@ -1031,6 +1157,10 @@ Recorded JSON output (excerpt):
 > }
 > ```
 
+<a name="citation-output"></a>
+
+The excerpt identifies the observation and its exact revision.
+
 <a name="first-observation"></a>
 
 This identifies source and passage, not acceptance on a history.
@@ -1047,15 +1177,15 @@ guavajam catalog-export --repo "$READER" --ref refs/remotes/origin/guavajam \
   --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
 ```
 
-<a name="catalog-args"></a>
-
-`--ref` selects the reader's remote-tracking branch; `--output` selects the retained checkpoint.
-
 <a name="catalog-output"></a>
 
 > ```text
 > Wrote <LAB>/accepted.json for 1 publication(s) at <REV>
 > ```
+
+<a name="catalog-args"></a>
+
+`--ref` selects the reader's remote-tracking branch; `--output` selects the retained checkpoint.
 
 <a name="catalog-inspect"></a>
 
@@ -1066,6 +1196,23 @@ Inspect the saved record:
 ```bash
 cat "$CATALOG"
 ```
+
+<a name="first-catalog-output"></a>
+
+> ```text
+> {
+>   "editions": [
+>     {
+>       "message": "Publish the observation\n",
+>       ...
+>       "revision": "<REV>",
+>       ...
+>     }
+>   ],
+>   ...
+>   "tip": "<REV>"
+> }
+> ```
 
 <a name="catalog-excerpt"></a>
 
@@ -1088,7 +1235,7 @@ printf '\nThe observation was made from the shore.\n' >> content/manuscript.md
 
 <a name="edit-result"></a>
 
-Silent. No new edition yet.
+No terminal output. No new edition yet.
 
 <a name="validate-again"></a>
 
@@ -1119,9 +1266,17 @@ NEXT=$(git rev-parse HEAD)
 printf '%s\n' "$NEXT"
 ```
 
+<a name="next-output"></a>
+
+> ```text
+> [guavajam <new short SHA>] Clarify the observation
+>  1 file changed, 2 insertions(+)
+> <NEXT>
+> ```
+
 <a name="revision-result"></a>
 
-Git reports `Clarify the observation` and a new full SHA.
+The last line is `NEXT`, a different commit from `REV`.
 
 <a name="fetch-intro"></a>
 
@@ -1133,16 +1288,16 @@ Fetch into the reader's repository (`git -C`). The refspec updates its remote-tr
 git -C "$READER" fetch origin refs/heads/guavajam:refs/remotes/origin/guavajam
 ```
 
-<a name="fetch-result"></a>
-
-Recorded update:
-
 <a name="fetch-output"></a>
 
 > ```text
 > From <LAB>/field-notes
 >    <old short SHA>..<new short SHA>  guavajam   -> origin/guavajam
 > ```
+
+<a name="fetch-result"></a>
+
+The reader now has the new commit; acceptance still requires verification.
 
 <a name="update-intro"></a>
 
@@ -1171,6 +1326,29 @@ Inspect the catalog again:
 cat "$CATALOG"
 ```
 
+<a name="updated-catalog-output"></a>
+
+> ```text
+> {
+>   "editions": [
+>     {
+>       "message": "Publish the observation\n",
+>       ...
+>       "revision": "<REV>",
+>       ...
+>     },
+>     {
+>       "message": "Clarify the observation\n",
+>       ...
+>       "revision": "<NEXT>",
+>       ...
+>     }
+>   ],
+>   ...
+>   "tip": "<NEXT>"
+> }
+> ```
+
 <a name="checkpoint"></a>
 
 Two editions, in order: `REV`, then `NEXT`. The tip is `NEXT`. The earlier citation still names `REV`.
@@ -1191,20 +1369,17 @@ cp "$CATALOG" "$LAB/retained-copy.json"
 
 <a name="copy-result"></a>
 
-Silent.
+No terminal output. The copy preserves the checkpoint before the experiment.
 
 <a name="rollback-intro"></a>
 
-Ask for the first commit as history. The `if` permits this intended failure; an unexpected success stops the exercise.
+Ask for the first commit as the selected history. This time, rejection is the result we want to see:
 
 <a name="reject"></a>
 
 ```bash
-if guavajam catalog-export --repo "$READER" --ref "$REV" \
-    --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"; then
-  echo "Unexpected acceptance of an earlier history" >&2
-  exit 1
-fi
+guavajam catalog-export --repo "$READER" --ref "$REV" \
+  --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
 ```
 
 <a name="rollback-output"></a>
@@ -1215,24 +1390,21 @@ fi
 
 <a name="rollback-meaning"></a>
 
-A valid old edition cannot replace the retained history. Compare the two files:
+The older edition is valid, but cannot replace the retained history. If the command succeeded instead, stop. After the rejection, compare the catalog with the saved copy:
 
 <a name="unchanged"></a>
 
 ```bash
 cmp "$CATALOG" "$LAB/retained-copy.json"
-printf '%s\n' 'Rollback refused; checkpoint unchanged.'
 ```
 
 <a name="final-output"></a>
 
-> ```text
-> Rollback refused; checkpoint unchanged.
-> ```
+No terminal output when the files are identical. A difference is an error; stop and investigate.
 
 <a name="interpretation"></a>
 
-`cmp` is silent on equality. The final line is the fixture's confirmation. Native tests also assert both edition identities and the first citation.
+The reader has retained two editions and refused the rollback without changing the checkpoint. The original citation still names the first edition.
 
 <a name="end"></a>
 
