@@ -143,7 +143,21 @@ class DocumentationReferenceTests(unittest.TestCase):
         result = subprocess.run(['bash', str(ROOT / 'tests/repository/first_work.sh')],
                                 cwd=self.root, env=env, capture_output=True, text=True, timeout=180)
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertIn('Two editions retained; rollback refused; checkpoint unchanged.', result.stdout)
+        self.assertIn('Rollback refused; checkpoint unchanged.', result.stdout)
+        self.assertIn('accepted revision must remain on the first-parent history', result.stderr)
+        [catalog_path] = self.root.glob('*/accepted.json')
+        lab = catalog_path.parent
+        revisions = reference.run('git', 'rev-list', '--first-parent', '--reverse',
+                                  'refs/heads/guavajam', cwd=lab / 'field-notes').splitlines()
+        self.assertEqual(2, len(revisions))
+        catalog = json.loads(catalog_path.read_bytes())
+        self.assertEqual(revisions, [item['revision'] for item in catalog['editions']])
+        self.assertEqual(revisions[-1], catalog['tip'])
+        self.assertEqual(catalog_path.read_bytes(), (lab / 'retained-copy.json').read_bytes())
+        citation = json.loads((lab / 'citation.json').read_bytes())
+        self.assertEqual(revisions[0], citation['citation']['revision'])
+        self.assertEqual('observation', citation['citation']['anchor'])
+        self.assertIs(False, citation['assets_verified'])
 
     def test_clean_source_identity_requires_exact_native_git_state(self):
         repo = self.root / 'software';repo.mkdir()
