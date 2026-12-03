@@ -1,0 +1,146 @@
+name: Qualify quoted terminal observations (review only)
+on:
+  push:
+    branches: ['documentation/qualification-quoted-observations']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SOFTWARE: 'dfc72f2e0046f6d548c27d3d4520329854889cde'
+      BASE: '16667863e825ed9f5f45437a83c14902c037952d'
+      CANDIDATE: '00cc3ec3c08a228343d47020db1afd0f20e0badb'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 'dfc72f2e0046f6d548c27d3d4520329854889cde'
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+        with:
+          version: 2026.11.0
+          install: false
+      - run: mise install
+      - run: mise exec -- uv sync --locked --all-packages --group dev
+      - name: Verify exact native source, references, command cells and quotations
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOFTWARE"
+          git fetch --no-tags origin refs/heads/documentation/quoted-observations
+          test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE"
+          mkdir "$RUNNER_TEMP/work" "$RUNNER_TEMP/base"
+          git archive "$CANDIDATE" content | tar -xf - -C "$RUNNER_TEMP/work"
+          git archive "$BASE" content | tar -xf - -C "$RUNNER_TEMP/base"
+          mise exec -- .venv/bin/python tools/documentation_reference.py check --source "$RUNNER_TEMP/work"
+          mise exec -- .venv/bin/python - <<'PY'
+          import os
+          from pathlib import Path
+          from guavajam.supporting_gfm import load_gfm_record
+          from guavajam.source_ast import walk
+          root = Path(os.environ['RUNNER_TEMP'])
+          source = 'content/supporting/guide-compose.md'
+          base, work = root / 'base', root / 'work'
+          a, before, *_ = load_gfm_record(base / source, root=base)
+          b, after, *_ = load_gfm_record(work / source, root=work)
+          assert set(after) == set(before) | {'observations'}
+          def code(ast):
+              return [n['c'][1] for n in walk(ast['blocks']) if n.get('t') == 'CodeBlock' and n['c'][0][1] in (['sh'], ['bash'])]
+          assert code(a) == code(b)
+          assert len(code(b)) == 66
+          def owner(ast, anchors, ident):
+              return ast['blocks'][anchors[ident]]
+          old_outputs = [ident for ident in before if owner(a,before,ident).get('t') == 'CodeBlock' and owner(a,before,ident)['c'][0][1] == ['text']]
+          assert len(old_outputs) == 28
+          for ident in old_outputs:
+              q = owner(b, after, ident)
+              assert q['t'] == 'BlockQuote', ident
+              assert len(q['c']) == 1 and q['c'][0]['t'] == 'CodeBlock'
+              assert q['c'][0]['c'][0][1] == ['text']
+          credit = owner(b,after,'observations')
+          assert credit['t'] == 'Para'
+          assert any(n.get('t') == 'Link' and n['c'][2][0].endswith('/actions/runs/47020940268') for n in walk(credit))
+          assert not any(n.get('t') == 'BlockQuote' for n in walk(credit))
+          assert not any(n.get('t') == 'CodeBlock' and n['c'][0][1] in (['sh'], ['bash']) for ident in old_outputs for n in walk(owner(b,after,ident)))
+          original = {str(p.relative_to(base)):p.read_bytes() for p in (base/'content').rglob('*') if p.is_file()}
+          revised = {str(p.relative_to(work)):p.read_bytes() for p in (work/'content').rglob('*') if p.is_file()}
+          assert set(original) == set(revised)
+          assert [p for p in original if original[p] != revised[p]] == [source]
+          (root/'output-anchors.txt').write_text('\n'.join(old_outputs))
+          print('AST_PASS: 66 unchanged inputs; 28 quoted outputs; all former anchors retained; attribution outside; only the guide changed')
+          PY
+      - name: Render a signed review copy and verify the observation structure
+        run: |
+          mise exec -- .venv/bin/python - <<'PY'
+          import json, os, shutil, sys
+          from pathlib import Path
+          from html.parser import HTMLParser
+          root = Path(os.environ['RUNNER_TEMP'])
+          sys.path.insert(0, str(Path('tests/support').resolve()))
+          from guavajam_test_support.discovery_fixture import Publisher
+          from a_guavajam_static_website_generator.site import build_site
+          p = Publisher(root / 'synthetic')
+          shutil.rmtree(p.repo / 'content')
+          shutil.copytree(root / 'work/content', p.repo / 'content')
+          revision = p.publish('Synthetic qualification of quoted terminal output')
+          out = root / 'review-site'
+          manifest = build_site(p.repo, out, ref='refs/heads/guavajam', **p.trust)
+          assert revision == manifest['tip']
+          reader = out / 'editions' / revision / 'read'
+          docs = list((root / 'work/content/supporting').glob('*.md'))
+          for source in docs:
+              rendered = reader / 'supporting' / (source.stem + '.html')
+              assert rendered.is_file(), rendered
+              assert source.read_bytes() == rendered.with_suffix('.gfm').read_bytes(), source
+              citation = json.loads(rendered.with_suffix('.citation.json').read_text())
+              assert citation['revision'] == revision
+              assert citation['document'] == 'content/supporting/' + source.name
+          expected = set((root / 'output-anchors.txt').read_text().splitlines())
+          class Inspect(HTMLParser):
+              void = {'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'}
+              def __init__(self):
+                  super().__init__()
+                  self.stack = []
+                  self.outputs = set()
+                  self.inputs = 0
+                  self.credits = 0
+              def handle_starttag(self, tag, attributes):
+                  attrs = dict(attributes)
+                  ids = {a.get('id') for _,a in self.stack}
+                  if tag == 'pre':
+                      quote = any(t == 'blockquote' for t,_ in self.stack)
+                      if quote:
+                          matches = ids & expected
+                          assert len(matches) == 1, ids
+                          self.outputs |= matches
+                          assert attrs.get('tabindex') == '0'
+                      else:
+                          self.inputs += 1
+                  if tag == 'a' and attrs.get('href','').endswith('/actions/runs/47020940268'):
+                      assert 'observations' in ids
+                      assert not any(t == 'blockquote' for t,_ in self.stack)
+                      self.credits += 1
+                  if tag not in self.void:
+                      self.stack.append((tag,attrs))
+              def handle_endtag(self,tag):
+                  for i in range(len(self.stack)-1,-1,-1):
+                      if self.stack[i][0] == tag:
+                          self.stack = self.stack[:i]
+                          return
+          parser = Inspect()
+          guide = reader / 'supporting/guide-compose.html'
+          parser.feed(guide.read_text())
+          assert parser.outputs == expected, (expected-parser.outputs, parser.outputs-expected)
+          assert parser.inputs == 66, parser.inputs
+          assert parser.credits == 1, parser.credits
+          print(f'RENDER_PASS: {len(docs)} supporting documents; {len(parser.outputs)} actual blockquotes with focusable preformatted output; {parser.inputs} unquoted inputs; credit outside; exact source downloads and citations')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: quoted-output-review
+          path: |
+            ${{ runner.temp }}/work/content
+            ${{ runner.temp }}/review-site
+          if-no-files-found: warn
