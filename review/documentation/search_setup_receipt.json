@@ -1,0 +1,189 @@
+{
+  "purpose": "Review-only evidence for Prepare browser search; no publication or release.",
+  "software_revision": "56938cb6ffd227b34bf21289c4d922bab66a83a7",
+  "software_status_after": "",
+  "trusted_fixture_sha256": "3c19559879d70953e7a073d712b8340158ed277a1a46a807db7a271906b27fd8",
+  "trusted_fixture_execution": "The fixture contains fixed reader commands. No command was read from candidate Markdown for execution.",
+  "environment": {
+    "os_release": "PRETTY_NAME=\"Debian GNU/Linux 13 (trixie)\"\nNAME=\"Debian GNU/Linux\"\nVERSION_ID=\"13\"\nVERSION=\"13 (trixie)\"\nVERSION_CODENAME=trixie\nDEBIAN_VERSION_FULL=13.7\nID=debian\nHOME_URL=\"https://www.debian.org/\"\nSUPPORT_URL=\"https://www.debian.org/support\"\nBUG_REPORT_URL=\"https://bugs.debian.org/\"\n",
+    "architecture": "x86_64",
+    "mise": "2026.11.0",
+    "python": "3.12.12",
+    "uv": "0.11.24",
+    "pandoc": "3.12.1",
+    "node_after": "24.10.0",
+    "npm_after": "11.6.1"
+  },
+  "starting_state": {
+    "isolated_mise_directories": true,
+    "node_installation_present_in_isolated_mise": false,
+    "node_modules_present": false,
+    "base_tools": "Preverified Python/uv/Pandoc installations linked with mise link.",
+    "generator": "Installed from the exact source with uv sync --locked --package guavajam --package a-guavajam-static-website-generator --no-dev.",
+    "native_runtime_files_before": {}
+  },
+  "cells": [
+    {
+      "number": 1,
+      "command": "cd \"$SOFTWARE\"",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "number": 2,
+      "command": "MISE_DISABLE_TOOLS= mise install node",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "mise by @jdx \u2013 installing 1 tool\nmise \u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591 0/1 \u00b7 3.0s\n  node@24.10.0  resolving \u00b7 fetching from mise-versions.jdx.dev  3.0s\nmise \u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591 0/1 \u00b7 6.0s\n  node@24.10.0  downloading  6.0s\nmise \u2588\u2588\u2588\u2588\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591 0/1 \u00b7 9.0s\n  node@24.10.0  downloading  9.0s  25.1/59.0 MB \u00b7 13.7 MB/s\nmise \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2591\u2591\u2591 0/1 \u00b7 12.0s\n  node@24.10.0  extracting  12.0s\nmise node@24.10.0 v24.10.0\nmise node@24.10.0 npm warn Unknown env config \"http-proxy\". This will stop working in the next major version of npm.\nmise node@24.10.0 11.6.1\nmise \u2713 node@24.10.0  13.2s  node-v24.10.0-linux-x64.tar.gz\nmise \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 1/1 \u00b7 installed 1 tool in 13.2s\n"
+    },
+    {
+      "number": 3,
+      "command": "MISE_DISABLE_TOOLS= mise exec -- node --version",
+      "exit_code": 0,
+      "stdout": "v24.10.0\n",
+      "stderr": ""
+    },
+    {
+      "number": 4,
+      "command": "MISE_DISABLE_TOOLS= mise exec -- npm ci --omit=dev --ignore-scripts --no-audit --no-fund",
+      "exit_code": 0,
+      "stdout": "\nadded 2 packages in 276ms\n",
+      "stderr": "npm warn Unknown env config \"http-proxy\". This will stop working in the next major version of npm.\n"
+    },
+    {
+      "number": 5,
+      "command": "export GUAVAJAM_SQLITE_WASM_DIR=\"$SOFTWARE/node_modules/@sqlite.org/sqlite-wasm/dist\"",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "number": 6,
+      "command": "ls \"$GUAVAJAM_SQLITE_WASM_DIR/index.mjs\" \"$GUAVAJAM_SQLITE_WASM_DIR/sqlite3.wasm\"",
+      "exit_code": 0,
+      "stdout": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/node_modules/@sqlite.org/sqlite-wasm/dist/index.mjs\n/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm\n",
+      "stderr": ""
+    },
+    {
+      "number": 7,
+      "command": "export GUAVAJAM_REQUIRE_SEARCH=1",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "native_runtime_after": {
+    "runtime_asset_count": 16,
+    "files": {
+      "sqlite3.mjs": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/node_modules/@sqlite.org/sqlite-wasm/dist/index.mjs",
+        "sha256": "0dcdd860e6ec672623b13b8b8e41bb6c78be7a5df80ec553fc4f69160161c8af",
+        "bytes": 656872
+      },
+      "sqlite3.wasm": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm",
+        "sha256": "b8a92a19f441a90ff2339fe988fbe317c4adf3ed844096f12aee04aa72d58257",
+        "bytes": 879084
+      },
+      "search.js": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search.js",
+        "sha256": "d9fcb49b21d8e5d39b890438970bfaef8dd680ed90573922d44b17f3cec23034",
+        "bytes": 44283
+      },
+      "search-worker.js": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search-worker.js",
+        "sha256": "5b1ad3965c1849e2ef06f7ba75a3ef82293b887227f9cb95bb385ed99b4e6a69",
+        "bytes": 19259
+      },
+      "search-download.js": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search-download.js",
+        "sha256": "862bdd9bc578e3b0f958e9dda2615cc8c12eb657e61f751821ada0e19f383da2",
+        "bytes": 8496
+      },
+      "search-prefetch.js": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search-prefetch.js",
+        "sha256": "4f98c6ee821e899fc3200db6ec0af2ec24d3357bf9645acb891d8010158b0f98",
+        "bytes": 4833
+      },
+      "search-facets.js": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search-facets.js",
+        "sha256": "8352756f00c16a19852afecf08ff49d20a4515fd57869e2f81dddb4e46ef8757",
+        "bytes": 7606
+      },
+      "search-picker.js": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search-picker.js",
+        "sha256": "24ab578bef797bff3037b57fa04e5ed01aa7a2658e2b5a0b2fea7bf7ba18c27a",
+        "bytes": 29641
+      },
+      "search-options.js": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search-options.js",
+        "sha256": "f29ca908657787add5a156a68f84fdf1b6406954bce197b40eeb204111a98f91",
+        "bytes": 6458
+      },
+      "search-hash.js": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search-hash.js",
+        "sha256": "40b1c552af9ec034a6f7c09e3280d9f17d5be4d4f1968a359b63678e5e032f66",
+        "bytes": 3772
+      },
+      "search-chunks.js": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search-chunks.js",
+        "sha256": "69c6cab71aeabf69227ef843e67037620eb0539d62b686f3b68a2bca83d002f4",
+        "bytes": 11721
+      },
+      "search-limits.js": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search-limits.js",
+        "sha256": "c546a0392d47825c9bb364e2b51c488a94f4ec401f5be4890c65448c71f87769",
+        "bytes": 439
+      },
+      "search-state.js": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search-state.js",
+        "sha256": "1ea4466b9a5ea38c70e21e8b2a8383fa07b078fbc9cd19e55a359a62d873de1b",
+        "bytes": 3165
+      },
+      "fflate.mjs": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/fflate.mjs",
+        "sha256": "b7ca4450b19559a1d50eb381adcee94b82449674be4cd17789d9beba7e6122a1",
+        "bytes": 90922
+      },
+      "fflate-LICENSE.txt": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/fflate-LICENSE.txt",
+        "sha256": "26d2e81e4b9974829caeae45f645d2a3e5b1672dc7e01e38951e95a2bcdc18e6",
+        "bytes": 1285
+      },
+      "sqlite3-LICENSE.txt": {
+        "path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/sqlite3-LICENSE.txt",
+        "sha256": "3893280049c5b8f618a7b33a61fd6a3dba205bc78687b3440a9d28cc0a3723c3",
+        "bytes": 24722
+      }
+    },
+    "missing_runtime_failure": "search: missing pinned SQLite WASM runtime assets"
+  },
+  "observations": {
+    "all_reader_exit_codes_zero": true,
+    "reader_commands_match_native_parsed_guide": true,
+    "quoted_text_excerpts_verified": 4,
+    "silent_command_observations_verified": 3,
+    "excerpt_normalizations": {
+      "software_path": "/workspace/scratch/a2f19e2295b6/search-setup-confirmed-source",
+      "software_placeholder": "<SOFTWARE>",
+      "npm_elapsed_value": "276ms",
+      "npm_elapsed_placeholder": "<elapsed time>"
+    },
+    "tracked_software_unchanged": true
+  },
+  "primary_owners": [
+    "some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/search_index.py::_runtime_files",
+    "some-implementations/a-guavajam-static-website-generator/Dockerfile",
+    "some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/templates/pages-index.yml",
+    "package-lock.json",
+    "mise.toml"
+  ],
+  "limits": [
+    "This is a Debian13 x86-64 setup of the optional search layer, not a fresh Ubuntu bootstrap.",
+    "Base Python/uv/Pandoc binaries were already verified and linked into an isolated mise installation; Node was actually downloaded and installed.",
+    "The host also has system software. The missing-Node precondition refers to the isolated selected mise installation.",
+    "Network environment emitted an npm http-proxy setting warning; full stderr is retained above.",
+    "The fixture checks runtime selection and missing-runtime rejection. Generated-site search and browser journeys are qualified separately."
+  ]
+}
