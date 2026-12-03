@@ -23,7 +23,7 @@ def document_facets(fields):
         for literal in values:
             chips.append(facet('metadata', literal, literal or '(empty string)', field=key))
         if not values:
-            chips.append('<span class="guavajam-facet" title="' + escape(key + ': []', quote=True) +
+            chips.append('<span class="guavajam-facet guavajam-metadata" title="' + escape(key + ': []', quote=True) +
                          '"><span class="guavajam-facet-type">' +
                          escape(key) + '</span> <span class="guavajam-facet-value">[]</span></span>')
     return facet_line(chips, 'Document metadata')
