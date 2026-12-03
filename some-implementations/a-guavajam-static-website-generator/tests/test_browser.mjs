@@ -33,7 +33,7 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
  const browser=await type.launch();const context=await browser.newContext({deviceScaleFactor:1,reducedMotion:'reduce'});await context.route('**/*',routeAssets);
  try{
   for(const name of ['index.html','supporting/note.html','supporting/lantern-current.html','supporting/lantern-alternate.html']){
-   for(const [width,scheme,enlarge] of [[360,'light',false],[1280,'dark',false],[360,'light',true]]){
+   for(const [width,scheme,enlarge] of [[360,'light',false],[1280,'dark',false],[360,'light',true],[768,'dark',true]]){
     const page=await open(context,name,width,scheme,enlarge);
     const shape=await page.evaluate(()=>({h1:document.querySelectorAll('h1').length,ids:[...document.querySelectorAll('[id]')].map(n=>n.id),width:document.documentElement.scrollWidth,viewport:innerWidth,scripts:document.scripts.length,main:document.querySelectorAll('main').length,csp:document.querySelector('meta[http-equiv="Content-Security-Policy"]').content}));
     assert.equal(await page.locator('.guavajam-reader-metadata h1').count(),1);
@@ -87,10 +87,10 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
           rail:parseFloat(style(item.querySelector('blockquote')).borderInlineStartWidth),
           ordinary,links:passage.querySelectorAll('.guavajam-permalink').length};
       });
-      assert.equal(lists.start,7);assert.equal(lists.items,1);
+      assert.equal(lists.start,24);assert.equal(lists.items,1);
       assert.equal(lists.padding,0);assert(lists.aligned&&lists.codeAligned,JSON.stringify(lists));
-      assert.equal(lists.marker,width>=720?'outside':'inside');
-      assert.equal(lists.lead,width>=720?'block':'inline');
+      assert.equal(lists.marker,width>=720&&!enlarge?'outside':'inside');
+      assert.equal(lists.lead,width>=720&&!enlarge?'block':'inline');
       assert.equal(lists.nested,'outside');assert(lists.rail>0);
       assert(lists.ordinary.every(x=>x.padding>0&&x.marker==='outside'),JSON.stringify(lists));
       assert.equal(lists.links,1);
