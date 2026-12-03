@@ -8,21 +8,21 @@ metadata:
 
 <a name="metadata"></a>
 
+
+
 <a name="start"></a>
 
 Write a field note. Give a reader a copy. Correct the note and see what the reader can still verify.
 
 <a name="goal"></a>
 
-You will finish with:
-
-- Two signed editions of a small work.
+- Two signed editions.
 - A citation to the first observation.
-- A retained catalog that rejects a return to older history.
+- A retained catalog that rejects older history.
 
 <a name="limits"></a>
 
-This is a local rehearsal, not an online publication. No GitHub account, cloud storage, or real publisher key is needed. Internet access is needed to obtain the software and its dependencies. The exercised environment is Ubuntu with Bash; other Linux and macOS environments may differ.
+**Scope:** a local rehearsal on Ubuntu or a comparable Bash environment. Internet access for installation; no hosting account, cloud storage or real signing key. Output examples are from the Ubuntu run; paths and commit IDs vary. For an existing installation, an install command may report no changes.
 
 <a name="setup"></a>
 
@@ -30,7 +30,7 @@ This is a local rehearsal, not an online publication. No GitHub account, cloud s
 
 <a name="software"></a>
 
-Start with these tools. Check them in order; if one is missing, install it before continuing.
+Check these tools in order. Install a missing tool using its linked instructions before continuing.
 
 <a name="preflight"></a>
 
@@ -43,7 +43,7 @@ Start with these tools. Check them in order; if one is missing, install it befor
 
 <a name="shell"></a>
 
-Open a separate Bash session. Keep it open throughout the guide, including the dedicated tool session below. If a command fails unexpectedly, stop before copying the next cell.
+Open a disposable Bash session. Run the cells in order; stop on an unexpected error.
 
 <a name="open-shell"></a>
 
@@ -57,7 +57,7 @@ bash --noprofile --norc
 
 <a name="selection"></a>
 
-Select the full software commit from your release evidence or the `origin.revision` in this work's [reference manifest](../manuscript.md#software). The [native distribution reference](reference-distributions.md#versions) describes the corresponding version. At the prompt, paste the full reviewed SHA, not a branch name.
+From the [reference manifest](../manuscript.md#software) or release evidence, obtain the exact reviewed software SHA (the manifest's `origin.revision`). Paste it at the prompt.
 
 <a name="choose-code"></a>
 
@@ -67,7 +67,7 @@ read -r -p 'Exact reviewed software commit SHA: ' CODE
 
 <a name="clone-context"></a>
 
-Choose a new temporary directory for the software. `SOFTWARE` holds its path; `git clone` obtains the repository there.
+Create a temporary destination; clone the software into it.
 
 <a name="clone-code"></a>
 
@@ -78,7 +78,7 @@ git clone https://github.com/nashspence/guavajam.git "$SOFTWARE"
 
 <a name="clone-result"></a>
 
-Expect clone progress followed by a return to the prompt. Enter the checkout and select the exact commit:
+When the clone finishes, enter it and select the reviewed commit.
 
 <a name="checkout-code"></a>
 
@@ -89,7 +89,7 @@ git checkout --detach "$CODE"
 
 <a name="checkout-result"></a>
 
-Verify that the checked-out commit matches the one you selected:
+Check the selected commit:
 
 <a name="check-code"></a>
 
@@ -99,7 +99,7 @@ git rev-parse HEAD
 
 <a name="commit-match"></a>
 
-The printed 40-character SHA must match `CODE`. Review the selected source and configuration before executing its tools.
+The printed SHA must match `CODE`. Review the source and configuration before trusting it.
 
 <a name="toolchain"></a>
 
@@ -107,7 +107,7 @@ The printed 40-character SHA must match `CODE`. Review the selected source and c
 
 <a name="pins"></a>
 
-GuavaJam records its tool versions in `mise.toml`. Read that file:
+Read the checkout's pinned tool versions:
 
 <a name="read-pins"></a>
 
@@ -117,7 +117,7 @@ cat mise.toml
 
 <a name="pin-context"></a>
 
-The entries select Python, uv, Pandoc and Node. Node is for the wider workspace, not this text-only exercise. You will install the first three here. Trust the configuration only after you have reviewed it; mise records that decision on your machine.
+Only Python, uv and Pandoc are needed for this exercise. After reviewing the configuration, trust it and exclude Node (used by other workspace tooling) for this shell.
 
 <a name="trust-config"></a>
 
@@ -128,11 +128,11 @@ export MISE_DISABLE_TOOLS=node
 
 <a name="trust-context"></a>
 
-The second line excludes Node from this shell's tool selection; it does not edit the project configuration.
+`mise trust` records a local trust decision. The environment assignment does not change `mise.toml`.
 
 <a name="python"></a>
 
-**Python — the language GuavaJam runs in.** Install the version requested by the checkout.
+**Python** runs GuavaJam. Install it; locate the selected installation:
 
 <a name="python-install"></a>
 
@@ -143,11 +143,17 @@ mise where python
 
 <a name="python-result"></a>
 
-The second command prints the installed tool directory, ending in the requested Python version. Installation may report that the tool is already present.
+Installed path (example; `<mise>` is your mise data directory):
+
+<a name="python-path"></a>
+
+```text
+<mise>/installs/python/3.12.12
+```
 
 <a name="uv"></a>
 
-**uv — installs the Python package and its dependencies.**
+**uv** installs GuavaJam and its locked dependencies:
 
 <a name="uv-install"></a>
 
@@ -158,11 +164,17 @@ mise where uv
 
 <a name="uv-result"></a>
 
-You should see the directory of the selected uv version.
+Example installation path:
+
+<a name="uv-path"></a>
+
+```text
+<mise>/installs/uv/0.11.24
+```
 
 <a name="pandoc"></a>
 
-**Pandoc — reads the Markdown source.** GuavaJam uses its pinned parser to validate the manuscript.
+**Pandoc** parses and validates the manuscript:
 
 <a name="pandoc-install"></a>
 
@@ -173,11 +185,17 @@ mise where pandoc
 
 <a name="pandoc-result"></a>
 
-The directory must correspond to the Pandoc version in `mise.toml`.
+Example installation path:
+
+<a name="pandoc-path"></a>
+
+```text
+<mise>/installs/pandoc/3.12.1
+```
 
 <a name="package"></a>
 
-**GuavaJam — install the core package.** Stay in the software checkout. Run uv through mise so it uses the selected toolchain.
+**GuavaJam.** Install the core package from this checkout:
 
 <a name="install"></a>
 
@@ -187,17 +205,26 @@ mise exec -- uv sync --locked --package guavajam --no-dev
 
 <a name="sync-explain"></a>
 
-- `--locked` uses the reviewed dependency lock and rejects a required lock update.
-- `--package guavajam` selects the core workspace package.
+- `--locked` refuses changes to the dependency lock.
+- `--package guavajam` selects the core.
 - `--no-dev` omits development dependencies.
 
 <a name="sync-result"></a>
 
-The command creates or updates `.venv/` and reports the installed packages. It does not create a work.
+Installation output (excerpt):
+
+<a name="sync-output"></a>
+
+```text
+Using CPython 3.12.12 interpreter at: ...
+Creating virtual environment at: .venv
+...
+ + guavajam==0.1.0 (from file://<SOFTWARE>)
+```
 
 <a name="enter-tools"></a>
 
-Make the installed entry point available and enter a shell with the selected tools:
+Enter the pinned tool environment:
 
 <a name="environment"></a>
 
@@ -209,11 +236,13 @@ mise exec -- bash --noprofile --norc
 
 <a name="env-explain"></a>
 
-The first line passes the software identity and path to the new shell; the second puts the installed package on its command path. The last line starts the tool session. Run the rest of this guide there.
+- Export the selected commit and checkout path.
+- Add the installed entry point to `PATH`.
+- Start a Bash session with the pinned tools.
 
 <a name="check-tools"></a>
 
-Check that GuavaJam is on the command path:
+Confirm the installed command:
 
 <a name="check-guavajam"></a>
 
@@ -224,11 +253,19 @@ guavajam --help
 
 <a name="help-result"></a>
 
-The first line should identify `.venv/bin/guavajam` in your software checkout. Help should begin with `usage: guavajam COMMAND [arguments]`. The remaining cells use this entry point.
+Expected start of the output:
+
+<a name="help-output"></a>
+
+```text
+<SOFTWARE>/.venv/bin/guavajam
+usage: guavajam COMMAND [arguments]
+...
+```
 
 <a name="scope"></a>
 
-The Bash cells from here onward are the exercised publication fixture. They use the installed software above. Setup and publication observations are described separately in the review evidence; do not interpret them as proof that every machine is configured correctly.
+From here onward, the Bash cells are identical to the trusted exercised fixture. Text blocks show output, not commands. In excerpts, angle-bracketed values vary and `...` omits lines. Silent commands return to the prompt. Here `<mise>` denotes your mise data directory.
 
 <a name="lab"></a>
 
@@ -236,7 +273,7 @@ The Bash cells from here onward are the exercised publication fixture. They use 
 
 <a name="lab-intro"></a>
 
-Create an isolated temporary directory. The first command stops the session on an unexpected error or missing variable; the second makes new files private by default.
+Create a private temporary workspace. `set -eu` stops on errors or missing variables; `umask 077` restricts newly created files.
 
 <a name="variables"></a>
 
@@ -247,13 +284,13 @@ LAB=$(mktemp -d)
 printf '%s\n' "$LAB"
 ```
 
-<a name="lab-result"></a>
+<a name="context"></a>
 
-The printed path is your `LAB`. Both repositories, the temporary key and the reader's retained files will live there. Keep it for inspection; do not reuse it for a real publication.
+The printed path is `LAB`. It holds both repositories, the example key and the reader's files.
 
 <a name="identity-intro"></a>
 
-Give Git an example commit identity and ignore your normal global and system Git configuration for this shell:
+Use an example Git identity. Ignore your regular global and system Git configuration for this shell:
 
 <a name="identity"></a>
 
@@ -265,7 +302,7 @@ export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EM
 
 <a name="identity-result"></a>
 
-These environment assignments are silent. They do not change your ordinary Git configuration or establish publisher trust.
+Silent. No persistent Git configuration is changed.
 
 <a name="new-work"></a>
 
@@ -273,7 +310,7 @@ These environment assignments are silent. They do not change your ordinary Git c
 
 <a name="initial"></a>
 
-Make the literal settings file outside the new repository. Its title, author, language and rights describe the example; the repository name is local-only, and `GUAVAJAM_TOOL_REF` selects the reviewed software commit.
+Write the settings outside the new repository:
 
 <a name="settings"></a>
 
@@ -291,11 +328,14 @@ EOF
 
 <a name="settings-result"></a>
 
-No output is expected. `WORK` is the intended repository path; `$LAB/work.env` now contains its settings.
+- `WORK` is the destination.
+- The title, author, language and rights describe the note.
+- `GUAVAJAM_REPO` names the example; local mode creates no remote.
+- `GUAVAJAM_TOOL_REF` pins the selected software.
 
 <a name="init-action"></a>
 
-Initialize with the [native initializer](reference-command-init.md#prerequisites):
+Create the work with the [native initializer](reference-command-init.md#prerequisites):
 
 <a name="initialize"></a>
 
@@ -305,13 +345,13 @@ guavajam init work --env "$LAB/work.env" --output "$WORK" --local
 
 <a name="init-args"></a>
 
-- `--env` reads the settings file just created.
-- `--output` selects the new repository.
-- `--local` prevents GitHub creation.
+- `--env`: settings file.
+- `--output`: new repository path.
+- `--local`: no GitHub operations.
 
 <a name="init-output"></a>
 
-Expect:
+Output:
 
 <a name="init-result"></a>
 
@@ -322,7 +362,7 @@ Local-only bootstrap: no GitHub repository or secrets were created.
 
 <a name="enter-action"></a>
 
-Enter the new repository and check the branch:
+Enter the repository; show its current branch:
 
 <a name="enter"></a>
 
@@ -339,7 +379,7 @@ guavajam
 
 <a name="draft"></a>
 
-The administrative commit is on `main`. The current publication branch is unborn: a draft exists, but there is no accepted edition.
+The administrative commit is on `main`; `guavajam` is unborn. No edition exists yet.
 
 <a name="composition"></a>
 
@@ -347,7 +387,7 @@ The administrative commit is on `main`. The current publication branch is unborn
 
 <a name="manuscript"></a>
 
-Replace the starter manuscript. The first block describes the work; the heading's explicit anchor makes the observation citable. The quoted heredoc writes the text literally.
+Replace the starter manuscript. The YAML front matter describes the work; the anchor identifies the observation. The quoted heredoc writes literal text.
 
 <a name="write"></a>
 
@@ -370,11 +410,11 @@ EOF
 
 <a name="write-result"></a>
 
-No output is expected. The manuscript now contains one observation.
+Silent. One observation is now in `content/manuscript.md`.
 
 <a name="stage-action"></a>
 
-Stage the intended source and list the paths Git tracks under `content/`:
+Stage the source; list tracked content:
 
 <a name="stage"></a>
 
@@ -391,7 +431,7 @@ content/manuscript.md
 
 <a name="validate-action"></a>
 
-Validate those tracked paths with the [native source checker](reference-command-validate-sources.md):
+Check it with the [native source validator](reference-command-validate-sources.md):
 
 <a name="validate"></a>
 
@@ -407,7 +447,7 @@ Source policy passed: 1 tracked paths checked
 
 <a name="commit-action"></a>
 
-Create a separate draft branch, then commit the staged source without a signature. This is not yet a publication.
+Create a draft branch, then make an unsigned commit:
 
 <a name="draft-commit"></a>
 
@@ -418,11 +458,20 @@ git commit --no-gpg-sign -m "Record the observation"
 
 <a name="commit-result"></a>
 
-Expect Git to report a new `draft` branch and a root commit with the message `Record the observation`. The hash varies.
+Expect a new `draft` branch and a root commit:
+
+<a name="draft-commit-output"></a>
+
+```text
+Switched to a new branch 'draft'
+[draft (root-commit) <short SHA>] Record the observation
+ 1 file changed, 12 insertions(+)
+...
+```
 
 <a name="draft-id-intro"></a>
 
-Record the exact draft commit and display it:
+Save the full commit identity as `DRAFT`; print it:
 
 <a name="draft-id"></a>
 
@@ -433,11 +482,11 @@ printf '%s\n' "$DRAFT"
 
 <a name="draft-id-output"></a>
 
-The output is a 40-character Git commit SHA, stored as `DRAFT`.
+Output: a 40-character Git commit SHA.
 
 <a name="prepare-action"></a>
 
-Prepare that exact commit with [publication-prepare](reference-command-publication-prepare.md). This validates the committed snapshot and includes private asset qualification; no storage credentials are needed for this text-only work.
+[Prepare the exact draft](reference-command-publication-prepare.md). Preparation includes private asset qualification; text-only works need no storage credentials.
 
 <a name="prepare"></a>
 
@@ -447,7 +496,7 @@ guavajam publication-prepare --revision "$DRAFT"
 
 <a name="prepare-result"></a>
 
-The JSON result includes these values (excerpt):
+JSON output (excerpt):
 
 <a name="prepare-output"></a>
 
@@ -465,11 +514,11 @@ The JSON result includes these values (excerpt):
 
 <a name="prepare-meaning"></a>
 
-The source was prepared, not signed or released. The empty asset list is expected; the command has not checked whether the tide was actually low.
+No assets, signature or release. The note's truth remains unverified.
 
 <a name="support"></a>
 
-For more complex source: [Work source](contract-work-source.md), [Supporting documents](contract-supporting.md), [Media and supplements](contract-media.md), [native declarations](reference-source-contract.md#facts) and [resource export](reference-command-resources.md).
+Further source reference: [work source](contract-work-source.md), [supporting documents](contract-supporting.md), [media](contract-media.md), [native declarations](reference-source-contract.md#facts), [resources](reference-command-resources.md).
 
 <a name="accept"></a>
 
@@ -477,7 +526,7 @@ For more complex source: [Work source](contract-work-source.md), [Supporting doc
 
 <a name="key"></a>
 
-Create a temporary SSH signing key outside the work. `-q` suppresses progress, `-t ed25519` chooses the key type, `-N ''` leaves this disposable key without a passphrase, and `-f` selects its path. Never use an unprotected rehearsal key for real publication.
+Create a disposable SSH key outside the repository:
 
 <a name="key-command"></a>
 
@@ -487,11 +536,15 @@ ssh-keygen -q -t ed25519 -N '' -f "$LAB/publisher"
 
 <a name="key-result"></a>
 
-No output is expected. The private key is `$LAB/publisher` and its public key is `$LAB/publisher.pub`. Keep the private key out of the work.
+- `-q`: quiet.
+- `-t ed25519`: key type.
+- `-N ''`: no passphrase, for this rehearsal only.
+- `-f`: external key path.
+- Silent; `publisher` is private, `publisher.pub` is public. Never reuse this unprotected key.
 
 <a name="config-action"></a>
 
-Configure signing for this repository only:
+Set local signing configuration:
 
 <a name="config"></a>
 
@@ -502,11 +555,11 @@ git config --local user.signingkey "$LAB/publisher"
 
 <a name="config-meaning"></a>
 
-The first line selects SSH signatures; the second selects the temporary private key. Both are silent.
+First line: use SSH signatures. Second: select the private key. Both are silent.
 
 <a name="sign-intro"></a>
 
-Sign the still-private draft by amending its root commit. `-S` requests a signature; `-m` supplies its message. Never amend a previously accepted edition.
+Sign the unpublished draft (`-S`) by amending its commit. Never amend an accepted edition.
 
 <a name="sign"></a>
 
@@ -518,11 +571,11 @@ printf '%s\n' "$REV"
 
 <a name="sign-result"></a>
 
-Expect Git's amended root-commit summary and a new full SHA on the last line. `REV` identifies the signed commit, not `DRAFT`.
+Git reports the amended commit; the final line is `REV`, its new full SHA.
 
 <a name="select-history"></a>
 
-Put the signed commit on the publication branch and switch to it:
+Create the publication branch at `REV`; switch to it:
 
 <a name="accepted-branch"></a>
 
@@ -533,7 +586,7 @@ git switch guavajam
 
 <a name="authorization"></a>
 
-Git reports `Switched to branch 'guavajam'`. The signed commit is now on the selected local history. Nothing has been uploaded.
+Expected: `Switched to branch 'guavajam'`. The edition is accepted locally, not uploaded.
 
 <a name="verify"></a>
 
@@ -541,7 +594,7 @@ Git reports `Switched to branch 'guavajam'`. The signed commit is now on the sel
 
 <a name="reader-intro"></a>
 
-Make a separate clone. `--no-local` uses Git transport rather than a shared local object directory; `--single-branch --branch guavajam --no-tags` selects only the publication history.
+Clone into a separate reader repository:
 
 <a name="reader"></a>
 
@@ -552,11 +605,13 @@ git clone --no-local --single-branch --branch guavajam --no-tags "$WORK" "$READE
 
 <a name="reader-result"></a>
 
-Git reports the clone destination. The reader is now at `$READER`, separate from the publisher at `$WORK`.
+- `--no-local`: Git transport, not shared local objects.
+- `--single-branch --branch guavajam --no-tags`: only the publication branch.
+- Output: `Cloning into '<LAB>/reader'...`.
 
 <a name="trust"></a>
 
-In real use, obtain the publisher's public key through a trusted independent channel. Here both roles are yours, so deliberately authorize the example key in an external allowed-signers file.
+A real reader obtains the public key independently. Here, explicitly trust the example key you created:
 
 <a name="policy"></a>
 
@@ -567,11 +622,11 @@ printf 'publisher namespaces="git" %s\n' "$(cat "$LAB/publisher.pub")" > "$SIGNE
 
 <a name="policy-result"></a>
 
-The command is silent. It writes the public key, a principal and the Git signing namespace to `SIGNERS`, outside both repositories. It does not copy the private key.
+Silent. `SIGNERS` contains a principal, Git signing namespace and public key. The private key is not copied.
 
 <a name="verify-intro"></a>
 
-Ask the [native source verifier](reference-command-publication-check.md) for a citation to the observation:
+[Verify and cite the observation](reference-command-publication-check.md):
 
 <a name="verify-command"></a>
 
@@ -592,7 +647,7 @@ guavajam publication-check --repo "$READER" --revision "$REV" \
 
 <a name="verify-result"></a>
 
-The redirection `>` saves the result as JSON instead of printing it. Read the file:
+`>` saves the JSON instead of printing it. Read it:
 
 <a name="citation"></a>
 
@@ -602,7 +657,7 @@ cat "$LAB/citation.json"
 
 <a name="citation-output"></a>
 
-The result includes (excerpt; revision shown as a placeholder):
+Output (excerpt):
 
 <a name="citation-excerpt"></a>
 
@@ -622,11 +677,11 @@ The result includes (excerpt; revision shown as a placeholder):
 
 <a name="first-observation"></a>
 
-You can now identify the exact source and passage. This check alone does not establish that the commit is on an accepted history.
+This identifies source and passage, not acceptance on a history.
 
 <a name="catalog-intro"></a>
 
-Discover the reader's accepted history with the [native catalog exporter](reference-command-catalog-export.md). Choose a catalog path outside the repository.
+[Discover the accepted history](reference-command-catalog-export.md), retaining a catalog outside the clone:
 
 <a name="catalog"></a>
 
@@ -638,7 +693,7 @@ guavajam catalog-export --repo "$READER" --ref refs/remotes/origin/guavajam \
 
 <a name="catalog-args"></a>
 
-`--ref` selects the remote-tracking publication branch in the reader's clone; `--output` is the retained catalog. The repository and signer policy are unchanged.
+`--ref` selects the reader's remote-tracking branch; `--output` selects the retained checkpoint.
 
 <a name="catalog-output"></a>
 
@@ -648,7 +703,7 @@ Wrote <LAB>/accepted.json for 1 publication(s) at <REV>
 
 <a name="catalog-inspect"></a>
 
-Read the catalog:
+Inspect the saved record:
 
 <a name="first-catalog"></a>
 
@@ -658,7 +713,7 @@ cat "$CATALOG"
 
 <a name="catalog-excerpt"></a>
 
-Look for one item under `editions`, with `revision` equal to `REV`, and `tip` equal to `REV`. Keep the file; it is the reader's continuity baseline. See [catalog format](contract-catalog.md) and [publisher trust and citations](contract-trust.md).
+One edition; its revision and the tip both match `REV`. Keep this baseline. See [catalog format](contract-catalog.md) and [publisher trust and citations](contract-trust.md).
 
 <a name="revise"></a>
 
@@ -666,7 +721,7 @@ Look for one item under `editions`, with `revision` equal to `REV`, and `tip` eq
 
 <a name="change"></a>
 
-Return to the publisher's repository and append one sentence. `>>` adds to the file rather than replacing it.
+Return to the publisher. Append (`>>`) a clarification:
 
 <a name="edit"></a>
 
@@ -677,11 +732,11 @@ printf '\nThe observation was made from the shore.\n' >> content/manuscript.md
 
 <a name="edit-result"></a>
 
-The command is silent. The accepted commit has not yet changed.
+Silent. No new edition yet.
 
 <a name="validate-again"></a>
 
-Stage and validate the changed source:
+Stage and validate:
 
 <a name="revalidate"></a>
 
@@ -698,7 +753,7 @@ Source policy passed: 1 tracked paths checked
 
 <a name="publish-change"></a>
 
-Sign a new commit on `guavajam`, leaving the first edition intact. Save its full identity as `NEXT`.
+Sign a new commit; save and print `NEXT`:
 
 <a name="next"></a>
 
@@ -710,11 +765,11 @@ printf '%s\n' "$NEXT"
 
 <a name="revision-result"></a>
 
-Expect Git's commit summary with `Clarify the observation` and a new SHA. It is a different commit from `REV`.
+Git reports `Clarify the observation` and a new full SHA.
 
 <a name="fetch-intro"></a>
 
-Ask the reader to fetch the publisher's branch. `git -C` runs Git in the reader's directory. The refspec updates the reader's remote-tracking ref without changing its checked-out source.
+Fetch into the reader's repository (`git -C`). The refspec updates its remote-tracking branch, not its checked-out files:
 
 <a name="fetch"></a>
 
@@ -724,11 +779,18 @@ git -C "$READER" fetch origin refs/heads/guavajam:refs/remotes/origin/guavajam
 
 <a name="fetch-result"></a>
 
-Git reports an update of `origin/guavajam` from the first commit to the second. This is acquisition, not acceptance.
+Expected update:
+
+<a name="fetch-output"></a>
+
+```text
+From <LAB>/field-notes
+   <old short SHA>..<new short SHA>  guavajam   -> origin/guavajam
+```
 
 <a name="update-intro"></a>
 
-Repeat the same catalog export. Because the output file exists, the exporter uses it as the retained baseline.
+Repeat catalog export. The existing file is the continuity baseline:
 
 <a name="update-catalog"></a>
 
@@ -745,7 +807,7 @@ Wrote <LAB>/accepted.json for 2 publication(s) at <NEXT>
 
 <a name="inspect-two"></a>
 
-Inspect the updated catalog:
+Inspect the catalog again:
 
 <a name="updated-catalog"></a>
 
@@ -755,7 +817,7 @@ cat "$CATALOG"
 
 <a name="checkpoint"></a>
 
-You should see two ordered editions, first `REV` and then `NEXT`. The tip is `NEXT`. The saved first citation still identifies `REV`.
+Two editions, in order: `REV`, then `NEXT`. The tip is `NEXT`. The earlier citation still names `REV`.
 
 <a name="continuity"></a>
 
@@ -763,7 +825,7 @@ You should see two ordered editions, first `REV` and then `NEXT`. The tip is `NE
 
 <a name="challenge"></a>
 
-Make a separate copy of the retained catalog before testing a rollback:
+Save a copy of the checkpoint before deliberately attempting a rollback:
 
 <a name="retain"></a>
 
@@ -773,11 +835,11 @@ cp "$CATALOG" "$LAB/retained-copy.json"
 
 <a name="copy-result"></a>
 
-No output is expected. The copy will let you compare the catalog byte for byte after rejection.
+Silent.
 
 <a name="rollback-intro"></a>
 
-Request the earlier exact commit as the selected history. The `if` wrapper permits the intended failure despite `set -e`; an unexpected success instead stops the rehearsal.
+Ask for the first commit as history. The `if` permits this intended failure; an unexpected success stops the exercise.
 
 <a name="reject"></a>
 
@@ -797,7 +859,7 @@ Catalog export failed: discovery: accepted revision must remain on the first-par
 
 <a name="rollback-meaning"></a>
 
-The first edition is valid; it is not an acceptable replacement for the newer retained history. Check that the catalog itself is unchanged:
+A valid old edition cannot replace the retained history. Compare the two files:
 
 <a name="unchanged"></a>
 
@@ -814,12 +876,12 @@ Rollback refused; checkpoint unchanged.
 
 <a name="interpretation"></a>
 
-`cmp` prints nothing when the two files are identical; the final line is the example's own confirmation. The native test separately checks both exact edition identities, the original citation and the retained bytes. No statement in the note has been proved true.
+`cmp` is silent on equality. The final line is the fixture's confirmation. Native tests also assert both edition identities and the first citation.
 
 <a name="end"></a>
 
-Keep `LAB` if you want to inspect the results. To return to your ordinary environment, exit the tool shell and then the separate setup shell. When finished, discard the temporary lab and its example key; do not reuse them.
+Keep `LAB` to inspect, or discard it and its example key when finished. Exit both dedicated shells.
 
 <a name="continue"></a>
 
-Continue with [Following a publication](guide-publish.md) for real remote repositories, [Publishing with external assets](guide-assets.md) for media and storage, or [Preservation](guide-preserve.md) for recovery. [Publication history](contract-publication.md) describes the underlying acceptance rules. The [software and release guide](guide-software.md) explains reference authority and applicability.
+Next: [follow a real publication](guide-publish.md), [add external assets](guide-assets.md), or [preserve an edition](guide-preserve.md). See [publication history](contract-publication.md) and [software and releases](guide-software.md) for the exact model and applicability.
