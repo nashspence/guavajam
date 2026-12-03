@@ -26,27 +26,20 @@ For an issued release, retain its evidence identifying the actual software revis
 
 <a name="prerequisite"></a>
 
-You need Git, Bash and [mise](https://mise.jdx.dev/getting-started.html) installed, and access to the public software repository and pinned package dependencies. In a fresh Bash shell, use the following setup to select an exact reviewed commit. Review its configuration before trusting it with mise; stop on failure. Obtain that full 40-character SHA from independently retained release evidence or the manifest in a documentation edition you trust; entering an arbitrary branch here defeats the provenance choice.
+Follow [the first-work setup](guide-compose.md#setup) to acquire the reviewed software, install each pinned dependency, and enter its dedicated tool shell. Those steps install the core. The workspace also contains optional software with its own native interfaces.
 
 <a name="install-example"></a>
 
-```sh
-read -r -p 'Exact reviewed software commit SHA: ' CODE
-SOFTWARE=$(mktemp -d)/guavajam
-git clone https://github.com/nashspence/guavajam.git "$SOFTWARE"
-cd "$SOFTWARE"
-git checkout --detach "$CODE"
-mise trust
-mise install
-mise exec -- uv sync --locked --package guavajam --no-dev
-export PATH="$PWD/.venv/bin:$PATH"
-export CODE="$(git rev-parse HEAD)"
-mise exec -- bash
-```
+| Need | Native distribution |
+| --- | --- |
+| Publication, verification or recovery | [guavajam](reference-distributions.md#versions) |
+| Reader views and discovery | [Static website generator](reference-generator-site.md) |
+| Private conversation conversion | [GFM extractor](reference-extractor.md) |
+| Native conversation capture | [Browser extension](contract-capture.md) |
 
 <a name="explanation"></a>
 
-In the resulting dedicated shell, guavajam is the core entry point and Git, Python and pinned Pandoc are available. For optional Python consumers, install the selected package from the same software checkout and locked workspace instead of mixing arbitrary versions; for example run uv sync under mise with --package a-guavajam-static-website-generator or --package a-chatgpt-conversation-archive-gfm-extractor. Installing a different workspace selection may remove previously installed optional packages; choose the component you need. The browser extension has its separate native build and distribution; see [Native conversation capture](contract-capture.md).
+To install an optional Python consumer, return to the same reviewed software checkout and use the pinned uv environment. Select the optional package with `--package` instead of the core package; its declared core dependency is installed with it. If you need both optional consumers at once, select both. A different workspace selection may remove packages not selected. Leave the dedicated core shell before using the wider workspace's Node-based build tools; the rehearsal excludes Node only within that shell. Follow the relevant native build instructions.
 
 <a name="basis"></a>
 
