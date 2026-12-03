@@ -103,17 +103,35 @@ jobs:
               citation=json.loads(html.with_suffix('.citation.json').read_text())
               assert citation['revision']==rev
               assert citation['document']=='content/supporting/'+source.name
+          from guavajam.supporting_gfm import load_gfm_record
+          from guavajam.source_ast import walk
           class Inspect(HTMLParser):
+              void={'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'}
               def __init__(self):
-                  super().__init__();self.lists=0;self.quotes=0
+                  super().__init__();self.stack=[];self.lists=set();self.quotes=set()
               def handle_starttag(self,tag,attrs):
-                  if tag=='ol':self.lists+=1
-                  if tag=='blockquote':self.quotes+=1
+                  attrs=dict(attrs)
+                  if tag=='ol' and self.stack:
+                      parent=self.stack[-1][1]
+                      if 'guavajam-supporting-element' in parent.get('class','').split():
+                          assert parent.get('id')
+                          self.lists.add(parent['id'])
+                  if tag=='blockquote':
+                      self.quotes.update(a.get('id') for t,a in self.stack if t=='div' and 'guavajam-supporting-element' in a.get('class','').split())
+                  if tag not in self.void:self.stack.append((tag,attrs))
+              def handle_endtag(self,tag):
+                  for i in range(len(self.stack)-1,-1,-1):
+                      if self.stack[i][0]==tag:
+                          self.stack=self.stack[:i]
+                          break
           counts=[]
           for name,n in [('guide-compose',108),('guide-software',24)]:
+              ast,anchors,*_=load_gfm_record(root/'work/content/supporting'/f'{name}.md',root=root/'work')
+              expected={ident for ident,i in anchors.items() if any(node['t']=='CodeBlock' and node['c'][0][1] in (['sh'],['bash']) for node in walk(ast['blocks'][i]))}
+              assert len(expected)==n
               p=Inspect();p.feed((reader/'supporting'/f'{name}.html').read_text())
-              assert p.lists==n and p.quotes>=n,(name,p.lists,p.quotes)
-              counts.append(p.lists)
+              assert expected<=p.lists and expected<=p.quotes,(name,expected-p.lists,expected-p.quotes)
+              counts.append(len(expected))
           print(f'CORPUS_PASS supporting={len(docs)}; {sum(counts)} rendered ordered turns; exact source downloads and citations')
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
