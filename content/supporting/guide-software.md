@@ -26,7 +26,61 @@ For an issued release, retain its evidence identifying the actual software revis
 
 <a name="prerequisite"></a>
 
-Follow [the first-work setup](guide-compose.md#setup) to acquire the reviewed software, install each pinned dependency, and enter its dedicated tool shell. Those steps install the core. The workspace also contains optional software with its own native interfaces.
+Start with [the first-work setup](guide-compose.md#setup). It installs the Ubuntu prerequisites, acquires the exact reviewed checkout and enters a dedicated shell with the pinned core tools. Stop at [the tool environment](guide-compose.md#check-tools) if you only need the software; no sample work is required.
+
+<a name="resume"></a>
+
+### Return to an existing setup
+
+<a name="resume-start"></a>
+
+If you kept `SETUP` after leaving the two shells, open a fresh Bash session and supply the exact setup directory and reviewed software SHA. These values come from the original setup and your retained evidence.
+
+<a name="resume-shell"></a>
+
+```sh
+bash --noprofile --norc
+```
+
+<a name="resume-input"></a>
+
+```sh
+set -e -o pipefail
+read -r -p 'Existing setup directory (absolute path): ' SETUP
+read -r -p 'Exact reviewed software commit SHA: ' CODE
+SOFTWARE="$SETUP/guavajam"
+cd "$SOFTWARE"
+[[ "$(git rev-parse HEAD)" == "$CODE" ]]
+```
+
+<a name="resume-input-result"></a>
+
+The inputs select your existing installation, not a new checkout. The final check is silent on success; stop on a different commit.
+
+<a name="resume-env-intro"></a>
+
+Restore the isolated mise directories and command path, then enter the pinned shell:
+
+<a name="resume-env"></a>
+
+```sh
+export MISE_DATA_DIR="$SETUP/mise/data"
+export MISE_CONFIG_DIR="$SETUP/mise/config"
+export MISE_CACHE_DIR="$SETUP/mise/cache"
+export MISE_STATE_DIR="$SETUP/mise/state"
+export MISE_DISABLE_TOOLS=node
+export CODE SOFTWARE SETUP
+export PATH="$SETUP/bin:$SOFTWARE/.venv/bin:$PATH"
+mise exec -- bash --noprofile --norc
+```
+
+<a name="resume-check"></a>
+
+Repeat the [tool checks](guide-compose.md#check-tools) to confirm the installed versions and entry point. This restores software context, not your previous work or reader paths; each guide establishes those separately.
+
+<a name="optional-components"></a>
+
+### Choose optional implementations
 
 <a name="install-example"></a>
 
@@ -39,7 +93,80 @@ Follow [the first-work setup](guide-compose.md#setup) to acquire the reviewed so
 
 <a name="explanation"></a>
 
-To install an optional Python consumer, return to the same reviewed software checkout and use the pinned uv environment. Select the optional package with `--package` instead of the core package; its declared core dependency is installed with it. If you need both optional consumers at once, select both. A different workspace selection may remove packages not selected. Leave the dedicated core shell before using the wider workspace's Node-based build tools; the rehearsal excludes Node only within that shell. Follow the relevant native build instructions.
+Inside the pinned tool shell, return to the reviewed software checkout. Select only the packages you need; these commands are alternatives, not successive mandatory steps. uv may remove unselected workspace packages.
+
+<a name="optional-cwd"></a>
+
+```sh
+cd "$SOFTWARE"
+```
+
+<a name="install-generator"></a>
+
+**Website generator.** Retain the core and add the reader implementation:
+
+<a name="generator-command"></a>
+
+```sh
+mise exec -- uv sync --locked --package guavajam \
+  --package a-guavajam-static-website-generator --no-dev
+```
+
+<a name="generator-check"></a>
+
+```sh
+command -v a-guavajam-static-website-generator
+a-guavajam-static-website-generator site --help
+```
+
+<a name="generator-result"></a>
+
+The first line must identify the executable under `SOFTWARE/.venv/bin`. The help begins with the native site command's usage. Continue with [Reading and discovering works](guide-read.md).
+
+<a name="install-extractor"></a>
+
+**GFM extractor.** Retain the core and add the private conversation converter:
+
+<a name="extractor-command"></a>
+
+```sh
+mise exec -- uv sync --locked --package guavajam \
+  --package a-chatgpt-conversation-archive-gfm-extractor --no-dev
+```
+
+<a name="extractor-check"></a>
+
+```sh
+command -v a-chatgpt-conversation-archive-gfm-extractor
+a-chatgpt-conversation-archive-gfm-extractor --help
+```
+
+<a name="extractor-result"></a>
+
+The path must be in the same checkout's virtual environment; the help describes input and output options. Continue with [From conversations to reviewed source](guide-conversations.md).
+
+<a name="both-consumers"></a>
+
+If you need both optional Python implementations, select all three packages in one sync so uv retains them:
+
+<a name="both-command"></a>
+
+```sh
+mise exec -- uv sync --locked --package guavajam \
+  --package a-guavajam-static-website-generator \
+  --package a-chatgpt-conversation-archive-gfm-extractor --no-dev
+```
+
+<a name="both-check"></a>
+
+```sh
+command -v a-guavajam-static-website-generator
+command -v a-chatgpt-conversation-archive-gfm-extractor
+```
+
+<a name="browser-setup"></a>
+
+The browser archiver is an independent build or distribution, not an optional Python package. Follow its [native capture contract](contract-capture.md); the core rehearsal deliberately excluded Node and does not build the extension.
 
 <a name="basis"></a>
 

@@ -14,7 +14,7 @@ Suppose your field note now needs a photograph. A Git commit can preserve its te
 
 <a name="context"></a>
 
-This is an operational guide, not an observed provider transcript. Begin with a reviewed GuavaJam installation ([Software and releases](guide-software.md)), a real work authoring checkout, its protected publication history and trusted publisher signing configuration, a readable PNG, and an existing private S3-compatible store with an approved HTTPS delivery origin. Storage and deployment setup depend on your operator; the [storage and delivery contract](contract-asset-operations.md) identifies the exact capabilities and credential boundaries. If you do not yet have these, stop here and prepare them; uploading bytes is not provisioning a store.
+This is an operational guide, not an observed provider transcript. Begin inside the pinned tool shell established by [Software and releases](guide-software.md#prerequisite), or [resume it](guide-software.md#resume). You also need a real work authoring checkout, its protected publication history and trusted publisher signing configuration, a readable PNG, and an existing private S3-compatible store with an approved HTTPS delivery origin. Storage and deployment setup depend on your operator; the [storage and delivery contract](contract-asset-operations.md) identifies the exact capabilities and credential boundaries. If you do not yet have these, stop here and prepare them; uploading bytes is not provisioning a store.
 
 <a name="identity"></a>
 

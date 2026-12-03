@@ -14,7 +14,7 @@ Choose an edition you have independently accepted in [Following a publication](g
 
 <a name="materials"></a>
 
-Use the applicable installed GuavaJam, Git, pinned Pandoc and SSH verifier. Export needs a non-bare local Git worktree containing the full signed edition, accessible public managed dependencies (if any), and a new destination outside the repository. For this illustrative Bash session, enter the actual absolute source path, expected full edition SHA and external policy; the temporary parent will hold the new archive. The policy must remain outside the archive.
+Enter the pinned tool shell using [Software and releases](guide-software.md#prerequisite), or [resume it](guide-software.md#resume). Check that GuavaJam, Git, pinned Pandoc and ssh-keygen are available. Export needs a non-bare local Git worktree containing the full signed edition, accessible public managed dependencies (if any), and a new destination outside the repository. For this illustrative Bash session, enter the actual absolute source path, expected full edition SHA and external policy; the temporary parent will hold the new archive. The policy must remain outside the archive.
 
 <a name="export"></a>
 
