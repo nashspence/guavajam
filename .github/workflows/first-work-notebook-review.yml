@@ -1,0 +1,120 @@
+name: Qualify reader-sized first-work notebook (review only)
+on:
+  push:
+    branches: ['documentation/qualification-first-work-notebook']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CODE: '3f6ff4301b36b4208789791c7497d8767f3701d7'
+      CANDIDATE: '40451ee09c0fa76dc1accf6f548c958a860404af'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '3f6ff4301b36b4208789791c7497d8767f3701d7'
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+        with:
+          version: 2026.11.0
+          install: false
+      - name: Exercise setup and the exact trusted first-work cells
+        run: |
+          set -euo pipefail
+          exec > >(tee "$RUNNER_TEMP/notebook-output.txt") 2>&1
+          bash --version | head -n 1
+          git --version
+          command -v ssh-keygen
+          mise --version
+          SOFTWARE=$(mktemp -d)/guavajam
+          git clone https://github.com/nashspence/guavajam.git "$SOFTWARE"
+          cd "$SOFTWARE"
+          git checkout --detach "$CODE"
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$CODE"
+          cat mise.toml
+          mise trust
+          export MISE_DISABLE_TOOLS=node
+          mise install python
+          mise where python
+          mise install uv
+          mise where uv
+          mise install pandoc
+          mise where pandoc
+          mise exec -- uv sync --locked --package guavajam --no-dev
+          export CODE SOFTWARE
+          export PATH="$SOFTWARE/.venv/bin:$PATH"
+          mise exec -- bash --noprofile --norc -c 'command -v guavajam; guavajam --help; bash tests/repository/first_work.sh'
+      - name: Exercise native reference and journey contracts
+        run: |
+          mise install
+          mise exec -- uv sync --locked --all-packages --group dev
+          mise exec -- .venv/bin/python -m unittest discover -s tests/repository -p test_documentation_reference.py -v
+      - name: Regenerate the manifest and assemble inert work
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CODE"
+          git -c core.hooksPath=/dev/null fetch --no-tags origin refs/heads/documentation/first-work-as-notebook
+          test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE"
+          mkdir "$RUNNER_TEMP/work"
+          git archive "$CANDIDATE" content | tar -xf - -C "$RUNNER_TEMP/work"
+          mise exec -- .venv/bin/python tools/documentation_reference.py generate --source-revision "$CODE" --output "$RUNNER_TEMP/generated"
+          mise exec -- .venv/bin/python - <<'PY'
+          import hashlib, os, base64
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          generated, work = root / 'generated', root / 'work'
+          paths = sorted(p.relative_to(generated) for p in generated.rglob('reference-*.md'))
+          assert set(paths) == {p.relative_to(work) for p in work.rglob('reference-*.md')}
+          for path in paths:
+              assert (generated / path).read_bytes() == (work / path).read_bytes(), path
+          print(f'REFERENCE_IDENTICAL {len(paths)} native reference documents unchanged')
+          raw = (generated / 'content/guavajam-reference.json').read_bytes()
+          (work / 'content/guavajam-reference.json').write_bytes(raw)
+          print('MANIFEST_SHA256|' + hashlib.sha256(raw).hexdigest())
+          encoded = base64.b64encode(raw).decode('ascii')
+          parts = [encoded[i:i+3000] for i in range(0, len(encoded), 3000)]
+          for i, part in enumerate(parts):
+              print(f'MANIFEST_CHUNK|{i}|{len(parts)}|{part}')
+          PY
+      - name: Validate complete work and exact command cells
+        run: mise exec -- .venv/bin/python tools/documentation_reference.py check --source "$RUNNER_TEMP/work"
+      - name: Render the notebook as an ordinary supporting document
+        run: |
+          mise exec -- .venv/bin/python - <<'PY'
+          import json, os, shutil, sys
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          sys.path.insert(0, str(Path('tests/support').resolve()))
+          from guavajam_test_support.discovery_fixture import Publisher
+          from a_guavajam_static_website_generator.site import build_site
+          p = Publisher(root / 'synthetic')
+          shutil.rmtree(p.repo / 'content')
+          shutil.copytree(root / 'work/content', p.repo / 'content')
+          rev = p.publish('Synthetic qualification of reader-sized documentation')
+          out = root / 'review-site'
+          m = build_site(p.repo, out, ref='refs/heads/guavajam', **p.trust)
+          assert rev == m['tip']
+          reader = out / 'editions' / rev / 'read'
+          documents = list((root / 'work/content/supporting').glob('*.md'))
+          for source in documents:
+              html = reader / 'supporting' / (source.stem + '.html')
+              assert html.is_file(), html
+              assert source.read_bytes() == html.with_suffix('.gfm').read_bytes(), source
+              citation = json.loads(html.with_suffix('.citation.json').read_text())
+              assert citation['revision'] == rev
+              assert citation['document'] == 'content/supporting/' + source.name
+          print(f'CORPUS_PASS supporting={len(documents)}; exact downloads and citations; complete notebook rendered')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: first-work-notebook-review
+          path: |
+            ${{ runner.temp }}/work/content
+            ${{ runner.temp }}/review-site
+            ${{ runner.temp }}/notebook-output.txt
+          if-no-files-found: warn
