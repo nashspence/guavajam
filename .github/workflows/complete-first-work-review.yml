@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 30
     env:
       CODE: '3f6ff4301b36b4208789791c7497d8767f3701d7'
-      CANDIDATE: '6539ca67bf277d7b525f29410271ba5c25c8fa14'
+      CANDIDATE: '73b8b17d2c06bf2b3659dd8ee75d4075294ef579'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
