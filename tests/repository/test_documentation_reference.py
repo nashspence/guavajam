@@ -131,7 +131,7 @@ class DocumentationReferenceTests(unittest.TestCase):
         source = document_frontmatter('Synthetic cells') + body.rstrip() + '\n'
         path.write_text(source)
         reference.check_first_work(self.root)
-        path.write_text(source.replace('set -eu', 'set -e', 1))
+        path.write_text(source.replace('umask 077', 'umask 022', 1))
         with self.assertRaisesRegex(ValueError, 'command cells differ'):
             reference.check_first_work(self.root)
 
@@ -140,10 +140,17 @@ class DocumentationReferenceTests(unittest.TestCase):
                'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_SYSTEM': os.devnull,
                'CODE': reference.run('git', 'rev-parse', 'HEAD'),
                'PATH': str(Path(sys.executable).parent) + os.pathsep + os.environ['PATH']}
-        result = subprocess.run(['bash', str(ROOT / 'tests/repository/first_work.sh')],
+        # Apply fail-fast and the expected failure in the test, not in the lesson.
+        # Keep one shell so the original command cells share their local state.
+        source = (ROOT / 'tests/repository/first_work.sh').read_text('utf-8')
+        before, tail = source.split('# cell rollback\n', 1)
+        rollback, after = tail.split('# cell unchanged\n', 1)
+        driver = (before + 'if\n' + rollback +
+                  'then\n  echo "Unexpected acceptance of an earlier history" >&2\n'
+                  '  exit 1\nelse\n  test "$?" -eq 1\nfi\n' + after)
+        result = subprocess.run(['bash', '-eu', '-o', 'pipefail', '-c', driver],
                                 cwd=self.root, env=env, capture_output=True, text=True, timeout=180)
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertIn('Rollback refused; checkpoint unchanged.', result.stdout)
         self.assertIn('accepted revision must remain on the first-parent history', result.stderr)
         [catalog_path] = self.root.glob('*/accepted.json')
         lab = catalog_path.parent
