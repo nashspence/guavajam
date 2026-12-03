@@ -57,15 +57,19 @@ class DocumentationReferenceTests(unittest.TestCase):
                          set(manifest['facts']['optional']['generator']))
         self.assertEqual(4, len(manifest['facts']['distributions']))
         for path in generated:
-            self.assertIn('Basis: Native-generated', path.read_text())
-            self.assertIn('Native reference:', path.read_text())
+            self.assertIn('Basis: Generated', path.read_text())
+            self.assertNotIn('Native reference:', path.read_text())
+            self.assertNotIn('Declared operational context', path.read_text())
+            self.assertNotIn('Native-generated parser facts', path.read_text())
+            if path.name != 'reference-distributions.md':
+                self.assertIn('Version:', path.read_text())
             self.assertNotIn('Topic:', path.read_text())
             self.assertNotIn('==SUPPRESS==', path.read_text())
         self.assertEqual('working-copy', manifest['origin']['kind'])
-        guide.write_text(guide.read_text().replace('Basis: Authored', 'Basis: Native-generated'))
+        guide.write_text(guide.read_text().replace('Basis: Authored', 'Basis: Generated'))
         with self.assertRaisesRegex(ValueError, 'incorrect documentation Basis'):
             reference.check_work(target, require_clean_origin=False)
-        guide.write_text(guide.read_text().replace('Basis: Native-generated', 'Basis: Authored'))
+        guide.write_text(guide.read_text().replace('Basis: Generated', 'Basis: Authored'))
         guide.write_text(guide.read_text().replace(links.splitlines()[0], '- An unlinked reference.'))
         with self.assertRaisesRegex(ValueError, 'unreachable documentation'):
             reference.check_work(target, require_clean_origin=False)
