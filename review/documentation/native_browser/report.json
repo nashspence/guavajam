@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "reports": [
+    {
+      "engine": "firefox",
+      "passed": true,
+      "prepared_surfaces": 4,
+      "first_input_activation": true,
+      "scoped_artifacts": true,
+      "explicit_history": true,
+      "deep_links_and_navigation": true,
+      "real_cancel_retry_switch": true,
+      "metadata_highlights": true,
+      "mobile_width": true,
+      "accessibility": true,
+      "static_fallback": true
+    }
+  ]
+}

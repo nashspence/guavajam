@@ -1,0 +1,487 @@
+{
+  "software_revision": "6a346271d240663cbfa6e933a1c435eb069f279e",
+  "software_tree": "69a37b621ab1afc6cb288f6425f53140b1de1b0d",
+  "reference_origin": {
+    "kind": "clean-git",
+    "revision": "6a346271d240663cbfa6e933a1c435eb069f279e",
+    "tools": {
+      "pandoc": "3.12.1",
+      "python": "3.12.12",
+      "uv": "0.11.24"
+    },
+    "tree": "69a37b621ab1afc6cb288f6425f53140b1de1b0d"
+  },
+  "baseline_documentation_edition": "bf91739326c7f961e2e329c0a6d8f166678454ce",
+  "synthetic_old_revision": "cb070eac0a1c73942f266a273d520ddf99da7a6f",
+  "synthetic_revision": "31a5e25c392c85b9690f553d991fa76b09cd53f7",
+  "site": "/workspace/scratch/a2f19e2295b6/candidate-qualification-57/site",
+  "source_and_citation_checks": 111,
+  "current_documents": [
+    {
+      "source": "content/manuscript.md",
+      "reader": "index.html",
+      "sha256": "bd4889ea3dfd91ba3eaf3549adfe35f828cb875f17b329e25344f2a96a9abe81"
+    },
+    {
+      "source": "content/supporting/reference-source-contract.md",
+      "reader": "supporting/reference-source-contract.html",
+      "sha256": "05059099aedda5cdd46953c92b1e4f34af81c8190ed645183770d3a6360fb583",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/contract-supporting.md",
+      "reader": "supporting/contract-supporting.html",
+      "sha256": "bc9c7e995b7a83a9f43c6ecbaf1fd62541da7ba1fe3de73e42998a55ddb2f927",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/guide-read.md",
+      "reader": "supporting/guide-read.html",
+      "sha256": "087302cf61922f755e0c483134e2cdcc28e9cb6fee15cd742917c3e1eec7bd60",
+      "type": "guided workflow",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/contract-deployment.md",
+      "reader": "supporting/contract-deployment.html",
+      "sha256": "a72117357d3e4aac6942b9c7e37787a550caeadfdeb502ab3e311d23ba928a92",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/guide-tools.md",
+      "reader": "supporting/guide-tools.html",
+      "sha256": "d7d12b552bb9ab90fc460c934854912ae731d506b378166dcb4b80d13e1208e4",
+      "type": "guided workflow",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/contract-search.md",
+      "reader": "supporting/contract-search.html",
+      "sha256": "fb1415df4ae9074de479529a8ee8484b94f8304d5c0855cb3ba85d709c1b4414",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/reference-command-asset-pin.md",
+      "reader": "supporting/reference-command-asset-pin.html",
+      "sha256": "58b7fd0445bf41b876b957f9282edadb3eefdba51d4b24d0627c79fc5cac459d",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/reference-command-asset-workflow.md",
+      "reader": "supporting/reference-command-asset-workflow.html",
+      "sha256": "1582c880be5afd8b6b6bbe8d57fdd44ad145e20836e8ee639ffbefaf10ca3d61",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/contract-trust.md",
+      "reader": "supporting/contract-trust.html",
+      "sha256": "5c7ea91cb645e62d7451ced501903f69ba707a1db38ee8696a14f2a683628567",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/reference-generator-site.md",
+      "reader": "supporting/reference-generator-site.html",
+      "sha256": "2efb05d922dedf05670166dd8aa0e8dffa04e1202ed8fc1e274ee7e123f0a360",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/contract-asset-custody.md",
+      "reader": "supporting/contract-asset-custody.html",
+      "sha256": "f165bcd1c9f5a99c7fc4bc3ed4425995fbf512041b53e601797470acb7490c58",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/reference-distributions.md",
+      "reader": "supporting/reference-distributions.html",
+      "sha256": "3c869c8d0c72d78e9194914185fe2f8812f62b1dad49cb1d36d294630dca37d9",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/contract-asset-operations.md",
+      "reader": "supporting/contract-asset-operations.html",
+      "sha256": "7c4910e333b2a3f2cc2d09474f33581a0c29433496dc625ff6270c66f312a8ac",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/guide-resume.md",
+      "reader": "supporting/guide-resume.html",
+      "sha256": "74324cedf1aa214a75356e07b7ffebbf5870504f767bd7b6e57a1b941a511b64",
+      "type": "guided workflow",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/guide-conversations.md",
+      "reader": "supporting/guide-conversations.html",
+      "sha256": "82eaadaf3c3c9ed1c6430867b2de1e907d0765c03d74117dca4d2b80a0b80338",
+      "type": "guided workflow",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/reference-command-publication-prepare.md",
+      "reader": "supporting/reference-command-publication-prepare.html",
+      "sha256": "53c41daec6d7ea53a2d02323aa96bbd3869e04829cd0ee7162cc8877c74066f7",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/reference-command-assets-release.md",
+      "reader": "supporting/reference-command-assets-release.html",
+      "sha256": "7bbe89d9e662d63daa59ec6d03ea9c24ad0db40468b0034c322a97ab29cf0158",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/contract-work-source.md",
+      "reader": "supporting/contract-work-source.html",
+      "sha256": "da910348363bccaadbd11664cbdd496d40436fd2b91efed08a6bd72f03e72d8a",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/reference-command-assets.md",
+      "reader": "supporting/reference-command-assets.html",
+      "sha256": "4bbcf6c4300a08b525f2445457d923570ab668ff3a809ff4da92eee53f5534fb",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/reference-command-prepare-asset.md",
+      "reader": "supporting/reference-command-prepare-asset.html",
+      "sha256": "d9f198960d04a7b7e8ecd7bc37ce5298c83c5abed9f3b9877ff068c8958f861a",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/contract-catalog.md",
+      "reader": "supporting/contract-catalog.html",
+      "sha256": "1449751239f1261821dc503401876fc4672a81e0c74cda788941aed2feb0b2af",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/contract-asset-identity.md",
+      "reader": "supporting/contract-asset-identity.html",
+      "sha256": "30f43831e168965cd753b81e1763f3f5aa02c0582ce8a404ca7bade262e63f19",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/guide-assets.md",
+      "reader": "supporting/guide-assets.html",
+      "sha256": "b228b2eff5f82850421b437e998815002d916060c118e72267d399071f2ae238",
+      "type": "guided workflow",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/reference-command-verify-assets.md",
+      "reader": "supporting/reference-command-verify-assets.html",
+      "sha256": "14ca50b9ee0221372441238b4bb9711fbce4b9ffc361db64bf70863f72a3d41b",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/guide-publish.md",
+      "reader": "supporting/guide-publish.html",
+      "sha256": "691aeddacfdba088d0eec37630b8685b149457f908f92c4f2c94f168472c7e7b",
+      "type": "guided workflow",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/guide-install.md",
+      "reader": "supporting/guide-install.html",
+      "sha256": "d7c481b2df18ec2123b3080568e1d404c3c38c355bcd4e13b315b5973e2995ba",
+      "type": "guided workflow",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/contract-archive.md",
+      "reader": "supporting/contract-archive.html",
+      "sha256": "fce603af1e2b69d32aa53a5f7de585395f1747cdeb1439b841beb5a738e7f64a",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/guide-preserve.md",
+      "reader": "supporting/guide-preserve.html",
+      "sha256": "b9268f533967de28a4c45e9d63a9c6afa601c101ff9f91a5ba0492af2326f335",
+      "type": "guided workflow",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/contract-views.md",
+      "reader": "supporting/contract-views.html",
+      "sha256": "98944db598fca65620fc7651baa93622d07717009ba832545263f9f222c5298c",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/reference-command-archive.md",
+      "reader": "supporting/reference-command-archive.html",
+      "sha256": "584fa394beb2c6a0b5c86febdacbb8b30fd6287c218660b10dfb49f2f447cbcb",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/guide-search.md",
+      "reader": "supporting/guide-search.html",
+      "sha256": "623e661cc6189372948a4a60e6b11b52ceb9bc3da07cfb648dfa5d0f98249e7e",
+      "type": "guided workflow",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/reference-generator-index.md",
+      "reader": "supporting/reference-generator-index.html",
+      "sha256": "d73e8f6345b16dcf762d3496943923ceb6ed54bc1cc1f6ef4fb3e4f47db15dbd",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/contract-index.md",
+      "reader": "supporting/contract-index.html",
+      "sha256": "2eb60c6c3f41c74320aca8fcaefc4d7b656bc5ba518c3bb76c04f0146797a382",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/reference-command-gateway.md",
+      "reader": "supporting/reference-command-gateway.html",
+      "sha256": "a39aaae9f470a177dcbe614703dbc91e63fc94f15eb1f44a4cc0a2aceee2a2d6",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/reference-generator-init.md",
+      "reader": "supporting/reference-generator-init.html",
+      "sha256": "cc25f58c8352d5467c2b1280d4536034e69b1323c9176bf76b1dc4710c214956",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/contract-capture.md",
+      "reader": "supporting/contract-capture.html",
+      "sha256": "f8cc0ff89e60300469bf81613d4897fe05c723839feb8baba326099a41ba09e7",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/reference-command-assets-qualify.md",
+      "reader": "supporting/reference-command-assets-qualify.html",
+      "sha256": "6c3d257fec566600c70e268531c0e7ac0a72d3b55d4f1957dff1bd97e1daa353",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/contract-media.md",
+      "reader": "supporting/contract-media.html",
+      "sha256": "598bfb66607fc4affdc4f2938803e07c9658a2ebab02d970e1c34fdb504425a8",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/contract-publication.md",
+      "reader": "supporting/contract-publication.html",
+      "sha256": "d7d885b0e72c0f3661770b66846484544800f1567635080196f10fbe0cca6549",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/reference-command-catalog-export.md",
+      "reader": "supporting/reference-command-catalog-export.html",
+      "sha256": "2fe8312b0b85f6658e71d376cebf17dcf4ac3648517a1eb9fb95a00ac9c0ec2a",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/reference-generator-update.md",
+      "reader": "supporting/reference-generator-update.html",
+      "sha256": "16d13f00bb25c6925644ed7b4396f384a8ee306d28f0a57a73c41c1bb17e3f19",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/guide-compose.md",
+      "reader": "supporting/guide-compose.html",
+      "sha256": "bbedef478319bfe157d0c48b58b702aebbe2677d40c7a99632bc2226d20340ca",
+      "type": "guided workflow",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/reference-command-init.md",
+      "reader": "supporting/reference-command-init.html",
+      "sha256": "819838694238a06ccb97b72f42cc3ff408c34be0d35acf1480105aa4c33cc2e2",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/contract-configuration.md",
+      "reader": "supporting/contract-configuration.html",
+      "sha256": "aed7caabd3d3c4e591247fd62194df8087f0379bc6dd7c16c79b9c5154f71454",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/reference-command-check-publications.md",
+      "reader": "supporting/reference-command-check-publications.html",
+      "sha256": "8af2e5ab744241c0e72f5e5fdb16af1e6c8db5a8fa7e17457f392a0d0642144a",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/reference-command-asset-policy.md",
+      "reader": "supporting/reference-command-asset-policy.html",
+      "sha256": "1e79512be3c795fb935f9d9de1cebbe98bce7b4ef9061707e16c2443eca91c45",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/reference-command-validate-sources.md",
+      "reader": "supporting/reference-command-validate-sources.html",
+      "sha256": "fe279f8f49d3c88b145dec34c3b8989851c3378292d708b2589d6fa521ddb385",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/reference-generator-preview.md",
+      "reader": "supporting/reference-generator-preview.html",
+      "sha256": "86cbfba1b49797c92793e7d289dbcdc607ce637466a48cf6284e7c4a8c4b6912",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/contract-release.md",
+      "reader": "supporting/contract-release.html",
+      "sha256": "a7df21ebd288ef03bd0516ebfd2bc235630577fa712b9f3f6f59684c6146b975",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/contract-extract.md",
+      "reader": "supporting/contract-extract.html",
+      "sha256": "93737c75aaf1583e28c461c069e1a28cf438e3c48ebe7d6b54d8eb2ebc6e45c2",
+      "type": "contract element",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/reference-command-publication-check.md",
+      "reader": "supporting/reference-command-publication-check.html",
+      "sha256": "5be2b24b6991677c3d21258b219c425f1841a2163f538257542dbcd3f394e04a",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/reference-command-resources.md",
+      "reader": "supporting/reference-command-resources.html",
+      "sha256": "c7b181788e035d2c7cfd8d165504bdd548cfc4c9dae25cca0f3deb364c447dd6",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/guide-software.md",
+      "reader": "supporting/guide-software.html",
+      "sha256": "93addcf969edb91cc43ac3b995326a0f58e122e2a5875832294093ac4ba76db3",
+      "type": "guided workflow",
+      "basis": "authored"
+    },
+    {
+      "source": "content/supporting/reference-extractor.md",
+      "reader": "supporting/reference-extractor.html",
+      "sha256": "24dc52569fac0234c46b063929dcddfaaaca08ac82b84e3b1b88fb15c1f0a0ab",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/reference-generator-render.md",
+      "reader": "supporting/reference-generator-render.html",
+      "sha256": "9cffbff20fa50307f03b66c934c571899ee30bb3e1b3fb632ef2fe4fbb03a74f",
+      "type": "contract element",
+      "basis": "generated"
+    },
+    {
+      "source": "content/supporting/reference-generator-preview-docker.md",
+      "reader": "supporting/reference-generator-preview-docker.html",
+      "sha256": "3fbfbc1bb130f7f01a6dc3a86f9c89f35be72c8948312a87068e78e7865e5cdd",
+      "type": "contract element",
+      "basis": "generated"
+    }
+  ],
+  "facet_counts": [
+    {
+      "database": "history.sqlite",
+      "counts": [
+        [
+          "contract element",
+          "authored",
+          18
+        ],
+        [
+          "contract element",
+          "generated",
+          27
+        ],
+        [
+          "guided workflow",
+          "authored",
+          11
+        ]
+      ]
+    },
+    {
+      "database": "editions/31a5e25c392c85b9690f553d991fa76b09cd53f7/search/documents.sqlite",
+      "counts": [
+        [
+          "contract element",
+          "authored",
+          18
+        ],
+        [
+          "contract element",
+          "generated",
+          27
+        ],
+        [
+          "guided workflow",
+          "authored",
+          11
+        ]
+      ]
+    },
+    {
+      "database": "editions/31a5e25c392c85b9690f553d991fa76b09cd53f7/search/passages.sqlite",
+      "counts": [
+        [
+          "contract element",
+          "authored",
+          18
+        ],
+        [
+          "contract element",
+          "generated",
+          27
+        ],
+        [
+          "guided workflow",
+          "authored",
+          11
+        ]
+      ]
+    }
+  ],
+  "archive_roundtrip": true,
+  "prior_documentation_preserved": true,
+  "limits": [
+    "Synthetic signatures exercise mechanics; they do not accept a real documentation edition.",
+    "No candidate Markdown or repository program is executed.",
+    "No public provider writes or new Ubuntu bootstrap were performed."
+  ]
+}

@@ -75,6 +75,19 @@ async function submit(page, term, total, history = false) {
 async function open(page) {
   if(await page.locator('#guavajam-index-search').evaluate(n=>n.hidden))await page.locator('#guavajam-search-toggle').click();
 }
+async function literalMetadataLabels(page, selector) {
+  const labels = await page.locator(selector + ' .guavajam-facet-type').evaluateAll(nodes => nodes.map(node => ({
+    literal: node.textContent, visible: node.innerText, transform: getComputedStyle(node).textTransform,
+    metadata: node.parentElement.classList.contains('guavajam-metadata')
+  })));
+  assert(labels.some(label => label.literal === 'Empty'), 'Include the empty-list metadata label');
+  assert(labels.some(label => label.literal === 'Applies to'), 'Include a mixed-case metadata label');
+  for (const label of labels) {
+    assert(label.metadata, 'Every literal metadata badge shares its presentation, including empty lists');
+    assert.equal(label.transform, 'none', 'Display the declared field spelling without visual case conversion');
+    assert.equal(label.visible, label.literal);
+  }
+}
 try {
   for (const name of selected) {
     const executablePath = name === 'chromium' ? process.env.GUAVAJAM_CHROMIUM_EXECUTABLE : undefined;
@@ -290,6 +303,7 @@ try {
       requests.length = 0;
       const documentsURL = work + 'editions/' + fixture.latest + '/read/documents.html';
       await page.goto(documentsURL);
+      await literalMetadataLabels(page, '#guavajam-static-section .guavajam-facets');
       await open(page);
       await clickDisclosureArrow(page);
       await metadataField(page,'Literal');
@@ -304,6 +318,7 @@ try {
       const filters = JSON.parse(new URL(page.url()).searchParams.get('metadata'));
       assert.deepEqual(filters, [{key: 'Literal', values: ['001']}, {key: 'Applies to', values: ['01','A','']}]);
       const facets=page.locator('#guavajam-search-results .guavajam-facets').first();
+      await literalMetadataLabels(page, '#guavajam-search-results .guavajam-facets');
       const order=await facets.locator(':scope > .guavajam-facet').evaluateAll(nodes=>nodes.map(node=>({field:node.dataset.field,value:node.dataset.value,selected:node.querySelector('button')?.getAttribute('aria-pressed')==='true'})));
       assert.deepEqual(order.filter(item=>item.selected).map(item=>[item.field,item.value]),[['Applies to','01'],['Applies to','A'],['Applies to',''],['Literal','001']]);
       assert(order.slice(0,4).every(item=>item.selected)&&order.slice(4).every(item=>!item.selected),'All selected metadata values precede every unselected value');
@@ -566,6 +581,8 @@ try {
       assert.equal(await staticPage.locator('#guavajam-static-section li').count(), 3);
       assert(await staticPage.locator('#guavajam-index-search').isHidden());
       assert.equal(await staticPage.locator('a[rel=alternate]').count(), 0);
+      await staticPage.goto(documentsURL);
+      await literalMetadataLabels(staticPage, '#guavajam-static-section .guavajam-facets');
       // The signed fixture already has 80 version literals and a very long
       // scalar. Exercise the actual reader, independent of the search runtime.
       const noteURL = work + 'editions/' + fixture.latest + '/read/supporting/note.html';

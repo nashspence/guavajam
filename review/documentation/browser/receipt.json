@@ -1,0 +1,2163 @@
+{
+  "software_revision": "6a346271d240663cbfa6e933a1c435eb069f279e",
+  "synthetic_revision": "31a5e25c392c85b9690f553d991fa76b09cd53f7",
+  "cases": [
+    {
+      "engine": "firefox",
+      "reader": "index.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 21
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-source-contract.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-supporting.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 28
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-read.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 39
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-deployment.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 16
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-tools.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 10,
+      "local_edition_links": 47
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-search.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 18
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-asset-pin.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-asset-workflow.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-trust.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 16
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-site.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-asset-custody.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 14
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-distributions.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-asset-operations.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 20
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-resume.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 14,
+      "local_edition_links": 46
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-conversations.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 27
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-publication-prepare.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-assets-release.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-work-source.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 23
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-assets.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 12
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-prepare-asset.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-catalog.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 15
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-asset-identity.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 17
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-assets.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 72
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-verify-assets.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 4
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-publish.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 51
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-install.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 58,
+      "local_edition_links": 153
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-archive.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 12
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-preserve.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 27
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-views.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 14
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-archive.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-search.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 7,
+      "local_edition_links": 34
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-index.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-index.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 20
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-gateway.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-init.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-capture.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 13
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-assets-qualify.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-media.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 14
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-publication.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 17
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-catalog-export.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-update.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-compose.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 50,
+      "local_edition_links": 165
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-init.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-configuration.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 19
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-check-publications.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-asset-policy.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-validate-sources.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 4
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-preview.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-release.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 16
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-extract.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 13
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-publication-check.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-resources.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-software.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 25
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-extractor.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-render.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-preview-docker.html",
+      "width": 390,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "index.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 21
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-source-contract.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-supporting.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 28
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-read.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 39
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-deployment.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 16
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-tools.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 10,
+      "local_edition_links": 47
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-search.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 18
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-asset-pin.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-asset-workflow.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-trust.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 16
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-site.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-asset-custody.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 14
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-distributions.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-asset-operations.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 20
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-resume.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 14,
+      "local_edition_links": 46
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-conversations.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 27
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-publication-prepare.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-assets-release.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-work-source.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 23
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-assets.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 12
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-prepare-asset.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-catalog.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 15
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-asset-identity.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 17
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-assets.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 72
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-verify-assets.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 4
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-publish.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 51
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-install.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 58,
+      "local_edition_links": 153
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-archive.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 12
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-preserve.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 27
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-views.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 14
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-archive.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-search.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 7,
+      "local_edition_links": 34
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-index.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-index.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 20
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-gateway.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-init.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-capture.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 13
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-assets-qualify.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-media.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 14
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-publication.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 17
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-catalog-export.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-update.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-compose.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 50,
+      "local_edition_links": 165
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-init.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-configuration.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 19
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-check-publications.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-asset-policy.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-validate-sources.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 4
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-preview.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-release.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 16
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-extract.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 13
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-publication-check.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-resources.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-software.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 25
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-extractor.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-render.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-preview-docker.html",
+      "width": 390,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "index.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 21
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-source-contract.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-supporting.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 28
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-read.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 39
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-deployment.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 16
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-tools.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 10,
+      "local_edition_links": 47
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-search.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 18
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-asset-pin.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-asset-workflow.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-trust.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 16
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-site.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-asset-custody.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 14
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-distributions.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-asset-operations.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 20
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-resume.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 14,
+      "local_edition_links": 46
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-conversations.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 27
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-publication-prepare.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-assets-release.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-work-source.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 23
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-assets.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 12
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-prepare-asset.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-catalog.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 15
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-asset-identity.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 17
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-assets.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 72
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-verify-assets.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 4
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-publish.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 51
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-install.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 58,
+      "local_edition_links": 153
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-archive.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 12
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-preserve.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 27
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-views.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 14
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-archive.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-search.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 7,
+      "local_edition_links": 34
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-index.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-index.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 20
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-gateway.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-init.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-capture.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 13
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-assets-qualify.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-media.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 14
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-publication.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 17
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-catalog-export.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-update.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-compose.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 50,
+      "local_edition_links": 165
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-init.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-configuration.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 19
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-check-publications.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-asset-policy.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-validate-sources.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 4
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-preview.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-release.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 16
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-extract.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 13
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-publication-check.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-resources.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-software.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 25
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-extractor.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-render.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-preview-docker.html",
+      "width": 1280,
+      "font": "100%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "index.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 21
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-source-contract.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-supporting.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 28
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-read.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 39
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-deployment.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 16
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-tools.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 10,
+      "local_edition_links": 47
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-search.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 18
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-asset-pin.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-asset-workflow.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-trust.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 16
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-site.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-asset-custody.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 14
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-distributions.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-asset-operations.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 20
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-resume.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 14,
+      "local_edition_links": 46
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-conversations.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 27
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-publication-prepare.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-assets-release.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-work-source.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 23
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-assets.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 12
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-prepare-asset.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-catalog.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 15
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-asset-identity.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 17
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-assets.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 72
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-verify-assets.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 4
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-publish.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 51
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-install.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 58,
+      "local_edition_links": 153
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-archive.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 12
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-preserve.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 27
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-views.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 14
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-archive.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-search.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 7,
+      "local_edition_links": 34
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-index.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-index.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 20
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-gateway.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-init.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-capture.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 13
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-assets-qualify.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-media.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 14
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-publication.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 17
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-catalog-export.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-update.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-compose.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 50,
+      "local_edition_links": 165
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-init.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-configuration.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 19
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-check-publications.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-asset-policy.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-validate-sources.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 4
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-preview.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-release.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 16
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/contract-extract.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 13
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-publication-check.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-command-resources.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/guide-software.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 25
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-extractor.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-render.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 6
+    },
+    {
+      "engine": "firefox",
+      "reader": "supporting/reference-generator-preview-docker.html",
+      "width": 1280,
+      "font": "200%",
+      "passed": true,
+      "turns": 0,
+      "local_edition_links": 5
+    }
+  ],
+  "search": [
+    {
+      "engine": "firefox",
+      "width": 390,
+      "type": "contract element",
+      "expected": 45,
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "width": 390,
+      "type": "contract element",
+      "basis": "authored",
+      "expected": 18,
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "width": 390,
+      "type": "contract element",
+      "basis": "generated",
+      "expected": 27,
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "width": 390,
+      "restored_filter_url": true,
+      "expected": 18,
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "width": 1280,
+      "type": "contract element",
+      "expected": 45,
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "width": 1280,
+      "type": "contract element",
+      "basis": "authored",
+      "expected": 18,
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "width": 1280,
+      "type": "contract element",
+      "basis": "generated",
+      "expected": 27,
+      "passed": true
+    },
+    {
+      "engine": "firefox",
+      "width": 1280,
+      "restored_filter_url": true,
+      "expected": 18,
+      "passed": true
+    }
+  ],
+  "engines": [
+    {
+      "engine": "chromium",
+      "blocked": true,
+      "message": "browserType.launch: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> /workspace/scratch/a2f19e2295b6/toolchain/chrome-156.0.8078.4/chrome-linux64/chrome --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,AvoidCorsURLLoaderRestartOnRedirect,Translate,AutoDeElevate,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=/tmp/playwright_chromiumdev_profile-nWYbdq --remote-debugging-pipe --no-startup-window\n<launched> pid=24\n[pid=24][err] [24:24:1203/140412.402531:FATAL:chrome/browser/process_singleton_posix.cc:297] Check failed: . socket() failed: Operation not permitted (1)\n[pid=24][err] [1203/140412.405670:ERROR:third_party/crashpad/crashpad/util/linux/scoped_ptrace_attach.cc:27] ptrace: Operation not permitted (1)\n[pid=24][err] Received signal 6\n[pid=24][err] #0 0x56347813ce33 (/workspace/scratch/a2f19e2295b6/toolchain/chrome-156.0.8078.4/chrome-linux64/chrome+0x6e7ce32)\n[pid=24][err] #1 0x56347d160d34 (/workspace/scratch/a2f19e2295b6/toolchain/chrome-156.0.8078.4/chrome-linux64/chrome+0xbea0d33)\n[pid=24][err] #2 0x7fb1022a0d70 (/usr/lib/x86_64-linux-gnu/libc.so.6+0x3fd6f)\n[pid=24][err] #3 0x56347d115ecd (/workspace/scratch/a2f19e2295b6/toolchain/chrome-156.0.8078.4/chrome-linux64/chrome+0xbe55ecc)\n[pid=24][err] #4 0x56347d115e1d (/workspace/scratch/a2f19e2295b6/toolchain/chrome-156.0.8078.4/chrome-linux64/chrome+0xbe55e1c)\n[pid=24][err] #5 0x5634760eecf2 (/workspace/scratch/a2f19e2295b6/toolchain/chrome-156.0.8078.4/chrome-linux64/chrome+0x4e2ecf1)\n[pid=24][err] #6 0x5634760ec3b9"
+    },
+    {
+      "engine": "firefox",
+      "version": "157.0",
+      "page_errors": []
+    },
+    {
+      "engine": "webkit",
+      "blocked": true,
+      "message": "browserType.launch: \n╔══════════════════════════════════════════════════════╗\n║ Host system is missing dependencies to run browsers. ║\n║ Missing libraries:                                   ║\n║     libgtk-4.so.1                                    ║\n║     libgraphene-1.0.so.0                             ║\n╚══════════════════════════════════════════════════════╝"
+    }
+  ],
+  "screenshots": [
+    "firefox-manuscript-390.png",
+    "firefox-install-390.png",
+    "firefox-first-work-390.png",
+    "firefox-contract-390.png",
+    "firefox-manuscript-1280.png",
+    "firefox-install-1280.png",
+    "firefox-first-work-1280.png",
+    "firefox-contract-1280.png",
+    "firefox-documents-contract-authored-390.png",
+    "firefox-documents-contract-authored-1280.png"
+  ],
+  "failures": [],
+  "limits": [
+    "Synthetic signed site; no production publication or public provider operation.",
+    "Viewport and root-font enlargement simulations are not physical-device or novice-reader studies."
+  ],
+  "summary": {
+    "reader_cases": 228,
+    "search_cases": 8,
+    "failures": 0,
+    "blocked_engines": [
+      "chromium",
+      "webkit"
+    ]
+  }
+}

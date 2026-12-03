@@ -1,0 +1,106 @@
+{
+  "baseline_documentation_edition": "bf91739326c7f961e2e329c0a6d8f166678454ce",
+  "parser": "pandoc 3.12.1",
+  "python": "Python 3.12.12",
+  "guides": {
+    "guide-assets.md": {
+      "sha256": "b228b2eff5f82850421b437e998815002d916060c118e72267d399071f2ae238",
+      "bytes": 8255,
+      "turn_count": 0,
+      "turn_payload_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "anchors": 22
+    },
+    "guide-compose.md": {
+      "sha256": "bbedef478319bfe157d0c48b58b702aebbe2677d40c7a99632bc2226d20340ca",
+      "bytes": 29179,
+      "turn_count": 50,
+      "turn_payload_sha256": "53fdd5695b708067b5fad07c981b733b01ffe7b2e01622a3da37976f666ad4c2",
+      "anchors": 67
+    },
+    "guide-conversations.md": {
+      "sha256": "82eaadaf3c3c9ed1c6430867b2de1e907d0765c03d74117dca4d2b80a0b80338",
+      "bytes": 3818,
+      "turn_count": 0,
+      "turn_payload_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "anchors": 11
+    },
+    "guide-install.md": {
+      "sha256": "d7c481b2df18ec2123b3080568e1d404c3c38c355bcd4e13b315b5973e2995ba",
+      "bytes": 34534,
+      "turn_count": 58,
+      "turn_payload_sha256": "970ec5277a8a73cfa936da22f5a00f4c56e18423b7cef3c3f209dad892831fa6",
+      "anchors": 81
+    },
+    "guide-preserve.md": {
+      "sha256": "b9268f533967de28a4c45e9d63a9c6afa601c101ff9f91a5ba0492af2326f335",
+      "bytes": 3215,
+      "turn_count": 0,
+      "turn_payload_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "anchors": 9
+    },
+    "guide-publish.md": {
+      "sha256": "691aeddacfdba088d0eec37630b8685b149457f908f92c4f2c94f168472c7e7b",
+      "bytes": 6426,
+      "turn_count": 0,
+      "turn_payload_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "anchors": 21
+    },
+    "guide-read.md": {
+      "sha256": "087302cf61922f755e0c483134e2cdcc28e9cb6fee15cd742917c3e1eec7bd60",
+      "bytes": 5595,
+      "turn_count": 0,
+      "turn_payload_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "anchors": 15
+    },
+    "guide-resume.md": {
+      "sha256": "74324cedf1aa214a75356e07b7ffebbf5870504f767bd7b6e57a1b941a511b64",
+      "bytes": 8665,
+      "turn_count": 14,
+      "turn_payload_sha256": "c0b8d8c7d4f2625d6d2a01a3dd6a305866399996d5371445118da51ba6aba2d4",
+      "anchors": 22
+    },
+    "guide-search.md": {
+      "sha256": "623e661cc6189372948a4a60e6b11b52ceb9bc3da07cfb648dfa5d0f98249e7e",
+      "bytes": 8391,
+      "turn_count": 7,
+      "turn_payload_sha256": "7c9c81e4f9626844e906c34e88a4317d2f3566c4a8eaeab911af29790a03b235",
+      "anchors": 16
+    },
+    "guide-software.md": {
+      "sha256": "93addcf969edb91cc43ac3b995326a0f58e122e2a5875832294093ac4ba76db3",
+      "bytes": 5007,
+      "turn_count": 0,
+      "turn_payload_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "anchors": 13
+    },
+    "guide-tools.md": {
+      "sha256": "d7d12b552bb9ab90fc460c934854912ae731d506b378166dcb4b80d13e1208e4",
+      "bytes": 8360,
+      "turn_count": 10,
+      "turn_payload_sha256": "854bfd4e57ada6f4ea4362b796edb3a8cd7ec679332600b701ed5f54ff0b09d1",
+      "anchors": 21
+    }
+  },
+  "observed_turns_compared": 132,
+  "command_expectation_and_quotation_differences": [],
+  "first_work_native_fixture_cells": 50,
+  "first_work_native_fixture_match": true,
+  "local_links_checked": 131,
+  "bad_local_links": [],
+  "research": [
+    {
+      "url": "https://developers.google.com/style/procedures",
+      "applied": "Link to reusable procedures, state context and action, keep outcome with step."
+    },
+    {
+      "url": "https://diataxis.fr/tutorials/",
+      "applied": "Give the learner a meaningful goal, visible results and a complete path."
+    }
+  ],
+  "limits": [
+    "Candidate command cells were parsed as data, not executed.",
+    "Preserved observations belong to the existing linked execution; this comparison does not requalify Ubuntu installation or provider workflows.",
+    "Five operational workflows remain illustrative; the evidence-selection workflow is a manual review procedure.",
+    "No novice-reader usability study was performed."
+  ]
+}
