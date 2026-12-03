@@ -55,7 +55,6 @@ button.guavajam-facet-type {
   font: inherit; font-size: .71em; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--guavajam-link); padding: 0; border: 0;
   background: transparent; cursor: pointer;
 }
-.guavajam-metadata > .guavajam-facet-type { text-transform: none; }
 button.guavajam-facet-type:hover { color: var(--guavajam-link-hover); }
 button.guavajam-facet-type[aria-pressed="true"] {
   color: var(--guavajam-match-ink); background: var(--guavajam-match-paper);

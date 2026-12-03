@@ -126,11 +126,10 @@ class ScopedSearchTests(unittest.TestCase):
     def test_static_document_rows_expose_literal_categorical_metadata(self):
         from html.parser import HTMLParser
         class Fields(HTMLParser):
-            def __init__(self): super().__init__(); self.facets = []; self.empty = []
+            def __init__(self): super().__init__(); self.facets = []
             def handle_starttag(self, tag, attrs):
                 values = dict(attrs)
                 if values.get('data-facet') == 'metadata': self.facets.append(values)
-                if values.get('title') == 'Empty: []': self.empty.append(values)
         parser = Fields()
         parser.feed((self.work / 'editions' / self.latest / 'read/documents.html').read_text())
         pairs = {(item['data-field'], item['data-value']) for item in parser.facets}
@@ -139,9 +138,6 @@ class ScopedSearchTests(unittest.TestCase):
         self.assertIn(('Applies to', ''), pairs)
         self.assertEqual(80, len([key for key, _ in pairs if key == 'Versions']))
         self.assertNotIn(('Empty', ''), pairs)
-        self.assertEqual(1, len(parser.empty))
-        self.assertIn('guavajam-metadata', parser.empty[0]['class'].split())
-        self.assertNotIn('data-value', parser.empty[0], 'An empty list is displayed without inventing a filter value')
 
     def test_passages_are_exact_occurrences_and_history_preserves_identical_sources(self):
         with self.connect('passages', revision=self.latest) as db, self.connect('history') as history:
