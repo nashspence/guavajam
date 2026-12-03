@@ -424,7 +424,7 @@ mise records configuration trust locally. Neither command changes the committed 
 
 <a name="python"></a>
 
-### Python
+### Install Python
 
 <a name="python-purpose"></a>
 
@@ -454,7 +454,7 @@ mise where python
 
 <a name="uv"></a>
 
-### uv
+### Install uv
 
 <a name="uv-purpose"></a>
 
@@ -480,7 +480,7 @@ mise where uv
 
 <a name="pandoc"></a>
 
-### Pandoc
+### Install Pandoc
 
 <a name="pandoc-purpose"></a>
 
@@ -506,7 +506,7 @@ mise where pandoc
 
 <a name="package"></a>
 
-### GuavaJam
+### Install GuavaJam
 
 <a name="package-purpose"></a>
 
