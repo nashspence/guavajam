@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 25
     env:
       CODE: '93f610b3ccdb4222b162c4acfa9f750c74df331e'
-      CANDIDATE: 'b0a819fd29316b7cd0da3c4d9d7545262e611559'
+      CANDIDATE: '11b98c2392d1addd724e98147d36041f1b12c908'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -70,7 +70,8 @@ jobs:
               assert (generated / path).read_bytes() == (work / path).read_bytes(), path
           print(f'REFERENCE_IDENTICAL {len(paths)} native reference documents unchanged')
           raw = (generated / 'content/guavajam-reference.json').read_bytes()
-          (work / 'content/guavajam-reference.json').write_bytes(raw)
+          assert (work / 'content/guavajam-reference.json').read_bytes() == raw
+          print('MANIFEST_IDENTICAL committed manifest equals exact native regeneration')
           print('MANIFEST_SHA256|' + hashlib.sha256(raw).hexdigest())
           encoded = base64.b64encode(raw).decode('ascii')
           parts = [encoded[i:i+3000] for i in range(0, len(encoded), 3000)]
