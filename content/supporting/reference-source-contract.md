@@ -1,16 +1,13 @@
 ---
-title: 'Native reference: Native source declarations'
-abstract: The current source vocabulary and bounded image declarations used by the native validators.
+title: Source declarations
+abstract: Source vocabulary and bounded image declarations used by the native validators.
 metadata:
   Component: guavajam
-  Basis: Native-generated
+  Version: 0.1.0
+  Basis: Generated
 ---
 
 <a name="metadata"></a>
-
-<a name="context"></a>
-
-Native-generated vocabulary and limits for GuavaJam 0.1.0. These declarations take precedence over authored examples. They are not the complete validation grammar; use the native validators and their executable tests for behavioral requirements. See [software versions](reference-distributions.md#versions).
 
 <a name="facts"></a>
 
@@ -30,7 +27,7 @@ Native-generated vocabulary and limits for GuavaJam 0.1.0. These declarations ta
 
 <a name="asset-limits"></a>
 
-Image bytes: 10485760; asset count: 128; aggregate bytes: 104857600. See the asset contract for scope and media exceptions.
+Image bytes: 10485760; asset count: 128; aggregate bytes: 104857600.
 
 <a name="image-types"></a>
 
