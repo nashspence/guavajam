@@ -1,20 +1,13 @@
 ---
-title: 'Native reference: guavajam assets-release'
+title: guavajam assets-release
 abstract: Plan or authorize public delivery of the exact reviewed edition.
 metadata:
   Component: guavajam
-  Basis: Native-generated
+  Version: 0.1.0
+  Basis: Generated
 ---
 
 <a name="metadata"></a>
-
-<a name="context"></a>
-
-Native-generated parser facts for guavajam 0.1.0. Use these declarations in preference to authored invocation examples. The parser reference does not establish every runtime precondition or behavior. See [software versions](reference-distributions.md#versions) and the [manuscript](../manuscript.md) for authored walkthroughs.
-
-<a name="prerequisites"></a>
-
-**Declared operational context.** Use a complete source Git repository, an independently trusted signed accepted edition and the exact reviewed remote publication tip. Provide private read configuration and the distinct owner-only release configuration; both must identify the intended private store and released mappings. Plan first. Applying authorizes irreversible disclosure, not a reversible preview.
 
 <a name="usage"></a>
 

@@ -1,26 +1,24 @@
 ---
-title: "Software, reference and release evidence"
-abstract: "Select applicable software, prepare the tools, and distinguish native-generated declarations from authored explanation."
+title: Software, reference and release evidence
+abstract: Select applicable software, restore a reviewed tool environment and distinguish generated declarations from authored explanation.
 metadata:
-  Component: ["guavajam","a-guavajam-static-website-generator","a-chatgpt-conversation-archiver-browser-extension","a-chatgpt-conversation-archive-gfm-extractor"]
+  Component:
+  - guavajam
+  - a-guavajam-static-website-generator
+  - a-chatgpt-conversation-archiver-browser-extension
+  - a-chatgpt-conversation-archive-gfm-extractor
   Basis: Authored
 ---
 
 <a name="metadata"></a>
 
-
-
 <a name="choose"></a>
 
 ## Begin with the software you intend to use
 
-<a name="components"></a>
-
-The core owns source and publication conventions. The optional generator consumes those conventions to build derived views; the extractor consumes them for private review. The browser archiver is independently distributed. The [native software distribution reference](reference-distributions.md#versions) states the coordinated version and runtime requirements. Use the corresponding documentation edition, not a moving latest page.
-
 <a name="identity"></a>
 
-For an issued release, retain its evidence identifying the actual software revision, artifacts and accepted documentation edition. For the software described by this work, the [reference manifest in the manuscript](../manuscript.md#software) records the exact generation origin, tool versions and generated file hashes. A software version, format identifier and edition commit identify different things. The [release evidence contract](contract-release.md) describes applicability to later code.
+The [distribution reference](reference-distributions.md#versions) identifies versions and runtimes. Select the exact software revision from retained release evidence or the [reference manifest](../manuscript.md#software). Package version, format identifier and documentation edition identify different things. See [release evidence](contract-release.md).
 
 <a name="install"></a>
 
@@ -28,216 +26,478 @@ For an issued release, retain its evidence identifying the actual software revis
 
 <a name="prerequisite"></a>
 
-Start with [the first-work setup](guide-compose.md#setup). It installs the Ubuntu prerequisites, acquires the exact reviewed checkout and enters a dedicated shell with the pinned core tools. Stop at [the tool environment](guide-compose.md#check-tools) if you only need the software; no sample work is required.
+Follow [the first-work setup](guide-compose.md#setup) through [the tool checks](guide-compose.md#check-tools). No example publication is necessary to install the core.
 
-<a name="software-observations"></a>
+<a name="reading-turns"></a>
 
-Quoted output comes from the same [clean Ubuntu rehearsal](https://github.com/nashspence/guavajam/actions/runs/47042854331). Angle brackets replace varying paths and commit identities; `...` marks omitted text. A silent operation or prompt is described in ordinary prose.
+Run one invocation at a time. Angle brackets replace varying values; `...` marks omitted output. Bracketed prose describes effects rather than invented terminal text. Stop on unexpected failures.
 
 <a name="resume"></a>
 
 ### Return to an existing setup
 
-<a name="resume-start"></a>
-
-If you kept `SETUP` after leaving the two shells, open a fresh Bash session and supply the exact setup directory and reviewed software SHA. These values come from the original setup and your retained evidence.
-
 <a name="resume-shell"></a>
 
-```sh
-bash --noprofile --norc
-```
+1. If you kept the setup directory, open a fresh Terminal and use [Bash](https://www.gnu.org/software/bash/manual/html_node/Invoking-Bash.html).
 
-<a name="resume-shell-result"></a>
+   Invoke this:
 
-A fresh Bash prompt appears.
+   ```sh
+   bash --noprofile --norc
+   ```
 
-<a name="resume-input"></a>
+   Expect a new Bash prompt (interactive transition; the invocation has not exited):
 
-```sh
-read -r -p 'Existing setup directory (absolute path): ' SETUP
-read -r -p 'Exact reviewed software commit SHA: ' CODE
-SOFTWARE="$SETUP/guavajam"
-cd "$SOFTWARE"
-git rev-parse HEAD
-```
+   > *[A new interactive Bash session begins.]*
 
-<a name="resume-commit-output"></a>
+   Notice the effects of:
 
-> ```text
-> <CODE>
-> ```
+   - `--noprofile --norc` avoids startup files.
 
-<a name="resume-input-result"></a>
+<a name="resume-input-1"></a>
 
-Enter your saved setup directory and full commit at the prompts. The displayed identity must equal `CODE`; if not, stop.
+2. Use [read](https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html) to recover the absolute setup path you retained.
 
-<a name="resume-env-intro"></a>
+   Invoke this:
 
-Restore the isolated mise directories and command path, then enter the pinned shell:
+   ```sh
+   read -r -p 'Existing setup directory (absolute path): ' SETUP
+   ```
 
-<a name="resume-env"></a>
+   Expect this interactive prompt, then exit code `0` after entering your value ([recorded status](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-```sh
-export MISE_DATA_DIR="$SETUP/mise/data"
-export MISE_CONFIG_DIR="$SETUP/mise/config"
-export MISE_CACHE_DIR="$SETUP/mise/cache"
-export MISE_STATE_DIR="$SETUP/mise/state"
-export MISE_DISABLE_TOOLS=node
-export CODE SOFTWARE SETUP
-export PATH="$SETUP/bin:$SOFTWARE/.venv/bin:$PATH"
-mise exec -- bash --noprofile --norc
-```
+   > *[Prompt: Existing setup directory (absolute path): Enter the requested value.]*
 
-<a name="resume-env-result"></a>
+   Notice the effects of:
 
-A new Bash prompt appears with the isolated mise directories and pinned tools.
+   - `-r` preserves backslashes; `-p` shows the prompt; `SETUP` stores the path.
 
-<a name="resume-check"></a>
+<a name="resume-input-2"></a>
 
-Repeat the [tool checks](guide-compose.md#check-tools) to confirm the installed versions and entry point. This restores software context, not your previous work or reader paths; each guide establishes those separately.
+3. Supply the exact reviewed software SHA from your retained evidence.
+
+   Invoke this:
+
+   ```sh
+   read -r -p 'Exact reviewed software commit SHA: ' CODE
+   ```
+
+   Expect this interactive prompt, then exit code `0` after entering your value ([recorded status](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[Prompt: Exact reviewed software commit SHA: Enter the requested value.]*
+
+   Notice the effects of:
+
+   - `CODE` stores the full SHA.
+
+<a name="resume-input-3"></a>
+
+4. Recover the checkout path.
+
+   Invoke this:
+
+   ```sh
+   SOFTWARE="$SETUP/guavajam"
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `SOFTWARE` expands to the checkout inside `SETUP`.
+
+<a name="resume-input-4"></a>
+
+5. Use [cd](https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html) to enter the retained checkout.
+
+   Invoke this:
+
+   ```sh
+   cd "$SOFTWARE"
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+<a name="resume-input-5"></a>
+
+6. Use [git rev-parse](https://git-scm.com/docs/git-rev-parse) to verify the checkout before using it.
+
+   Invoke this:
+
+   ```sh
+   git rev-parse HEAD
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > <CODE>
+   > ```
+
+   Notice the effects of:
+
+   - `HEAD` must equal `CODE`. Stop on a different identity.
+
+<a name="resume-env-1"></a>
+
+7. Restore the isolated [mise directories](https://mise.jdx.dev/directories.html) with Bash [export](https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html).
+
+   Invoke this:
+
+   ```sh
+   export MISE_DATA_DIR="$SETUP/mise/data"
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `MISE_DATA_DIR` identifies installed tools.
+
+<a name="resume-env-2"></a>
+
+8. Restore the configuration path.
+
+   Invoke this:
+
+   ```sh
+   export MISE_CONFIG_DIR="$SETUP/mise/config"
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `MISE_CONFIG_DIR` selects retained configuration.
+
+<a name="resume-env-3"></a>
+
+9. Restore the cache path.
+
+   Invoke this:
+
+   ```sh
+   export MISE_CACHE_DIR="$SETUP/mise/cache"
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `MISE_CACHE_DIR` selects the retained cache.
+
+<a name="resume-env-4"></a>
+
+10. Restore the trust and state path.
+
+    Invoke this:
+
+    ```sh
+    export MISE_STATE_DIR="$SETUP/mise/state"
+    ```
+
+    Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+    > *[No terminal output.]*
+
+    Notice the effects of:
+
+    - `MISE_STATE_DIR` selects local state.
+
+<a name="resume-env-5"></a>
+
+11. Keep Node excluded for the core Python tools.
+
+    Invoke this:
+
+    ```sh
+    export MISE_DISABLE_TOOLS=node
+    ```
+
+    Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+    > *[No terminal output.]*
+
+    Notice the effects of:
+
+    - `MISE_DISABLE_TOOLS=node` restores the earlier tool selection.
+
+<a name="resume-env-6"></a>
+
+12. Pass the recovered software and setup identities to the next shell.
+
+    Invoke this:
+
+    ```sh
+    export CODE SOFTWARE SETUP
+    ```
+
+    Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+    > *[No terminal output.]*
+
+<a name="resume-env-7"></a>
+
+13. Restore the command search path.
+
+    Invoke this:
+
+    ```sh
+    export PATH="$SETUP/bin:$SOFTWARE/.venv/bin:$PATH"
+    ```
+
+    Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+    > *[No terminal output.]*
+
+    Notice the effects of:
+
+    - `PATH` puts the isolated mise executable and installed Python entry points ahead of the existing path.
+
+<a name="resume-env-8"></a>
+
+14. Use [mise exec](https://mise.jdx.dev/cli/exec.html) to enter the pinned shell.
+
+    Invoke this:
+
+    ```sh
+    mise exec -- bash --noprofile --norc
+    ```
+
+    Expect a new Bash prompt (interactive transition; the invocation has not exited):
+
+    > *[A new interactive Bash session begins.]*
+
+    Notice the effects of:
+
+    - `--` introduces the child Bash command. Stay in that shell; repeat the [tool checks](guide-compose.md#check-tools) if needed.
 
 <a name="optional-components"></a>
 
 ### Choose optional implementations
 
-<a name="install-example"></a>
+<a name="selection"></a>
 
-| Need | Native distribution |
-| --- | --- |
-| Publication, verification or recovery | [guavajam](reference-distributions.md#versions) |
-| Reader views and discovery | [Static website generator](reference-generator-site.md) |
-| Private conversation conversion | [GFM extractor](reference-extractor.md) |
-| Native conversation capture | [Browser extension](contract-capture.md) |
-
-<a name="explanation"></a>
-
-Inside the pinned tool shell, return to the reviewed software checkout. Select only the packages you need; these commands are alternatives, not successive mandatory steps. uv may remove unselected workspace packages.
+Choose the Python packages you need. The generator and extractor selections are alternatives, not mandatory successive installations. A sync can remove unselected packages.
 
 <a name="optional-cwd"></a>
 
-```sh
-cd "$SOFTWARE"
-```
+1. Return to the reviewed software checkout before selecting optional packages.
 
-<a name="optional-cwd-result"></a>
+   Invoke this:
 
-No terminal output. The current directory is the reviewed checkout.
+   ```sh
+   cd "$SOFTWARE"
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
 
 <a name="install-generator"></a>
 
-**Website generator.** Retain the core and add the reader implementation:
+### Add the website generator
 
 <a name="generator-command"></a>
 
-```sh
-mise exec -- uv sync --locked --package guavajam \
-  --package a-guavajam-static-website-generator --no-dev
-```
+1. Use [uv sync](https://docs.astral.sh/uv/reference/cli/#uv-sync) through mise to add the optional website generator. This is an alternative to the extractor-only selection below.
 
-<a name="generator-install-output"></a>
+   Invoke this:
 
-> ```text
-> ...
->  + a-guavajam-static-website-generator==0.1.0 (from file://<SOFTWARE>/some-implementations/a-guavajam-static-website-generator)
-> ```
+   ```sh
+   mise exec -- uv sync --locked --package guavajam \
+     --package a-guavajam-static-website-generator --no-dev
+   ```
 
-<a name="generator-check"></a>
+   Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-```sh
-command -v a-guavajam-static-website-generator
-a-guavajam-static-website-generator site --help
-```
+   > ```text
+   > ...
+   >  + a-guavajam-static-website-generator==0.1.0 (from file://<SOFTWARE>/some-implementations/a-guavajam-static-website-generator)
+   > ```
 
-<a name="generator-help-output"></a>
+   Notice the effects of:
 
-> ```text
-> <SOFTWARE>/.venv/bin/a-guavajam-static-website-generator
-> usage: a-guavajam-static-website-generator [-h] --repo REPO [--ref REF]
-> ...
-> ```
+   - `--locked` rejects a required lock change; `--no-dev` omits development dependencies.
+   - The two `--package` arguments retain the core and select the generator.
 
-<a name="generator-result"></a>
+<a name="generator-check-1"></a>
 
-The first line must identify the executable under `SOFTWARE/.venv/bin`. The help begins with the native site command's usage. Continue with [Reading and discovering works](guide-read.md).
+2. Use Bash [command](https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html) to locate the installed generator.
+
+   Invoke this:
+
+   ```sh
+   command -v a-guavajam-static-website-generator
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > <SOFTWARE>/.venv/bin/a-guavajam-static-website-generator
+   > ```
+
+   Notice the effects of:
+
+   - `-v` reports its executable path, which must be inside the retained checkout.
+
+<a name="generator-check-2"></a>
+
+3. Read the [site command](reference-generator-site.md#usage) help.
+
+   Invoke this:
+
+   ```sh
+   a-guavajam-static-website-generator site --help
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > usage: a-guavajam-static-website-generator [-h] --repo REPO [--ref REF]
+   > ...
+   > ```
+
+   Notice the effects of:
+
+   - `site` selects history-to-site; `--help` displays usage. Continue with [reading and discovery](guide-read.md).
 
 <a name="install-extractor"></a>
 
-**GFM extractor.** Retain the core and add the private conversation converter:
+### Add the conversation extractor
 
 <a name="extractor-command"></a>
 
-```sh
-mise exec -- uv sync --locked --package guavajam \
-  --package a-chatgpt-conversation-archive-gfm-extractor --no-dev
-```
+1. Select the private conversation extractor instead. If both consumers are needed, use the combined selection below.
 
-<a name="extractor-install-output"></a>
+   Invoke this:
 
-> ```text
-> ...
->  + a-chatgpt-conversation-archive-gfm-extractor==0.1.0 (from file://<SOFTWARE>/some-implementations/a-chatgpt-conversation-archive-gfm-extractor)
-> ```
+   ```sh
+   mise exec -- uv sync --locked --package guavajam \
+     --package a-chatgpt-conversation-archive-gfm-extractor --no-dev
+   ```
 
-<a name="extractor-check"></a>
+   Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-```sh
-command -v a-chatgpt-conversation-archive-gfm-extractor
-a-chatgpt-conversation-archive-gfm-extractor --help
-```
+   > ```text
+   > ...
+   >  + a-chatgpt-conversation-archive-gfm-extractor==0.1.0 (from file://<SOFTWARE>/some-implementations/a-chatgpt-conversation-archive-gfm-extractor)
+   >  - a-guavajam-static-website-generator==0.1.0 (from file://<SOFTWARE>/some-implementations/a-guavajam-static-website-generator)
+   > ```
 
-<a name="extractor-help-output"></a>
+   Notice the effects of:
 
-> ```text
-> <SOFTWARE>/.venv/bin/a-chatgpt-conversation-archive-gfm-extractor
-> usage: a-chatgpt-conversation-archive-gfm-extractor [-h]
-> ...
-> ```
+   - The two `--package` arguments retain the core and select the extractor; uv may remove the unselected generator.
 
-<a name="extractor-result"></a>
+<a name="extractor-check-1"></a>
 
-The path must be in the same checkout's virtual environment; the help describes input and output options. Continue with [From conversations to reviewed source](guide-conversations.md).
+2. Locate the installed extractor.
+
+   Invoke this:
+
+   ```sh
+   command -v a-chatgpt-conversation-archive-gfm-extractor
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > <SOFTWARE>/.venv/bin/a-chatgpt-conversation-archive-gfm-extractor
+   > ```
+
+<a name="extractor-check-2"></a>
+
+3. Read the [extractor command](reference-extractor.md#usage) help.
+
+   Invoke this:
+
+   ```sh
+   a-chatgpt-conversation-archive-gfm-extractor --help
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > usage: a-chatgpt-conversation-archive-gfm-extractor [-h]
+   > ...
+   > ```
+
+   Notice the effects of:
+
+   - `--help` describes accepted inputs and output. Continue with [conversation review](guide-conversations.md).
 
 <a name="both-consumers"></a>
 
-If you need both optional Python implementations, select all three packages in one sync so uv retains them:
+### Keep both Python consumers
 
 <a name="both-command"></a>
 
-```sh
-mise exec -- uv sync --locked --package guavajam \
-  --package a-guavajam-static-website-generator \
-  --package a-chatgpt-conversation-archive-gfm-extractor --no-dev
-```
+1. Select all three Python packages together if you need both optional consumers.
 
-<a name="both-install-output"></a>
+   Invoke this:
 
-> ```text
-> ...
->  + a-guavajam-static-website-generator==0.1.0 (from file://<SOFTWARE>/some-implementations/a-guavajam-static-website-generator)
-> ```
+   ```sh
+   mise exec -- uv sync --locked --package guavajam \
+     --package a-guavajam-static-website-generator \
+     --package a-chatgpt-conversation-archive-gfm-extractor --no-dev
+   ```
 
-<a name="both-install-result"></a>
+   Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-The rehearsal already had the extractor installed. Your sync may add both packages or report no changes.
+   > ```text
+   > ...
+   >  + a-guavajam-static-website-generator==0.1.0 (from file://<SOFTWARE>/some-implementations/a-guavajam-static-website-generator)
+   > ```
 
-<a name="both-check"></a>
+   Notice the effects of:
 
-```sh
-command -v a-guavajam-static-website-generator
-command -v a-chatgpt-conversation-archive-gfm-extractor
-```
+   - Repeated `--package` arguments keep both consumers and the core.
 
-<a name="both-paths-output"></a>
+<a name="both-check-1"></a>
 
-> ```text
-> <SOFTWARE>/.venv/bin/a-guavajam-static-website-generator
-> <SOFTWARE>/.venv/bin/a-chatgpt-conversation-archive-gfm-extractor
-> ```
+2. Check that the generator remains installed.
+
+   Invoke this:
+
+   ```sh
+   command -v a-guavajam-static-website-generator
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > <SOFTWARE>/.venv/bin/a-guavajam-static-website-generator
+   > ```
+
+<a name="both-check-2"></a>
+
+3. Check that the extractor remains installed.
+
+   Invoke this:
+
+   ```sh
+   command -v a-chatgpt-conversation-archive-gfm-extractor
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > <SOFTWARE>/.venv/bin/a-chatgpt-conversation-archive-gfm-extractor
+   > ```
 
 <a name="browser-setup"></a>
 
-The browser archiver is an independent build or distribution, not an optional Python package. Follow its [native capture contract](contract-capture.md); the core rehearsal deliberately excluded Node and does not build the extension.
+The browser archiver is independent of these Python installations. Follow [native capture](contract-capture.md) and its distribution reference for its separate build. The core rehearsal excludes Node.
 
 <a name="basis"></a>
 
@@ -245,12 +505,12 @@ The browser archiver is an independent build or distribution, not an optional Py
 
 <a name="authorities"></a>
 
-Supporting documents declare Component and Basis. Native-generated documents are mechanically projected from native parsers, package metadata, validators' declared values and browser manifest. Use those reference facts in preference to authored examples and explanatory restatements for the same software. Their operational context comes from native help declarations; code and executable behavioral tests remain the authority for what actually happens. Authored documents are explanations and worked examples, not alternative executable declarations. A signature over a work does not make every interpretation correct.
+Supporting documents distinguish `Basis: Generated` from `Basis: Authored`. Generated references state mechanically extracted native declarations and take precedence over authored examples within that scope. Version metadata identifies the component version; exact origin and byte identities are in the reference manifest. Authored guides supply purpose, prerequisites, worked context and interpretation. Native implementation and executable tests remain the authority for behavior.
 
 <a name="custody"></a>
 
-The generated set and its exact bytes are checked against trusted software. A Basis label alone is not proof: this work's checker verifies that native-generated files belong to the manifest's owned set and that authored files do not claim that status. Release evidence binds the selected accepted edition and actual distribution artifacts. No renderer or document taxonomy defines that authority.
+The reference checker verifies the owned generated set against trusted software, not merely the metadata label. Release evidence identifies the applicable accepted documentation edition.
 
 <a name="operation"></a>
 
-The [first-work journey](guide-compose.md) shows the local author-to-reader experience. [Following a publication](guide-publish.md), [assets](guide-assets.md), [reading](guide-read.md), [recovery](guide-preserve.md) and [conversation review](guide-conversations.md) apply the model to particular contexts. The [configuration and command recipes](contract-configuration.md) describe other shipped operational inputs. All examples assume the applicable native reference; do not copy commands across versions without checking it.
+Continue with [the first work](guide-compose.md), [following a publication](guide-publish.md), [assets](guide-assets.md), [reader views](guide-read.md), [recovery](guide-preserve.md), [conversation review](guide-conversations.md) and [configuration and command recipes](contract-configuration.md).

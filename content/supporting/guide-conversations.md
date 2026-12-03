@@ -30,7 +30,7 @@ a-chatgpt-conversation-archive-gfm-extractor "$ARCHIVE" --list
 
 <a name="selection"></a>
 
-The command lists conversation IDs and titles locally. Select the exact ID for the conversation you intend to review. By default extraction follows its recorded current_node, not all alternatives. For another branch, independently inspect the native graph to identify the exact node and add --tip as described in the [native extractor reference](reference-extractor.md#prerequisites).
+The command lists conversation IDs and titles locally. Select the exact ID for the conversation you intend to review. By default extraction follows its recorded current_node, not all alternatives. For another branch, independently inspect the native graph to identify the exact node and add --tip as described in the [native extractor reference](reference-extractor.md#usage).
 
 <a name="extract"></a>
 

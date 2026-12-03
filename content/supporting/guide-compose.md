@@ -8,8 +8,6 @@ metadata:
 
 <a name="metadata"></a>
 
-
-
 <a name="start"></a>
 
 Write a field note. Give a reader a copy. Correct the note and see what the reader can still verify.
@@ -22,820 +20,1453 @@ Write a field note. Give a reader a copy. Correct the note and see what the read
 
 <a name="limits"></a>
 
-**Starting point:** Ubuntu 24.04 LTS on an x86-64 computer, with a normal user account permitted to use `sudo`, working Ubuntu package repositories (including Universe), and internet access. No development tools, GitHub account, cloud storage or signing key are assumed. This rehearsal installs some system packages; the work and the separately installed toolchain stay in temporary directories under your home directory.
+Start on Ubuntu 24.04 LTS (x86-64) with a normal user allowed to use sudo, working package repositories including Universe, and internet access. No development tools, hosting account, cloud store or signing key are assumed.
 
-<a name="observations"></a>
+<a name="reading-turns"></a>
 
-Quoted output comes from the [clean Ubuntu rehearsal](https://github.com/nashspence/guavajam/actions/runs/47042854331). Angle brackets replace varying values; `...` marks omissions, including within long lines. Package versions, transfer rates and durations vary. Unquoted command blocks are inputs. A silent operation or interactive prompt is described in prose, not invented as terminal output.
+Run one numbered invocation at a time in the stated shell. Continue only when its response agrees with the example; stop on unexpected errors. Angle brackets replace varying values; `...` marks omissions. Excerpts normalize paths, commit identities and terminal formatting. Bracketed prose describes effects rather than invented output. The [Generated references](guide-software.md#basis) take precedence for the native declarations.
 
 <a name="setup"></a>
 
 ## 1. Begin in Ubuntu
 
-<a name="software"></a>
-
-Open your Terminal application. Use Bash so the commands below have the same syntax:
-
 <a name="open-shell"></a>
 
-```sh
-bash --noprofile --norc
-```
+1. Open your Terminal application. Use [Bash](https://www.gnu.org/software/bash/manual/html_node/Invoking-Bash.html) for the exercise.
 
-<a name="open-shell-result"></a>
+   Invoke this:
 
-A new Bash prompt appears. Use that shell for the next commands.
+   ```sh
+   bash --noprofile --norc
+   ```
 
-<a name="shell"></a>
+   Expect a new Bash prompt (interactive transition; the invocation has not exited):
 
-Check the operating system and processor before using these installation instructions:
+   > *[A new interactive Bash session begins.]*
 
-<a name="preflight"></a>
+   Notice the effects of:
 
-```sh
-cat /etc/os-release
-uname -m
-```
+   - `--noprofile --norc` avoids Bash's usual startup files.
 
-<a name="os-output"></a>
+<a name="preflight-1"></a>
 
-> ```text
-> ...
-> VERSION_ID="24.04"
-> ...
-> x86_64
-> ```
+2. Read the [operating-system identification file](https://www.freedesktop.org/software/systemd/man/latest/os-release.html) with [cat](https://www.gnu.org/software/coreutils/manual/html_node/cat-invocation.html).
 
-<a name="os-note"></a>
+   Invoke this:
 
-The first command identifies Ubuntu's release; the second identifies its processor architecture. If either differs, use the installation instructions for your platform rather than these Ubuntu x86-64 downloads.
+   ```sh
+   cat /etc/os-release
+   ```
 
-<a name="stop-rule"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-Keep this shell open. Run one cell at a time. Stop on an unexpected error.
+   > ```text
+   > PRETTY_NAME="Ubuntu 24.04.5 LTS"
+   > ...
+   > VERSION_ID="24.04"
+   > ...
+   > ```
 
-<a name="failure-mode"></a>
+   Notice the effects of:
 
-Do not paste the whole guide as a script; inspect each result before continuing.
+   - `/etc/os-release` identifies the installed distribution. Continue only on Ubuntu 24.04.
 
-<a name="apt-intro"></a>
+<a name="preflight-2"></a>
 
-**APT** installs software from Ubuntu's package repositories. Refresh its package list; `sudo` requests administrator permission. If prompted, enter your own password (it may not appear as you type).
+3. Use [uname](https://www.gnu.org/software/coreutils/manual/html_node/uname-invocation.html) to identify the architecture.
+
+   Invoke this:
+
+   ```sh
+   uname -m
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > x86_64
+   > ```
+
+   Notice the effects of:
+
+   - `-m` prints the machine type. This guide requires x86-64 (reported as `x86_64`).
+
+<a name="system-changes"></a>
+
+APT changes the system; the example work and selected toolchain are isolated. Already installed packages may report no changes. The qualification container reports a harmless apt-utils warning during fresh package installation.
 
 <a name="apt-update"></a>
 
-```sh
-sudo apt-get update
-```
+4. Refresh Ubuntu's package indexes with [apt-get](https://manpages.ubuntu.com/manpages/noble/en/man8/apt-get.8.html). [sudo](https://www.sudo.ws/docs/man/sudo.man/) requests administrator permission; enter your password if prompted.
 
-<a name="apt-update-output"></a>
+   Invoke this:
 
-> ```text
-> Reading package lists...
-> ```
+   ```sh
+   sudo apt-get update
+   ```
 
-<a name="apt-result"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-Continue only if the update succeeds. In the install commands below, `--yes` confirms installation; omit it to review the transaction before agreeing. Already installed packages need not be installed again.
+   > ```text
+   > ...
+   > Reading package lists...
+   > ```
+
+   Notice the effects of:
+
+   - `update` refreshes package information, not installed packages.
 
 <a name="certificates"></a>
 
 ### Prepare HTTPS access
 
-<a name="ca-explanation"></a>
-
-Git and our later downloads use HTTPS. Ubuntu's certificate bundle lets them verify servers' TLS certificates.
-
 <a name="ca-install"></a>
 
-```sh
-sudo apt-get install --yes --no-install-recommends ca-certificates
-```
+1. Install the certificate bundle needed to verify HTTPS servers.
 
-<a name="ca-install-output"></a>
+   Invoke this:
 
-> ```text
-> Setting up ca-certificates (<package version>) ...
-> ```
+   ```sh
+   sudo apt-get install --yes --no-install-recommends ca-certificates
+   ```
 
-<a name="ca-result"></a>
+   Expect exit code `0` with stdout like this (stderr follows) ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-This is the fresh-install message; an existing installation may report no change. `--no-install-recommends` omits recommended but non-required packages.
+   > ```text
+   > ...
+   > Setting up ca-certificates (20261130ubuntu0.24.04.1) ...
+   > ...
+   > ```
+
+   And stderr like this:
+
+   > ```text
+   > debconf: delaying package configuration, since apt-utils is not installed
+   > ```
+
+   Notice the effects of:
+
+   - `install` installs the named package.
+   - `--yes` accepts installation; omit it to review before agreeing.
+   - `--no-install-recommends` omits recommended but non-required packages.
+   - `ca-certificates` supplies trusted root certificates.
 
 <a name="git-tool"></a>
 
 ### Obtain Git
 
-<a name="git-purpose"></a>
-
-Git retrieves the source and later records its editions.
-
 <a name="git-install"></a>
 
-```sh
-sudo apt-get install --yes --no-install-recommends git
-```
+1. Install Git to obtain source and record editions.
 
-<a name="git-install-output"></a>
+   Invoke this:
 
-> ```text
-> Setting up git (<package version>) ...
-> ```
+   ```sh
+   sudo apt-get install --yes --no-install-recommends git
+   ```
+
+   Expect exit code `0` with stdout like this (stderr follows) ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > ...
+   > Setting up git (1:2.43.0-1ubuntu7.5) ...
+   > ...
+   > ```
+
+   And stderr like this:
+
+   > ```text
+   > debconf: delaying package configuration, since apt-utils is not installed
+   > ```
+
+   Notice the effects of:
+
+   - `git` selects Ubuntu's Git package.
 
 <a name="git-check"></a>
 
-```sh
-git --version
-```
+2. Check [Git](https://git-scm.com/docs/git) before using it.
 
-<a name="git-output"></a>
+   Invoke this:
 
-> ```text
-> git version 2.43.0
-> ```
+   ```sh
+   git --version
+   ```
 
-<a name="git-note"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-Ubuntu may supply a patched or newer version. Git 2.34 or newer is needed for SSH signing.
+   > ```text
+   > git version 2.43.0
+   > ```
+
+   Notice the effects of:
+
+   - `--version` reports the installed version. SSH signing requires Git 2.34 or later.
 
 <a name="selected"></a>
 
 ## 2. Obtain the reviewed software
 
-<a name="selection"></a>
-
-Open the [reference manifest](../manuscript.md#software) linked under *About this work*. Find `origin.revision` and copy its full 40-character software commit (not `tree` or the documentation edition). For released software use its retained release evidence instead.
-
 <a name="choose-code"></a>
 
-```sh
-read -r -p 'Exact reviewed software commit SHA: ' CODE
-```
+1. Open the [reference manifest](../manuscript.md#software) and copy `origin.revision`, the exact reviewed 40-character software SHA. For a release, use its retained evidence instead. Bash [read](https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html) collects that value.
 
-<a name="selection-result"></a>
+   Invoke this:
 
-At the prompt `Exact reviewed software commit SHA:`, paste the full lowercase 40-character commit, then press Enter. No further output.
+   ```sh
+   read -r -p 'Exact reviewed software commit SHA: ' CODE
+   ```
 
-<a name="clone-context"></a>
+   Expect this interactive prompt, then exit code `0` after entering your value ([recorded status](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-Create a private setup directory. Keep its printed path if you want to return later.
+   > *[Prompt: Exact reviewed software commit SHA: Enter the requested value.]*
 
-<a name="setup-directory"></a>
+   Notice the effects of:
 
-```sh
-umask 077
-SETUP=$(mktemp -d "$HOME/guavajam-setup.XXXXXX")
-printf '%s\n' "$SETUP"
-```
+   - `-r` preserves backslashes; `-p` introduces the prompt.
+   - `CODE` stores the selected commit, not a tree or documentation identity.
 
-<a name="setup-path"></a>
+<a name="setup-directory-1"></a>
 
-> ```text
-> /home/<user>/guavajam-setup.<random>
-> ```
+2. Use [umask](https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html) to keep newly created rehearsal files private.
 
-<a name="clone-intro"></a>
+   Invoke this:
 
-Give the software checkout a path inside `SETUP`; clone the public repository there.
+   ```sh
+   umask 077
+   ```
 
-<a name="clone-code"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-```sh
-SOFTWARE="$SETUP/guavajam"
-git clone https://github.com/nashspence/guavajam.git "$SOFTWARE"
-```
+   > *[No terminal output.]*
 
-<a name="clone-result"></a>
+   Notice the effects of:
 
-> ```text
-> Cloning into '<SETUP>/guavajam'...
-> ```
+   - `077` excludes group and other-user permissions.
 
-<a name="checkout-intro"></a>
+<a name="setup-directory-2"></a>
 
-Enter the new checkout and select the reviewed commit. `--detach` selects a commit rather than a moving branch.
+3. Use [mktemp](https://www.gnu.org/software/coreutils/manual/html_node/mktemp-invocation.html) to create a separate setup directory.
 
-<a name="checkout-code"></a>
+   Invoke this:
 
-```sh
-cd "$SOFTWARE"
-git checkout --detach "$CODE"
-```
+   ```sh
+   SETUP=$(mktemp -d "$HOME/guavajam-setup.XXXXXX")
+   ```
 
-<a name="checkout-result"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-> ```text
-> HEAD is now at <short SHA> <commit message>
-> ```
+   > *[No terminal output.]*
 
-<a name="check-intro"></a>
+   Notice the effects of:
 
-Confirm the full selected identity:
+   - `-d` creates a directory; the six X characters are replaced with a random suffix.
+   - `SETUP=$(...)` saves the path returned by [command substitution](https://www.gnu.org/software/bash/manual/html_node/Command-Substitution.html); `$HOME` is your home directory.
+
+<a name="setup-directory-3"></a>
+
+4. Display the setup directory with [printf](https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html#index-printf). Keep the path to return later.
+
+   Invoke this:
+
+   ```sh
+   printf '%s\n' "$SETUP"
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > <SETUP>
+   > ```
+
+   Notice the effects of:
+
+   - `'%s\n'` prints one string and a newline; `"$SETUP"` expands the saved path as one argument.
+
+<a name="clone-code-1"></a>
+
+5. Choose a new path for the software checkout.
+
+   Invoke this:
+
+   ```sh
+   SOFTWARE="$SETUP/guavajam"
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `SOFTWARE` names a directory inside `SETUP`; the assignment creates no directory.
+
+<a name="clone-code-2"></a>
+
+6. Use [git clone](https://git-scm.com/docs/git-clone) to acquire the public software repository.
+
+   Invoke this:
+
+   ```sh
+   git clone https://github.com/nashspence/guavajam.git "$SOFTWARE"
+   ```
+
+   Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > Cloning into '<SOFTWARE>'...
+   > ```
+
+   Notice the effects of:
+
+   - The first operand is the repository URL; the second is the new checkout destination.
+
+<a name="checkout-code-1"></a>
+
+7. Use [cd](https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html) to enter the new checkout.
+
+   Invoke this:
+
+   ```sh
+   cd "$SOFTWARE"
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `"$SOFTWARE"` becomes the current working directory.
+
+<a name="checkout-code-2"></a>
+
+8. Use [git checkout](https://git-scm.com/docs/git-checkout) to select the reviewed source.
+
+   Invoke this:
+
+   ```sh
+   git checkout --detach "$CODE"
+   ```
+
+   Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > HEAD is now at <software short SHA> Qualify numbered passages against ordinary native list controls in reader engines
+   > ```
+
+   Notice the effects of:
+
+   - `--detach` selects a commit rather than a moving branch.
+   - `"$CODE"` is the exact commit selected above.
 
 <a name="check-code"></a>
 
-```sh
-git rev-parse HEAD
-```
+9. Use [git rev-parse](https://git-scm.com/docs/git-rev-parse) to confirm the checked-out identity. Review the selected source and configuration before running its tools.
 
-<a name="selected-commit-output"></a>
+   Invoke this:
 
-> ```text
-> <CODE>
-> ```
+   ```sh
+   git rev-parse HEAD
+   ```
 
-<a name="commit-match"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-The displayed commit must equal the full SHA you selected. If it differs, stop. Review the chosen source and configuration before running its code.
+   > ```text
+   > <CODE>
+   > ```
+
+   Notice the effects of:
+
+   - `HEAD` identifies the selected commit; the printed SHA must equal `CODE`. Stop if it differs.
 
 <a name="toolchain"></a>
 
 ## 3. Assemble the toolchain
 
-<a name="pins"></a>
-
-GuavaJam records the tool versions it expects. Inspect that configuration:
-
 <a name="read-pins"></a>
 
-```sh
-cat mise.toml
-```
+1. Inspect the tool configuration. Python runs the core, uv installs it, and Pandoc parses Markdown. Node is not needed here.
 
-<a name="pins-output"></a>
+   Invoke this:
 
-> ```text
-> [tools]
-> python = "3.12.12"
-> uv = "0.11.24"
-> node = "24.10.0"
-> pandoc = "3.12.1"
-> ```
+   ```sh
+   cat mise.toml
+   ```
 
-<a name="pin-context"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-We need Python, uv and Pandoc for the core. Node is used by other workspace tooling; this rehearsal leaves it out.
+   > ```text
+   > [tools]
+   > python = "3.12.12"
+   > uv = "0.11.24"
+   > node = "24.10.0"
+   > pandoc = "3.12.1"
+   > ```
+
+   Notice the effects of:
+
+   - `mise.toml` records the pinned versions.
 
 <a name="mise-tool"></a>
 
 ### Obtain mise
 
-<a name="mise-purpose"></a>
-
-[mise](https://mise.jdx.dev/installing-mise.html) selects the recorded versions. We will install a specific upstream release, verify it before execution, and keep it in `SETUP` instead of replacing any existing installation.
-
-<a name="curl-intro"></a>
-
-**curl** retrieves the release files over HTTPS.
-
 <a name="curl-install"></a>
 
-```sh
-sudo apt-get install --yes --no-install-recommends curl
-```
+1. Install curl to retrieve release files over HTTPS.
 
-<a name="curl-install-output"></a>
+   Invoke this:
 
-> ```text
-> Setting up curl (<package version>) ...
-> ```
+   ```sh
+   sudo apt-get install --yes --no-install-recommends curl
+   ```
+
+   Expect exit code `0` with stdout like this (stderr follows) ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > ...
+   > Setting up curl (8.5.0-2ubuntu10.16) ...
+   > ...
+   > ```
+
+   And stderr like this:
+
+   > ```text
+   > debconf: delaying package configuration, since apt-utils is not installed
+   > ```
+
+   Notice the effects of:
+
+   - `curl` selects the downloader package.
 
 <a name="curl-check"></a>
 
-```sh
-curl --version
-```
+2. Check [curl](https://curl.se/docs/manpage.html) before downloading the mise release.
 
-<a name="curl-version-output"></a>
+   Invoke this:
 
-> ```text
-> curl 8.5.0 (x86_64-pc-linux-gnu) ...
-> ```
+   ```sh
+   curl --version
+   ```
 
-<a name="curl-output"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-The first line identifies the installed curl.
-
-<a name="minisign-intro"></a>
-
-**minisign** verifies the publisher's signature on the release's checksum list.
+   > ```text
+   > curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10
+   > ...
+   > ```
 
 <a name="minisign-install"></a>
 
-```sh
-sudo apt-get install --yes --no-install-recommends minisign
-```
+3. Install minisign to verify the release checksum list's signature.
 
-<a name="minisign-install-output"></a>
+   Invoke this:
 
-> ```text
-> Setting up minisign (0.11-1) ...
-> ```
+   ```sh
+   sudo apt-get install --yes --no-install-recommends minisign
+   ```
+
+   Expect exit code `0` with stdout like this (stderr follows) ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > ...
+   > Setting up minisign (0.11-1) ...
+   > ...
+   > ```
+
+   And stderr like this:
+
+   > ```text
+   > debconf: delaying package configuration, since apt-utils is not installed
+   > ```
+
+   Notice the effects of:
+
+   - `minisign` selects the signature-verification package.
 
 <a name="minisign-check"></a>
 
-```sh
-minisign -v
-```
+4. Check [minisign](https://jedisct1.github.io/minisign/) before verifying the release.
 
-<a name="minisign-version-output"></a>
+   Invoke this:
 
-> ```text
-> minisign 0.11
-> ```
+   ```sh
+   minisign -v
+   ```
 
-<a name="minisign-output"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-Ubuntu 24.04 supplies the 0.11 series.
+   > ```text
+   > minisign 0.11
+   > ```
 
-<a name="mise-files"></a>
+   Notice the effects of:
 
-Choose the [mise 2026.11.0 release](https://github.com/jdx/mise/releases/tag/v2026.11.0) used for this rehearsal. Make separate directories for downloaded files and the executable, then enter the download directory.
+   - `-v` displays its version.
 
-<a name="mise-location"></a>
+<a name="mise-purpose"></a>
 
-```sh
-mkdir "$SETUP/download" "$SETUP/bin"
-cd "$SETUP/download"
-MISE_RELEASE=https://github.com/jdx/mise/releases/download/v2026.11.0
-MISE_ASSET=mise-v2026.11.0-linux-x64
-```
+The [mise release](https://mise.jdx.dev/installing-mise.html) will be verified before execution. The example uses a reviewed version rather than a moving installer.
 
-<a name="mise-location-result"></a>
+<a name="mise-location-1"></a>
 
-No terminal output. The current directory holds the downloads; the variables select the release and binary.
+5. We will install a [specific mise release](https://github.com/jdx/mise/releases/tag/v2026.11.0) to select the configured versions. Use [mkdir](https://www.gnu.org/software/coreutils/manual/html_node/mkdir-invocation.html) to separate downloads from executables.
 
-<a name="mise-download-intro"></a>
+   Invoke this:
 
-Download the executable, checksum list and its detached signature. The flags reject HTTP errors (`--fail`), follow redirects (`--location`), and save each original filename (`--remote-name`).
+   ```sh
+   mkdir "$SETUP/download" "$SETUP/bin"
+   ```
 
-<a name="mise-download"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-```sh
-curl --fail --location --remote-name "$MISE_RELEASE/$MISE_ASSET"
-curl --fail --location --remote-name "$MISE_RELEASE/SHASUMS256.txt"
-curl --fail --location --remote-name "$MISE_RELEASE/SHASUMS256.txt.minisig"
-```
+   > *[No terminal output.]*
 
-<a name="mise-transfer-output"></a>
+   Notice the effects of:
 
-> ```text
-> 100  167M  100  167M ...
-> ...
-> 100  3688  100  3688 ...
-> ...
-> 100   309  100   309 ...
-> ```
+   - The two operands are new directories inside the rehearsal's setup.
 
-<a name="mise-download-output"></a>
+<a name="mise-location-2"></a>
 
-These final progress lines show three completed transfers. A download is not yet a verified installation.
+6. Enter the download directory.
 
-<a name="mise-verify-intro"></a>
+   Invoke this:
 
-Verify the checksum list against mise's expected public signing key. This key is published in the [upstream manual installation instructions](https://mise.jdx.dev/installing-mise.html#manual-download); your trust decision should come from that source, not from the downloaded signature.
+   ```sh
+   cd "$SETUP/download"
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+<a name="mise-location-3"></a>
+
+7. Save the reviewed mise release URL.
+
+   Invoke this:
+
+   ```sh
+   MISE_RELEASE=https://github.com/jdx/mise/releases/download/v2026.11.0
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `MISE_RELEASE` selects version 2026.11.0; no network request has been made.
+
+<a name="mise-location-4"></a>
+
+8. Select the Linux x86-64 binary's filename.
+
+   Invoke this:
+
+   ```sh
+   MISE_ASSET=mise-v2026.11.0-linux-x64
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `MISE_ASSET` identifies the asset for the architecture checked earlier.
+
+<a name="mise-download-1"></a>
+
+9. Download the release executable. Do not run it yet.
+
+   Invoke this:
+
+   ```sh
+   curl --fail --location --remote-name "$MISE_RELEASE/$MISE_ASSET"
+   ```
+
+   Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > ...
+   > 100  167M  100  167M    0     0   244M      0 --:--:-- --:--:-- --:--:--  244M
+   > ```
+
+   Notice the effects of:
+
+   - `--fail` rejects HTTP errors; `--location` follows redirects.
+   - `--remote-name` saves the original filename; the URL combines the release and asset.
+
+<a name="mise-download-2"></a>
+
+10. Download the checksum list for that release.
+
+    Invoke this:
+
+    ```sh
+    curl --fail --location --remote-name "$MISE_RELEASE/SHASUMS256.txt"
+    ```
+
+    Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+    > ```text
+    > ...
+    > 100  3688  100  3688    0     0  90135      0 --:--:-- --:--:-- --:--:-- 90135
+    > ```
+
+    Notice the effects of:
+
+    - `SHASUMS256.txt` declares file hashes.
+
+<a name="mise-download-3"></a>
+
+11. Download the checksum list's detached signature.
+
+    Invoke this:
+
+    ```sh
+    curl --fail --location --remote-name "$MISE_RELEASE/SHASUMS256.txt.minisig"
+    ```
+
+    Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+    > ```text
+    > ...
+    > 100   309  100   309    0     0   8206      0 --:--:-- --:--:-- --:--:--  8206
+    > ```
+
+    Notice the effects of:
+
+    - `SHASUMS256.txt.minisig` is the signature, not the trusted key.
 
 <a name="mise-signature"></a>
 
-```sh
-minisign -Vm SHASUMS256.txt \
-  -P RWTC3g8W3z4RZK3V3qv7fa1QY4JEWyBtqIHW+85QlJpZc5yG+uNYNBSZ
-```
+12. Verify the checksum list using the public key independently published in mise's [manual installation instructions](https://mise.jdx.dev/installing-mise.html#manual-download).
 
-<a name="mise-signature-output"></a>
+    Invoke this:
 
-> ```text
-> Signature and comment signature verified
-> ```
+    ```sh
+    minisign -Vm SHASUMS256.txt \
+      -P RWTC3g8W3z4RZK3V3qv7fa1QY4JEWyBtqIHW+85QlJpZc5yG+uNYNBSZ
+    ```
 
-<a name="mise-checksum-intro"></a>
+    Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-Check the downloaded binary against that verified list. `--ignore-missing` skips other platform files that we did not download. Only the selected binary should be present among the release payloads.
+    > ```text
+    > Signature and comment signature verified
+    > ...
+    > ```
+
+    Notice the effects of:
+
+    - `-V` verifies; `-m SHASUMS256.txt` identifies the signed file.
+    - `-P` supplies the independently selected public key. Stop unless verification succeeds.
 
 <a name="mise-checksum"></a>
 
-```sh
-sha256sum --check --ignore-missing SHASUMS256.txt
-```
+13. Use [sha256sum](https://www.gnu.org/software/coreutils/manual/html_node/sha2-utilities.html) to verify the binary against the signed list.
 
-<a name="mise-checksum-output"></a>
+    Invoke this:
 
-> ```text
-> ./mise-v2026.11.0-linux-x64: OK
-> ```
+    ```sh
+    sha256sum --check --ignore-missing SHASUMS256.txt
+    ```
 
-<a name="mise-install-intro"></a>
+    Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-Only after both checks succeed, copy the binary to `SETUP/bin/mise` with executable permissions. Put that directory first on this shell's command search path (`PATH`).
+    > ```text
+    > ./mise-v2026.11.0-linux-x64: OK
+    > ```
 
-<a name="mise-install"></a>
+    Notice the effects of:
 
-```sh
-install -m 0755 "$MISE_ASSET" "$SETUP/bin/mise"
-export PATH="$SETUP/bin:$PATH"
-```
+    - `--check` checks listed hashes; `--ignore-missing` skips release assets not downloaded.
+    - The selected executable must report OK.
 
-<a name="mise-install-result"></a>
+<a name="mise-install-1"></a>
 
-No terminal output. The executable is in `SETUP/bin`, now first on `PATH`.
+14. Only after both checks succeed, use [install](https://www.gnu.org/software/coreutils/manual/html_node/install-invocation.html) to copy the verified binary.
 
-<a name="mise-version"></a>
+    Invoke this:
 
-```sh
-command -v mise
-mise --version
-```
+    ```sh
+    install -m 0755 "$MISE_ASSET" "$SETUP/bin/mise"
+    ```
 
-<a name="mise-version-output"></a>
+    Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-> ```text
-> <SETUP>/bin/mise
-> 2026.11.0 linux-x64 (2026-11-03)
-> ```
+    > *[No terminal output.]*
 
-<a name="mise-state-intro"></a>
+    Notice the effects of:
 
-Keep mise's installed tools, configuration, cache and trust state inside the setup directory. These [directory variables](https://mise.jdx.dev/directories.html) affect this shell and its children, not your shell startup files.
+    - `-m 0755` gives the copy executable permissions.
+    - The operands select the downloaded asset and its new path as `mise`.
 
-<a name="mise-state"></a>
+<a name="mise-install-2"></a>
 
-```sh
-export MISE_DATA_DIR="$SETUP/mise/data"
-export MISE_CONFIG_DIR="$SETUP/mise/config"
-export MISE_CACHE_DIR="$SETUP/mise/cache"
-export MISE_STATE_DIR="$SETUP/mise/state"
-```
+15. Use Bash [export](https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html) to put the private bin directory first on the command search path.
 
-<a name="mise-state-result"></a>
+    Invoke this:
 
-No terminal output. The variables select separate data, configuration, cache and state directories.
+    ```sh
+    export PATH="$SETUP/bin:$PATH"
+    ```
 
-<a name="trust-config-intro"></a>
+    Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-Return to the software checkout. Approve the reviewed tool configuration explicitly, then exclude Node for this exercise.
+    > *[No terminal output.]*
 
-<a name="trust-config"></a>
+    Notice the effects of:
 
-```sh
-cd "$SOFTWARE"
-mise trust
-export MISE_DISABLE_TOOLS=node
-```
+    - `PATH="$SETUP/bin:$PATH"` prepends the directory; child processes inherit the new value.
 
-<a name="trust-config-output"></a>
+<a name="mise-version-1"></a>
 
-> ```text
-> mise trusted ~/guavajam-setup.<random>/guavajam
-> ```
+16. Use Bash [command](https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html) to check the executable selected by the shell.
 
-<a name="trust-context"></a>
+    Invoke this:
 
-mise records configuration trust locally. The environment assignment does not change the committed configuration.
+    ```sh
+    command -v mise
+    ```
+
+    Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+    > ```text
+    > <SETUP>/bin/mise
+    > ```
+
+    Notice the effects of:
+
+    - `-v` reports the command location rather than executing it. It must be inside `SETUP/bin`.
+
+<a name="mise-version-2"></a>
+
+17. Check the [mise](https://mise.jdx.dev/cli/) version. Ignore any upgrade suggestion during the pinned exercise.
+
+    Invoke this:
+
+    ```sh
+    mise --version
+    ```
+
+    Expect exit code `0` with stdout like this (stderr follows) ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+    > ```text
+    > 2026.11.0 linux-x64 (2026-11-03)
+    > ```
+
+    And stderr like this:
+
+    > ```text
+    > mise WARN  mise version 2026.12.1 available
+    > mise WARN  To update, run mise self-update
+    > ```
+
+<a name="mise-state-1"></a>
+
+18. Keep tools in the rehearsal's [mise directories](https://mise.jdx.dev/directories.html), not your ordinary installation.
+
+    Invoke this:
+
+    ```sh
+    export MISE_DATA_DIR="$SETUP/mise/data"
+    ```
+
+    Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+    > *[No terminal output.]*
+
+    Notice the effects of:
+
+    - `MISE_DATA_DIR` is where mise installs tools.
+
+<a name="mise-state-2"></a>
+
+19. Isolate the configuration directory.
+
+    Invoke this:
+
+    ```sh
+    export MISE_CONFIG_DIR="$SETUP/mise/config"
+    ```
+
+    Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+    > *[No terminal output.]*
+
+    Notice the effects of:
+
+    - `MISE_CONFIG_DIR` selects the local configuration.
+
+<a name="mise-state-3"></a>
+
+20. Isolate the cache.
+
+    Invoke this:
+
+    ```sh
+    export MISE_CACHE_DIR="$SETUP/mise/cache"
+    ```
+
+    Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+    > *[No terminal output.]*
+
+    Notice the effects of:
+
+    - `MISE_CACHE_DIR` selects cached downloads and related data.
+
+<a name="mise-state-4"></a>
+
+21. Isolate local state.
+
+    Invoke this:
+
+    ```sh
+    export MISE_STATE_DIR="$SETUP/mise/state"
+    ```
+
+    Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+    > *[No terminal output.]*
+
+    Notice the effects of:
+
+    - `MISE_STATE_DIR` selects state, including trust decisions. These exports do not edit shell startup files.
+
+<a name="trust-config-1"></a>
+
+22. Return to the reviewed software checkout.
+
+    Invoke this:
+
+    ```sh
+    cd "$SOFTWARE"
+    ```
+
+    Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+    > *[No terminal output.]*
+
+<a name="trust-config-2"></a>
+
+23. Use [mise trust](https://mise.jdx.dev/cli/trust.html) after reviewing the configuration.
+
+    Invoke this:
+
+    ```sh
+    mise trust
+    ```
+
+    Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+    > ```text
+    > mise trusted <SETUP>/guavajam
+    > ```
+
+    Notice the effects of:
+
+    - Trust authorizes mise to use the checkout's configuration; it does not edit `mise.toml`.
+
+<a name="trust-config-3"></a>
+
+24. Exclude Node from this core-only exercise.
+
+    Invoke this:
+
+    ```sh
+    export MISE_DISABLE_TOOLS=node
+    ```
+
+    Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+    > *[No terminal output.]*
+
+    Notice the effects of:
+
+    - `MISE_DISABLE_TOOLS=node` disables that tool for this shell and its children.
 
 <a name="python"></a>
 
 ### Install Python
 
-<a name="python-purpose"></a>
-
-Python runs GuavaJam. Ask mise to install the version selected by `mise.toml`:
-
 <a name="python-install"></a>
 
-```sh
-mise install python
-```
+1. Install Python, the language the core runs in, with [mise install](https://mise.jdx.dev/cli/install.html).
 
-<a name="python-install-output"></a>
+   Invoke this:
 
-> ```text
-> mise ✓ python@3.12.12  ...
-> ```
+   ```sh
+   mise install python
+   ```
 
-<a name="python-locate"></a>
+   Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-Check where mise installed it:
+   > ```text
+   > ...
+   > mise ✓ python@3.12.12  1.3s  cpython-3.12.12+20260211-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
+   > ...
+   > ```
+
+   Notice the effects of:
+
+   - The bare tool name `python` selects the version in the reviewed configuration.
 
 <a name="python-where"></a>
 
-```sh
-mise where python
-```
+2. Locate Python with [mise where](https://mise.jdx.dev/cli/where.html).
 
-<a name="python-path"></a>
+   Invoke this:
 
-> ```text
-> <SETUP>/mise/data/installs/python/3.12.12
-> ```
+   ```sh
+   mise where python
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > <SETUP>/mise/data/installs/python/3.12.12
+   > ```
+
+   Notice the effects of:
+
+   - The `python` operand selects the configured tool's installation directory.
 
 <a name="uv"></a>
 
 ### Install uv
 
-<a name="uv-purpose"></a>
-
-uv installs the Python package and its locked dependencies.
-
 <a name="uv-install"></a>
 
-```sh
-mise install uv
-```
+1. Install uv, the Python package installer.
 
-<a name="uv-install-output"></a>
+   Invoke this:
 
-> ```text
-> mise ✓ uv@0.11.24  ...
-> ```
+   ```sh
+   mise install uv
+   ```
+
+   Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > ...
+   > mise ✓ uv@0.11.24  806ms  uv-x86_64-unknown-linux-gnu.tar.gz
+   > ...
+   > ```
+
+   Notice the effects of:
+
+   - `uv` selects the pinned installer.
 
 <a name="uv-where"></a>
 
-```sh
-mise where uv
-```
+2. Locate the installed uv.
 
-<a name="uv-path"></a>
+   Invoke this:
 
-> ```text
-> <SETUP>/mise/data/installs/uv/0.11.24
-> ```
+   ```sh
+   mise where uv
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > <SETUP>/mise/data/installs/uv/0.11.24
+   > ```
 
 <a name="pandoc"></a>
 
 ### Install Pandoc
 
-<a name="pandoc-purpose"></a>
-
-Pandoc parses the Markdown source so GuavaJam can validate its structure.
-
 <a name="pandoc-install"></a>
 
-```sh
-mise install pandoc
-```
+1. Install Pandoc, which parses the work's Markdown.
 
-<a name="pandoc-install-output"></a>
+   Invoke this:
 
-> ```text
-> mise ✓ pandoc@3.12.1  ...
-> ```
+   ```sh
+   mise install pandoc
+   ```
+
+   Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > ...
+   > mise ✓ pandoc@3.12.1  1.1s  pandoc-3.12.1-linux-amd64.tar.gz
+   > ...
+   > ```
+
+   Notice the effects of:
+
+   - `pandoc` selects the pinned parser.
 
 <a name="pandoc-where"></a>
 
-```sh
-mise where pandoc
-```
+2. Locate the installed Pandoc.
 
-<a name="pandoc-path"></a>
+   Invoke this:
 
-> ```text
-> <SETUP>/mise/data/installs/pandoc/3.12.1
-> ```
+   ```sh
+   mise where pandoc
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > <SETUP>/mise/data/installs/pandoc/3.12.1
+   > ```
 
 <a name="package"></a>
 
 ### Install GuavaJam
 
-<a name="package-purpose"></a>
-
-Stay in `SOFTWARE`. Run uv using mise's tools to install the core package from the reviewed checkout.
-
 <a name="install"></a>
 
-```sh
-mise exec -- uv sync --locked --package guavajam --no-dev
-```
+1. Install the core package from this checkout with [mise exec](https://mise.jdx.dev/cli/exec.html) and [uv sync](https://docs.astral.sh/uv/reference/cli/#uv-sync).
 
-<a name="sync-output"></a>
+   Invoke this:
 
-> ```text
-> Using CPython 3.12.12 interpreter at: <SETUP>/mise/data/installs/python/3.12.12/bin/python3
-> Creating virtual environment at: .venv
-> ...
->  + guavajam==0.1.0 (from file://<SOFTWARE>)
-> ```
+   ```sh
+   mise exec -- uv sync --locked --package guavajam --no-dev
+   ```
 
-<a name="sync-explain"></a>
+   Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-- `--locked`: reject a required change to the dependency lock.
-- `--package guavajam`: select the core package.
-- `--no-dev`: omit development dependencies.
+   > ```text
+   > Using CPython 3.12.12 interpreter at: <SETUP>/mise/data/installs/python/3.12.12/bin/python3
+   > Creating virtual environment at: .venv
+   > ...
+   >  + guavajam==0.1.0 (from file://<SOFTWARE>)
+   > ...
+   > ```
 
-<a name="sync-result"></a>
+   Notice the effects of:
 
-The core is installed into the checkout's virtual environment.
+   - `--` separates mise's options from the child command.
+   - `--locked` rejects a required lockfile change.
+   - `--package guavajam` selects the core workspace package; `--no-dev` omits development dependencies.
 
 <a name="ssh-tool"></a>
 
 ### OpenSSH
 
-<a name="ssh-purpose"></a>
-
-We will sign an edition and verify its signature. OpenSSH supplies `ssh-keygen`, which Git uses for both.
-
 <a name="ssh-install"></a>
 
-```sh
-sudo apt-get install --yes --no-install-recommends openssh-client
-```
+1. Install OpenSSH before creating a signing key. This is the final system-package installation.
 
-<a name="ssh-install-output"></a>
+   Invoke this:
 
-> ```text
-> Setting up openssh-client (<package version>) ...
-> ```
+   ```sh
+   sudo apt-get install --yes --no-install-recommends openssh-client
+   ```
+
+   Expect exit code `0` with stdout like this (stderr follows) ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > ...
+   > Setting up openssh-client (1:9.6p1-3ubuntu13.20) ...
+   > ...
+   > ```
+
+   And stderr like this:
+
+   > ```text
+   > debconf: delaying package configuration, since apt-utils is not installed
+   > ```
+
+   Notice the effects of:
+
+   - `openssh-client` provides `ssh-keygen` for signing and verification.
 
 <a name="ssh-check"></a>
 
-```sh
-command -v ssh-keygen
-```
+2. Confirm that the signing utility is available.
 
-<a name="ssh-output"></a>
+   Invoke this:
 
-> ```text
-> /usr/bin/ssh-keygen
-> ```
+   ```sh
+   command -v ssh-keygen
+   ```
 
-<a name="ssh-note"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-System installation ends here. The remaining operations run as your regular user.
+   > ```text
+   > /usr/bin/ssh-keygen
+   > ```
 
 <a name="enter-tools"></a>
 
 ### Enter the tool environment
 
-<a name="environment-intro"></a>
+<a name="environment-1"></a>
 
-The installed Python entry point lives in the checkout's `.venv/bin` directory. Export the paths needed later, add the entry point to `PATH`, then start Bash with mise's selected tools.
+1. Make the selected source paths available to the next shell.
 
-<a name="environment"></a>
+   Invoke this:
 
-```sh
-export CODE SOFTWARE SETUP
-export PATH="$SOFTWARE/.venv/bin:$PATH"
-mise exec -- bash --noprofile --norc
-```
+   ```sh
+   export CODE SOFTWARE SETUP
+   ```
 
-<a name="env-explain"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-A second Bash prompt appears, now with the pinned tools. Keep this shell open as you move between the software and work repositories.
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `export CODE SOFTWARE SETUP` passes the existing values to child processes.
+
+<a name="environment-2"></a>
+
+2. Put the installed GuavaJam entry point on the shell's command path.
+
+   Invoke this:
+
+   ```sh
+   export PATH="$SOFTWARE/.venv/bin:$PATH"
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `.venv/bin` contains commands installed by uv.
+
+<a name="environment-3"></a>
+
+3. Enter the dedicated shell with the selected tools; stay in it for the rest of the guide.
+
+   Invoke this:
+
+   ```sh
+   mise exec -- bash --noprofile --norc
+   ```
+
+   Expect a new Bash prompt (interactive transition; the invocation has not exited):
+
+   > *[A new interactive Bash session begins.]*
+
+   Notice the effects of:
+
+   - `mise exec --` starts Bash with the configured environment.
 
 <a name="check-tools"></a>
 
-Confirm the tools that this shell will actually use:
+### Confirm the selected tools
 
-<a name="check-guavajam"></a>
+<a name="check-guavajam-1"></a>
 
-```sh
-python --version
-uv --version
-pandoc --version
-command -v guavajam
-guavajam --help
-```
+1. Check the selected [Python](https://docs.python.org/3/using/cmdline.html) runtime.
 
-<a name="help-output"></a>
+   Invoke this:
 
-> ```text
-> Python 3.12.12
-> uv 0.11.24 (x86_64-unknown-linux-gnu)
-> pandoc 3.12.1
-> <SOFTWARE>/.venv/bin/guavajam
-> usage: guavajam COMMAND [arguments]
-> ...
-> ```
+   ```sh
+   python --version
+   ```
 
-<a name="help-result"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-The versions must match the selected configuration, and the GuavaJam path must be inside the reviewed checkout. The help lists commands. If any check differs, stop and resolve the tool selection before creating source.
+   > ```text
+   > Python 3.12.12
+   > ```
+
+<a name="check-guavajam-2"></a>
+
+2. Check the selected [uv](https://docs.astral.sh/uv/reference/cli/) executable.
+
+   Invoke this:
+
+   ```sh
+   uv --version
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > uv 0.11.24 (x86_64-unknown-linux-gnu)
+   > ```
+
+<a name="check-guavajam-3"></a>
+
+3. Check the selected [Pandoc](https://pandoc.org/MANUAL.html) parser.
+
+   Invoke this:
+
+   ```sh
+   pandoc --version
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > pandoc 3.12.1
+   > ...
+   > ```
+
+<a name="check-guavajam-4"></a>
+
+4. Locate the installed GuavaJam command.
+
+   Invoke this:
+
+   ```sh
+   command -v guavajam
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > <SOFTWARE>/.venv/bin/guavajam
+   > ```
+
+   Notice the effects of:
+
+   - The path must be in the reviewed checkout's virtual environment.
+
+<a name="check-guavajam-5"></a>
+
+5. Read GuavaJam's command list. [Generated distribution declarations](reference-distributions.md#versions) identify the installed implementations.
+
+   Invoke this:
+
+   ```sh
+   guavajam --help
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > usage: guavajam COMMAND [arguments]
+   > ...
+   > ```
+
+   Notice the effects of:
+
+   - `--help` prints the entry point's supported commands rather than changing a work.
 
 <a name="scope"></a>
 
-This is an authored rehearsal; [native-generated reference](guide-software.md#basis) takes precedence for the declarations it covers. The Bash cells below match the trusted exercised fixture. Execute one cell, inspect its result, then continue.
+Confirm that the selected versions match the configuration and that the entry point belongs to the reviewed checkout. Stop here if you only need the installed software.
 
 <a name="lab"></a>
 
 ## 4. Make a private draft
 
-<a name="lab-intro"></a>
+<a name="isolated-work"></a>
 
-Create a private temporary workspace. `umask 077` restricts newly created files.
+The following local author-to-reader journey needs no real publisher key, provider account or external storage.
 
-<a name="variables"></a>
+<a name="workspace-1"></a>
 
-```bash
-umask 077
-LAB=$(mktemp -d)
-printf '%s\n' "$LAB"
-```
+1. Keep the example work and key private.
 
-<a name="lab-output"></a>
+   Invoke this:
 
-> ```text
-> <LAB>
-> ```
+   ```bash
+   umask 077
+   ```
 
-<a name="context"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-The printed path is `LAB`. It holds both repositories, the example key and the reader's files, separately from `SETUP`.
+   > *[No terminal output.]*
 
-<a name="identity-intro"></a>
+<a name="workspace-2"></a>
 
-Use an example Git identity. Ignore your regular global and system Git configuration for this shell:
+2. Create a workspace separate from the setup directory.
 
-<a name="identity"></a>
+   Invoke this:
 
-```bash
-export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
-export GIT_AUTHOR_NAME="Example Author" GIT_AUTHOR_EMAIL=author@example.invalid
-export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
-```
+   ```bash
+   LAB=$(mktemp -d)
+   ```
 
-<a name="identity-result"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-No terminal output. No persistent Git configuration is changed.
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `LAB` stores its absolute path.
+
+<a name="workspace-3"></a>
+
+3. Display the workspace path. Keep it to inspect the rehearsal.
+
+   Invoke this:
+
+   ```bash
+   printf '%s\n' "$LAB"
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > <LAB>
+   > ```
+
+<a name="identity-1"></a>
+
+4. Ignore regular Git configuration within this disposable shell.
+
+   Invoke this:
+
+   ```bash
+   export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `GIT_CONFIG_GLOBAL` and `GIT_CONFIG_SYSTEM` point to the empty device; ordinary config files are not modified.
+
+<a name="identity-2"></a>
+
+5. Give example commits an author identity.
+
+   Invoke this:
+
+   ```bash
+   export GIT_AUTHOR_NAME="Example Author" GIT_AUTHOR_EMAIL=author@example.invalid
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `GIT_AUTHOR_NAME` and `GIT_AUTHOR_EMAIL` identify the author, not a trusted signer.
+
+<a name="identity-3"></a>
+
+6. Give example commits a committer identity.
+
+   Invoke this:
+
+   ```bash
+   export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `GIT_COMMITTER_NAME` and `GIT_COMMITTER_EMAIL` reuse the example identity.
 
 <a name="new-work"></a>
 
 ### Create the work
 
-<a name="initial"></a>
+<a name="settings-1"></a>
 
-Write the settings outside the new repository:
+1. Choose the destination for the publisher's new repository.
 
-<a name="settings"></a>
+   Invoke this:
 
-```bash
-WORK="$LAB/field-notes"
-cat > "$LAB/work.env" <<EOF
-GUAVAJAM_REPO=example/field-notes
-GUAVAJAM_TITLE=Field Notes
-GUAVAJAM_AUTHOR=Example Author
-GUAVAJAM_LANGUAGE=en
-GUAVAJAM_RIGHTS=all-rights-reserved
-GUAVAJAM_TOOL_REF=$CODE
-EOF
-```
+   ```bash
+   WORK="$LAB/field-notes"
+   ```
 
-<a name="settings-created"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-No terminal output. The settings file is at `$LAB/work.env`.
+   > *[No terminal output.]*
 
-<a name="settings-result"></a>
+   Notice the effects of:
 
-- `WORK` is the destination.
-- The title, author, language and rights describe the note.
-- `GUAVAJAM_REPO` names the example; local mode creates no remote.
-- `GUAVAJAM_TOOL_REF` pins the selected software.
+   - `WORK` must not already exist.
 
-<a name="init-action"></a>
+<a name="settings-2"></a>
 
-Create the work with the [native initializer](reference-command-init.md#prerequisites):
+2. Write the initializer's settings outside the new work. A literal external settings file is required even in local mode.
+
+   Invoke this:
+
+   ```bash
+   cat > "$LAB/work.env" <<EOF
+   GUAVAJAM_REPO=example/field-notes
+   GUAVAJAM_TITLE=Field Notes
+   GUAVAJAM_AUTHOR=Example Author
+   GUAVAJAM_LANGUAGE=en
+   GUAVAJAM_RIGHTS=all-rights-reserved
+   GUAVAJAM_TOOL_REF=$CODE
+   EOF
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `>` writes the file; the [heredoc](https://www.gnu.org/software/bash/manual/html_node/Redirections.html) ends at EOF and expands `$CODE`.
+   - Repository, title, author, language and rights describe the example; `GUAVAJAM_TOOL_REF` names the selected software commit.
 
 <a name="initialize"></a>
 
-```bash
-guavajam init work --env "$LAB/work.env" --output "$WORK" --local
-```
+3. Use [guavajam init](reference-command-init.md#usage) to create the work. The example has a Git identity and a new destination.
 
-<a name="init-result"></a>
+   Invoke this:
 
-> ```text
-> Initialized repository: <LAB>/field-notes
-> Local-only bootstrap: no GitHub repository or secrets were created.
-> ```
+   ```bash
+   guavajam init work --env "$LAB/work.env" --output "$WORK" --local
+   ```
 
-<a name="init-args"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-- `--env`: settings file.
-- `--output`: new repository path.
-- `--local`: no GitHub operations.
+   > ```text
+   > Initialized repository: <LAB>/field-notes
+   > Local-only bootstrap: no GitHub repository or secrets were created.
+   > ```
 
-<a name="init-output"></a>
+   Notice the effects of:
 
-The new repository is local; nothing has been published.
+   - `work` selects the initializer.
+   - `--env` selects the settings file; `--output` selects the new repository.
+   - `--local` prevents GitHub operations. Signing and acceptance remain separate.
 
-<a name="enter-action"></a>
+<a name="enter-1"></a>
 
-Enter the repository; show its current branch:
+4. Enter the new publisher repository.
 
-<a name="enter"></a>
+   Invoke this:
 
-```bash
-cd "$WORK"
-git branch --show-current
-```
+   ```bash
+   cd "$WORK"
+   ```
 
-<a name="branch-output"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-> ```text
-> guavajam
-> ```
+   > *[No terminal output.]*
 
-<a name="draft"></a>
+<a name="enter-2"></a>
 
-The administrative commit is on `main`; `guavajam` is unborn. No edition exists yet.
+5. Use [git branch](https://git-scm.com/docs/git-branch) to inspect the current branch.
+
+   Invoke this:
+
+   ```bash
+   git branch --show-current
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > guavajam
+   > ```
+
+   Notice the effects of:
+
+   - `--show-current` prints the branch name. The administrative commit is on main; the publication branch is unborn.
 
 <a name="composition"></a>
 
@@ -843,573 +1474,800 @@ The administrative commit is on `main`; `guavajam` is unborn. No edition exists 
 
 <a name="manuscript"></a>
 
-Replace the starter manuscript. The YAML front matter describes the work; the anchor identifies the observation. The quoted heredoc writes literal text.
+1. Write the field note. The front matter describes the work; the explicit anchor identifies the observation. See [source declarations](reference-source-contract.md#facts) and [work source](contract-work-source.md).
 
-<a name="write"></a>
+   Invoke this:
 
-```bash
-cat > content/manuscript.md <<'EOF'
----
-schema: guavajam.work.v1
-title: Field Notes
-author: Example Author
-language: en
-rights: all-rights-reserved
----
+   ```bash
+   cat > content/manuscript.md <<'EOF'
+   ---
+   schema: guavajam.work.v1
+   title: Field Notes
+   author: Example Author
+   language: en
+   rights: all-rights-reserved
+   ---
 
-<a id="observation"></a>
-## Observation
+   <a id="observation"></a>
+   ## Observation
 
-The tide was low.
-EOF
-```
+   The tide was low.
+   EOF
+   ```
 
-<a name="write-result"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-No terminal output. One observation is now in `content/manuscript.md`.
+   > *[No terminal output.]*
 
-<a name="stage-action"></a>
+   Notice the effects of:
 
-Stage the source; list tracked content:
+   - The quoted heredoc delimiter writes the text literally; `>` replaces the starter manuscript.
 
-<a name="stage"></a>
+<a name="stage-1"></a>
 
-```bash
-git add content
-git ls-files content
-```
+2. Use [git add](https://git-scm.com/docs/git-add) to stage the intended source.
 
-<a name="stage-output"></a>
+   Invoke this:
 
-> ```text
-> content/manuscript.md
-> ```
+   ```bash
+   git add content
+   ```
 
-<a name="validate-action"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-Check it with the [native source validator](reference-command-validate-sources.md):
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `content` selects the work's source tree rather than the whole checkout.
+
+<a name="stage-2"></a>
+
+3. Use [git ls-files](https://git-scm.com/docs/git-ls-files) to see tracked paths.
+
+   Invoke this:
+
+   ```bash
+   git ls-files content
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > content/manuscript.md
+   > ```
+
+   Notice the effects of:
+
+   - `content` restricts the listing to source.
 
 <a name="validate"></a>
 
-```bash
-guavajam validate-sources
-```
+4. Use [guavajam validate-sources](reference-command-validate-sources.md#usage) to check the tracked source's working-tree files.
 
-<a name="validation"></a>
+   Invoke this:
 
-> ```text
-> Source policy passed: 1 tracked paths checked
-> ```
+   ```bash
+   guavajam validate-sources
+   ```
 
-<a name="commit-action"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-Create a draft branch, then make an unsigned commit:
+   > ```text
+   > Source policy passed: 1 tracked paths checked
+   > ```
 
-<a name="draft-commit"></a>
+<a name="draft-1"></a>
 
-```bash
-git switch -c draft
-git commit --no-gpg-sign -m "Record the observation"
-```
+5. Use [git switch](https://git-scm.com/docs/git-switch) to create a draft branch before accepting any edition.
 
-<a name="draft-commit-output"></a>
+   Invoke this:
 
-> ```text
-> Switched to a new branch 'draft'
-> [draft (root-commit) <draft short SHA>] Record the observation
->  1 file changed, 12 insertions(+)
->  create mode 100644 content/manuscript.md
-> ```
+   ```bash
+   git switch -c draft
+   ```
 
-<a name="commit-result"></a>
+   Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-The draft branch now contains one unsigned commit.
+   > ```text
+   > Switched to a new branch 'draft'
+   > ```
 
-<a name="draft-id-intro"></a>
+   Notice the effects of:
 
-Save the full commit identity as `DRAFT`; print it:
+   - `-c draft` creates and selects the new branch.
 
-<a name="draft-id"></a>
+<a name="draft-2"></a>
 
-```bash
-DRAFT=$(git rev-parse HEAD)
-printf '%s\n' "$DRAFT"
-```
+6. Use [git commit](https://git-scm.com/docs/git-commit) to retain an unsigned draft.
 
-<a name="draft-id-output"></a>
+   Invoke this:
 
-> ```text
-> <DRAFT>
-> ```
+   ```bash
+   git commit --no-gpg-sign -m "Record the observation"
+   ```
 
-<a name="prepare-action"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-[Prepare the exact draft](reference-command-publication-prepare.md). Preparation includes private asset qualification; text-only works need no storage credentials.
+   > ```text
+   > [draft (root-commit) <draft short SHA>] Record the observation
+   >  1 file changed, 12 insertions(+)
+   >  create mode 100644 content/manuscript.md
+   > ```
+
+   Notice the effects of:
+
+   - `--no-gpg-sign` makes the commit unsigned; `-m` supplies its message.
+
+<a name="draft-id-1"></a>
+
+7. Save the exact identity of the draft commit.
+
+   Invoke this:
+
+   ```bash
+   DRAFT=$(git rev-parse HEAD)
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `DRAFT` receives the full SHA.
+
+<a name="draft-id-2"></a>
+
+8. Display the draft identity.
+
+   Invoke this:
+
+   ```bash
+   printf '%s\n' "$DRAFT"
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > <DRAFT>
+   > ```
 
 <a name="prepare"></a>
 
-```bash
-guavajam publication-prepare --revision "$DRAFT"
-```
+9. Use [guavajam publication-prepare](reference-command-publication-prepare.md#usage) to qualify the committed draft. Preparation includes private asset qualification; a text-only work needs no storage credentials.
 
-<a name="prepare-output"></a>
+   Invoke this:
 
-> ```text
-> {
->   "asset_origin": null,
->   "assets": [],
->   "assets_verified": true,
->   ...
->   "public_delivery_verified": false,
->   ...
->   "revision": "<DRAFT>",
->   ...
-> }
-> ```
+   ```bash
+   guavajam publication-prepare --revision "$DRAFT"
+   ```
 
-<a name="prepare-result"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-The excerpt identifies the exact prepared draft and its asset state.
+   > ```text
+   > ...
+   >   "assets": [],
+   >   "assets_verified": true,
+   > ...
+   >   "public_delivery_verified": false,
+   > ...
+   >   "revision": "<DRAFT>",
+   > ...
+   > ```
 
-<a name="prepare-meaning"></a>
+   Notice the effects of:
 
-No assets, signature or release. The note's truth remains unverified.
-
-<a name="support"></a>
-
-Further source reference: [work source](contract-work-source.md), [supporting documents](contract-supporting.md), [media](contract-media.md), [native declarations](reference-source-contract.md#facts), [resources](reference-command-resources.md).
+   - `--revision "$DRAFT"` selects that exact commit rather than moving working-tree bytes.
+   - Empty assets and false public-delivery verification are expected. Preparation is not signing or acceptance.
 
 <a name="accept"></a>
 
 ## 5. Accept the first edition
 
+<a name="support"></a>
+
+For more complex source, see [supporting documents](contract-supporting.md), [media](contract-media.md), [resource export](reference-command-resources.md) and [source declarations](reference-source-contract.md#facts).
+
 <a name="key"></a>
 
-Create a disposable SSH key outside the repository:
+1. Use [ssh-keygen](https://man.openbsd.org/ssh-keygen) to create a disposable publisher key outside the work. Never reuse this unprotected example key.
 
-<a name="key-command"></a>
+   Invoke this:
 
-```bash
-ssh-keygen -q -t ed25519 -N '' -f "$LAB/publisher"
-```
+   ```bash
+   ssh-keygen -q -t ed25519 -N '' -f "$LAB/publisher"
+   ```
 
-<a name="key-output"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-No terminal output (`-q`). The private key and public key are now separate files in `LAB`.
+   > *[No terminal output.]*
 
-<a name="key-result"></a>
+   Notice the effects of:
 
-- `-q`: quiet.
-- `-t ed25519`: key type.
-- `-N ''`: no passphrase, for this rehearsal only.
-- `-f`: external key path.
-- `publisher` is private, `publisher.pub` is public. Never reuse this unprotected key.
+   - `-q` suppresses progress; `-t ed25519` selects the key type.
+   - `-N ''` sets an empty passphrase for the rehearsal; `-f` selects the private key path. The public key ends in .pub.
 
-<a name="config-action"></a>
+<a name="signing-config-1"></a>
 
-Set local signing configuration:
+2. Use [git config](https://git-scm.com/docs/git-config) to select SSH signatures for this repository.
 
-<a name="config"></a>
+   Invoke this:
 
-```bash
-git config --local gpg.format ssh
-git config --local user.signingkey "$LAB/publisher"
-```
+   ```bash
+   git config --local gpg.format ssh
+   ```
 
-<a name="config-meaning"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-No terminal output. The first line selects SSH signatures; the second selects the private key.
+   > *[No terminal output.]*
 
-<a name="sign-intro"></a>
+   Notice the effects of:
 
-Sign the unpublished draft (`-S`) by amending its commit. Never amend an accepted edition.
+   - `--local` limits the change to this repository; `gpg.format ssh` selects the signature format.
 
-<a name="sign"></a>
+<a name="signing-config-2"></a>
 
-```bash
-git commit --amend -S -m "Publish the observation"
-REV=$(git rev-parse HEAD)
-printf '%s\n' "$REV"
-```
+3. Select the disposable signing key.
 
-<a name="sign-output"></a>
+   Invoke this:
 
-> ```text
-> [draft <signed short SHA>] Publish the observation
-> ...
-> <REV>
-> ```
+   ```bash
+   git config --local user.signingkey "$LAB/publisher"
+   ```
 
-<a name="sign-result"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-The last line is `REV`, the new signed commit.
+   > *[No terminal output.]*
 
-<a name="select-history"></a>
+   Notice the effects of:
 
-Create the publication branch at `REV`; switch to it:
+   - `user.signingkey` points to the private key outside the work.
 
-<a name="accepted-branch"></a>
+<a name="sign-1"></a>
 
-```bash
-git branch guavajam "$REV"
-git switch guavajam
-```
+4. Sign the still-private draft. Never amend an accepted edition.
 
-<a name="accepted-output"></a>
+   Invoke this:
 
-> ```text
-> Switched to branch 'guavajam'
-> ```
+   ```bash
+   git commit --amend -S -m "Publish the observation"
+   ```
 
-<a name="authorization"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-The edition is accepted locally, not uploaded.
+   > ```text
+   > [draft <first short SHA>] Publish the observation
+   > ...
+   > ```
+
+   Notice the effects of:
+
+   - `--amend` replaces only the unpublished commit; `-S` requests a signature. The signed commit has a new identity.
+
+<a name="sign-2"></a>
+
+5. Save the exact signed commit as the first edition's identity.
+
+   Invoke this:
+
+   ```bash
+   REV=$(git rev-parse HEAD)
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `REV` is the signed SHA, not `DRAFT`.
+
+<a name="sign-3"></a>
+
+6. Display the signed identity.
+
+   Invoke this:
+
+   ```bash
+   printf '%s\n' "$REV"
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > <REV>
+   > ```
+
+<a name="accept-1"></a>
+
+7. Select the signed commit as the first local edition.
+
+   Invoke this:
+
+   ```bash
+   git branch guavajam "$REV"
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - The operands name the publication branch `guavajam` and its first commit `REV`.
+
+<a name="accept-2"></a>
+
+8. Switch to the accepted local history. Nothing has been uploaded.
+
+   Invoke this:
+
+   ```bash
+   git switch guavajam
+   ```
+
+   Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > Switched to branch 'guavajam'
+   > ```
 
 <a name="verify"></a>
 
 ## 6. Become a reader
 
-<a name="reader-intro"></a>
+<a name="reader-1"></a>
 
-Clone into a separate reader repository:
+1. Choose a separate directory for the reader's copy.
 
-<a name="reader"></a>
+   Invoke this:
 
-```bash
-READER="$LAB/reader"
-git clone --no-local --single-branch --branch guavajam --no-tags "$WORK" "$READER"
-```
+   ```bash
+   READER="$LAB/reader"
+   ```
 
-<a name="reader-output"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-> ```text
-> Cloning into '<LAB>/reader'...
-> ```
+   > *[No terminal output.]*
 
-<a name="reader-result"></a>
+   Notice the effects of:
 
-- `--no-local`: Git transport, not shared local objects.
-- `--single-branch --branch guavajam --no-tags`: only the publication branch.
+   - `READER` remains distinct from `WORK`.
 
-<a name="trust"></a>
+<a name="reader-2"></a>
 
-A real reader obtains the public key independently. Here, explicitly trust the example key you created:
+2. Give the reader a separate clone of the publication branch.
 
-<a name="policy"></a>
+   Invoke this:
 
-```bash
-SIGNERS="$LAB/allowed-signers"
-printf 'publisher namespaces="git" %s\n' "$(cat "$LAB/publisher.pub")" > "$SIGNERS"
-```
+   ```bash
+   git clone --no-local --single-branch --branch guavajam --no-tags "$WORK" "$READER"
+   ```
 
-<a name="policy-result"></a>
+   Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-No terminal output. `SIGNERS` contains a principal, Git signing namespace and public key. The private key is not copied.
+   > ```text
+   > Cloning into '<LAB>/reader'...
+   > ```
 
-<a name="verify-intro"></a>
+   Notice the effects of:
 
-[Verify and cite the observation](reference-command-publication-check.md):
+   - `--no-local` uses Git transport rather than sharing local objects.
+   - `--single-branch --branch guavajam` selects only the publication branch; `--no-tags` excludes tags.
+   - The source and destination are the publisher and reader directories.
+
+<a name="policy-1"></a>
+
+3. Choose an external location for the reader's allowed-signers policy. A real reader obtains the public key independently.
+
+   Invoke this:
+
+   ```bash
+   SIGNERS="$LAB/allowed-signers"
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `SIGNERS` lies outside both repositories.
+
+<a name="policy-2"></a>
+
+4. Explicitly authorize the disposable example key for this rehearsal.
+
+   Invoke this:
+
+   ```bash
+   printf 'publisher namespaces="git" %s\n' "$(cat "$LAB/publisher.pub")" > "$SIGNERS"
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - The line contains a principal, Git signing namespace and the public key read by `cat`.
+   - `>` writes the independent policy; the private key is not copied.
 
 <a name="verify-command"></a>
 
-```bash
-guavajam publication-check --repo "$READER" --revision "$REV" \
-  --ssh-allowed-signers "$SIGNERS" --anchor observation --offline > "$LAB/citation.json"
-```
+5. Use [guavajam publication-check](reference-command-publication-check.md#usage) to check the first signed revision and cite the observation.
 
-<a name="verification-file"></a>
+   Invoke this:
 
-No terminal output. `>` saves the JSON in `$LAB/citation.json`.
+   ```bash
+   guavajam publication-check --repo "$READER" --revision "$REV" \
+     --ssh-allowed-signers "$SIGNERS" --anchor observation --offline > "$LAB/citation.json"
+   ```
 
-<a name="verify-args"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-| Option | Selects |
-| --- | --- |
-| `--repo` | The reader's copy |
-| `--revision` | The first signed commit |
-| `--ssh-allowed-signers` | The reader's external policy |
-| `--anchor` | The explicit observation heading |
-| `--offline` | Source and signature, not public delivery |
+   > *[No terminal output.]*
 
-<a name="verify-result"></a>
+   Notice the effects of:
 
-Read the saved citation:
+   - `--repo` selects the reader's clone; `--revision` selects `REV`.
+   - `--ssh-allowed-signers` supplies independent trust; `--anchor observation` identifies the passage.
+   - `--offline` checks source and signature, not public delivery. `>` retains the JSON in an external file.
 
 <a name="citation"></a>
 
-```bash
-cat "$LAB/citation.json"
-```
+6. Read the saved verification and citation record.
 
-<a name="citation-excerpt"></a>
+   Invoke this:
 
-> ```text
-> {
->   ...
->   "assets_verified": false,
->   "citation": {
->     "anchor": "observation",
->     ...
->     "revision": "<REV>",
->     ...
->   },
->   ...
-> }
-> ```
+   ```bash
+   cat "$LAB/citation.json"
+   ```
 
-<a name="citation-output"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-The excerpt identifies the observation and its exact revision.
+   > ```text
+   > ...
+   >   "assets_verified": false,
+   > ...
+   >     "anchor": "observation",
+   > ...
+   >     "revision": "<REV>",
+   > ...
+   >   "revision": "<REV>",
+   > ...
+   > ```
 
-<a name="first-observation"></a>
+   Notice the effects of:
 
-This identifies source and passage, not acceptance on a history.
+   - The file identifies the exact source and passage, not acceptance on a history.
 
-<a name="catalog-intro"></a>
+<a name="catalog-1"></a>
 
-[Discover the accepted history](reference-command-catalog-export.md), retaining a catalog outside the clone:
+7. Choose a retained catalog location outside the reader's repository.
 
-<a name="catalog"></a>
+   Invoke this:
 
-```bash
-CATALOG="$LAB/accepted.json"
-guavajam catalog-export --repo "$READER" --ref refs/remotes/origin/guavajam \
-  --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
-```
+   ```bash
+   CATALOG="$LAB/accepted.json"
+   ```
 
-<a name="catalog-output"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-> ```text
-> Wrote <LAB>/accepted.json for 1 publication(s) at <REV>
-> ```
+   > *[No terminal output.]*
 
-<a name="catalog-args"></a>
+   Notice the effects of:
 
-`--ref` selects the reader's remote-tracking branch; `--output` selects the retained checkpoint.
+   - `CATALOG` will hold the reader's independent checkpoint.
 
-<a name="catalog-inspect"></a>
+<a name="catalog-2"></a>
 
-Inspect the saved record:
+8. Use [guavajam catalog-export](reference-command-catalog-export.md#usage) to establish the accepted history.
+
+   Invoke this:
+
+   ```bash
+   guavajam catalog-export --repo "$READER" --ref refs/remotes/origin/guavajam \
+     --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > Wrote <LAB>/accepted.json for 1 publication(s) at <REV>
+   > ```
+
+   Notice the effects of:
+
+   - `--ref` selects the remote-tracking publication ref; `--output` selects the retained catalog.
+   - Keep the external signer policy and this catalog separate from the source cache.
 
 <a name="first-catalog"></a>
 
-```bash
-cat "$CATALOG"
-```
+9. Read the saved catalog. See [catalog format](contract-catalog.md) and [publisher trust](contract-trust.md).
 
-<a name="first-catalog-output"></a>
+   Invoke this:
 
-> ```text
-> {
->   "editions": [
->     {
->       "message": "Publish the observation\n",
->       ...
->       "revision": "<REV>",
->       ...
->     }
->   ],
->   ...
->   "tip": "<REV>"
-> }
-> ```
+   ```bash
+   cat "$CATALOG"
+   ```
 
-<a name="catalog-excerpt"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-One edition; its revision and the tip both match `REV`. Keep this baseline. See [catalog format](contract-catalog.md) and [publisher trust and citations](contract-trust.md).
+   > ```text
+   > ...
+   >   "editions": [
+   > ...
+   >       "message": "Publish the observation\n",
+   > ...
+   >       "revision": "<REV>",
+   > ...
+   >   "tip": "<REV>"
+   > ...
+   > ```
+
+   Notice the effects of:
+
+   - One edition has revision `REV`; the tip also identifies `REV`.
 
 <a name="revise"></a>
 
 ## 7. Correct the note
 
-<a name="change"></a>
+<a name="edit-1"></a>
 
-Return to the publisher. Append (`>>`) a clarification:
+1. Return to the publisher to correct the note.
 
-<a name="edit"></a>
+   Invoke this:
 
-```bash
-cd "$WORK"
-printf '\nThe observation was made from the shore.\n' >> content/manuscript.md
-```
+   ```bash
+   cd "$WORK"
+   ```
 
-<a name="edit-result"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-No terminal output. No new edition yet.
+   > *[No terminal output.]*
 
-<a name="validate-again"></a>
+<a name="edit-2"></a>
 
-Stage and validate:
+2. Append a clarification to the field note.
 
-<a name="revalidate"></a>
+   Invoke this:
 
-```bash
-git add content
-guavajam validate-sources
-```
+   ```bash
+   printf '\nThe observation was made from the shore.\n' >> content/manuscript.md
+   ```
 
-<a name="revalidate-output"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-> ```text
-> Source policy passed: 1 tracked paths checked
-> ```
+   > *[No terminal output.]*
 
-<a name="publish-change"></a>
+   Notice the effects of:
 
-Sign a new commit; save and print `NEXT`:
+   - `>>` appends instead of replacing the file. There is no new edition yet.
 
-<a name="next"></a>
+<a name="revalidate-1"></a>
 
-```bash
-git commit -S -m "Clarify the observation"
-NEXT=$(git rev-parse HEAD)
-printf '%s\n' "$NEXT"
-```
+3. Stage the changed source.
 
-<a name="next-output"></a>
+   Invoke this:
 
-> ```text
-> [guavajam <new short SHA>] Clarify the observation
->  1 file changed, 2 insertions(+)
-> <NEXT>
-> ```
+   ```bash
+   git add content
+   ```
 
-<a name="revision-result"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-The last line is `NEXT`, a different commit from `REV`.
+   > *[No terminal output.]*
 
-<a name="fetch-intro"></a>
+<a name="revalidate-2"></a>
 
-Fetch into the reader's repository (`git -C`). The refspec updates its remote-tracking branch, not its checked-out files:
+4. Validate the tracked source again.
+
+   Invoke this:
+
+   ```bash
+   guavajam validate-sources
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > Source policy passed: 1 tracked paths checked
+   > ```
+
+<a name="revision-1"></a>
+
+5. Sign a new commit on the publication branch, leaving the first edition intact.
+
+   Invoke this:
+
+   ```bash
+   git commit -S -m "Clarify the observation"
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > [guavajam <next short SHA>] Clarify the observation
+   >  1 file changed, 2 insertions(+)
+   > ```
+
+<a name="revision-2"></a>
+
+6. Save the correction's exact commit identity.
+
+   Invoke this:
+
+   ```bash
+   NEXT=$(git rev-parse HEAD)
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - `NEXT` is distinct from `REV`.
+
+<a name="revision-3"></a>
+
+7. Display the correction's identity.
+
+   Invoke this:
+
+   ```bash
+   printf '%s\n' "$NEXT"
+   ```
+
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > ```text
+   > <NEXT>
+   > ```
 
 <a name="fetch"></a>
 
-```bash
-git -C "$READER" fetch origin refs/heads/guavajam:refs/remotes/origin/guavajam
-```
+8. Use [git fetch](https://git-scm.com/docs/git-fetch) to acquire the correction in the reader's repository.
 
-<a name="fetch-output"></a>
+   Invoke this:
 
-> ```text
-> From <LAB>/field-notes
->    <old short SHA>..<new short SHA>  guavajam   -> origin/guavajam
-> ```
+   ```bash
+   git -C "$READER" fetch origin refs/heads/guavajam:refs/remotes/origin/guavajam
+   ```
 
-<a name="fetch-result"></a>
+   Expect exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-The reader now has the new commit; acceptance still requires verification.
+   > ```text
+   > From <LAB>/field-notes
+   >    <first short SHA>..<next short SHA>  guavajam   -> origin/guavajam
+   > ```
 
-<a name="update-intro"></a>
+   Notice the effects of:
 
-Repeat catalog export. The existing file is the continuity baseline:
+   - `-C "$READER"` runs Git in the reader's directory.
+   - `origin` names the publisher remote; the refspec updates the reader's remote-tracking branch, not checked-out files.
 
 <a name="update-catalog"></a>
 
-```bash
-guavajam catalog-export --repo "$READER" --ref refs/remotes/origin/guavajam \
-  --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
-```
+9. Repeat catalog export. The existing output file supplies the continuity baseline.
 
-<a name="update-output"></a>
+   Invoke this:
 
-> ```text
-> Wrote <LAB>/accepted.json for 2 publication(s) at <NEXT>
-> ```
+   ```bash
+   guavajam catalog-export --repo "$READER" --ref refs/remotes/origin/guavajam \
+     --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
+   ```
 
-<a name="inspect-two"></a>
+   Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-Inspect the catalog again:
+   > ```text
+   > Wrote <LAB>/accepted.json for 2 publication(s) at <NEXT>
+   > ```
 
 <a name="updated-catalog"></a>
 
-```bash
-cat "$CATALOG"
-```
+10. Read the updated catalog.
 
-<a name="updated-catalog-output"></a>
+    Invoke this:
 
-> ```text
-> {
->   "editions": [
->     {
->       "message": "Publish the observation\n",
->       ...
->       "revision": "<REV>",
->       ...
->     },
->     {
->       "message": "Clarify the observation\n",
->       ...
->       "revision": "<NEXT>",
->       ...
->     }
->   ],
->   ...
->   "tip": "<NEXT>"
-> }
-> ```
+    ```bash
+    cat "$CATALOG"
+    ```
 
-<a name="checkpoint"></a>
+    Expect exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-Two editions, in order: `REV`, then `NEXT`. The tip is `NEXT`. The earlier citation still names `REV`.
+    > ```text
+    > ...
+    >   "editions": [
+    > ...
+    >       "message": "Publish the observation\n",
+    > ...
+    >       "revision": "<REV>",
+    > ...
+    >       "message": "Clarify the observation\n",
+    > ...
+    >       "revision": "<NEXT>",
+    > ...
+    >   "tip": "<NEXT>"
+    > ...
+    > ```
+
+    Notice the effects of:
+
+    - Two editions, in order: `REV` then `NEXT`. The tip is `NEXT`; the original citation still names `REV`.
 
 <a name="continuity"></a>
 
 ## 8. Try returning to older history
 
-<a name="challenge"></a>
+<a name="retain-copy"></a>
 
-Save a copy of the checkpoint before deliberately attempting a rollback:
+1. Use [cp](https://www.gnu.org/software/coreutils/manual/html_node/cp-invocation.html) to save the retained catalog before attempting a rollback.
 
-<a name="retain"></a>
+   Invoke this:
 
-```bash
-cp "$CATALOG" "$LAB/retained-copy.json"
-```
+   ```bash
+   cp "$CATALOG" "$LAB/retained-copy.json"
+   ```
 
-<a name="copy-result"></a>
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-No terminal output. The copy preserves the checkpoint before the experiment.
+   > *[No terminal output.]*
 
-<a name="rollback-intro"></a>
+   Notice the effects of:
 
-Ask for the first commit as the selected history. This time, rejection is the result we want to see:
+   - The operands select the checkpoint and a separate comparison copy.
 
-<a name="reject"></a>
+<a name="rollback"></a>
 
-```bash
-guavajam catalog-export --repo "$READER" --ref "$REV" \
-  --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
-```
+2. Ask for the first edition as the selected history. This time rejection is the intended result.
 
-<a name="rollback-output"></a>
+   Invoke this:
 
-> ```text
-> Catalog export failed: discovery: accepted revision must remain on the first-parent history
-> ```
+   ```bash
+   guavajam catalog-export --repo "$READER" --ref "$REV" \
+     --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
+   ```
 
-<a name="rollback-meaning"></a>
+   Expect exit code `1` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
 
-The older edition is valid, but cannot replace the retained history. If the command succeeded instead, stop. After the rejection, compare the catalog with the saved copy:
+   > ```text
+   > Catalog export failed: discovery: accepted revision must remain on the first-parent history
+   > ```
+
+   Notice the effects of:
+
+   - `--ref "$REV"` selects the older signed commit rather than the new tip. If export succeeds instead, stop and investigate.
 
 <a name="unchanged"></a>
 
-```bash
-cmp "$CATALOG" "$LAB/retained-copy.json"
-```
+3. Use [cmp](https://www.gnu.org/software/diffutils/manual/html_node/Invoking-cmp.html) to compare the retained catalog with the saved copy.
 
-<a name="final-output"></a>
+   Invoke this:
 
-No terminal output when the files are identical. A difference is an error; stop and investigate.
+   ```bash
+   cmp "$CATALOG" "$LAB/retained-copy.json"
+   ```
+
+   Expect exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+
+   > *[No terminal output.]*
+
+   Notice the effects of:
+
+   - The first operand is the current checkpoint; the second is its saved copy. Exit 0 means byte-for-byte equality.
 
 <a name="interpretation"></a>
 
-The reader has retained two editions and refused the rollback without changing the checkpoint. The original citation still names the first edition.
+The reader has retained two editions and rejected a rollback without changing the checkpoint. The first citation still identifies the first edition. Neither signature nor continuity proves the observation true.
 
 <a name="end"></a>
 
-Record the absolute paths of `SETUP` and `LAB` if you want to continue. To leave, type `exit` in the tool shell, then again in the setup shell. Keep both directories to inspect or resume; remove the rehearsal directories and example key when no longer needed. Ubuntu packages installed with APT remain installed.
+Keep SETUP and LAB to inspect or resume. Exit the tool shell, then the setup shell, when finished. Remove the rehearsal directories and disposable key when no longer needed. Ubuntu packages installed through APT remain installed.
 
 <a name="continue"></a>
 
-Next: [follow a real publication](guide-publish.md), [add external assets](guide-assets.md), or [preserve an edition](guide-preserve.md). See [publication history](contract-publication.md) and [software and releases](guide-software.md) for the exact model and applicability.
+Next: [follow a real publication](guide-publish.md), [add external assets](guide-assets.md), or [preserve an edition](guide-preserve.md). See [publication history](contract-publication.md) and [software and releases](guide-software.md).

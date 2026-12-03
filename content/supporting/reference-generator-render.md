@@ -1,20 +1,13 @@
 ---
-title: 'Native reference: a-guavajam-static-website-generator render'
+title: a-guavajam-static-website-generator render
 abstract: Render a pinned GuavaJam-convention Git tree as a disposable, script-free view. No GitHub API, source-program execution, B2 credentials, runtime JavaScript, or release identity is required. Callers explicitly supply an independently trusted revision/signature policy, or request an unmistakable draft preview.
 metadata:
   Component: a-guavajam-static-website-generator
-  Basis: Native-generated
+  Version: 0.1.0
+  Basis: Generated
 ---
 
 <a name="metadata"></a>
-
-<a name="context"></a>
-
-Native-generated parser facts for a-guavajam-static-website-generator 0.1.0. Use these declarations in preference to authored invocation examples. The parser reference does not establish every runtime precondition or behavior. See [software versions](reference-distributions.md#versions) and the [manuscript](../manuscript.md) for authored walkthroughs.
-
-<a name="prerequisites"></a>
-
-**Declared operational context.** Use a complete source Git repository with the exact full commit and the pinned Pandoc toolchain. Supply external SSH or GPG trust for verified rendering; unsigned preview is explicitly provisional. The output directory must be new. Verified rendering checks source and signatures without verifying public asset delivery; readers need access to referenced assets. Use site for a work history and index for a collection.
 
 <a name="usage"></a>
 
