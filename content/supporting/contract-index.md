@@ -2,11 +2,16 @@
 title: "Collection index, trust and retained state"
 abstract: "Repository discovery configuration, independent trust, accepted checkpoints and Atom feeds."
 metadata:
-  Component: "a-guavajam-static-website-generator"
-  Basis: Authored
+  type: contract element
+  component: "a-guavajam-static-website-generator"
+  basis: authored
 ---
 
 <a name="metadata"></a>
+
+<a name="purpose"></a>
+
+An *index* lists repositories to follow. A *checkpoint* is a saved record of history already accepted. The list helps find works; the separate trust policy and retained checkpoints govern whether an update is accepted. Follow [Read and discover works](guide-read.md) for the reader path.
 
 <a name="index"></a>
 

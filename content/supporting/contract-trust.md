@@ -2,11 +2,16 @@
 title: "Publisher trust and citations"
 abstract: "Independent signature policy, verified-source records, and exact document and passage locators."
 metadata:
-  Component: "guavajam"
-  Basis: Authored
+  type: contract element
+  component: "guavajam"
+  basis: authored
 ---
 
 <a name="metadata"></a>
+
+<a name="purpose"></a>
+
+A *signature* lets a reader check that a particular key signed a commit that identifies particular source files. A *trust policy* says which keys the reader accepts for that publisher. A *citation* points back to an exact edition, document and, when supplied, passage. Follow [Follow a publication](guide-publish.md) to put those checks together.
 
 <a name="trust"></a>
 

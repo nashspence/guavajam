@@ -2,11 +2,16 @@
 title: "Source archive and independent recovery"
 abstract: "The archive inventory, Git bundle and exact dependency checks needed to recover an edition without the original website."
 metadata:
-  Component: "guavajam"
-  Basis: Authored
+  type: contract element
+  component: "guavajam"
+  basis: authored
 ---
 
 <a name="metadata"></a>
+
+<a name="purpose"></a>
+
+An *archive* is a saved package that can be checked and opened later. This one contains the selected edition, its Git history and the managed files that edition needs. Use [Save and recover a work](guide-preserve.md) to make and check one.
 
 <a name="structure"></a>
 

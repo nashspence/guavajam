@@ -2,11 +2,16 @@
 title: "Release evidence and version applicability"
 abstract: "Keep software versions, format versions, generation provenance and accepted documentation editions distinct."
 metadata:
-  Component: ["guavajam","a-guavajam-static-website-generator","a-chatgpt-conversation-archive-gfm-extractor","a-chatgpt-conversation-archiver-browser-extension"]
-  Basis: Authored
+  type: contract element
+  component: ["guavajam","a-guavajam-static-website-generator","a-chatgpt-conversation-archive-gfm-extractor","a-chatgpt-conversation-archiver-browser-extension"]
+  basis: authored
 ---
 
 <a name="metadata"></a>
+
+<a name="purpose"></a>
+
+*Provenance* describes where something came from. *Applicability* asks whether it still describes the software you selected. These are separate questions: the same documentation may remain useful after some software changes. Follow [Choose software and check its evidence](guide-software.md) to assess the relationship.
 
 <a name="identities"></a>
 

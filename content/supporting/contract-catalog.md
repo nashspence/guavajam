@@ -2,11 +2,16 @@
 title: "Catalog format"
 abstract: "The exact accepted-edition sequence and selected history tip retained by a consumer."
 metadata:
-  Component: "guavajam"
-  Basis: Authored
+  type: contract element
+  component: "guavajam"
+  basis: authored
 ---
 
 <a name="metadata"></a>
+
+<a name="purpose"></a>
+
+A *catalog* records the editions a reader has accepted and the history tip they last checked. Keeping that record lets the reader detect an attempt to replace previously seen history. Follow [Follow a publication](guide-publish.md) to create and update it.
 
 <a name="schema"></a>
 

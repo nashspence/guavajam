@@ -2,9 +2,10 @@
 title: a-chatgpt-conversation-archive-gfm-extractor
 abstract: Convert one selected ChatGPT export branch to private GFM for review and redaction.
 metadata:
-  Component: a-chatgpt-conversation-archive-gfm-extractor
-  Version: 0.1.0
-  Basis: Generated
+  type: contract element
+  component: a-chatgpt-conversation-archive-gfm-extractor
+  version: 0.1.0
+  basis: generated
 ---
 
 <a name="metadata"></a>

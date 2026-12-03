@@ -2,11 +2,16 @@
 title: "Storage, retention and delivery operations"
 abstract: "Operator configuration, credential boundaries, conservative collection and gateway deployment."
 metadata:
-  Component: "guavajam"
-  Basis: Authored
+  type: contract element
+  component: "guavajam"
+  basis: authored
 ---
 
 <a name="metadata"></a>
+
+<a name="purpose"></a>
+
+These rules are for the person who runs storage and delivery. *Retention* means keeping files for an agreed period; *collection* means finding and, when authorized, removing files under the stated rules. Begin with [Add files to a work](guide-assets.md) for the publication path.
 
 <a name="configuration"></a>
 

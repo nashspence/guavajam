@@ -1,16 +1,21 @@
 ---
-title: "From conversations to reviewed source"
+title: "Turn a conversation into reviewed source"
 abstract: "Capture a native private conversation, choose a branch for review, and incorporate only reviewed material in a work."
 metadata:
-  Component: ["a-chatgpt-conversation-archiver-browser-extension","a-chatgpt-conversation-archive-gfm-extractor"]
-  Basis: Authored
+  type: guided workflow
+  component: ["a-chatgpt-conversation-archiver-browser-extension","a-chatgpt-conversation-archive-gfm-extractor"]
+  basis: authored
 ---
 
 <a name="metadata"></a>
 
 <a name="capture"></a>
 
-A conversation can contain alternative responses, private context and omitted material. Preserve the native record before choosing what belongs in a public work. Use the independently built browser archiver at the reviewed software version ([Software and releases](guide-software.md)); it requires supported Chrome and access to the actual supported ChatGPT conversation tab. The [native distribution reference](reference-distributions.md) declares the browser version and permissions. Capture using the extension, save the downloaded ZIP in private storage and keep the original outside Git. The [capture contract](contract-capture.md) explains the native graph and audit limitations.
+Prepare a private conversation for careful review before using any of it in a public work. A conversation may contain alternate responses, sensitive context and gaps. You will retain the original archive, choose one path through the conversation and create a separate review file. The original record remains private while you decide what, if anything, to publish.
+
+<a name="capture-inputs"></a>
+
+Start with supported Chrome, access to the supported ChatGPT conversation tab, and the independently built browser archiver at the [reviewed software revision](guide-software.md). The [distribution declarations](reference-distributions.md) state its browser version and permissions. Capture with the extension, save the downloaded ZIP in private storage and keep the original outside Git. The [capture contract](contract-capture.md) explains what the record can include and what it cannot establish.
 
 <a name="select"></a>
 
@@ -18,7 +23,7 @@ A conversation can contain alternative responses, private context and omitted ma
 
 <a name="environment"></a>
 
-[Install and check the extractor](guide-software.md#install-extractor) in the reviewed tool shell. Stay in that shell; Git and pinned Pandoc must remain available. This Bash session starts with your private archive and an existing review directory outside all Git worktrees. Supply their absolute paths; the output filename below must not already exist.
+[Add and check the optional tool](guide-tools.md), beginning with its directory-change step and choosing the conversation extractor. Stay in that tool shell. Start with your private archive and an existing private review directory outside all Git checkouts. Supply their absolute paths. The new review filename below must not already exist.
 
 <a name="list"></a>
 
@@ -30,7 +35,7 @@ a-chatgpt-conversation-archive-gfm-extractor "$ARCHIVE" --list
 
 <a name="selection"></a>
 
-The command lists conversation IDs and titles locally. Select the exact ID for the conversation you intend to review. By default extraction follows its recorded current_node, not all alternatives. For another branch, independently inspect the native graph to identify the exact node and add --tip as described in the [native extractor reference](reference-extractor.md#usage).
+Read the listed conversation IDs and titles, then select the exact ID you intend to review. The archive is a *graph*, a record of messages and their connections, so it may hold several paths through one conversation. By default the extractor follows the recorded `current_node`. To select another path, inspect the original graph, identify the final message you intend to use and supply `--tip` as described in the [extractor command](reference-extractor.md#usage).
 
 <a name="extract"></a>
 
@@ -50,4 +55,4 @@ The output is a new private review file and diagnostics, not a publication. Revi
 
 <a name="publish-detail"></a>
 
-Only after deliberate review and redaction, copy appropriate supporting GFM into the work under a stable slug, link it from the manuscript, and validate the work. The [first-work guide](guide-compose.md) explains the source and acceptance steps; [Following a publication](guide-publish.md) explains independent verification. Keep the native archive and credentials outside the published source. These commands describe the selected workflow, not a newly captured or executed live conversation.
+After reviewing and removing material that should stay private, copy only the text you chose into the work. If it belongs in a supporting document, give it a stable filename, link it from the manuscript and validate the work. *GFM* means GitHub Flavored Markdown, the text format used for this review output. The [first-work guide](guide-compose.md) explains the source and acceptance steps; [Following a publication](guide-publish.md) explains independent verification. Keep the native archive and credentials outside the published source. You now have the original private record, a separate review file and a deliberate decision about any material carried into the work. These commands describe the workflow; they do not claim a newly recorded session with your conversation.

@@ -2,9 +2,10 @@
 title: a-guavajam-static-website-generator preview
 abstract: Preview exactly one committed draft without issuing or claiming a publication. An unsigned preview is always labelled as such, even when the selected commit also happens to be signed. Private assets stay behind the isolated session server.
 metadata:
-  Component: a-guavajam-static-website-generator
-  Version: 0.1.0
-  Basis: Generated
+  type: contract element
+  component: a-guavajam-static-website-generator
+  version: 0.1.0
+  basis: generated
 ---
 
 <a name="metadata"></a>

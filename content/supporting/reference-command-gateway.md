@@ -2,9 +2,10 @@
 title: guavajam gateway
 abstract: Plan/apply the public asset Worker and its certificate-managed Custom Domain.
 metadata:
-  Component: guavajam
-  Version: 0.1.0
-  Basis: Generated
+  type: contract element
+  component: guavajam
+  version: 0.1.0
+  basis: generated
 ---
 
 <a name="metadata"></a>

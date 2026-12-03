@@ -2,11 +2,16 @@
 title: "Publication history and continuity"
 abstract: "How the selected Git history establishes editions, and the conditions under which a consumer rejects changed history."
 metadata:
-  Component: "guavajam"
-  Basis: Authored
+  type: contract element
+  component: "guavajam"
+  basis: authored
 ---
 
 <a name="metadata"></a>
+
+<a name="purpose"></a>
+
+An *edition* is an accepted version of a work. Git records changes as *commits*. When histories join, the *first parent* is the preceding commit on the history being continued; following first parents gives the publication sequence used here. Follow [Create your first work](guide-compose.md) or [Follow a publication](guide-publish.md) to see this in use.
 
 <a name="authority"></a>
 

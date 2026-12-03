@@ -2,11 +2,16 @@
 title: "Work source and manuscript metadata"
 abstract: "The committed work boundary, required bibliography, optional declarations and manuscript passage identity."
 metadata:
-  Component: "guavajam"
-  Basis: Authored
+  type: contract element
+  component: "guavajam"
+  basis: authored
 ---
 
 <a name="metadata"></a>
+
+<a name="purpose"></a>
+
+The *source* is the saved material from which a work can be read or presented. Its *manuscript* is the main document. These rules define the saved files, descriptive fields and passage names. Follow [Create your first work](guide-compose.md) to assemble a small example.
 
 <a name="boundary"></a>
 

@@ -1,16 +1,17 @@
 ---
-title: "Following a publication"
+title: "Follow a publication"
 abstract: "Establish independent signer trust, select and retain a real work's accepted history, and understand later publication decisions."
 metadata:
-  Component: "guavajam"
-  Basis: Authored
+  type: guided workflow
+  component: "guavajam"
+  basis: authored
 ---
 
 <a name="metadata"></a>
 
 <a name="start"></a>
 
-The local [first-work rehearsal](guide-compose.md) shows a publisher accepting an edition and a reader discovering it. Here the publisher and reader need not be on the same machine. This is the context for a real relationship, not a continuation that assumes you still have the rehearsal shell.
+Follow a publisher’s work from your own computer. You will keep a local copy, choose whose signatures you trust, and retain a *catalog*, a record of accepted editions that later updates must preserve. The [first-work example](guide-compose.md) lets you try those ideas locally before following someone else’s repository.
 
 <a name="trust"></a>
 
@@ -18,11 +19,11 @@ The local [first-work rehearsal](guide-compose.md) shows a publisher accepting a
 
 <a name="inputs"></a>
 
-Enter the pinned tool shell through [Software and releases](guide-software.md#prerequisite), or [resume an existing setup](guide-software.md#resume). Check that Git, GuavaJam, pinned Pandoc and ssh-keygen are available. Obtain a public repository URL from the publisher and a separate SSH allowed-signers file from your own trust decision. Check the key identity through a channel you trust; copying a key out of candidate source is insufficient. For GPG, use the independently configured fingerprints and public keys instead.
+Start in the checked tool shell from [Install GuavaJam](guide-install.md#scope) or [Return to your installed tools](guide-resume.md#ready). Obtain the publisher’s public repository URL and an external SSH allowed-signers file: a *signer policy* that names the public keys you choose to trust. Check each key’s identity through a channel you trust. Copying a key from the candidate work alone cannot establish who owns it. This example uses SSH signatures; GPG signatures instead need independently chosen fingerprints and public keys.
 
 <a name="setup"></a>
 
-Choose a new local directory for the repository, and a separate location for trust and retained history. In the following Bash example, enter the actual repository URL and absolute path to your independently prepared policy when prompted. The temporary reader directory is new; record its path and keep the catalog independently when replacing the source checkout. Run the examples in the pinned Bash session in order; stop on an unexpected failure.
+Choose a new local directory for the source and keep the signer policy outside it. The commands below ask for the actual URL and the absolute path to your policy. They create a temporary reader directory; keep its path and retain the catalog when replacing the source copy. Run the examples in order in the same tool shell, stopping on unexpected failures. The examples describe the required results; they are not a recorded session with your publisher.
 
 <a name="clone"></a>
 
@@ -48,7 +49,7 @@ guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \
 
 <a name="interpret"></a>
 
-If this succeeds, the retained catalog contains the accepted sequence and the observed tip. The [native catalog reference](reference-command-catalog-export.md) specifies the actual arguments; [Catalog format](contract-catalog.md) explains what the record means. When the output already exists, it is the continuity baseline unless an explicit previous catalog is supplied. Do not discard it when replacing the cache. Discovery does not verify public delivery of assets.
+After a successful export, inspect the catalog file. It records the accepted editions in order and the observed *tip*, the last commit on the selected history. The [catalog command](reference-command-catalog-export.md) gives the arguments; [Catalog format](contract-catalog.md) explains the record. Keep this file as your checkpoint. Future exports to the same output check against it unless you explicitly supply another previous catalog. This step checks source history; it does not check delivery of external files.
 
 <a name="refresh"></a>
 
@@ -69,7 +70,7 @@ guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \
 
 <a name="continuity"></a>
 
-If the ref is missing, fetch fails; do not proceed with stale cached history as if it were current. If the history rewinds, changes its accepted prefix or loses its previous tip from first-parent history, export rejects it and leaves the old checkpoint. A successful check does not establish that the remote has disclosed every edition.
+If the publication branch is missing, fetching fails. Keep your checkpoint and investigate instead of treating the old local copy as a fresh observation. Export also rejects a history that removes or changes previously accepted editions. It follows *first-parent history*, the line obtained by taking the first parent at each merge, so moving an old edition to a side branch is not enough. A successful check still cannot establish that the publisher has shown you every edition.
 
 <a name="verify"></a>
 
@@ -105,4 +106,4 @@ This guide concerns text source and accepted history, not storage authority. Man
 
 <a name="limits"></a>
 
-The exact command facts take precedence over the authored examples here. The real-remote path is an explained application of the local exercised journey, not a claimed live-provider test.
+You now have a source copy, an independently chosen signer policy and a catalog that later updates must preserve. Keep all three for the next visit. This guide applies the exercised local journey to a real publisher; its commands have not been recorded against your remote service. Use the linked contract elements to check the exact command inputs and behavior.

@@ -2,11 +2,16 @@
 title: "Private asset custody and public release"
 abstract: "Exact storage identities, retention commitments, release records and the separate authority to expose bytes."
 metadata:
-  Component: "guavajam"
-  Basis: Authored
+  type: contract element
+  component: "guavajam"
+  basis: authored
 ---
 
 <a name="metadata"></a>
+
+<a name="purpose"></a>
+
+An *asset* is a file used by a work, such as an image or recording. *Custody* means keeping the file and controlling access to it. The records below distinguish keeping a file privately from authorizing its public delivery. Follow [Add files to a work](guide-assets.md) for the steps.
 
 <a name="pin"></a>
 

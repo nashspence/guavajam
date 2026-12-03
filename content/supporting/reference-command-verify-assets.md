@@ -2,9 +2,10 @@
 title: guavajam verify-assets
 abstract: Verify every referenced asset, including media, on every source check.
 metadata:
-  Component: guavajam
-  Version: 0.1.0
-  Basis: Generated
+  type: contract element
+  component: guavajam
+  version: 0.1.0
+  basis: generated
 ---
 
 <a name="metadata"></a>

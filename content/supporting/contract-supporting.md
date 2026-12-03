@@ -2,11 +2,16 @@
 title: "Supporting document format"
 abstract: "The title, abstract, literal metadata, stable block anchors and same-edition references of supporting GFM."
 metadata:
-  Component: "guavajam"
-  Basis: Authored
+  type: contract element
+  component: "guavajam"
+  basis: authored
 ---
 
 <a name="metadata"></a>
+
+<a name="purpose"></a>
+
+A *supporting document* is a separately addressable part of a work. Its *metadata* is the set of fields that describes it; an *anchor* names a passage so a link or citation can return to it. These rules preserve the document and its passages within an exact edition.
 
 <a name="front"></a>
 
@@ -14,7 +19,7 @@ metadata:
 
 <a name="rules"></a>
 
-A supporting document occupies a flat `content/supporting/<slug>.md` path. Its front matter requires title, permits an abstract, and may contain a metadata map. Title and abstract are plain single-line text; their maximum size is 4 KiB each. Metadata is a map of at most 64 unique nonempty single-line labels and literal strings or lists of strings, within 64 KiB. YAML aliases, anchors, directives, tags and nested structures are rejected. Scalar spelling and list order are preserved.
+A supporting document occupies a flat `content/supporting/<slug>.md` path. Its *front matter*, the descriptive fields at the beginning of the file, requires title, permits an abstract, and may contain a metadata map. Title and abstract are plain single-line text; their maximum size is 4 KiB each. Metadata is a map of at most 64 unique nonempty single-line labels and literal strings or lists of strings, within 64 KiB. YAML aliases, anchors, directives, tags and nested structures are rejected. Scalar spelling and list order are preserved.
 
 <a name="example"></a>
 
@@ -23,8 +28,8 @@ A supporting document occupies a flat `content/supporting/<slug>.md` path. Its f
 title: Site observations
 abstract: Notes about the recorded observation.
 metadata:
-  Kind: Observation
-  Topic: [Water, Weather]
+  subject: shoreline
+  conditions: [low tide, calm wind]
 ---
 
 <a name="metadata"></a>
@@ -37,6 +42,10 @@ The tide was low at the recorded observation.
 <a name="identity"></a>
 
 The first explicit unannotated anchor identifies the metadata block when fields are present. Every following top-level body block has its own explicit stable anchor. Headings use H2–H5 with a coherent outline; automatic heading IDs cannot collide with explicit anchors. Metadata describes the document and remains separate from edition provenance.
+
+<a name="software-convention"></a>
+
+For this software work, each supporting document declares lowercase `type`, `component` and `basis` fields. Its type is either `guided workflow` or `contract element`; its basis is `authored` or `generated`. The manuscript introduces each workflow, and the workflows lead to the contract elements they use. A reusable task with a clear starting point and useful result belongs in its own workflow. These editorial rules help readers find their way; the general supporting-document format continues to preserve arbitrary literal labels and values.
 
 <a name="references"></a>
 
