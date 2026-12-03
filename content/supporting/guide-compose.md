@@ -380,11 +380,11 @@ curl --fail --location --remote-name "$MISE_RELEASE/SHASUMS256.txt.minisig"
 <a name="mise-transfer-output"></a>
 
 > ```text
-> 100  167M  100  167M    0     0   147M      0  0:00:01  0:00:01 --:--:--  175M
+> 100  167M  100  167M ...
 > ...
-> 100  3688  100  3688    0     0  27387      0 --:--:-- --:--:-- 27387
+> 100  3688  100  3688 ...
 > ...
-> 100   309  100   309    0     0   2009      0 --:--:-- --:--:--  2009
+> 100   309  100   309 ...
 > ```
 
 <a name="mise-download-output"></a>
@@ -623,7 +623,7 @@ mise exec -- uv sync --locked --package guavajam --no-dev
 
 <a name="sync-result"></a>
 
-Recorded installation output (excerpt):
+The core is installed into the checkout's virtual environment.
 
 <a name="ssh-tool"></a>
 
@@ -923,7 +923,7 @@ git commit --no-gpg-sign -m "Record the observation"
 
 <a name="commit-result"></a>
 
-Git creates the draft branch and reports its root commit:
+The draft branch now contains one unsigned commit.
 
 <a name="draft-id-intro"></a>
 
