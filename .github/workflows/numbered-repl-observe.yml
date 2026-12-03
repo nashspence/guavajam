@@ -1,0 +1,72 @@
+name: Observe numbered REPL cells and generate pure references (review only)
+on:
+  push:
+    branches: ['documentation/qualification-numbered-repl']
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CODE: '6ba8c642dcf308daaa8fd724dd77a68e20cd50ed'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: review
+          persist-credentials: false
+      - name: Prepare trusted command cells
+        run: |
+          FIXTURES="$GITHUB_WORKSPACE/review/.reference/experiments/numbered-repl"
+          python3 "$FIXTURES/prepare.py" "$RUNNER_TEMP/repl"
+          cp "$FIXTURES/container.sh" "$RUNNER_TEMP/repl/"
+          chmod 755 "$RUNNER_TEMP/repl"
+      - name: Observe exact commands from minimal Ubuntu
+        run: |
+          set -euo pipefail
+          docker pull --platform linux/amd64 ubuntu:24.04
+          docker image inspect --format '{{index .RepoDigests 0}}' ubuntu:24.04
+          docker run --rm --platform linux/amd64 -e CODE \
+            -v "$RUNNER_TEMP/repl:/review:ro" ubuntu:24.04 \
+            bash /review/container.sh 2>&1 | tee "$RUNNER_TEMP/repl-output.txt"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '6ba8c642dcf308daaa8fd724dd77a68e20cd50ed'
+          path: software
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+        with:
+          version: 2026.11.0
+          install: false
+          working_directory: software
+      - name: Exercise native tests and generate exact references
+        working-directory: software
+        run: |
+          set -euo pipefail
+          cmp tests/repository/first_work.sh "$GITHUB_WORKSPACE/review/.reference/experiments/numbered-repl/publication.sh"
+          mise install
+          mise exec -- uv sync --locked --all-packages --group dev
+          mise exec -- .venv/bin/python -m unittest discover -s tests/repository -p test_documentation_reference.py -v
+          mise exec -- .venv/bin/python tools/documentation_reference.py generate --source-revision "$CODE" --output "$RUNNER_TEMP/generated"
+          python3 - <<'PY'
+          import base64,hashlib,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'generated'
+          for path in sorted(p for p in root.rglob('*') if p.is_file()):
+              name=path.relative_to(root)
+              data=path.read_bytes()
+              print(f'REF_SHA|{name}|{hashlib.sha256(data).hexdigest()}')
+              text=base64.b64encode(data).decode('ascii')
+              chunks=[text[i:i+3000] for i in range(0,len(text),3000)]
+              for i,chunk in enumerate(chunks):
+                  print(f'REF_DATA|{name}|{i}|{len(chunks)}|{chunk}')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: numbered-repl-observations
+          path: |
+            ${{ runner.temp }}/repl-output.txt
+            ${{ runner.temp }}/generated/content
+          if-no-files-found: warn
