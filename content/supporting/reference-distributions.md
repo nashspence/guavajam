@@ -2,12 +2,13 @@
 title: Software distributions
 abstract: Coordinated software version, distribution names, runtime requirements and browser permissions.
 metadata:
-  Component:
+  type: contract element
+  component:
   - a-chatgpt-conversation-archive-gfm-extractor
   - a-chatgpt-conversation-archiver-browser-extension
   - a-guavajam-static-website-generator
   - guavajam
-  Basis: Generated
+  basis: generated
 ---
 
 <a name="metadata"></a>

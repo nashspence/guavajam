@@ -2,11 +2,16 @@
 title: "Asset identity and source policy"
 abstract: "Content-addressed HTTPS locators, approved origin, exact bytes and media-type constraints."
 metadata:
-  Component: "guavajam"
-  Basis: Authored
+  type: contract element
+  component: "guavajam"
+  basis: authored
 ---
 
 <a name="metadata"></a>
+
+<a name="purpose"></a>
+
+An *asset* is a file used by a work. Its *digest* is a calculated value used to check that its bytes have not changed. These rules connect the file, its address and the permitted place to obtain it. Follow [Add files to a work](guide-assets.md) to use them.
 
 <a name="policy"></a>
 

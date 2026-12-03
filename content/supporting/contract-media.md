@@ -2,11 +2,16 @@
 title: "Media and passive supplements"
 abstract: "How a work declares managed images, downloadable files, audio, video and their accessible transcripts."
 metadata:
-  Component: "guavajam"
-  Basis: Authored
+  type: contract element
+  component: "guavajam"
+  basis: authored
 ---
 
 <a name="metadata"></a>
+
+<a name="purpose"></a>
+
+A *supplement* is an extra file supplied with a work. A *transcript* gives the spoken or meaningful recorded content in readable text. These rules describe which files can accompany a manuscript and how audio and video connect to their text. Follow [Add files to a work](guide-assets.md) to prepare the files.
 
 <a name="supplements"></a>
 

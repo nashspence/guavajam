@@ -2,11 +2,16 @@
 title: "Reader representations and citation routes"
 abstract: "Exact source downloads, edition-scoped views, navigation and replacement of derived representations."
 metadata:
-  Component: "a-guavajam-static-website-generator"
-  Basis: Authored
+  type: contract element
+  component: "a-guavajam-static-website-generator"
+  basis: authored
 ---
 
 <a name="metadata"></a>
+
+<a name="purpose"></a>
+
+A *representation* is one way to present a work, such as a website. The same source may have several representations. These rules keep each reader page, download and citation tied to the source it represents. Follow [Read and discover works](guide-read.md) to build and inspect one.
 
 <a name="authority"></a>
 

@@ -1,20 +1,21 @@
 ---
-title: "Preserving and recovering works"
+title: "Preserve and recover an edition"
 abstract: "Keep an exact accepted edition and its required dependencies, then verify recovery without the original publisher or site."
 metadata:
-  Component: "guavajam"
-  Basis: Authored
+  type: guided workflow
+  component: "guavajam"
+  basis: authored
 ---
 
 <a name="metadata"></a>
 
 <a name="start"></a>
 
-Choose an edition you have independently accepted in [Following a publication](guide-publish.md) or the [first-work rehearsal](guide-compose.md). Preserve its exact commit identity and the public verification policy independently from the archive. A local copy of rendered HTML is useful for reading, but does not retain all of the evidence required to examine the source again.
+Keep an edition so you can check its source again without the original publisher or website. Start with an edition you independently accepted in [Follow a publication](guide-publish.md) or the [first-work example](guide-compose.md). You will create an archive, then check it from outside the source repository. Keep the edition’s exact commit ID and your public-key policy separately from the archive. A saved web page is useful for reading; this workflow also preserves the source evidence.
 
 <a name="materials"></a>
 
-Enter the pinned tool shell using [Software and releases](guide-software.md#prerequisite), or [resume it](guide-software.md#resume). Check that GuavaJam, Git, pinned Pandoc and ssh-keygen are available. Export needs a non-bare local Git worktree containing the full signed edition, accessible public managed dependencies (if any), and a new destination outside the repository. For this illustrative Bash session, enter the actual absolute source path, expected full edition SHA and external policy; the temporary parent will hold the new archive. The policy must remain outside the archive.
+Start in the checked tool shell from [Install GuavaJam](guide-install.md#scope) or [Return to your installed tools](guide-resume.md#ready). Export needs a local Git *worktree*, a checkout with files and the complete signed source history, plus access to any public managed files used by the edition. Enter the actual absolute source path, expected full edition ID and external signer-policy path. The commands choose a new archive location outside the repository. Keep the policy outside that archive.
 
 <a name="export"></a>
 
@@ -29,7 +30,7 @@ ARCHIVE=$(mktemp -d)/edition-archive
 
 <a name="meaning"></a>
 
-Export creates a Git bundle, an inventory, and saved referenced managed objects. With a text-only work the dependency count is zero. Ordinary external links are not automatically preserved. Retain the complete archive, the expected REV, external trust and (when needed for continuity) your independent catalog. See the [native archive reference](reference-command-archive.md) and [archive format](contract-archive.md).
+Inspect the new archive directory after export succeeds. It contains a Git *bundle*, a portable file holding source history, an inventory and copies of the edition’s managed files. A text-only work has no managed files to copy. Ordinary external links are not automatically preserved. Retain the complete archive, the expected REV, external trust and (when needed for continuity) your independent catalog. See the [native archive reference](reference-command-archive.md) and [archive format](contract-archive.md).
 
 <a name="check"></a>
 
@@ -49,4 +50,4 @@ guavajam archive check --revision "$REV" --directory "$ARCHIVE" \
 
 <a name="conclusion"></a>
 
-A successful check verifies the restored Git objects, exact signed source, inventory and saved dependency bytes. It does not prove that nothing newer has been published; [Catalog format](contract-catalog.md) describes the separate retained history. This is an illustrative workflow; use the native archive tests and a rehearsal against your own preserved copy rather than treating an example as a proof of recoverability.
+A successful check verifies the restored history, exact signed source, inventory and saved file bytes. Retain the archive and independent identity and trust records, then try the check again from the storage location you intend to rely on. The check cannot show that nothing newer has been published; [Catalog format](contract-catalog.md) describes the separate history record. This is an illustrative workflow. Your own recovery attempt supplies evidence about the copy you actually kept.

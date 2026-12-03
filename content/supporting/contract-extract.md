@@ -2,11 +2,16 @@
 title: "Conversation extraction and reviewed GFM"
 abstract: "Exact branch selection, accepted private inputs, transformation limits and metadata handoff."
 metadata:
-  Component: "a-chatgpt-conversation-archive-gfm-extractor"
-  Basis: Authored
+  type: contract element
+  component: "a-chatgpt-conversation-archive-gfm-extractor"
+  basis: authored
 ---
 
 <a name="metadata"></a>
+
+<a name="purpose"></a>
+
+*Extraction* here means turning one selected conversation branch into a private file for review. It does not decide whether the statements are true or ready to publish. Follow [Review a conversation](guide-conversations.md) for that larger task.
 
 <a name="inputs"></a>
 

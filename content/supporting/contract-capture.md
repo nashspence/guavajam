@@ -2,11 +2,16 @@
 title: "Native conversation capture"
 abstract: "The browser extension's private archive, native graph, selected-branch evidence and limits of observation."
 metadata:
-  Component: "a-chatgpt-conversation-archiver-browser-extension"
-  Basis: Authored
+  type: contract element
+  component: "a-chatgpt-conversation-archiver-browser-extension"
+  basis: authored
 ---
 
 <a name="metadata"></a>
+
+<a name="purpose"></a>
+
+The browser extension saves a private record of a conversation. A conversation can have several branches: different paths through edits and replies. These rules state what the capture records and what it cannot establish. Follow [Review a conversation](guide-conversations.md) to take a selected branch toward a work.
 
 <a name="scope"></a>
 

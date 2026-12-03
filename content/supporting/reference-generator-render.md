@@ -2,9 +2,10 @@
 title: a-guavajam-static-website-generator render
 abstract: Render a pinned GuavaJam-convention Git tree as a disposable, script-free view. No GitHub API, source-program execution, B2 credentials, runtime JavaScript, or release identity is required. Callers explicitly supply an independently trusted revision/signature policy, or request an unmistakable draft preview.
 metadata:
-  Component: a-guavajam-static-website-generator
-  Version: 0.1.0
-  Basis: Generated
+  type: contract element
+  component: a-guavajam-static-website-generator
+  version: 0.1.0
+  basis: generated
 ---
 
 <a name="metadata"></a>

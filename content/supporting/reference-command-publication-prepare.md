@@ -2,9 +2,10 @@
 title: guavajam publication-prepare
 abstract: Qualify an exact content snapshot privately; never sign or authorize delivery.
 metadata:
-  Component: guavajam
-  Version: 0.1.0
-  Basis: Generated
+  type: contract element
+  component: guavajam
+  version: 0.1.0
+  basis: generated
 ---
 
 <a name="metadata"></a>

@@ -2,9 +2,10 @@
 title: a-guavajam-static-website-generator site
 abstract: Derive a script-free edition directory from one independently verified work.
 metadata:
-  Component: a-guavajam-static-website-generator
-  Version: 0.1.0
-  Basis: Generated
+  type: contract element
+  component: a-guavajam-static-website-generator
+  version: 0.1.0
+  basis: generated
 ---
 
 <a name="metadata"></a>
