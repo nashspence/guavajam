@@ -8,6 +8,8 @@ metadata:
 
 <a name="metadata"></a>
 
+
+
 <a name="choose"></a>
 
 ## Begin with the software you intend to use
@@ -28,6 +30,10 @@ For an issued release, retain its evidence identifying the actual software revis
 
 Start with [the first-work setup](guide-compose.md#setup). It installs the Ubuntu prerequisites, acquires the exact reviewed checkout and enters a dedicated shell with the pinned core tools. Stop at [the tool environment](guide-compose.md#check-tools) if you only need the software; no sample work is required.
 
+<a name="software-observations"></a>
+
+Quoted output comes from the same [clean Ubuntu rehearsal](https://github.com/nashspence/guavajam/actions/runs/47042854331). Angle brackets replace varying paths and commit identities; `...` marks omitted text. A silent operation or prompt is described in ordinary prose.
+
 <a name="resume"></a>
 
 ### Return to an existing setup
@@ -42,20 +48,29 @@ If you kept `SETUP` after leaving the two shells, open a fresh Bash session and 
 bash --noprofile --norc
 ```
 
+<a name="resume-shell-result"></a>
+
+A fresh Bash prompt appears.
+
 <a name="resume-input"></a>
 
 ```sh
-set -e -o pipefail
 read -r -p 'Existing setup directory (absolute path): ' SETUP
 read -r -p 'Exact reviewed software commit SHA: ' CODE
 SOFTWARE="$SETUP/guavajam"
 cd "$SOFTWARE"
-[[ "$(git rev-parse HEAD)" == "$CODE" ]]
+git rev-parse HEAD
 ```
+
+<a name="resume-commit-output"></a>
+
+> ```text
+> <CODE>
+> ```
 
 <a name="resume-input-result"></a>
 
-The inputs select your existing installation, not a new checkout. The final check is silent on success; stop on a different commit.
+Enter your saved setup directory and full commit at the prompts. The displayed identity must equal `CODE`; if not, stop.
 
 <a name="resume-env-intro"></a>
 
@@ -73,6 +88,10 @@ export CODE SOFTWARE SETUP
 export PATH="$SETUP/bin:$SOFTWARE/.venv/bin:$PATH"
 mise exec -- bash --noprofile --norc
 ```
+
+<a name="resume-env-result"></a>
+
+A new Bash prompt appears with the isolated mise directories and pinned tools.
 
 <a name="resume-check"></a>
 
@@ -101,6 +120,10 @@ Inside the pinned tool shell, return to the reviewed software checkout. Select o
 cd "$SOFTWARE"
 ```
 
+<a name="optional-cwd-result"></a>
+
+No terminal output. The current directory is the reviewed checkout.
+
 <a name="install-generator"></a>
 
 **Website generator.** Retain the core and add the reader implementation:
@@ -112,12 +135,27 @@ mise exec -- uv sync --locked --package guavajam \
   --package a-guavajam-static-website-generator --no-dev
 ```
 
+<a name="generator-install-output"></a>
+
+> ```text
+> ...
+>  + a-guavajam-static-website-generator==0.1.0 (from file://<SOFTWARE>/some-implementations/a-guavajam-static-website-generator)
+> ```
+
 <a name="generator-check"></a>
 
 ```sh
 command -v a-guavajam-static-website-generator
 a-guavajam-static-website-generator site --help
 ```
+
+<a name="generator-help-output"></a>
+
+> ```text
+> <SOFTWARE>/.venv/bin/a-guavajam-static-website-generator
+> usage: a-guavajam-static-website-generator [-h] --repo REPO [--ref REF]
+> ...
+> ```
 
 <a name="generator-result"></a>
 
@@ -134,12 +172,27 @@ mise exec -- uv sync --locked --package guavajam \
   --package a-chatgpt-conversation-archive-gfm-extractor --no-dev
 ```
 
+<a name="extractor-install-output"></a>
+
+> ```text
+> ...
+>  + a-chatgpt-conversation-archive-gfm-extractor==0.1.0 (from file://<SOFTWARE>/some-implementations/a-chatgpt-conversation-archive-gfm-extractor)
+> ```
+
 <a name="extractor-check"></a>
 
 ```sh
 command -v a-chatgpt-conversation-archive-gfm-extractor
 a-chatgpt-conversation-archive-gfm-extractor --help
 ```
+
+<a name="extractor-help-output"></a>
+
+> ```text
+> <SOFTWARE>/.venv/bin/a-chatgpt-conversation-archive-gfm-extractor
+> usage: a-chatgpt-conversation-archive-gfm-extractor [-h]
+> ...
+> ```
 
 <a name="extractor-result"></a>
 
@@ -157,12 +210,30 @@ mise exec -- uv sync --locked --package guavajam \
   --package a-chatgpt-conversation-archive-gfm-extractor --no-dev
 ```
 
+<a name="both-install-output"></a>
+
+> ```text
+> ...
+>  + a-guavajam-static-website-generator==0.1.0 (from file://<SOFTWARE>/some-implementations/a-guavajam-static-website-generator)
+> ```
+
+<a name="both-install-result"></a>
+
+The rehearsal already had the extractor installed. Your sync may add both packages or report no changes.
+
 <a name="both-check"></a>
 
 ```sh
 command -v a-guavajam-static-website-generator
 command -v a-chatgpt-conversation-archive-gfm-extractor
 ```
+
+<a name="both-paths-output"></a>
+
+> ```text
+> <SOFTWARE>/.venv/bin/a-guavajam-static-website-generator
+> <SOFTWARE>/.venv/bin/a-chatgpt-conversation-archive-gfm-extractor
+> ```
 
 <a name="browser-setup"></a>
 

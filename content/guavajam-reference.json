@@ -2116,13 +2116,13 @@
   },
   "origin": {
     "kind": "clean-git",
-    "revision": "3f6ff4301b36b4208789791c7497d8767f3701d7",
+    "revision": "93f610b3ccdb4222b162c4acfa9f750c74df331e",
     "tools": {
       "pandoc": "3.12.1",
       "python": "3.12.12",
       "uv": "0.11.24"
     },
-    "tree": "4651524685c81fa31939ed15fc4d29b34f19ebc8"
+    "tree": "6553aeba11c578209a0e3f77a1e49f5a38b7032c"
   },
   "schema": "guavajam.documentation-reference.v1",
   "scope": "guavajam.public-surface.v1"
