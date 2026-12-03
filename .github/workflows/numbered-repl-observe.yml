@@ -1,72 +1,126 @@
-name: Observe numbered REPL cells and generate pure references (review only)
+name: Qualify the numbered REPL documentation work (review only)
 on:
   push:
     branches: ['documentation/qualification-numbered-repl']
 permissions:
   contents: read
 jobs:
-  observe:
+  candidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 15
     env:
-      CODE: '6ba8c642dcf308daaa8fd724dd77a68e20cd50ed'
+      SOFTWARE: '6ba8c642dcf308daaa8fd724dd77a68e20cd50ed'
+      CANDIDATE: '8bc278ef7f301c9fe1d7cfe589dfadd8998d470b'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          path: review
-          persist-credentials: false
-      - name: Prepare trusted command cells
-        run: |
-          FIXTURES="$GITHUB_WORKSPACE/review/.reference/experiments/numbered-repl"
-          python3 "$FIXTURES/prepare.py" "$RUNNER_TEMP/repl"
-          cp "$FIXTURES/container.sh" "$RUNNER_TEMP/repl/"
-          chmod 755 "$RUNNER_TEMP/repl"
-      - name: Observe exact commands from minimal Ubuntu
-        run: |
-          set -euo pipefail
-          docker pull --platform linux/amd64 ubuntu:24.04
-          docker image inspect --format '{{index .RepoDigests 0}}' ubuntu:24.04
-          docker run --rm --platform linux/amd64 -e CODE \
-            -v "$RUNNER_TEMP/repl:/review:ro" ubuntu:24.04 \
-            bash /review/container.sh 2>&1 | tee "$RUNNER_TEMP/repl-output.txt"
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
           ref: '6ba8c642dcf308daaa8fd724dd77a68e20cd50ed'
-          path: software
           fetch-depth: 0
           persist-credentials: false
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
         with:
           version: 2026.11.0
           install: false
-          working_directory: software
-      - name: Exercise native tests and generate exact references
-        working-directory: software
+      - run: mise install
+      - run: mise exec -- uv sync --locked --all-packages --group dev
+      - name: Verify exact committed references, source, links and turns
         run: |
           set -euo pipefail
-          cmp tests/repository/first_work.sh "$GITHUB_WORKSPACE/review/.reference/experiments/numbered-repl/publication.sh"
-          mise install
-          mise exec -- uv sync --locked --all-packages --group dev
-          mise exec -- .venv/bin/python -m unittest discover -s tests/repository -p test_documentation_reference.py -v
-          mise exec -- .venv/bin/python tools/documentation_reference.py generate --source-revision "$CODE" --output "$RUNNER_TEMP/generated"
-          python3 - <<'PY'
-          import base64,hashlib,os
+          git fetch --no-tags origin refs/heads/documentation/numbered-repl-guides
+          test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE"
+          git fetch --no-tags origin refs/heads/documentation/qualification-numbered-repl
+          mkdir "$RUNNER_TEMP/work"
+          git archive "$CANDIDATE" content | tar -xf - -C "$RUNNER_TEMP/work"
+          mise exec -- .venv/bin/python tools/documentation_reference.py check --source "$RUNNER_TEMP/work"
+          mise exec -- .venv/bin/python tools/documentation_reference.py generate --source-revision "$SOFTWARE" --output "$RUNNER_TEMP/generated"
+          mise exec -- .venv/bin/python - <<'PY'
+          import os,re,subprocess
           from pathlib import Path
-          root=Path(os.environ['RUNNER_TEMP'])/'generated'
-          for path in sorted(p for p in root.rglob('*') if p.is_file()):
-              name=path.relative_to(root)
-              data=path.read_bytes()
-              print(f'REF_SHA|{name}|{hashlib.sha256(data).hexdigest()}')
-              text=base64.b64encode(data).decode('ascii')
-              chunks=[text[i:i+3000] for i in range(0,len(text),3000)]
-              for i,chunk in enumerate(chunks):
-                  print(f'REF_DATA|{name}|{i}|{len(chunks)}|{chunk}')
+          from guavajam.source_ast import plain_text,walk
+          from guavajam.supporting_gfm import load_gfm_record
+          root=Path(os.environ['RUNNER_TEMP'])
+          work=root/'work'
+          generated=root/'generated'
+          for path in generated.rglob('*'):
+              if path.is_file():
+                  assert (work/path.relative_to(generated)).read_bytes()==path.read_bytes(),path
+          print('GENERATED_PASS: exact 27 references and manifest')
+          counts=[]
+          for name,fixtures in [('guide-compose.md',['setup.sh','publication.sh']),('guide-software.md',['software.sh'])]:
+              ast,anchors,*_=load_gfm_record(work/'content/supporting'/name,root=work)
+              expected=[]
+              for fixture in fixtures:
+                  source=subprocess.check_output(['git','show','d8321028d9aece0b2200bde485f8e853b3566947:.reference/experiments/numbered-repl/'+fixture],text=True)
+                  parts=re.split(r'^# cell [a-z0-9-]+\n',source,flags=re.M)
+                  expected.extend(p.rstrip('\n') for p in parts[1:])
+              actual=[]
+              for i,block in enumerate(ast['blocks']):
+                  codes=[n for n in walk(block) if n['t']=='CodeBlock' and n['c'][0][1] in (['sh'],['bash'])]
+                  if not codes:continue
+                  assert block['t']=='OrderedList' and len(block['c'][1])==1,(name,i,block['t'])
+                  assert len(codes)==1,(name,i)
+                  assert i in anchors.values()
+                  item=block['c'][1][0]
+                  assert plain_text(item[1])=='Invoke this:'
+                  assert item[2]['t']=='CodeBlock'
+                  assert plain_text(item[3]).startswith('Expect ')
+                  assert item[4]['t']=='BlockQuote'
+                  if any(plain_text(p)=='Notice the effects of:' for p in item):
+                      j=next(j for j,p in enumerate(item) if plain_text(p)=='Notice the effects of:')
+                      assert item[j+1]['t']=='BulletList'
+                  for node in walk(item):
+                      if node['t']=='Strong':
+                          assert plain_text(node) not in ['Invoke this:','Notice the effects of:'] and not plain_text(node).startswith('Expect ')
+                  actual.append(codes[0]['c'][1])
+              assert actual==expected,(name,len(actual),len(expected))
+              counts.append(len(actual))
+              print(f'TURNS_PASS {name}: {len(actual)} exact invocations with one anchored list item and a quoted response')
+          assert counts==[108,24]
+          PY
+      - name: Render the complete signed synthetic work
+        run: |
+          mise exec -- .venv/bin/python - <<'PY'
+          import json,os,shutil,sys
+          from html.parser import HTMLParser
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          sys.path.insert(0,str(Path('tests/support').resolve()))
+          from guavajam_test_support.discovery_fixture import Publisher
+          from a_guavajam_static_website_generator.site import build_site
+          p=Publisher(root/'synthetic')
+          shutil.rmtree(p.repo/'content')
+          shutil.copytree(root/'work/content',p.repo/'content')
+          rev=p.publish('Synthetic qualification of numbered REPL documentation')
+          out=root/'review-site'
+          m=build_site(p.repo,out,ref='refs/heads/guavajam',**p.trust)
+          assert rev==m['tip']
+          reader=out/'editions'/rev/'read'
+          docs=list((root/'work/content/supporting').glob('*.md'))
+          for source in docs:
+              html=reader/'supporting'/(source.stem+'.html')
+              assert html.is_file(),html
+              assert source.read_bytes()==html.with_suffix('.gfm').read_bytes(),source
+              citation=json.loads(html.with_suffix('.citation.json').read_text())
+              assert citation['revision']==rev
+              assert citation['document']=='content/supporting/'+source.name
+          class Inspect(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.lists=0;self.quotes=0
+              def handle_starttag(self,tag,attrs):
+                  if tag=='ol':self.lists+=1
+                  if tag=='blockquote':self.quotes+=1
+          counts=[]
+          for name,n in [('guide-compose',108),('guide-software',24)]:
+              p=Inspect();p.feed((reader/'supporting'/f'{name}.html').read_text())
+              assert p.lists==n and p.quotes>=n,(name,p.lists,p.quotes)
+              counts.append(p.lists)
+          print(f'CORPUS_PASS supporting={len(docs)}; {sum(counts)} rendered ordered turns; exact source downloads and citations')
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: numbered-repl-observations
+          name: numbered-repl-review
           path: |
-            ${{ runner.temp }}/repl-output.txt
-            ${{ runner.temp }}/generated/content
+            ${{ runner.temp }}/work/content
+            ${{ runner.temp }}/review-site
           if-no-files-found: warn
