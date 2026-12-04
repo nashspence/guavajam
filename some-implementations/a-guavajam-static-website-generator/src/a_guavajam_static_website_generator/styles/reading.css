@@ -9,6 +9,8 @@
   --guavajam-border: #888;
   --guavajam-rule: #dfdfdf;
   --guavajam-prose-rule: #c5c5c5;
+  /* One reading inset; shrink on narrow screens, not on paper. */
+  --guavajam-indent-step: 1rem;
   --guavajam-icon-gap: .3em;
   --guavajam-inline-icon-offset: -.08em;
   --guavajam-tint: #f0eee9;
@@ -73,7 +75,7 @@ hr {
 
 /* The bibliography keeps its compact presentation, including a native title. */
 div.guavajam-citation {
-  position: relative; margin: .1rem 0 1.65rem; padding: .35rem 2rem .35rem 1rem;
+  position: relative; margin: .1rem 0 1.65rem; padding: .35rem 2rem .35rem var(--guavajam-indent-step);
   border-inline-start: .2rem solid var(--guavajam-border);
   background: transparent; min-width: 0; color: var(--guavajam-ink);
 }
@@ -184,7 +186,7 @@ input[type="date"]:focus-within,
   font: 600 .88rem/1.4 system-ui, sans-serif;
 }
 .guavajam-contents ul { list-style: none; margin: 0; padding: 0; }
-.guavajam-contents ul ul { padding-inline-start: 1.2rem; }
+.guavajam-contents ul ul { padding-inline-start: calc(1.2 * var(--guavajam-indent-step)); }
 .guavajam-contents li { margin: .2rem 0; }
 .guavajam-contents a { display: inline-block; padding: .12rem 0; overflow-wrap: anywhere; }
 .guavajam-document-nav { font: .85rem/1.6 system-ui, sans-serif; margin-block: 1rem; }
@@ -238,7 +240,7 @@ input[type="date"]:focus-within,
 
 blockquote {
   margin: 1.6rem 0;
-  padding: .2rem 0 .2rem 1rem;
+  padding: .2rem 0 .2rem var(--guavajam-indent-step);
   border-left: .2rem solid var(--guavajam-border);
 }
 blockquote > :last-child { margin-bottom: 0; }
@@ -255,7 +257,8 @@ code { overflow-wrap: anywhere; }
 pre {
   max-width: 100%;
   overflow-x: auto;
-  padding: .8rem 1rem;
+  padding-block: .8rem;
+  padding-inline: var(--guavajam-indent-step);
   border: 0;
   background: var(--guavajam-code-paper);
   color: var(--guavajam-code-ink);
@@ -330,6 +333,35 @@ figcaption { margin-top: .45rem; color: var(--guavajam-muted); font-size: .88em;
 li { margin: .25em 0; }
 li > p { margin-bottom: .5em; }
 
+/* Adapt the reading inset, including ordinary code blocks and nested rails.
+   Native outside markers need a larger allowance than an unmarked outline.
+   Font-relative minima take precedence when the reader enlarges text. */
+@media screen and (max-width: 36rem) {
+  :root { --guavajam-indent-step: clamp(.5rem, 2.5vw, 1rem); }
+  :where(.guavajam-edition :is(ul:not([class]), ul.task-list)) {
+    padding-inline-start: clamp(1em, calc(2 * var(--guavajam-indent-step)), 40px);
+  }
+  /* Leave atypical numbering (explicit starts, types, values, reversed
+     lists, or three-digit sequences) at the conservative native inset. */
+  :where(.guavajam-edition ol:not([class])) {
+    padding-inline-start: max(40px, 3.5ch);
+  }
+  :where(.guavajam-edition ol:not([class], [start], [reversed]):is(:not([type]), [type="1"]):not(:has(> li:nth-of-type(100), > li[value]))) {
+    padding-inline-start: clamp(2em, calc(3 * var(--guavajam-indent-step)), 40px);
+  }
+  :where(.guavajam-edition ol:not([class], [start], [reversed]):is(:not([type]), [type="1"]):not(:has(> li:nth-of-type(10), > li[value]))) {
+    padding-inline-start: clamp(1.4em, calc(2.5 * var(--guavajam-indent-step)), 40px);
+  }
+  /* Footnote targets also paint a 1.9rem marker gutter. Keep it inside
+     the reading measure and reserve more space for longer counters. */
+  .guavajam-edition .footnotes > ol:not(:has(> li:nth-of-type(100))) {
+    padding-inline-start: clamp(max(1.9rem, 3.5ch), calc(3 * var(--guavajam-indent-step)), 40px);
+  }
+  .guavajam-edition .footnotes > ol:has(> li:nth-of-type(100)) {
+    padding-inline-start: max(40px, 4.5ch, 1.9rem);
+  }
+}
+
 /* A standalone, substantial numbered passage is a reading unit. Keep its
    marker inside the reading column so enlarged text cannot clip in the page
    gutter. Preserve normal nested, quoted and ordinary list layout. */
@@ -383,7 +415,7 @@ figure.guavajam-turn {
 }
 figure.guavajam-turn > blockquote.guavajam-turn-quotation {
   --guavajam-turn-rail-size: .2rem;
-  --guavajam-turn-text-inset: .65rem;
+  --guavajam-turn-text-inset: min(.65rem, var(--guavajam-indent-step));
   margin: 0 0 0 -.35rem;
   padding: .15rem 0 .15rem var(--guavajam-turn-text-inset);
   border-inline-start: var(--guavajam-turn-rail-size) solid var(--guavajam-border);
@@ -735,7 +767,7 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
 }
 .guavajam-metadata-leaf > .guavajam-metadata-fields {
   border-inline-start: 2px solid var(--guavajam-border);
-  padding-inline-start: 1rem; margin: .35rem 0 0;
+  padding-inline-start: var(--guavajam-indent-step); margin: .35rem 0 0;
 }
 @media (max-width: 580px) {
   .guavajam-metadata-field { grid-template-columns: minmax(0, 1fr); row-gap: .1rem; }
