@@ -33,6 +33,7 @@ import yaml
 SCHEMA = 'guavajam.documentation-reference.v1'
 SCOPE = 'guavajam.public-surface.v1'
 MANIFEST = 'content/guavajam-reference.json'
+WORKFLOW_COMPATIBILITY_FIELDS = ('os', 'host', 'architecture', 'shell', 'browser', 'storage')
 
 
 def optional_facts():
@@ -357,20 +358,21 @@ def check_current_origin(origin):
         raise ValueError('working-copy origin differs from the actual source snapshot')
 
 
-def check_work(root, *, require_clean_origin=True, verify_origin=None):
+def check_work(root, *, require_clean_origin=True, verify_origin=None, require_workflow_compatibility=False):
     manifest = check_generated(root, require_clean_origin=require_clean_origin, verify_origin=verify_origin)
     root = Path(root).absolute()
     paths = [p.relative_to(root) for p in (root / 'content').rglob('*') if p.is_file()]
     errors = validate_repository(root, paths, enforce_version=True)
     if errors:
         raise ValueError('assembled documentation fails native source validation: ' + '; '.join(errors))
-    document_types = check_document_metadata(root, paths, manifest['files'])
+    document_types = check_document_metadata(root, paths, manifest['files'],
+                                            require_workflow_compatibility=require_workflow_compatibility)
     check_reading_graph(root, paths, document_types)
     check_first_work(root)
     return manifest
 
 
-def check_document_metadata(root, paths, generated):
+def check_document_metadata(root, paths, generated, *, require_workflow_compatibility=False):
     # This is this work's editorial check, not a new GuavaJam source rule.
     document_types = {}
     for path in paths:
@@ -392,8 +394,24 @@ def check_document_metadata(root, paths, generated):
         components = components if isinstance(components, list) else [components]
         if not components or any(component not in PROJECTS for component in components):
             raise ValueError('incorrect documentation component: ' + path.as_posix())
+        if kind == 'guided workflow' and require_workflow_compatibility:
+            check_workflow_compatibility(metadata, path)
         document_types[path] = kind
     return document_types
+
+
+def check_workflow_compatibility(metadata, path):
+    # One case per workflow avoids inventing combinations from independent lists.
+    # Historical editions can still be checked under their original convention.
+    if 'observed on' in metadata:
+        raise ValueError('workflow compatibility and observations must use the same conditions: ' + path.as_posix())
+    for name in WORKFLOW_COMPATIBILITY_FIELDS:
+        if name in ('host', 'browser', 'storage') and name not in metadata:
+            continue
+        value = metadata.get(name)
+        if (not isinstance(value, str) or not value or value != value.strip()
+                or value.splitlines() != [value] or value != value.lower()):
+            raise ValueError('workflow compatibility requires one lowercase ' + name + ': ' + path.as_posix())
 
 
 def first_work_cells():
@@ -465,13 +483,16 @@ def main(argv=None):
     check = commands.add_parser('check')
     check.add_argument('--source', type=Path, required=True)
     check.add_argument('--allow-working-copy', action='store_true')
+    check.add_argument('--require-workflow-compatibility', action='store_true',
+                       help='require one declared environment per workflow; use for current workflow qualification')
     args = parser.parse_args(argv)
     try:
         if args.operation == 'generate':
             generate(args.output, revision=args.source_revision, working_copy=args.working_copy)
         else:
             verified_tools()
-            check_work(args.source, require_clean_origin=not args.allow_working_copy)
+            check_work(args.source, require_clean_origin=not args.allow_working_copy,
+                       require_workflow_compatibility=args.require_workflow_compatibility)
     except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         parser.exit(1, 'Documentation reference failed: ' + str(exc) + '\n')
     print('Documentation reference:', args.operation, 'passed')

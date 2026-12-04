@@ -212,10 +212,11 @@ class DocumentationReadingTests(unittest.TestCase):
             '<a name="metadata"></a>\n\n' + reference.block('body', body).rstrip() + '\n')
         return path
 
-    def check(self, generated=()):
+    def check(self, generated=(), *, require_workflow_compatibility=False):
         paths = [self.manuscript, *(path.relative_to(self.root)
                                   for path in (self.root / 'content/supporting').glob('*.md'))]
-        kinds = reference.check_document_metadata(self.root, paths, generated)
+        kinds = reference.check_document_metadata(self.root, paths, generated,
+            require_workflow_compatibility=require_workflow_compatibility)
         reference.check_reading_graph(self.root, paths, kinds)
 
     def test_shared_workflows_and_deeper_contract_links_form_valid_reading_paths(self):
@@ -265,3 +266,54 @@ class DocumentationReadingTests(unittest.TestCase):
         self.write_document('read', 'contract element', '[Publication](publication.md).')
         with self.assertRaisesRegex(ValueError, 'documentation needs a guided workflow'):
             self.check()
+
+    def test_current_workflows_declare_one_case_without_changing_historical_or_contract_metadata(self):
+        # Existing accepted editions remain inspectable under their original convention.
+        self.check()
+        with self.assertRaisesRegex(ValueError, 'workflow compatibility requires one lowercase os'):
+            self.check(require_workflow_compatibility=True)
+        environment = {'os': 'ubuntu 24.04', 'architecture': 'x86-64', 'shell': 'bash'}
+        self.write_document('install', 'guided workflow', '[Read](read.md).', **environment)
+        self.write_document('read', 'guided workflow', '[Publication](publication.md).',
+                            **environment, host='ubuntu 24.04', browser='firefox 157', storage='seaweedfs 4.53')
+        self.check(require_workflow_compatibility=True)
+        # A contract may describe requirements; it does not claim an exercised workflow.
+        self.write_document('arguments', 'contract element', 'Native arguments.', os=['Linux', 'macOS'])
+        self.check(require_workflow_compatibility=True)
+
+    def test_workflow_conditions_reject_missing_plural_empty_or_divergent_claims(self):
+        environment = {'os': 'ubuntu 24.04', 'architecture': 'x86-64', 'shell': 'bash'}
+        self.write_document('read', 'guided workflow', '[Publication](publication.md).', **environment)
+        for name in environment:
+            for value in (None, '', ' ', ['ubuntu 24.04', 'debian 13'], 'Unreviewed', 'two\nlines'):
+                with self.subTest(field=name, value=value):
+                    fields = dict(environment)
+                    if value is None:
+                        del fields[name]
+                    else:
+                        fields[name] = value
+                    path = self.write_document('install', 'guided workflow', '[Read](read.md).', **fields)
+                    # Generic GuavaJam metadata still accepts and preserves literal values.
+                    reference.split_frontmatter((self.root / path).read_text())
+                    with self.assertRaisesRegex(ValueError, 'workflow compatibility requires one lowercase ' + name):
+                        self.check(require_workflow_compatibility=True)
+        for value in ('', 'Chrome 140', ['chrome 140', 'firefox 157']):
+            with self.subTest(browser=value):
+                self.write_document('install', 'guided workflow', '[Read](read.md).',
+                                    **environment, browser=value)
+                with self.assertRaisesRegex(ValueError, 'workflow compatibility requires one lowercase browser'):
+                    self.check(require_workflow_compatibility=True)
+        self.write_document('install', 'guided workflow', '[Read](read.md).',
+                            **environment, storage=['seaweedfs 4.53', 'another provider'])
+        with self.assertRaisesRegex(ValueError, 'workflow compatibility requires one lowercase storage'):
+            self.check(require_workflow_compatibility=True)
+        for value in ('', 'Ubuntu 24.04', ['ubuntu 24.04', 'debian 13']):
+            with self.subTest(host=value):
+                self.write_document('install', 'guided workflow', '[Read](read.md).',
+                                    **environment, host=value)
+                with self.assertRaisesRegex(ValueError, 'workflow compatibility requires one lowercase host'):
+                    self.check(require_workflow_compatibility=True)
+        self.write_document('install', 'guided workflow', '[Read](read.md).',
+                            **environment, **{'observed on': 'debian 13'})
+        with self.assertRaisesRegex(ValueError, 'compatibility and observations must use the same conditions'):
+            self.check(require_workflow_compatibility=True)
