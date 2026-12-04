@@ -364,6 +364,11 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
   if(engine==='chromium')for(const name of ['index.html','supporting/note.html','supporting/lantern-current.html'])for(const format of ['A4','Letter']){
    const print=await open(context,name);await print.emulateMedia({media:'print',colorScheme:'light'});await publicationMetadataPrint(print);await print.pdf({path:path.join(output,path.basename(name,'.html')+'-'+format+'.pdf'),format,printBackground:true,preferCSSPageSize:false});await print.close();
   }
+  if(engine==='chromium'){
+   const print=await open(context,'supporting/note.html',360,'light',true);
+   await print.emulateMedia({media:'print',colorScheme:'light'});await publicationMetadataPrint(print);
+   await print.pdf({path:path.join(output,'note-enlarged-A4.pdf'),format:'A4',printBackground:true});await print.close();
+  }
   console.log(engine+' screen, fragment, keyboard and native playback checks passed.');
  }finally{await context.close();await browser.close();}
 }
