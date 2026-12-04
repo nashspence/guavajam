@@ -26,6 +26,9 @@ def verify(directory,fixture):
                     assert 'Download code' not in text,(path.name,'interactive code action printed')
                     for expected in ('Recording transcript','Qualification movie','Qualification image','A large blue rectangle occupies the figure.','Column 11','Table 2'):
                         assert ''.join(expected.split()) in ''.join(text.split()),(path.name,expected)
+                if name=='note':
+                    for marker in ('99.', '100.'):
+                        assert marker in text,(path.name,'missing ordered-list marker',marker)
                 if name=='lantern-current':assert len(text)>20000,path.name
                 for page in document:
                     assert abs(page.rect.width-width)<2 and abs(page.rect.height-height)<2,path.name

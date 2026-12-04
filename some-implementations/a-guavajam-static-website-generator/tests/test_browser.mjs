@@ -79,7 +79,19 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
           const node=document.querySelector('#'+id).querySelector('ol,ul');
           return {padding:parseFloat(style(node).paddingInlineStart),marker:style(node).listStylePosition};
         });
-        return {start:list.start,items:list.children.length,padding:parseFloat(style(list).paddingInlineStart),
+        const deep=document.querySelector('#adaptive-indent-list'),deepCode=deep.querySelector('pre');
+        const explicit=document.querySelector('#adaptive-indent-counter ol');
+        const rem=parseFloat(style(document.documentElement).fontSize);
+        const narrow=matchMedia('screen and (max-width: 36rem)').matches;
+        const step=narrow?Math.min(rem,Math.max(rem/2,innerWidth*.025)):rem;
+        return {step,narrow,deep:[...deep.querySelectorAll('ul')].map(n=>({
+            padding:parseFloat(style(n).paddingInlineStart),marker:style(n).listStylePosition})),
+          explicit:{start:explicit.start,padding:parseFloat(style(explicit).paddingInlineStart),marker:style(explicit).listStylePosition},
+          code:{start:parseFloat(style(deepCode).paddingInlineStart),end:parseFloat(style(deepCode).paddingInlineEnd),
+            text:deepCode.querySelector('code').textContent,white:style(deepCode.querySelector('code')).whiteSpace,
+            overflow:style(deepCode).overflowX,contained:rect(deepCode).right<=rect(deep).right+1},
+          quote:parseFloat(style(document.querySelector('#quoted-numbered-list blockquote')).paddingInlineStart),
+          start:list.start,items:list.children.length,padding:parseFloat(style(list).paddingInlineStart),
           marker:style(list).listStylePosition,lead:style(lead).display,
           aligned:Math.abs(rect(item).left-rect(passage).left)<1,
           codeAligned:Math.abs(rect(item.querySelector(':scope > pre, :scope > div.sourceCode')).left-rect(passage).left)<1,
@@ -94,8 +106,47 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
       assert.equal(lists.nested,'outside');assert(lists.rail>0);
       assert(lists.ordinary.every(x=>x.padding>0&&x.marker==='outside'),JSON.stringify(lists));
       assert.equal(lists.links,1);
+      assert.equal(lists.deep.length,5);
+      assert(lists.deep.every(x=>x.padding>0&&x.marker==='outside'),JSON.stringify(lists.deep));
+      assert.equal(lists.explicit.start,99);
+      assert.equal(lists.explicit.marker,'outside');
+      assert(lists.explicit.padding>=39.5,'reserve room for explicit counters');
+      assert(Math.abs(lists.code.start-lists.step)<1&&Math.abs(lists.code.end-lists.step)<1);
+      assert.equal(lists.code.text,'if ready:\n    run()');
+      assert.equal(lists.code.white,'pre');
+      assert.equal(lists.code.overflow,'auto');
+      assert(lists.code.contained);
+      assert(Math.abs(lists.quote-lists.step)<1);
+      if(lists.narrow&&!enlarge){
+        assert(lists.deep.every(x=>x.padding<25),'reclaim width at every nested level');
+        assert(lists.ordinary.every(x=>x.padding<30),'compact ordinary list markers');
+      }
     }
+    // Check the shared inset on generated reading structures, including
+    // the font-relative minimum when the reader enlarges text.
+    const insetErrors=await page.evaluate(()=>{
+      const rem=parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const narrow=matchMedia('screen and (max-width: 36rem)').matches;
+      const step=narrow?Math.min(rem,Math.max(rem/2,innerWidth*.025)):rem;
+      const expected=[
+        ['blockquote:not(.guavajam-turn-quotation)',step],
+        ['blockquote.guavajam-turn-quotation',Math.min(.65*rem,step)],
+        ['div.guavajam-citation',step],
+        ['.guavajam-metadata-leaf > .guavajam-metadata-fields',step],
+        ['.guavajam-contents ul ul',1.2*step]
+      ];
+      return expected.flatMap(([selector,padding])=>[...document.querySelectorAll(selector)]
+        .filter(n=>Math.abs(parseFloat(getComputedStyle(n).paddingInlineStart)-padding)>=1)
+        .map(n=>({selector,padding,actual:getComputedStyle(n).paddingInlineStart})));
+    });
+    assert.deepEqual(insetErrors,[],engine+' shared reading indentation');
     if(name==='index.html'){
+      const footnotes=await page.locator('.footnotes > ol').evaluate(n=>({
+        padding:parseFloat(getComputedStyle(n).paddingInlineStart),marker:getComputedStyle(n).listStylePosition,
+        rem:parseFloat(getComputedStyle(document.documentElement).fontSize),
+        narrow:matchMedia('screen and (max-width: 36rem)').matches}));
+      assert.equal(footnotes.marker,'outside');
+      if(footnotes.narrow)assert(footnotes.padding>=1.9*footnotes.rem-.5,'retain footnote citation gutter');
       const units=await page.locator(':is(.guavajam-media-unit-video,.guavajam-media-unit-audio)').evaluateAll(nodes=>nodes.map(unit=>{
         const transcript=unit.querySelector('.guavajam-transcript'),heading=transcript.firstElementChild;
         const player=unit.querySelector('audio,video'),rect=unit.getBoundingClientRect(),text=transcript.getBoundingClientRect(),media=player.getBoundingClientRect(),article=unit.closest('article').getBoundingClientRect(),style=getComputedStyle(unit);

@@ -377,6 +377,17 @@ try {
             document.documentElement.style.lineHeight = '1.8';
           });
           await iconTextAlignment(page);
+          const indentationErrors=await page.evaluate(()=>{
+            const rem=parseFloat(getComputedStyle(document.documentElement).fontSize);
+            const step=matchMedia('screen and (max-width: 36rem)').matches
+              ?Math.min(rem,Math.max(rem/2,innerWidth*.025)):rem;
+            const checks=[['.guavajam-document-list ul','paddingInlineStart',step],
+              ['.guavajam-contents-list ol ol','marginInlineStart',1.35*step]];
+            return checks.flatMap(([selector,property,expected])=>[...document.querySelectorAll(selector)]
+              .filter(n=>Math.abs(parseFloat(getComputedStyle(n)[property])-expected)>=1)
+              .map(n=>({selector,expected,actual:getComputedStyle(n)[property]})));
+          });
+          assert.deepEqual(indentationErrors,[],name+' shared directory indentation');
           const shape = await page.evaluate(() => ({scripts: document.scripts.length,
             main: document.querySelectorAll('main').length,
             csp: document.querySelector('meta[http-equiv="Content-Security-Policy"]').content,
