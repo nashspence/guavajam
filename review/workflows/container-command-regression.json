@@ -1,0 +1,24 @@
+{
+  "workflow_run": "https://github.com/nashspence/guavajam/actions/runs/47275052965",
+  "software": {
+    "revision": "7272a67088429935000d7d12a5864f319a707a55",
+    "tree": "46d504e51d0c2e2a4db8233d3e1d3f1123f98990"
+  },
+  "environment": {
+    "architecture": "x86-64",
+    "os": "debian 12",
+    "shell": "bash",
+    "storage": "seaweedfs 4.53"
+  },
+  "failed_step": {
+    "anchor": "prepare",
+    "command": "guavajam prepare-asset \"$FIGURE\"\nS3_ENV=\"$STAGING\" guavajam assets upload \"$FIGURE\"",
+    "exit_code": 127,
+    "expected_exit_code": 0,
+    "stderr": "/record/private/02-prepare.sh: line 1: /opt/guavajam/bin/guavajam: cannot execute: required file not found\n",
+    "stdout": ""
+  },
+  "cause": "The container moved an installed virtual environment from /build/.venv to /opt/guavajam, leaving the console command interpreter path invalid.",
+  "fix": "Install at /opt/guavajam in the build stage and preserve that path in the final image.",
+  "verified_by": "https://github.com/nashspence/guavajam/actions/runs/47275890869"
+}

@@ -1,0 +1,770 @@
+{
+  "details": {
+    "architecture": "x86_64",
+    "git": "git version 2.56.1",
+    "os": {
+      "BUG_REPORT_URL": "https://bugs.launchpad.net/ubuntu/",
+      "HOME_URL": "https://www.ubuntu.com/",
+      "ID": "ubuntu",
+      "ID_LIKE": "debian",
+      "LOGO": "ubuntu-logo",
+      "NAME": "Ubuntu",
+      "PRETTY_NAME": "Ubuntu 24.04.5 LTS",
+      "PRIVACY_POLICY_URL": "https://www.ubuntu.com/legal/terms-and-policies/privacy-policy",
+      "SUPPORT_URL": "https://help.ubuntu.com/",
+      "UBUNTU_CODENAME": "noble",
+      "VERSION": "24.04.5 LTS (Noble Numbat)",
+      "VERSION_CODENAME": "noble",
+      "VERSION_ID": "24.04"
+    },
+    "pandoc": "pandoc 3.12.1",
+    "python": "3.12.12",
+    "shell": "GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)"
+  },
+  "environment": {
+    "architecture": "x86-64",
+    "os": "ubuntu 24.04",
+    "shell": "bash"
+  },
+  "fixture_sha256": "7a457e5a5e74e25e1830c6393ce7ee564d1e814d3cf6f971412ff5f2a7cdb757",
+  "passed": true,
+  "schema": "guavajam.workflow-exercise.v1",
+  "software": {
+    "revision": "2ba6730bc64a1bea2b0a9a628f614a6ad6303610",
+    "tree": "32893f4759af7c5e3305dd7ca8d10e0b9d5582f1"
+  },
+  "workflows": {
+    "guide-compose.md": {
+      "checks": [
+        {
+          "name": "two accepted editions and rollback rejection",
+          "observation": {
+            "editions": [
+              "bb76dccfb1bc65a7ea89330a4b00cebb91f1562f",
+              "574ebff17b58e34819fffe9f7158d56be6b9b578"
+            ],
+            "retained_catalog_unchanged": true,
+            "rollback_exit_code": 1
+          },
+          "passed": true
+        }
+      ],
+      "steps": [
+        {
+          "anchor": "workspace-1",
+          "command": "umask 077",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "workspace-2",
+          "command": "LAB=$(mktemp -d)",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "workspace-3",
+          "command": "printf '%s\\n' \"$LAB\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "/tmp/tmp.wJqxzmTm0y\n"
+        },
+        {
+          "anchor": "identity-1",
+          "command": "export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "identity-2",
+          "command": "export GIT_AUTHOR_NAME=\"Example Author\" GIT_AUTHOR_EMAIL=author@example.invalid",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "identity-3",
+          "command": "export GIT_COMMITTER_NAME=\"$GIT_AUTHOR_NAME\" GIT_COMMITTER_EMAIL=\"$GIT_AUTHOR_EMAIL\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "settings-1",
+          "command": "WORK=\"$LAB/field-notes\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "settings-2",
+          "command": "cat > \"$LAB/work.env\" <<EOF\nGUAVAJAM_REPO=example/field-notes\nGUAVAJAM_TITLE=Field Notes\nGUAVAJAM_AUTHOR=Example Author\nGUAVAJAM_LANGUAGE=en\nGUAVAJAM_RIGHTS=all-rights-reserved\nGUAVAJAM_TOOL_REF=$CODE\nEOF",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "initialize",
+          "command": "guavajam init work --env \"$LAB/work.env\" --output \"$WORK\" --local",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "Initialized repository: /tmp/tmp.wJqxzmTm0y/field-notes\nLocal-only bootstrap: no GitHub repository or secrets were created.\n"
+        },
+        {
+          "anchor": "enter-1",
+          "command": "cd \"$WORK\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "enter-2",
+          "command": "git branch --show-current",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "guavajam\n"
+        },
+        {
+          "anchor": "manuscript",
+          "command": "cat > content/manuscript.md <<'EOF'\n---\nschema: guavajam.work.v1\ntitle: Field Notes\nauthor: Example Author\nlanguage: en\nrights: all-rights-reserved\n---\n\n<a id=\"observation\"></a>\n## Observation\n\nThe tide was low.\nEOF",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "stage-1",
+          "command": "git add content",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "stage-2",
+          "command": "git ls-files content",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "content/manuscript.md\n"
+        },
+        {
+          "anchor": "validate",
+          "command": "guavajam validate-sources",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "Source policy passed: 1 tracked paths checked\n"
+        },
+        {
+          "anchor": "draft-1",
+          "command": "git switch -c draft",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "Switched to a new branch 'draft'\n",
+          "stdout": ""
+        },
+        {
+          "anchor": "draft-2",
+          "command": "git commit --no-gpg-sign -m \"Record the observation\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "[draft (root-commit) cfbb9ba] Record the observation\n 1 file changed, 12 insertions(+)\n create mode 100644 content/manuscript.md\n"
+        },
+        {
+          "anchor": "draft-id-1",
+          "command": "DRAFT=$(git rev-parse HEAD)",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "draft-id-2",
+          "command": "printf '%s\\n' \"$DRAFT\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "cfbb9ba5a619fbc809af1a055281b54a279723c9\n"
+        },
+        {
+          "anchor": "prepare",
+          "command": "guavajam publication-prepare --revision \"$DRAFT\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "{\n  \"asset_origin\": null,\n  \"assets\": [],\n  \"assets_verified\": true,\n  \"content_tree\": \"79fa67dc88433cb111bd533b51e69dfda56a08c6\",\n  \"manuscript\": \"content/manuscript.md\",\n  \"public_delivery_verified\": false,\n  \"retention_verified\": false,\n  \"revision\": \"cfbb9ba5a619fbc809af1a055281b54a279723c9\",\n  \"schema\": \"guavajam.publication-preparation.v1\",\n  \"source_tree\": \"ab1483a0f7e9c61e0746a2d8fa5c7daf1c2414eb\"\n}\n"
+        },
+        {
+          "anchor": "key",
+          "command": "ssh-keygen -q -t ed25519 -N '' -f \"$LAB/publisher\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "signing-config-1",
+          "command": "git config --local gpg.format ssh",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "signing-config-2",
+          "command": "git config --local user.signingkey \"$LAB/publisher\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "sign-1",
+          "command": "git commit --amend -S -m \"Publish the observation\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "[draft bb76dcc] Publish the observation\n Date: Fri Dec 4 05:43:39 2026 +0000\n 1 file changed, 12 insertions(+)\n create mode 100644 content/manuscript.md\n"
+        },
+        {
+          "anchor": "sign-2",
+          "command": "REV=$(git rev-parse HEAD)",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "sign-3",
+          "command": "printf '%s\\n' \"$REV\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "bb76dccfb1bc65a7ea89330a4b00cebb91f1562f\n"
+        },
+        {
+          "anchor": "accept-1",
+          "command": "git branch guavajam \"$REV\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "accept-2",
+          "command": "git switch guavajam",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "Switched to branch 'guavajam'\n",
+          "stdout": ""
+        },
+        {
+          "anchor": "reader-1",
+          "command": "READER=\"$LAB/reader\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "reader-2",
+          "command": "git clone --no-local --single-branch --branch guavajam --no-tags \"$WORK\" \"$READER\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "Cloning into '/tmp/tmp.wJqxzmTm0y/reader'...\n",
+          "stdout": ""
+        },
+        {
+          "anchor": "policy-1",
+          "command": "SIGNERS=\"$LAB/allowed-signers\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "policy-2",
+          "command": "printf 'publisher namespaces=\"git\" %s\\n' \"$(cat \"$LAB/publisher.pub\")\" > \"$SIGNERS\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "verify",
+          "command": "guavajam publication-check --repo \"$READER\" --revision \"$REV\" \\\n  --ssh-allowed-signers \"$SIGNERS\" --anchor observation --offline > \"$LAB/citation.json\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "citation",
+          "command": "cat \"$LAB/citation.json\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "{\n  \"anchors\": [\n    \"observation\"\n  ],\n  \"assets_verified\": false,\n  \"citation\": {\n    \"anchor\": \"observation\",\n    \"hash_algorithm\": \"sha1\",\n    \"manuscript\": \"content/manuscript.md\",\n    \"recommended_string\": \"Example Author. Field Notes. 2026-12-04.\\nGit commit bb76dccfb1bc65a7ea89330a4b00cebb91f1562f \u00b7 content/manuscript.md \u00b7 #observation\",\n    \"revision\": \"bb76dccfb1bc65a7ea89330a4b00cebb91f1562f\",\n    \"schema\": \"guavajam.source-citation.v1\"\n  },\n  \"citation_facts\": {\n    \"author\": \"Example Author\",\n    \"title\": \"Field Notes\"\n  },\n  \"document_titles\": {},\n  \"documents\": {\n    \"content/manuscript.md\": [\n      \"observation\"\n    ]\n  },\n  \"hash_algorithm\": \"sha1\",\n  \"manuscript\": \"content/manuscript.md\",\n  \"media\": [],\n  \"media_verified\": true,\n  \"message\": \"Publish the observation\\n\",\n  \"published\": \"2026-12-04\",\n  \"revision\": \"bb76dccfb1bc65a7ea89330a4b00cebb91f1562f\",\n  \"schema\": \"guavajam.source-citation.v1\",\n  \"signer\": \"external-ssh-allowed-signers\",\n  \"tree\": \"79fa67dc88433cb111bd533b51e69dfda56a08c6\"\n}\n"
+        },
+        {
+          "anchor": "catalog-1",
+          "command": "CATALOG=\"$LAB/accepted.json\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "catalog-2",
+          "command": "guavajam catalog-export --repo \"$READER\" --ref refs/remotes/origin/guavajam \\\n  --ssh-allowed-signers \"$SIGNERS\" --output \"$CATALOG\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "Wrote /tmp/tmp.wJqxzmTm0y/accepted.json for 1 publication(s) at bb76dccfb1bc65a7ea89330a4b00cebb91f1562f\n"
+        },
+        {
+          "anchor": "first-catalog",
+          "command": "cat \"$CATALOG\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "{\n  \"editions\": [\n    {\n      \"message\": \"Publish the observation\\n\",\n      \"published\": \"2026-12-04\",\n      \"revision\": \"bb76dccfb1bc65a7ea89330a4b00cebb91f1562f\",\n      \"tree\": \"79fa67dc88433cb111bd533b51e69dfda56a08c6\"\n    }\n  ],\n  \"hash_algorithm\": \"sha1\",\n  \"schema\": \"guavajam.catalog.v1\",\n  \"tip\": \"bb76dccfb1bc65a7ea89330a4b00cebb91f1562f\"\n}\n"
+        },
+        {
+          "anchor": "edit-1",
+          "command": "cd \"$WORK\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "edit-2",
+          "command": "printf '\\nThe observation was made from the shore.\\n' >> content/manuscript.md",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "revalidate-1",
+          "command": "git add content",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "revalidate-2",
+          "command": "guavajam validate-sources",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "Source policy passed: 1 tracked paths checked\n"
+        },
+        {
+          "anchor": "revision-1",
+          "command": "git commit -S -m \"Clarify the observation\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "[guavajam 574ebff] Clarify the observation\n 1 file changed, 2 insertions(+)\n"
+        },
+        {
+          "anchor": "revision-2",
+          "command": "NEXT=$(git rev-parse HEAD)",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "revision-3",
+          "command": "printf '%s\\n' \"$NEXT\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "574ebff17b58e34819fffe9f7158d56be6b9b578\n"
+        },
+        {
+          "anchor": "fetch",
+          "command": "git -C \"$READER\" fetch origin refs/heads/guavajam:refs/remotes/origin/guavajam",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "From /tmp/tmp.wJqxzmTm0y/field-notes\n   bb76dcc..574ebff  guavajam   -> origin/guavajam\n",
+          "stdout": ""
+        },
+        {
+          "anchor": "update-catalog",
+          "command": "guavajam catalog-export --repo \"$READER\" --ref refs/remotes/origin/guavajam \\\n  --ssh-allowed-signers \"$SIGNERS\" --output \"$CATALOG\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "Wrote /tmp/tmp.wJqxzmTm0y/accepted.json for 2 publication(s) at 574ebff17b58e34819fffe9f7158d56be6b9b578\n"
+        },
+        {
+          "anchor": "updated-catalog",
+          "command": "cat \"$CATALOG\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "{\n  \"editions\": [\n    {\n      \"message\": \"Publish the observation\\n\",\n      \"published\": \"2026-12-04\",\n      \"revision\": \"bb76dccfb1bc65a7ea89330a4b00cebb91f1562f\",\n      \"tree\": \"79fa67dc88433cb111bd533b51e69dfda56a08c6\"\n    },\n    {\n      \"message\": \"Clarify the observation\\n\",\n      \"published\": \"2026-12-04\",\n      \"revision\": \"574ebff17b58e34819fffe9f7158d56be6b9b578\",\n      \"tree\": \"c252da7a7deae8588a51360533be503df0f91ae6\"\n    }\n  ],\n  \"hash_algorithm\": \"sha1\",\n  \"schema\": \"guavajam.catalog.v1\",\n  \"tip\": \"574ebff17b58e34819fffe9f7158d56be6b9b578\"\n}\n"
+        },
+        {
+          "anchor": "retain-copy",
+          "command": "cp \"$CATALOG\" \"$LAB/retained-copy.json\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "anchor": "rollback",
+          "command": "guavajam catalog-export --repo \"$READER\" --ref \"$REV\" \\\n  --ssh-allowed-signers \"$SIGNERS\" --output \"$CATALOG\"",
+          "exit_code": 1,
+          "expected_exit_code": 1,
+          "stderr": "Catalog export failed: discovery: accepted revision must remain on the first-parent history\n",
+          "stdout": ""
+        },
+        {
+          "anchor": "unchanged",
+          "command": "cmp \"$CATALOG\" \"$LAB/retained-copy.json\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": ""
+        }
+      ]
+    },
+    "guide-preserve.md": {
+      "checks": [
+        {
+          "name": "recovery succeeds while source checkout is unavailable",
+          "observation": {
+            "exit_code": 0,
+            "files": {
+              "ARCHIVE.json": "0155644c13e649beb5ce7e0d37c4965bfb76b0ddbd004176f21f001b61e9da4a",
+              "source.bundle": "c12b524bf724d450dc53b22792b3a531f5d8a1199a6ab1a16c4bc0710da93ef5"
+            },
+            "revision": "574ebff17b58e34819fffe9f7158d56be6b9b578",
+            "stderr": "",
+            "stdout": "Verified source archive dependencies: 0\n"
+          },
+          "passed": true
+        }
+      ],
+      "steps": [
+        {
+          "anchor": "export",
+          "command": "read -r -p 'Source repository: ' WORK\nread -r -p 'Full accepted edition SHA: ' REV\nread -r -p 'External allowed-signers file: ' SIGNERS\nARCHIVE=$(mktemp -d)/edition-archive\n(cd \"$WORK\" && guavajam archive export --revision \"$REV\" \\\n  --directory \"$ARCHIVE\" --ssh-allowed-signers \"$SIGNERS\")",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "Verified source archive dependencies: 0\n"
+        },
+        {
+          "anchor": "check-code",
+          "command": "cd \"$(dirname \"$ARCHIVE\")\"\nguavajam archive check --revision \"$REV\" --directory \"$ARCHIVE\" \\\n  --ssh-allowed-signers \"$SIGNERS\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "Verified source archive dependencies: 0\n"
+        }
+      ]
+    },
+    "guide-publish.md": {
+      "checks": [
+        {
+          "name": "separate reader retains the two accepted editions",
+          "observation": {
+            "catalog_sha256": "88d2117df5a357ca3f17e780299679eb2754e9952725bfe1c14d651716b0105a",
+            "editions": [
+              "bb76dccfb1bc65a7ea89330a4b00cebb91f1562f",
+              "574ebff17b58e34819fffe9f7158d56be6b9b578"
+            ],
+            "publication_check": {
+              "anchors": [
+                "observation"
+              ],
+              "assets_verified": false,
+              "citation": {
+                "hash_algorithm": "sha1",
+                "manuscript": "content/manuscript.md",
+                "recommended_string": "Example Author. Field Notes. 2026-12-04.\nGit commit 574ebff17b58e34819fffe9f7158d56be6b9b578 \u00b7 content/manuscript.md",
+                "revision": "574ebff17b58e34819fffe9f7158d56be6b9b578",
+                "schema": "guavajam.source-citation.v1"
+              },
+              "citation_facts": {
+                "author": "Example Author",
+                "title": "Field Notes"
+              },
+              "document_titles": {},
+              "documents": {
+                "content/manuscript.md": [
+                  "observation"
+                ]
+              },
+              "hash_algorithm": "sha1",
+              "manuscript": "content/manuscript.md",
+              "media": [],
+              "media_verified": true,
+              "message": "Clarify the observation\n",
+              "published": "2026-12-04",
+              "revision": "574ebff17b58e34819fffe9f7158d56be6b9b578",
+              "schema": "guavajam.source-citation.v1",
+              "signer": "external-ssh-allowed-signers",
+              "tree": "c252da7a7deae8588a51360533be503df0f91ae6"
+            }
+          },
+          "passed": true
+        }
+      ],
+      "steps": [
+        {
+          "anchor": "clone",
+          "command": "read -r -p 'Publication repository or URL: ' URL\nread -r -p 'Absolute allowed-signers file: ' SIGNERS\nLAB=$(mktemp -d)\nWORK=\"$LAB/source\"\nCATALOG=\"$LAB/accepted.json\"\ngit clone --single-branch --branch guavajam --no-tags \"$URL\" \"$WORK\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "Cloning into '/tmp/tmp.h8GwVTrdNs/source'...\ndone.\n",
+          "stdout": ""
+        },
+        {
+          "anchor": "export",
+          "command": "guavajam catalog-export --repo \"$WORK\" --ref refs/remotes/origin/guavajam \\\n  --ssh-allowed-signers \"$SIGNERS\" --output \"$CATALOG\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "Wrote /tmp/tmp.h8GwVTrdNs/accepted.json for 2 publication(s) at 574ebff17b58e34819fffe9f7158d56be6b9b578\n"
+        },
+        {
+          "anchor": "refresh-example",
+          "command": "git -C \"$WORK\" fetch --no-tags origin \\\n   +refs/heads/guavajam:refs/remotes/origin/guavajam &&\nguavajam catalog-export --repo \"$WORK\" --ref refs/remotes/origin/guavajam \\\n  --ssh-allowed-signers \"$SIGNERS\" --output \"$CATALOG\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "Unchanged /tmp/tmp.h8GwVTrdNs/accepted.json for 2 publication(s) at 574ebff17b58e34819fffe9f7158d56be6b9b578\n"
+        },
+        {
+          "anchor": "verify-example",
+          "command": "REV=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))[\"editions\"][-1][\"revision\"])' \"$CATALOG\")\nguavajam publication-check --repo \"$WORK\" --revision \"$REV\" \\\n  --ssh-allowed-signers \"$SIGNERS\" --offline",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "{\n  \"anchors\": [\n    \"observation\"\n  ],\n  \"assets_verified\": false,\n  \"citation\": {\n    \"hash_algorithm\": \"sha1\",\n    \"manuscript\": \"content/manuscript.md\",\n    \"recommended_string\": \"Example Author. Field Notes. 2026-12-04.\\nGit commit 574ebff17b58e34819fffe9f7158d56be6b9b578 \u00b7 content/manuscript.md\",\n    \"revision\": \"574ebff17b58e34819fffe9f7158d56be6b9b578\",\n    \"schema\": \"guavajam.source-citation.v1\"\n  },\n  \"citation_facts\": {\n    \"author\": \"Example Author\",\n    \"title\": \"Field Notes\"\n  },\n  \"document_titles\": {},\n  \"documents\": {\n    \"content/manuscript.md\": [\n      \"observation\"\n    ]\n  },\n  \"hash_algorithm\": \"sha1\",\n  \"manuscript\": \"content/manuscript.md\",\n  \"media\": [],\n  \"media_verified\": true,\n  \"message\": \"Clarify the observation\\n\",\n  \"published\": \"2026-12-04\",\n  \"revision\": \"574ebff17b58e34819fffe9f7158d56be6b9b578\",\n  \"schema\": \"guavajam.source-citation.v1\",\n  \"signer\": \"external-ssh-allowed-signers\",\n  \"tree\": \"c252da7a7deae8588a51360533be503df0f91ae6\"\n}\n"
+        }
+      ]
+    },
+    "guide-read.md": {
+      "checks": [
+        {
+          "name": "both accepted editions appear in the generated history",
+          "observation": [
+            "bb76dccfb1bc65a7ea89330a4b00cebb91f1562f",
+            "574ebff17b58e34819fffe9f7158d56be6b9b578"
+          ],
+          "passed": true
+        },
+        {
+          "name": "latest edition contains both recorded observations",
+          "observation": "574ebff17b58e34819fffe9f7158d56be6b9b578",
+          "passed": true
+        },
+        {
+          "name": "earlier edition keeps its earlier wording",
+          "observation": "bb76dccfb1bc65a7ea89330a4b00cebb91f1562f",
+          "passed": true
+        },
+        {
+          "name": "history links and the reader search control open their selected views",
+          "observation": {
+            "history_links": [
+              "v2",
+              "v1",
+              "v2"
+            ],
+            "reader_control": "Search",
+            "search_url": "http://127.0.0.1:8000/editions/574ebff17b58e34819fffe9f7158d56be6b9b578/read/search.html"
+          },
+          "passed": true
+        },
+        {
+          "name": "search finds shore and opens the exact source passage",
+          "observation": {
+            "query": "shore",
+            "url": "http://127.0.0.1:8000/editions/574ebff17b58e34819fffe9f7158d56be6b9b578/read/index.html#observation"
+          },
+          "passed": true
+        },
+        {
+          "name": "browser search loaded the required runtime without page errors",
+          "observation": {
+            "page_errors": [],
+            "runtime": [
+              "http://127.0.0.1:8000/versions.f92ca5aec9bc42d84afb56a8189ba71c2990592cd4f63059b03d4361ab82bbb0.sqlite.gz",
+              "http://127.0.0.1:8000/versions.f92ca5aec9bc42d84afb56a8189ba71c2990592cd4f63059b03d4361ab82bbb0.sqlite.gz",
+              "http://127.0.0.1:8000/versions.f92ca5aec9bc42d84afb56a8189ba71c2990592cd4f63059b03d4361ab82bbb0.sqlite.gz",
+              "http://127.0.0.1:8000/editions/574ebff17b58e34819fffe9f7158d56be6b9b578/search/passages.d197d9c439ef9d0776b6399edb3d4a6afefd3ab85d03c5217e92b82871c0d977.sqlite.gz",
+              "http://127.0.0.1:8000/sqlite3.wasm"
+            ]
+          },
+          "passed": true
+        }
+      ],
+      "environment": {
+        "architecture": "x86-64",
+        "browser": "firefox 157.0",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "steps": [
+        {
+          "anchor": "site-example",
+          "command": "read -r -p 'Local source repository: ' WORK\nread -r -p 'External allowed-signers file: ' SIGNERS\nread -r -p 'Local publication ref: ' REF\nread -r -p 'Retained catalog file: ' CATALOG\nSITE=$(mktemp -d)/site\na-guavajam-static-website-generator site --repo \"$WORK\" --ref \"$REF\" \\\n  --output \"$SITE\" --ssh-allowed-signers \"$SIGNERS\" --previous-catalog \"$CATALOG\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "Wrote 2 edition(s).\n"
+        },
+        {
+          "anchor": "serve-command",
+          "command": "python -m http.server --bind 127.0.0.1 --directory \"$SITE\" 8000",
+          "exit_code": 0,
+          "stderr": "127.0.0.1 - - [04/Dec/2026 05:43:43] \"GET / HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:44] \"GET / HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:45] \"GET /search.js HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:45] \"GET /search-state.js HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:45] \"GET /search-prefetch.js HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:45] \"GET /search-limits.js HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:45] \"GET /versions.f92ca5aec9bc42d84afb56a8189ba71c2990592cd4f63059b03d4361ab82bbb0.sqlite.gz HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:45] \"GET /editions/574ebff17b58e34819fffe9f7158d56be6b9b578/read/index.html HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:45] \"GET /search-prefetch.js HTTP/1.1\" 304 -\n127.0.0.1 - - [04/Dec/2026 05:43:45] \"GET /search-limits.js HTTP/1.1\" 304 -\n127.0.0.1 - - [04/Dec/2026 05:43:45] \"GET /editions/bb76dccfb1bc65a7ea89330a4b00cebb91f1562f/read/index.html HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:45] \"GET /search-prefetch.js HTTP/1.1\" 304 -\n127.0.0.1 - - [04/Dec/2026 05:43:45] \"GET /search-limits.js HTTP/1.1\" 304 -\n127.0.0.1 - - [04/Dec/2026 05:43:45] \"GET /editions/574ebff17b58e34819fffe9f7158d56be6b9b578/read/index.html HTTP/1.1\" 304 -\n127.0.0.1 - - [04/Dec/2026 05:43:46] \"GET /editions/574ebff17b58e34819fffe9f7158d56be6b9b578/read/search.html HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:46] \"GET /search.js HTTP/1.1\" 304 -\n127.0.0.1 - - [04/Dec/2026 05:43:46] \"GET /search-state.js HTTP/1.1\" 304 -\n127.0.0.1 - - [04/Dec/2026 05:43:46] \"GET /search-prefetch.js HTTP/1.1\" 304 -\n127.0.0.1 - - [04/Dec/2026 05:43:46] \"GET /search-limits.js HTTP/1.1\" 304 -\n127.0.0.1 - - [04/Dec/2026 05:43:46] \"GET /editions/574ebff17b58e34819fffe9f7158d56be6b9b578/search/passages.d197d9c439ef9d0776b6399edb3d4a6afefd3ab85d03c5217e92b82871c0d977.sqlite.gz HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:46] \"GET /search-worker.js HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:46] \"GET /sqlite3.mjs HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:46] \"GET /search-limits.js HTTP/1.1\" 304 -\n127.0.0.1 - - [04/Dec/2026 05:43:46] \"GET /search-download.js HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:46] \"GET /search-prefetch.js HTTP/1.1\" 304 -\n127.0.0.1 - - [04/Dec/2026 05:43:46] \"GET /search-hash.js HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:46] \"GET /sqlite3.wasm HTTP/1.1\" 200 -\n127.0.0.1 - - [04/Dec/2026 05:43:46] \"GET /editions/574ebff17b58e34819fffe9f7158d56be6b9b578/read/index.html HTTP/1.1\" 304 -\n",
+          "stdout": "Serving HTTP on 127.0.0.1 port 8000 (http://127.0.0.1:8000/) ...\n\nKeyboard interrupt received, exiting.\n"
+        }
+      ]
+    },
+    "guide-software.md": {
+      "checks": [
+        {
+          "name": "selected source preserves runtime code and records the container packaging correction",
+          "observation": {
+            "base_tree": "e9b7fadd4ebd35fe2c23ab91b4f7263f59e44040",
+            "component": "guavajam",
+            "origin": {
+              "kind": "clean-git",
+              "revision": "56938cb6ffd227b34bf21289c4d922bab66a83a7",
+              "tools": {
+                "pandoc": "3.12.1",
+                "python": "3.12.12",
+                "uv": "0.11.24"
+              },
+              "tree": "e9b7fadd4ebd35fe2c23ab91b4f7263f59e44040"
+            },
+            "review": "Workflow fixtures, CI and developer documentation checks are added. The container now installs its Python environment at the final path so installed commands retain valid interpreter paths; the Compose and external-file exercises run those commands. Runtime source code, package definitions, dependency locks and generated native facts are unchanged.",
+            "reviewed_base": "7e8056abb2f88b895983bcd539aa61fca466723c",
+            "reviewed_changes": [
+              ".github/workflows/guided-workflows.yml",
+              "some-implementations/a-guavajam-static-website-generator/Dockerfile",
+              "tests/deployment/test_compose.py",
+              "tests/deployment/test_configuration.py",
+              "tests/repository/test_documentation_reference.py",
+              "tests/repository/test_workflow_qualification.py",
+              "tests/repository/test_workflow_search.py",
+              "tests/repository/test_workflow_session.py",
+              "tests/repository/workflow_assets.py",
+              "tests/repository/workflow_conversations.py",
+              "tests/repository/workflow_publication.py",
+              "tests/repository/workflow_reader.mjs",
+              "tests/repository/workflow_search.py",
+              "tests/repository/workflow_session.py",
+              "tools/documentation_reference.py",
+              "tools/workflow_qualification.py"
+            ],
+            "selected_revision": "2ba6730bc64a1bea2b0a9a628f614a6ad6303610",
+            "selected_tree": "32893f4759af7c5e3305dd7ca8d10e0b9d5582f1"
+          },
+          "passed": true
+        },
+        {
+          "name": "selected documentation and declarations match the selected component",
+          "observation": {
+            "distribution": {
+              "dependencies": [
+                "PyYAML==6.0.3",
+                "Pillow==13.0.0",
+                "av==19.0.2"
+              ],
+              "requires-python": ">=3.12,<3.13",
+              "scripts": {
+                "guavajam": "guavajam.cli:main"
+              },
+              "version": "0.1.0"
+            },
+            "documentation_revision": "ade7db498d365e3a21fff2ad3d59c22a1b190994",
+            "manifest_sha256": "21fadc42e8b442a5032a4fa7f20b2adef361e0c760a80beb88f2d2f52dbcdeaa",
+            "owned_files": {
+              "content/supporting/reference-command-archive.md": "584fa394beb2c6a0b5c86febdacbb8b30fd6287c218660b10dfb49f2f447cbcb",
+              "content/supporting/reference-command-asset-pin.md": "58b7fd0445bf41b876b957f9282edadb3eefdba51d4b24d0627c79fc5cac459d",
+              "content/supporting/reference-command-asset-policy.md": "1e79512be3c795fb935f9d9de1cebbe98bce7b4ef9061707e16c2443eca91c45",
+              "content/supporting/reference-command-asset-workflow.md": "1582c880be5afd8b6b6bbe8d57fdd44ad145e20836e8ee639ffbefaf10ca3d61",
+              "content/supporting/reference-command-assets-qualify.md": "6c3d257fec566600c70e268531c0e7ac0a72d3b55d4f1957dff1bd97e1daa353",
+              "content/supporting/reference-command-assets-release.md": "7bbe89d9e662d63daa59ec6d03ea9c24ad0db40468b0034c322a97ab29cf0158",
+              "content/supporting/reference-command-assets.md": "4bbcf6c4300a08b525f2445457d923570ab668ff3a809ff4da92eee53f5534fb",
+              "content/supporting/reference-command-catalog-export.md": "2fe8312b0b85f6658e71d376cebf17dcf4ac3648517a1eb9fb95a00ac9c0ec2a",
+              "content/supporting/reference-command-check-publications.md": "8af2e5ab744241c0e72f5e5fdb16af1e6c8db5a8fa7e17457f392a0d0642144a",
+              "content/supporting/reference-command-gateway.md": "a39aaae9f470a177dcbe614703dbc91e63fc94f15eb1f44a4cc0a2aceee2a2d6",
+              "content/supporting/reference-command-init.md": "819838694238a06ccb97b72f42cc3ff408c34be0d35acf1480105aa4c33cc2e2",
+              "content/supporting/reference-command-prepare-asset.md": "d9f198960d04a7b7e8ecd7bc37ce5298c83c5abed9f3b9877ff068c8958f861a",
+              "content/supporting/reference-command-publication-check.md": "5be2b24b6991677c3d21258b219c425f1841a2163f538257542dbcd3f394e04a",
+              "content/supporting/reference-command-publication-prepare.md": "53c41daec6d7ea53a2d02323aa96bbd3869e04829cd0ee7162cc8877c74066f7",
+              "content/supporting/reference-command-resources.md": "c7b181788e035d2c7cfd8d165504bdd548cfc4c9dae25cca0f3deb364c447dd6",
+              "content/supporting/reference-command-validate-sources.md": "fe279f8f49d3c88b145dec34c3b8989851c3378292d708b2589d6fa521ddb385",
+              "content/supporting/reference-command-verify-assets.md": "14ca50b9ee0221372441238b4bb9711fbce4b9ffc361db64bf70863f72a3d41b",
+              "content/supporting/reference-distributions.md": "3c869c8d0c72d78e9194914185fe2f8812f62b1dad49cb1d36d294630dca37d9",
+              "content/supporting/reference-extractor.md": "24dc52569fac0234c46b063929dcddfaaaca08ac82b84e3b1b88fb15c1f0a0ab",
+              "content/supporting/reference-generator-index.md": "d73e8f6345b16dcf762d3496943923ceb6ed54bc1cc1f6ef4fb3e4f47db15dbd",
+              "content/supporting/reference-generator-init.md": "cc25f58c8352d5467c2b1280d4536034e69b1323c9176bf76b1dc4710c214956",
+              "content/supporting/reference-generator-preview-docker.md": "3fbfbc1bb130f7f01a6dc3a86f9c89f35be72c8948312a87068e78e7865e5cdd",
+              "content/supporting/reference-generator-preview.md": "86cbfba1b49797c92793e7d289dbcdc607ce637466a48cf6284e7c4a8c4b6912",
+              "content/supporting/reference-generator-render.md": "9cffbff20fa50307f03b66c934c571899ee30bb3e1b3fb632ef2fe4fbb03a74f",
+              "content/supporting/reference-generator-site.md": "2efb05d922dedf05670166dd8aa0e8dffa04e1202ed8fc1e274ee7e123f0a360",
+              "content/supporting/reference-generator-update.md": "16d13f00bb25c6925644ed7b4396f384a8ee306d28f0a57a73c41c1bb17e3f19",
+              "content/supporting/reference-source-contract.md": "05059099aedda5cdd46953c92b1e4f34af81c8190ed645183770d3a6360fb583"
+            }
+          },
+          "passed": true
+        },
+        {
+          "name": "source route selected and prepared artifacts excluded",
+          "observation": "No EVIDENCE.json, release asset or SHA256SUMS was used for this source checkout case.",
+          "passed": true
+        },
+        {
+          "name": "observed tasks and declared interfaces inspected separately",
+          "observation": {
+            "declarations": [
+              "reference-distributions.md",
+              "reference-command-publication-check.md"
+            ],
+            "scope": "Source identity and retained declarations; no claim of suitability for other users.",
+            "workflow_examples": [
+              "guide-compose.md",
+              "guide-publish.md",
+              "guide-read.md",
+              "guide-preserve.md"
+            ]
+          },
+          "passed": true
+        }
+      ],
+      "steps": []
+    }
+  }
+}

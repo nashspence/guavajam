@@ -1,0 +1,9 @@
+{
+  "gateway_image": "sha256:5c54cc30207ab51b981671dead20cf00d8f0ae34a639ac31971cbc077d699a44",
+  "provider": "chrislusf/seaweedfs:4.53@sha256:ccad23e18639c8b98cee17e7100b95830a06077b56d8e5b006d6dcf8ec5e94a0",
+  "runner_image": "sha256:b60d9ea11e6ec329595a1b071f78c9df25ddbe54a9c3f705faaa280313da8320",
+  "software": {
+    "revision": "2ba6730bc64a1bea2b0a9a628f614a6ad6303610",
+    "tree": "32893f4759af7c5e3305dd7ca8d10e0b9d5582f1"
+  }
+}

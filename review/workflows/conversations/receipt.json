@@ -1,0 +1,128 @@
+{
+  "capture_setup": {
+    "command": [
+      "/home/runner/work/guavajam/guavajam/.venv/bin/python",
+      "/home/runner/work/guavajam/guavajam/some-implementations/a-chatgpt-conversation-archiver-browser-extension/tools/run_browser.py",
+      "--output",
+      "/home/runner/work/_temp/guavajam-workflows/conversations/captures"
+    ],
+    "exit_code": 0,
+    "scope": "built extension; real Chromium permissions and download; synthetic service responses"
+  },
+  "details": {
+    "architecture": "x86_64",
+    "git": "git version 2.56.1",
+    "os": {
+      "BUG_REPORT_URL": "https://bugs.launchpad.net/ubuntu/",
+      "HOME_URL": "https://www.ubuntu.com/",
+      "ID": "ubuntu",
+      "ID_LIKE": "debian",
+      "LOGO": "ubuntu-logo",
+      "NAME": "Ubuntu",
+      "PRETTY_NAME": "Ubuntu 24.04.5 LTS",
+      "PRIVACY_POLICY_URL": "https://www.ubuntu.com/legal/terms-and-policies/privacy-policy",
+      "SUPPORT_URL": "https://help.ubuntu.com/",
+      "UBUNTU_CODENAME": "noble",
+      "VERSION": "24.04.5 LTS (Noble Numbat)",
+      "VERSION_CODENAME": "noble",
+      "VERSION_ID": "24.04"
+    },
+    "pandoc": "pandoc 3.12.1",
+    "python": "3.12.12",
+    "shell": "GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)"
+  },
+  "environment": {
+    "architecture": "x86-64",
+    "os": "ubuntu 24.04",
+    "shell": "bash"
+  },
+  "fixture_sha256": "a4d02f5d1e6835b9deca5467af91fe7a17ff9adba0c7484fdf9a1777a879ca40",
+  "inputs": {
+    "archive_sha256": "1b97e50c5eae25d49de6c947c4d0e7689d6fea3427f74dd88fbc553b6b4b8b2d",
+    "conversation_id": "12345678-1234-1234-1234-123456789abc",
+    "current_node": "a2",
+    "earlier_tip": "a1",
+    "fixture_sha256": "fb38a5c1b10f0025a142bf33210dc5bfac03f35db3f3c48c332cc3769ca38323",
+    "native_conversations_sha256": "b7a0dcdf903d557608d6b86a2714a505953c2fa814c95b59b84c42b404a337cf"
+  },
+  "outputs": {
+    "earlier.md": "c075d63c1fd87f89fc2728ea6f1bc7ad2b051c44c6a00ef878ef1ece107df233",
+    "review.md": "98719e1467c99edfeba5d267caf7ab09a8a895223f95a4ec9462ba9fcb36de9f"
+  },
+  "passed": true,
+  "schema": "guavajam.workflow-exercise.v1",
+  "software": {
+    "revision": "2ba6730bc64a1bea2b0a9a628f614a6ad6303610",
+    "tree": "32893f4759af7c5e3305dd7ca8d10e0b9d5582f1"
+  },
+  "workflows": {
+    "guide-conversations.md": {
+      "checks": [
+        {
+          "name": "native input custody",
+          "observation": "The captured ZIP contains the exact supplied synthetic graph; its manifest hash matches conversations.json.",
+          "passed": true
+        },
+        {
+          "name": "selected branches",
+          "observation": "Default current_node a2 produced Regenerated answer; explicit tip a1 produced Original answer. Both retain the original user question, without the edited branch.",
+          "passed": true
+        },
+        {
+          "name": "review boundaries",
+          "observation": "Both new review files are mode 0600 outside Git. Assistant attribution survives; synthetic hidden context and tool output are absent. Code survives the default branch.",
+          "passed": true
+        }
+      ],
+      "exit_code": 0,
+      "recorded_at": "2026-12-04T05:44:05.571913+00:00",
+      "state": {
+        "REVIEW": "/tmp/tmp.xiQwNZIRFL"
+      },
+      "stderr": "",
+      "stdout": "",
+      "steps": [
+        {
+          "anchor": "list",
+          "command": "read -r -p 'Private archive path: ' ARCHIVE\numask 077\nREVIEW=$(mktemp -d)\nprintf '%s\\n' \"$REVIEW\"\na-chatgpt-conversation-archive-gfm-extractor \"$ARCHIVE\" --list",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "/tmp/tmp.xiQwNZIRFL\n[\"12345678-1234-1234-1234-123456789abc\", \"Synthetic capture qualification\"]\n"
+        },
+        {
+          "anchor": "extract",
+          "command": "read -r -p 'Exact conversation ID: ' ID\na-chatgpt-conversation-archive-gfm-extractor \"$ARCHIVE\" --conversation \"$ID\" \\\n  --output \"$REVIEW/review.md\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "Review required; GFM diagnostics: {\"markdown-normalized-to-gfm\": 1, \"selection-omissions\": 1}\n",
+          "stdout": ""
+        },
+        {
+          "anchor": "review-file",
+          "command": "cat \"$REVIEW/review.md\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "---\ntitle: Synthetic capture qualification\n---\n\n\n<a name=\"scope-doc-ae1908d5eef6b8c28eabe4fa8de4651e385766446731b918a3dfdaeaed5ece16\"></a>\n\nSelected user and assistant text from one branch of a ChatGPT capture/export; this document does not establish conversation completeness. Other branches, hidden messages, internal reasoning, tool traffic and attachments are omitted. Unsupported content in included messages is marked inline.\n\n<a name=\"m-0bfe935e70c321c7ca3afc75ce0d0ca2f98b5422e008bb31c00c6d7f1f1c0ad6\"></a>\n\nOriginal question: use **bold**, a table, and mathematics.\n\n<a name=\"m-2c3a4249d77070058649dbd822dcaf7957586fce428cfb2ca88b94741eda8b07\" data-guavajam-speaker=\"assistant\"></a>\n\n>\n> <a name=\"b-2c3a4249d77070058649dbd822dcaf7957586fce428cfb2ca88b94741eda8b07-9b7273a0a40b016be818f090aa1dd2cde8852672b6363cb377be093560b3cbcb-1\"></a>\n>\n> Regenerated answer. $x^2$\n>\n> <a name=\"b-2c3a4249d77070058649dbd822dcaf7957586fce428cfb2ca88b94741eda8b07-731539b4187a05a601e9f0efb9be388ca7f454adc8b523dff1bca7784cf15902-1\"></a>\n>\n> ``` python\n> print(\"fixture\")\n> ```\n\n\u2014 Unidentified AI model\n"
+        },
+        {
+          "anchor": "earlier-branch",
+          "command": "read -r -p 'Earlier branch tip: ' TIP\na-chatgpt-conversation-archive-gfm-extractor \"$ARCHIVE\" --conversation \"$ID\" \\\n  --tip \"$TIP\" --output \"$REVIEW/earlier.md\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "Review required; GFM diagnostics: {\"markdown-normalized-to-gfm\": 1, \"selection-omissions\": 1}\n",
+          "stdout": ""
+        },
+        {
+          "anchor": "earlier-review",
+          "command": "cat \"$REVIEW/earlier.md\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "---\ntitle: Synthetic capture qualification\n---\n\n\n<a name=\"scope-doc-ae1908d5eef6b8c28eabe4fa8de4651e385766446731b918a3dfdaeaed5ece16\"></a>\n\nSelected user and assistant text from one branch of a ChatGPT capture/export; this document does not establish conversation completeness. Other branches, hidden messages, internal reasoning, tool traffic and attachments are omitted. Unsupported content in included messages is marked inline.\n\n<a name=\"m-0bfe935e70c321c7ca3afc75ce0d0ca2f98b5422e008bb31c00c6d7f1f1c0ad6\"></a>\n\nOriginal question: use **bold**, a table, and mathematics.\n\n<a name=\"m-f55ff16f66f43360266b95db6f8fec01d76031054306ae4a4b380598f6cfd114\" data-guavajam-speaker=\"assistant\"></a>\n\n>\n> <a name=\"b-f55ff16f66f43360266b95db6f8fec01d76031054306ae4a4b380598f6cfd114-8ee9b5385850e9b19394f129d505f4a95d0b889182157b06c4a2626e3db65652-1\"></a>\n>\n> Original answer.\n>\n> <a name=\"b-f55ff16f66f43360266b95db6f8fec01d76031054306ae4a4b380598f6cfd114-01134d854c9cfc9adacc81e387de5b4c9bb6b984ca5765802d8135bbeac69676-1\"></a>\n>\n> | A | B |\n> | --- | --- |\n> | 1 | 2 |\n\n\u2014 Unidentified AI model\n"
+        }
+      ]
+    }
+  }
+}

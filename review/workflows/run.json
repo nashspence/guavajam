@@ -1,0 +1,13 @@
+{
+  "workflow_run": "https://github.com/nashspence/guavajam/actions/runs/47275890869",
+  "job_id": 144849418604,
+  "conclusion": "success",
+  "software": {
+    "revision": "2ba6730bc64a1bea2b0a9a628f614a6ad6303610",
+    "tree": "32893f4759af7c5e3305dd7ca8d10e0b9d5582f1"
+  },
+  "artifact_id": 15813815294,
+  "artifact_sha256": "61e9976b3703375c0b75d204ff0fc6b4640df0c37a03f1b2f8b7649a2ae2aaf7",
+  "artifact_bytes": 214940,
+  "retention": "Selected complete receipts and example input retained in Git; CI artifact was downloaded and its SHA-256 checked."
+}

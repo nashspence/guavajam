@@ -1,0 +1,45 @@
+✔ real capture extension: happy (1939.273726ms)
+ℹ {"scenario":"happy","browser":"156.0.8078.4","requests":5,"downloaded":true}
+✔ real capture extension: cookie-only (872.044124ms)
+ℹ {"scenario":"cookie-only","browser":"156.0.8078.4","requests":5,"downloaded":true}
+✔ real capture extension: omission (831.473265ms)
+ℹ {"scenario":"omission","browser":"156.0.8078.4","requests":5,"downloaded":true}
+✔ real capture extension: audit-unavailable (824.455619ms)
+ℹ {"scenario":"audit-unavailable","browser":"156.0.8078.4","requests":5,"downloaded":true}
+✔ real capture extension: unauthorized (843.661527ms)
+ℹ {"scenario":"unauthorized","browser":"156.0.8078.4","requests":3,"downloaded":false}
+✔ real capture extension: changed-branch (841.47774ms)
+ℹ {"scenario":"changed-branch","browser":"156.0.8078.4","requests":4,"downloaded":false}
+✔ real capture extension: hostile-page (879.075297ms)
+ℹ {"scenario":"hostile-page","browser":"156.0.8078.4","requests":5,"downloaded":true}
+✔ real capture extension: multiple-tabs (971.151124ms)
+ℹ {"scenario":"multiple-tabs","browser":"156.0.8078.4","requests":6,"downloaded":true}
+✔ real capture extension: challenge (849.673711ms)
+ℹ {"scenario":"challenge","browser":"156.0.8078.4","requests":3,"downloaded":false}
+✔ real capture extension: redirect (826.933433ms)
+ℹ {"scenario":"redirect","browser":"156.0.8078.4","requests":3,"downloaded":false}
+✔ real capture extension: stalled (838.287871ms)
+ℹ {"scenario":"stalled","browser":"156.0.8078.4","requests":5,"downloaded":true}
+✔ real capture extension: rate-limit (857.750781ms)
+ℹ {"scenario":"rate-limit","browser":"156.0.8078.4","requests":4,"downloaded":true}
+✔ real capture extension: navigate (1067.627624ms)
+ℹ {"scenario":"navigate","browser":"156.0.8078.4","requests":3,"downloaded":false}
+✔ real capture extension: popup-close (861.917933ms)
+ℹ {"scenario":"popup-close","browser":"156.0.8078.4","requests":5,"downloaded":true}
+✔ real capture extension: no-permission (620.860815ms)
+ℹ {"scenario":"no-permission","browser":"156.0.8078.4","requests":1,"downloaded":false}
+✔ real capture extension: revoked-permission (1072.092428ms)
+ℹ {"scenario":"revoked-permission","browser":"156.0.8078.4","requests":3,"downloaded":false}
+✔ real capture extension: local-url (850.080334ms)
+ℹ {"scenario":"local-url","browser":"156.0.8078.4","requests":1,"downloaded":false}
+✔ real capture extension: live-shape (876.664037ms)
+ℹ {"scenario":"live-shape","browser":"156.0.8078.4","requests":4,"downloaded":true}
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17263.19498
+Native archive ZIP, digest and disclosure checks passed.

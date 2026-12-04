@@ -1,0 +1,95 @@
+{
+  "browser": "firefox 157.0",
+  "checks": [
+    {
+      "name": "both accepted editions appear in the generated history",
+      "passed": true,
+      "observation": [
+        "bb76dccfb1bc65a7ea89330a4b00cebb91f1562f",
+        "574ebff17b58e34819fffe9f7158d56be6b9b578"
+      ]
+    },
+    {
+      "name": "latest edition contains both recorded observations",
+      "passed": true,
+      "observation": "574ebff17b58e34819fffe9f7158d56be6b9b578"
+    },
+    {
+      "name": "earlier edition keeps its earlier wording",
+      "passed": true,
+      "observation": "bb76dccfb1bc65a7ea89330a4b00cebb91f1562f"
+    },
+    {
+      "name": "history links and the reader search control open their selected views",
+      "passed": true,
+      "observation": {
+        "history_links": [
+          "v2",
+          "v1",
+          "v2"
+        ],
+        "reader_control": "Search",
+        "search_url": "http://127.0.0.1:8000/editions/574ebff17b58e34819fffe9f7158d56be6b9b578/read/search.html"
+      }
+    },
+    {
+      "name": "search finds shore and opens the exact source passage",
+      "passed": true,
+      "observation": {
+        "query": "shore",
+        "url": "http://127.0.0.1:8000/editions/574ebff17b58e34819fffe9f7158d56be6b9b578/read/index.html#observation"
+      }
+    },
+    {
+      "name": "browser search loaded the required runtime without page errors",
+      "passed": true,
+      "observation": {
+        "runtime": [
+          "http://127.0.0.1:8000/versions.f92ca5aec9bc42d84afb56a8189ba71c2990592cd4f63059b03d4361ab82bbb0.sqlite.gz",
+          "http://127.0.0.1:8000/versions.f92ca5aec9bc42d84afb56a8189ba71c2990592cd4f63059b03d4361ab82bbb0.sqlite.gz",
+          "http://127.0.0.1:8000/versions.f92ca5aec9bc42d84afb56a8189ba71c2990592cd4f63059b03d4361ab82bbb0.sqlite.gz",
+          "http://127.0.0.1:8000/editions/574ebff17b58e34819fffe9f7158d56be6b9b578/search/passages.d197d9c439ef9d0776b6399edb3d4a6afefd3ab85d03c5217e92b82871c0d977.sqlite.gz",
+          "http://127.0.0.1:8000/sqlite3.wasm"
+        ],
+        "page_errors": []
+      }
+    }
+  ],
+  "requests": [
+    "http://127.0.0.1:8000/",
+    "http://127.0.0.1:8000/search.js",
+    "http://127.0.0.1:8000/search-state.js",
+    "http://127.0.0.1:8000/search-prefetch.js",
+    "http://127.0.0.1:8000/search-limits.js",
+    "http://127.0.0.1:8000/versions.f92ca5aec9bc42d84afb56a8189ba71c2990592cd4f63059b03d4361ab82bbb0.sqlite.gz",
+    "http://127.0.0.1:8000/editions/574ebff17b58e34819fffe9f7158d56be6b9b578/read/index.html",
+    "http://127.0.0.1:8000/",
+    "http://127.0.0.1:8000/search.js",
+    "http://127.0.0.1:8000/search-state.js",
+    "http://127.0.0.1:8000/search-prefetch.js",
+    "http://127.0.0.1:8000/search-limits.js",
+    "http://127.0.0.1:8000/versions.f92ca5aec9bc42d84afb56a8189ba71c2990592cd4f63059b03d4361ab82bbb0.sqlite.gz",
+    "http://127.0.0.1:8000/editions/bb76dccfb1bc65a7ea89330a4b00cebb91f1562f/read/index.html",
+    "http://127.0.0.1:8000/",
+    "http://127.0.0.1:8000/search.js",
+    "http://127.0.0.1:8000/search-state.js",
+    "http://127.0.0.1:8000/search-prefetch.js",
+    "http://127.0.0.1:8000/search-limits.js",
+    "http://127.0.0.1:8000/versions.f92ca5aec9bc42d84afb56a8189ba71c2990592cd4f63059b03d4361ab82bbb0.sqlite.gz",
+    "http://127.0.0.1:8000/editions/574ebff17b58e34819fffe9f7158d56be6b9b578/read/index.html",
+    "http://127.0.0.1:8000/editions/574ebff17b58e34819fffe9f7158d56be6b9b578/read/search.html",
+    "http://127.0.0.1:8000/search.js",
+    "http://127.0.0.1:8000/search-state.js",
+    "http://127.0.0.1:8000/search-prefetch.js",
+    "http://127.0.0.1:8000/search-limits.js",
+    "http://127.0.0.1:8000/editions/574ebff17b58e34819fffe9f7158d56be6b9b578/search/passages.d197d9c439ef9d0776b6399edb3d4a6afefd3ab85d03c5217e92b82871c0d977.sqlite.gz",
+    "http://127.0.0.1:8000/search-worker.js",
+    "http://127.0.0.1:8000/sqlite3.mjs",
+    "http://127.0.0.1:8000/search-download.js",
+    "http://127.0.0.1:8000/search-limits.js",
+    "http://127.0.0.1:8000/search-hash.js",
+    "http://127.0.0.1:8000/search-prefetch.js",
+    "http://127.0.0.1:8000/sqlite3.wasm",
+    "http://127.0.0.1:8000/editions/574ebff17b58e34819fffe9f7158d56be6b9b578/read/index.html"
+  ]
+}

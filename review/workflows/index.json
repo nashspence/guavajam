@@ -1,0 +1,129 @@
+{
+  "schema": "guavajam.workflow-custody.v1",
+  "software": {
+    "revision": "2ba6730bc64a1bea2b0a9a628f614a6ad6303610",
+    "tree": "32893f4759af7c5e3305dd7ca8d10e0b9d5582f1"
+  },
+  "workflows": {
+    "guide-assets.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "host": "ubuntu 24.04",
+        "os": "debian 12",
+        "shell": "bash",
+        "storage": "seaweedfs 4.53"
+      },
+      "kind": "exercise",
+      "receipt": "assets/receipt.json",
+      "receipt_sha256": "e07cc858b9d601278b149498587304bf2f26f8ffcfad5f4a1eb1e666a27b2666",
+      "workflow": "guide-assets.md"
+    },
+    "guide-compose.md": {
+      "baseline_revision": "ade7db498d365e3a21fff2ad3d59c22a1b190994",
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "retained",
+      "source_record": "https://github.com/nashspence/guavajam/actions/runs/47118847940"
+    },
+    "guide-conversations.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "exercise",
+      "receipt": "conversations/receipt.json",
+      "receipt_sha256": "e0369a67cd34ab57f86fe75c528b7baa1d018984aca1d59ce515d97736815641",
+      "workflow": "guide-conversations.md"
+    },
+    "guide-install.md": {
+      "baseline_revision": "ade7db498d365e3a21fff2ad3d59c22a1b190994",
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "retained",
+      "source_record": "https://github.com/nashspence/guavajam/actions/runs/47118847940"
+    },
+    "guide-preserve.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "exercise",
+      "receipt": "publication/receipt.json",
+      "receipt_sha256": "aa6d617540ac1545a5d13d858bc358e066edf18402077951f98db7e83be1f47d",
+      "workflow": "guide-preserve.md"
+    },
+    "guide-publish.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "exercise",
+      "receipt": "publication/receipt.json",
+      "receipt_sha256": "aa6d617540ac1545a5d13d858bc358e066edf18402077951f98db7e83be1f47d",
+      "workflow": "guide-publish.md"
+    },
+    "guide-read.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "browser": "firefox 157.0",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "exercise",
+      "receipt": "publication/receipt.json",
+      "receipt_sha256": "aa6d617540ac1545a5d13d858bc358e066edf18402077951f98db7e83be1f47d",
+      "workflow": "guide-read.md"
+    },
+    "guide-resume.md": {
+      "baseline_revision": "ade7db498d365e3a21fff2ad3d59c22a1b190994",
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "retained",
+      "source_record": "https://github.com/nashspence/guavajam/actions/runs/47118847940"
+    },
+    "guide-search.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "exercise",
+      "receipt": "search/receipt.json",
+      "receipt_sha256": "f1d4066b1ea966bc5c5f4eaf028dec0f06d649b28539b0f469ca29e21f51fc65",
+      "workflow": "guide-search.md"
+    },
+    "guide-software.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "exercise",
+      "receipt": "publication/receipt.json",
+      "receipt_sha256": "aa6d617540ac1545a5d13d858bc358e066edf18402077951f98db7e83be1f47d",
+      "workflow": "guide-software.md"
+    },
+    "guide-tools.md": {
+      "baseline_revision": "ade7db498d365e3a21fff2ad3d59c22a1b190994",
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "retained",
+      "source_record": "https://github.com/nashspence/guavajam/actions/runs/47118847940"
+    }
+  }
+}
