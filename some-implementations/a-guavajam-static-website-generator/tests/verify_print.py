@@ -34,4 +34,15 @@ def verify(directory,fixture):
                     assert abs(page.rect.width-width)<2 and abs(page.rect.height-height)<2,path.name
                     for word in page.get_text('words'):
                         assert word[0]>=-1 and word[1]>=-1 and word[2]<=page.rect.width+1 and word[3]<=page.rect.height+1,(path.name,page.number,'clipped text')
+    # Native outside markers have no DOM box. An independent PDF engine
+    # checks their actual ink positions with enlarged, spaced text as well.
+    path=Path(directory)/'note-enlarged-A4.pdf'
+    with fitz.open(path) as document:
+        text=''.join(page.get_text() for page in document)
+        for marker in ('99.', '100.', '123456789.'):
+            assert marker in text,(path.name,'missing enlarged ordered-list marker',marker)
+        for page in document:
+            for word in page.get_text('words'):
+                assert word[0]>=-1 and word[1]>=-1 and word[2]<=page.rect.width+1 and word[3]<=page.rect.height+1,(path.name,page.number,'clipped enlarged text',word[4])
     print('Six A4/Letter PDFs retain source identity, transcript, wide-table content and bounded text.')
+    print('Enlarged-text PDF retains native ordered-list markers and bounded ink.')

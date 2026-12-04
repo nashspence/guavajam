@@ -72,6 +72,40 @@ A bounded conclusion.
 See [the declared fields](#metadata).
 """)
         (supporting / 'plain.md').write_text('---\ntitle: Plain note\n---\n\n<a id="observation"></a>\n\nAn unsectioned observation.\n')
+        with (supporting / 'plain.md').open('a') as stream:
+            for number in (1, 2, 3):
+                stream.write(f'\n<a name="step-{number}"></a>\n\n{number}. Separately citable evidence {number}.\n')
+        with (supporting / 'plain.md').open('a') as stream:
+            stream.write("""
+<a name="separate-nine"></a>
+
+9. A final one-digit item.
+
+<a name="interruption"></a>
+
+This paragraph interrupts the numbered run.
+
+<a name="separate-ten"></a>
+
+10. An independently numbered item after the interruption.
+
+<a name="dot-nine"></a>
+
+9. An item with a period delimiter.
+
+<a name="paren-ten"></a>
+
+10) An item with a different delimiter.
+
+<a name="multiple-items"></a>
+
+97. An ordinary list's first item.
+98. Its second item remains in the same list.
+
+<a name="quoted-number"></a>
+
+> 97. A quoted ordinary list.
+""")
         manuscript = self.publisher.repo / 'content/manuscript.md'
         with manuscript.open('a') as stream:
             stream.write('\n<a id="fields-reference"></a>\n## Evidence fields\n\nSee [the supporting metadata](supporting/note.md#metadata).\n')
@@ -102,6 +136,48 @@ See [the declared fields](#metadata).
             self.assertTrue((self.read / 'supporting' / link['href']).is_file())
         self.assertEqual(self.publisher.git('show', self.revision + ':content/supporting/note.md') + '\n',
                          (self.read / 'supporting/note.gfm').read_text())
+
+    def test_simple_numbered_passages_keep_independent_inline_citations(self):
+        from a_guavajam_static_website_generator.citation_routes import passage_json
+        html = (self.read / 'supporting/plain.html').read_text()
+        for number in (1, 2, 3):
+            anchor = f'step-{number}'
+            match = re.search(r'<div\b(?=[^>]*\bid="' + anchor + r'")[^>]*>.*?</div>', html, re.S)
+            self.assertIsNotNone(match)
+            tags = Tags(match[0]).tags
+            self.assertEqual('1', tags[0][1]['data-guavajam-number-width'])
+            lists = [attrs for tag, attrs in tags if tag == 'ol']
+            self.assertEqual([number], [int(attrs.get('start', '1')) for attrs in lists])
+            self.assertEqual(1, sum(tag == 'li' for tag, _ in tags))
+            self.assertEqual(1, sum(tag == 'p' for tag, _ in tags))
+            paragraph = re.search(r'<li>\s*<p>(.*?)</p>\s*</li>', match[0], re.S)
+            self.assertIsNotNone(paragraph)
+            links = [attrs for tag, attrs in Tags(paragraph[1]).tags if tag == 'a']
+            self.assertEqual(['#' + anchor, f'plain.cite/passage/{anchor}.json'],
+                             [link['href'] for link in links])
+            self.assertIn('guavajam-permalink', links[0]['class'].split())
+            self.assertIn('guavajam-passage-cite', links[1]['class'].split())
+            self.assertIn('download', links[1])
+            citation = json.loads((self.read / passage_json('supporting/plain.html', anchor)).read_text())
+            self.assertEqual(anchor, citation['anchor'])
+            self.assertEqual('content/supporting/plain.md', citation['document'])
+        self.assertEqual(self.publisher.git('show', self.revision + ':content/supporting/plain.md') + '\n',
+                         (self.read / 'supporting/plain.gfm').read_text())
+
+    def test_numbered_runs_respect_source_boundaries_and_ordinary_lists(self):
+        html = (self.read / 'supporting/plain.html').read_text()
+        for anchor, width, start, items in (
+                ('separate-nine', '1', 9, 1), ('separate-ten', '2', 10, 1),
+                ('dot-nine', '1', 9, 1), ('paren-ten', '2', 10, 1),
+                ('multiple-items', None, 97, 2), ('quoted-number', None, 97, 1)):
+            with self.subTest(anchor=anchor):
+                match = re.search(r'<div\b(?=[^>]*\bid="' + anchor + r'")[^>]*>.*?</div>', html, re.S)
+                self.assertIsNotNone(match)
+                tags = Tags(match[0]).tags
+                self.assertEqual(width, tags[0][1].get('data-guavajam-number-width'))
+                lists = [attrs for tag, attrs in tags if tag == 'ol']
+                self.assertEqual([start], [int(attrs.get('start', '1')) for attrs in lists])
+                self.assertEqual(items, sum(tag == 'li' for tag, _ in tags))
 
     def test_supporting_contents_uses_local_anchors_and_nested_outline_rows(self):
         html = (self.read / 'supporting/note.contents.html').read_text()
