@@ -1,0 +1,62 @@
+name: Minimal Ubuntu POSIX workflow experiment
+on:
+  push:
+    branches: ['review/minimal-posix-workflows']
+permissions:
+  contents: read
+jobs:
+  minimal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CODE: 'cb50a09ca979a1f5bf100dc72b711cde63d004d0'
+      IMAGE: 'ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare fixed trusted cells
+        run: |
+          git fetch --no-tags origin d8321028d9aece0b2200bde485f8e853b3566947 2967eeeb613671234b16c9d7c74fd2392085ab65
+          python3 experiments/minimal-posix/prepare.py "$RUNNER_TEMP/posix-fixtures"
+          cp experiments/minimal-posix/container.sh "$RUNNER_TEMP/posix-fixtures/"
+          mkdir "$RUNNER_TEMP/posix-record"
+          chmod -R a+rX "$RUNNER_TEMP/posix-fixtures"
+          cp "$RUNNER_TEMP/posix-fixtures/inventory.json" "$RUNNER_TEMP/posix-record/"
+      - name: Exercise minimal Ubuntu with dash
+        run: |
+          docker pull --platform linux/amd64 "$IMAGE"
+          docker image inspect "$IMAGE" > "$RUNNER_TEMP/posix-record/image.json"
+          docker run --rm --platform linux/amd64 -e CODE \
+            -v "$RUNNER_TEMP/posix-fixtures:/review:ro" \
+            -v "$RUNNER_TEMP/posix-record:/record" "$IMAGE" \
+            /bin/sh /review/container.sh
+      - name: Check complete execution evidence
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'posix-record'
+          rows=[]
+          for row in json.loads((root/'inventory.json').read_text()):
+              name=row['id']
+              status=int((root/(name+'.status')).read_text())
+              assert status == row['expected'], row
+              for suffix in ('.sh','.stdout','.stderr','.stdin'):
+                  assert (root/(name+suffix)).is_file(), (name,suffix)
+              rows.append(dict(row,status=status))
+          assert len(rows)==149, len(rows)
+          assert json.loads((root/'isolation.json').read_text())['exit_code']==0
+          print('POSIX_PASS', len(rows), 'recorded entries; rollback and isolated recovery verified')
+          (root/'summary.json').write_text(json.dumps({'passed':True,'software':os.environ['CODE'],'image':os.environ['IMAGE'],'shell':(root/'shell').read_text().strip(),'rows':rows},indent=2)+'\n')
+          PY
+      - name: Retain exact experiment receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: minimal-posix-workflow-records
+          path: |
+            ${{ runner.temp }}/posix-record
+          if-no-files-found: warn
+          retention-days: 30
