@@ -1,21 +1,25 @@
 ---
 title: "Website generation and search"
-abstract: "Turn a verified local history into a reader, then understand discovery across works and private preview boundaries."
+abstract: "Build a site for the example publication, read its two editions and find a passage through browser search."
 metadata:
   type: guided workflow
   component: "a-guavajam-static-website-generator"
   basis: authored
+  os: ubuntu 24.04
+  architecture: x86-64
+  shell: bash
+  browser: firefox 157.0
 ---
 
 <a name="metadata"></a>
 
 <a name="start"></a>
 
-Make a reading site from a publication you have already checked. Start with the local source copy, external signer policy and retained catalog from [Checking a publication](guide-publish.md). You will finish with a generated site and know how to find its source documents and passages. The site presents the accepted history; it does not choose a new publisher for you.
+Make a reading site for the two editions from [Checking a publication](guide-publish.md). Use its local source copy, external signer policy and retained catalog. You will read both editions and search for a passage in the later one.
 
 <a name="setup"></a>
 
-Begin with the website generator installed through [Optional tools](guide-tools.md). For the interactive filters used below, complete [Browser search setup](guide-search.md), then return to the site-generation step below. If you already prepared search in this shell, keep its settings and continue. You need the complete local Git history and access to any referenced public assets. Supply the absolute paths of your source copy, external signer policy and retained catalog. For the *ref*, the name selecting a Git history, use `refs/remotes/origin/guavajam` from the reader workflow, or deliberately choose the actual complete local publication history. The commands create a new output directory outside the source repository.
+Install the generator through [Optional tools](guide-tools.md) and complete [Browser search setup](guide-search.md). Keep that shell open with its search settings. Supply the reader workflow's `WORK`, `SIGNERS` and `CATALOG` paths when prompted. For the *ref*, the name selecting a Git history, enter `refs/remotes/origin/guavajam`. The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json) includes the commands and browser actions below.
 
 <a name="site-example"></a>
 
@@ -31,7 +35,7 @@ a-guavajam-static-website-generator site --repo "$WORK" --ref "$REF" \
 
 <a name="site-detail"></a>
 
-After a successful run, keep the `SITE` path and open the site using the next step. The generator checks the selected history against your retained catalog, then builds the reading view. A new output directory alone cannot tell it what you previously accepted. Building the source view does not check delivery of external files. A single exact revision uses [render](reference-generator-render.md); [site](reference-generator-site.md) generates work history, while [update](reference-generator-update.md) manages successive verified generations and caches. These are native references, not alternative authorities. The [reader representation contract](contract-views.md) explains the citation and source routes.
+The recorded command returned exit code `0` and printed `Wrote 2 edition(s).` Keep the `SITE` path. The generator checks the history against your retained catalog, then builds the reading view. The [site command](reference-generator-site.md) describes this operation; [Reader representation](contract-views.md) explains its source and citation links. [Render](reference-generator-render.md) and [update](reference-generator-update.md) describe related interfaces.
 
 <a name="serve"></a>
 
@@ -49,15 +53,15 @@ python -m http.server --bind 127.0.0.1 --directory "$SITE" 8000
 
 <a name="serve-result"></a>
 
-Keep that command running and open `http://127.0.0.1:8000/` in your browser. Follow a document link, then try its search. The terminal shows requests as you browse. If port 8000 is already in use, choose another available port and use that same number in the browser address. Press Ctrl+C in the terminal when you finish. Opening the HTML file directly remains useful for ordinary links and reading, but does not establish a working search session.
+Keep the server running and open `http://127.0.0.1:8000/` in the browser named in this workflow's metadata. The history lists two editions. Open the later edition: it contains both “The tide was low.” and “The observation was made from the shore.” Open the earlier edition and check that the second sentence is absent. The terminal shows the browser's requests. If port 8000 is occupied, stop and free it before continuing this recorded path.
 
 <a name="collections"></a>
 
-## Discover several works
+## Related collection formats
 
 <a name="index-detail"></a>
 
-For a collection, list public repository URLs in index.yaml and independently configured per-repository signer policies in trust.yaml. The index is a directory, not publisher authority. Use [native index initialization](reference-generator-init.md) to create an optional administrative repository or [index](reference-generator-index.md) with those existing files and a managed output. Follow [Collections and feeds](contract-index.md) for exact formats and retained checkpoints; [Deployment](contract-deployment.md) for optional service and Pages contexts.
+This example contains one work. [Collections and feeds](contract-index.md), [index initialization](reference-generator-init.md), [index](reference-generator-index.md) and [Deployment](contract-deployment.md) describe the separate interfaces for collections and hosted sites.
 
 <a name="search"></a>
 
@@ -65,12 +69,12 @@ For a collection, list public repository URLs in index.yaml and independently co
 
 <a name="search-detail"></a>
 
-Choose the scope that fits your question: works, editions, documents or passages. For this software documentation, use the document `type` field to find a `guided workflow` or a `contract element`. The `component` field identifies the responsible software; `basis` distinguishes `authored` text from `generated` declarations. Open the matching document and follow its passage links. These fields help you find the evidence; they do not verify its truth. [Discovery and search](contract-search.md) explains how the search records are derived.
+Return to the later edition, open its passage search and search for `shore`. The recorded search found one passage. Open the result and check that it leads to the sentence in that exact edition. [Discovery and search](contract-search.md) explains the search scopes and metadata filters. This small example has only its manuscript; the software documentation's document types and compatibility fields belong to its own source.
 
 <a name="preview"></a>
 
-## Review without publication
+## Finish the session
 
 <a name="preview-detail"></a>
 
-For a private committed draft rather than accepted history, use [native preview](reference-generator-preview.md) with the explicit local ref and a new destination; [Docker preview](reference-generator-preview-docker.md) requires a reviewed digest-pinned image. Private assets require separately scoped read-only storage and isolated authenticated access. Preview remains a draft view. When you finish, retain the catalog beside the source and use it for later updates. This site example explains the workflow; it is not a newly recorded browser or hosting-provider session.
+Press Ctrl+C in the terminal running the server. The recorded server printed `Keyboard interrupt received, exiting.` and returned exit code `0`. Keep the catalog with the source copy for later checks. [Native preview](reference-generator-preview.md) and [Docker preview](reference-generator-preview-docker.md) describe the separate interfaces for unpublished drafts.

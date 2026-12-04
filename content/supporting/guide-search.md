@@ -5,6 +5,9 @@ metadata:
   type: guided workflow
   component: a-guavajam-static-website-generator
   basis: authored
+  os: ubuntu 24.04
+  architecture: x86-64
+  shell: bash
 ---
 
 <a name="metadata"></a>
@@ -19,7 +22,7 @@ Start in the checked tool shell from [Optional tools](guide-tools.md), with the 
 
 <a name="observations"></a>
 
-The [recorded setup experiment](https://github.com/nashspence/guavajam/blob/bbc74312a7bc0a6d64f3d2e3d25d342c27f3f6d1/review/documentation/search_setup_receipt.json) used Debian 13 on x86-64 with the selected Python, uv, Pandoc and mise versions already available. It began with no Node installation in its separate mise directory and no JavaScript packages in the checkout. The observations below cover this optional setup, not a new Ubuntu installation. Run one invocation at a time and stop on unexpected errors. *stdout* is normal command output; *stderr* often carries progress and diagnostics. An *exit code* of `0` reports success. Angle brackets replace varying paths and elapsed times; `...` marks omitted output.
+The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json) begins with the selected Python, uv, Pandoc and mise versions available, no Node installation in its separate mise directory, and no JavaScript packages in the checkout. Run one invocation at a time and stop on unexpected errors. *stdout* is normal command output; *stderr* often carries progress and diagnostics. An *exit code* of `0` reports success. Angle brackets replace varying paths and elapsed times; `...` marks omitted output.
 
 <a name="node-tools"></a>
 
@@ -35,7 +38,7 @@ The [recorded setup experiment](https://github.com/nashspence/guavajam/blob/bbc7
    cd "$SOFTWARE"
    ```
 
-   Expect exit code `0` with no stdout or stderr ([recorded setup](https://github.com/nashspence/guavajam/blob/bbc74312a7bc0a6d64f3d2e3d25d342c27f3f6d1/review/documentation/search_setup_receipt.json)):
+   Expect exit code `0` with no stdout or stderr ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
 
    > *[No terminal output.]*
 
@@ -49,7 +52,7 @@ The [recorded setup experiment](https://github.com/nashspence/guavajam/blob/bbc7
    MISE_DISABLE_TOOLS= mise install node
    ```
 
-   Expect exit code `0` with a stderr excerpt like this ([recorded setup](https://github.com/nashspence/guavajam/blob/bbc74312a7bc0a6d64f3d2e3d25d342c27f3f6d1/review/documentation/search_setup_receipt.json)):
+   Expect exit code `0` with a stderr excerpt like this ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
 
    > ```text
    > ...
@@ -73,7 +76,7 @@ The [recorded setup experiment](https://github.com/nashspence/guavajam/blob/bbc7
    MISE_DISABLE_TOOLS= mise exec -- node --version
    ```
 
-   Expect exit code `0` with this stdout ([recorded setup](https://github.com/nashspence/guavajam/blob/bbc74312a7bc0a6d64f3d2e3d25d342c27f3f6d1/review/documentation/search_setup_receipt.json)):
+   Expect exit code `0` with this stdout ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
 
    > ```text
    > v24.10.0
@@ -94,7 +97,7 @@ The [recorded setup experiment](https://github.com/nashspence/guavajam/blob/bbc7
    MISE_DISABLE_TOOLS= mise exec -- npm ci --omit=dev --ignore-scripts --no-audit --no-fund
    ```
 
-   Expect exit code `0` with stdout like this ([recorded setup](https://github.com/nashspence/guavajam/blob/bbc74312a7bc0a6d64f3d2e3d25d342c27f3f6d1/review/documentation/search_setup_receipt.json)):
+   Expect exit code `0` with stdout like this ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
 
    > ```text
    > added 2 packages in <elapsed time>
@@ -121,7 +124,7 @@ The [recorded setup experiment](https://github.com/nashspence/guavajam/blob/bbc7
    export GUAVAJAM_SQLITE_WASM_DIR="$SOFTWARE/node_modules/@sqlite.org/sqlite-wasm/dist"
    ```
 
-   Expect exit code `0` with no stdout or stderr ([recorded setup](https://github.com/nashspence/guavajam/blob/bbc74312a7bc0a6d64f3d2e3d25d342c27f3f6d1/review/documentation/search_setup_receipt.json)):
+   Expect exit code `0` with no stdout or stderr ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
 
    > *[No terminal output.]*
 
@@ -140,7 +143,7 @@ The [recorded setup experiment](https://github.com/nashspence/guavajam/blob/bbc7
    ls "$GUAVAJAM_SQLITE_WASM_DIR/index.mjs" "$GUAVAJAM_SQLITE_WASM_DIR/sqlite3.wasm"
    ```
 
-   Expect exit code `0` with stdout like this ([recorded setup](https://github.com/nashspence/guavajam/blob/bbc74312a7bc0a6d64f3d2e3d25d342c27f3f6d1/review/documentation/search_setup_receipt.json)):
+   Expect exit code `0` with stdout like this ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
 
    > ```text
    > <SOFTWARE>/node_modules/@sqlite.org/sqlite-wasm/dist/index.mjs
@@ -162,7 +165,7 @@ The [recorded setup experiment](https://github.com/nashspence/guavajam/blob/bbc7
    export GUAVAJAM_REQUIRE_SEARCH=1
    ```
 
-   Expect exit code `0` with no stdout or stderr ([recorded setup](https://github.com/nashspence/guavajam/blob/bbc74312a7bc0a6d64f3d2e3d25d342c27f3f6d1/review/documentation/search_setup_receipt.json)):
+   Expect exit code `0` with no stdout or stderr ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
 
    > *[No terminal output.]*
 
@@ -177,7 +180,7 @@ The [recorded setup experiment](https://github.com/nashspence/guavajam/blob/bbc7
 
 <a name="continue"></a>
 
-Keep this shell open. Once you have the publication and trust inputs described at the [start of Website generation and search](guide-read.md#start), continue at its [site-generation step](guide-read.md#site-example). Generate a new site with these settings, serve it through HTTP as that workflow describes, then try a search and a metadata filter. The generator copies the selected runtime into the generated site; readers do not need your local Node installation. The [search contract](contract-search.md) explains the scopes and literal metadata fields.
+Keep this shell open. Once you have the publication and trust inputs described at the [start of Website generation and search](guide-read.md#start), continue at its [site-generation step](guide-read.md#site-example). Generate a new site with these settings, serve it through HTTP as that workflow describes, then try a search. The generator copies the selected runtime into the generated site; readers do not need your local Node installation. The [search contract](contract-search.md) explains the scopes and literal metadata fields.
 
 <a name="return"></a>
 

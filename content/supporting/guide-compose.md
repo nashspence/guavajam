@@ -5,6 +5,9 @@ metadata:
   type: guided workflow
   component: guavajam
   basis: authored
+  os: ubuntu 24.04
+  architecture: x86-64
+  shell: bash
 ---
 
 <a name="metadata"></a>
@@ -1044,4 +1047,4 @@ Keep `LAB` and the displayed paths and commit IDs while you inspect this example
 
 <a name="continue"></a>
 
-Next: [follow a real publication](guide-publish.md), [add external assets](guide-assets.md), or [preserve an edition](guide-preserve.md). See [publication history](contract-publication.md) and [software and releases](guide-software.md).
+Next: [Checking a publication](guide-publish.md), [add external assets](guide-assets.md), or [preserve an edition](guide-preserve.md). See [publication history](contract-publication.md) and [software and releases](guide-software.md).

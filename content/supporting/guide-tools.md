@@ -5,6 +5,9 @@ metadata:
   type: guided workflow
   component: ["guavajam", "a-guavajam-static-website-generator", "a-chatgpt-conversation-archive-gfm-extractor", "a-chatgpt-conversation-archiver-browser-extension"]
   basis: authored
+  os: ubuntu 24.04
+  architecture: x86-64
+  shell: bash
 ---
 
 <a name="metadata"></a>

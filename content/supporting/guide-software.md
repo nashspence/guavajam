@@ -1,17 +1,20 @@
 ---
 title: Software and evidence
-abstract: Select an exact software revision, match it to its documentation, and inspect what the retained evidence establishes.
+abstract: Follow one source-selection example and check its relationship to the retained documentation.
 metadata:
   type: guided workflow
   component: ["guavajam", "a-guavajam-static-website-generator", "a-chatgpt-conversation-archiver-browser-extension", "a-chatgpt-conversation-archive-gfm-extractor"]
   basis: authored
+  os: ubuntu 24.04
+  architecture: x86-64
+  shell: bash
 ---
 
 <a name="metadata"></a>
 
 <a name="start"></a>
 
-Before installing software, decide which exact source or prepared files you mean to use and which documentation applies to them. You will leave this workflow with a recorded software identity, an identified documentation edition and a clear account of what the available evidence covers. If you cannot establish those, pause before running the software.
+Follow one source-selection example before installing the software. The example selects the core GuavaJam package from an exact source revision and checks which documentation describes it. The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json) retains the selected identities, file checks and conclusions.
 
 <a name="choose"></a>
 
@@ -19,15 +22,15 @@ Before installing software, decide which exact source or prepared files you mean
 
 <a name="identity"></a>
 
-1. Use the [distribution declarations](reference-distributions.md#versions) to identify the component you need and its required runtime. The core, website generator, browser archiver and conversation extractor are separate distributions. Record the exact component name; a shared version number does not make their tasks or permissions the same.
+1. Open the [distribution declarations](reference-distributions.md#versions) and find `guavajam`. This is the core package used in the example. Its Python requirement is `>=3.12,<3.13`. The website generator, browser archiver and conversation extractor are separate distributions; a shared version number does not make their tasks or permissions the same.
 
 <a name="select-revision"></a>
 
-2. Choose the exact source revision. A *commit ID* is the identifier for one saved Git revision. For prepared distribution files, obtain their retained `EVIDENCE.json` and use its `software.revision`. If you are examining the source behind this work, the [reference manifest](https://github.com/nashspence/guavajam/blob/530222981b600c7a7894acc335b8e75ddc4d2cfa/content/guavajam-reference.json) records that source as `origin.revision`. Review how you obtained the evidence and the source itself. A copied identifier or a metadata label does not make software trustworthy.
+2. Open the [selected software revision](https://github.com/nashspence/guavajam/tree/2ba6730bc64a1bea2b0a9a628f614a6ad6303610). A *commit ID* identifies one saved Git revision. Retain its full ID if you choose to install this example's software. Read the source and consider how you obtained it; an identifier alone does not make software trustworthy.
 
 <a name="files"></a>
 
-3. For prepared files, retain their names and compare their SHA-256 values with the supplied artifact records and `SHA256SUMS`. A *checksum* is a value calculated from a file’s bytes; a matching checksum helps detect a changed copy. It does not establish who supplied the expected value. Obtain that value through a source you trust. Prepared files are not necessarily an issued software release; the [release contract](contract-release.md#release) explains the distinction.
+3. Keep the [selected documentation edition](https://github.com/nashspence/guavajam/tree/ade7db498d365e3a21fff2ad3d59c22a1b190994) with that choice. The software and documentation have different commit IDs because they identify different source trees. This example uses a source checkout. [Release evidence](contract-release.md#release) describes the separate records for prepared distribution files.
 
 <a name="documentation"></a>
 
@@ -35,11 +38,11 @@ Before installing software, decide which exact source or prepared files you mean
 
 <a name="edition"></a>
 
-4. For prepared files, find `documentation.edition` in the evidence and open that exact documentation edition. Its commit ID differs from `software.revision`: one identifies the writing and the other identifies the software. Keep the original association even if newer documentation later appears. Use [Checking a publication](guide-publish.md) when you need to establish accepted history from an independently chosen publisher key.
+4. Open that edition's [reference manifest](https://github.com/nashspence/guavajam/blob/ade7db498d365e3a21fff2ad3d59c22a1b190994/content/guavajam-reference.json). The `origin` fields identify the software used to generate its declarations. The selected software adds workflow checks and corrects the container's installation path so its installed commands can run. The record lists those changes and checks that the program source, package definitions, saved dependency versions and generated declarations remain unchanged. It also checks the bytes of all 27 generated documents.
 
 <a name="applicability"></a>
 
-5. Read the scope and applicability evidence. *Origin* means where the generated reference came from; *applicability* means why it still describes the selected software. These may name different revisions. A later revision needs matching declared facts, relevant behavior checks and an explicit review when its software tree differs. A matching command list alone cannot show that all behavior is unchanged. Check the retained review and test evidence for the tasks that matter to you; the [release contract](contract-release.md#origin) gives the rules.
+5. Read the scope of the evidence. *Origin* means where the generated reference came from; *applicability* means why it describes the selected software. Here the software trees differ, so the record includes the comparison and a review of the changes. The [earlier verification run](https://github.com/nashspence/guavajam/actions/runs/47222778475) covers the retained runtime; the linked workflow records exercise the selected revision. Read the results for the tasks you are considering. Passing tests do not establish that the software is a good fit for you. The [release contract](contract-release.md#origin) gives the applicability rules.
 
 <a name="basis"></a>
 
@@ -47,11 +50,11 @@ Before installing software, decide which exact source or prepared files you mean
 
 <a name="authorities"></a>
 
-6. Follow a `guided workflow` for a task and open its linked `contract element` when you need exact details. These are the two `type` values used by this software documentation. A document with `basis: generated` contains declarations extracted from the software’s own definitions, such as accepted command arguments. Within that scope, those declarations take precedence over an authored example. `basis: authored` identifies written explanation, including workflow guidance and behavioral contracts. The `version` field names a component version where one applies; the manifest gives the exact source identity. Neither basis label proves that a promise is true. The implementation and its executable tests supply evidence about behavior.
+6. Compare [Example publication](guide-compose.md) with the [publication-check declaration](reference-command-publication-check.md). The workflow records a completed use of the software. The contract element describes the accepted command arguments. Their `type` fields identify those roles; `basis: authored` identifies written guidance, while `basis: generated` identifies declarations extracted from the software. Neither label proves the contents true. The `version` field names a component version where one applies; the manifest supplies the exact source identity.
 
 <a name="custody"></a>
 
-The reference checker compares the complete generated file set with trusted software, including the recorded file bytes. Release qualification also checks the selected documentation’s accepted history. These checks have narrower purposes than deciding whether the software is suitable for your work. Keep your own requirements and observations beside the supplied evidence.
+Keep the selected software ID, documentation ID and evidence together. [Checking a publication](guide-publish.md) exercises signature and history checks with an independently chosen example key. Those checks answer a different question from whether the software is suitable for your work.
 
 <a name="operation"></a>
 
