@@ -192,17 +192,24 @@ def exercise(output, documentation, browser):
         'tests/repository/workflow_reader.mjs', 'tests/repository/workflow_search.py',
         'tests/repository/workflow_session.py', 'tests/deployment/test_configuration.py',
         'tests/deployment/test_compose.py',
-        'some-implementations/a-guavajam-static-website-generator/Dockerfile'}
+        'some-implementations/a-guavajam-static-website-generator/Dockerfile',
+        'tests/repository/test_artifact_documentation.py',
+        'some-implementations/a-guavajam-static-website-generator/tests/test_document_tools.py',
+        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/styles/reading.css',
+        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/styles/catalog.css',
+        'some-implementations/a-guavajam-static-website-generator/tests/browser_fixture.py',
+        'some-implementations/a-guavajam-static-website-generator/tests/test_browser.mjs',
+        'some-implementations/a-guavajam-static-website-generator/tests/test_catalog_browser.mjs'}
     assert set(changed) <= qualification_files, 'Review software changes outside the qualified change set'
     assert manifest['facts'] == reference.native_facts()
     owned = {path: digest(documentation / path) for path in manifest['files']}
     assert owned == manifest['files']
     receipt['workflows']['guide-software.md'] = {'steps': [], 'checks': [
-        check('selected source preserves runtime code and records the container packaging correction',
+        check('selected source records reviewed qualification, container and presentation changes',
               {'component': 'guavajam', 'selected_revision': chosen, 'selected_tree': selected_tree,
                'reviewed_base': reviewed_base, 'base_tree': base_tree, 'origin': manifest['origin'],
                'reviewed_changes': changed,
-               'review': 'Workflow fixtures, CI and developer documentation checks are added. The container now installs its Python environment at the final path so installed commands retain valid interpreter paths; the Compose and external-file exercises run those commands. Runtime source code, package definitions, dependency locks and generated native facts are unchanged.'}),
+               'review': 'Workflow fixtures, CI and developer documentation checks are added. The container installs its Python environment at the final path so installed commands retain valid interpreter paths; the Compose and external-file exercises run those commands. The optional generator shares a responsive reading inset across native lists, code blocks, quotation/citation rails, metadata and contents; its browser checks cover the resulting geometry, markers, source whitespace and print behavior. Core runtime source, package definitions, dependency locks and generated native facts are unchanged.'}),
         check('selected documentation and declarations match the selected component',
               {'documentation_revision': command('git', 'rev-parse', 'HEAD', cwd=documentation),
                'manifest_sha256': digest(documentation / reference.MANIFEST),

@@ -169,7 +169,7 @@ def block(anchor, text):
 
 
 def document(title, abstract, body, *, component, version=None):
-    metadata = [('type', 'contract element'), ('component', component)]
+    metadata = [('type', 'spec'), ('component', component)]
     if version is not None:
         metadata.append(('version', version))
     metadata.append(('basis', 'generated'))
@@ -383,18 +383,18 @@ def check_document_metadata(root, paths, generated, *, require_workflow_compatib
             raise ValueError('documentation metadata labels must be lowercase: ' + path.as_posix())
         metadata = dict(fields)
         kind = metadata.get('type')
-        if kind not in ('guided workflow', 'contract element'):
+        if kind not in ('workflow', 'spec'):
             raise ValueError('incorrect documentation type: ' + path.as_posix())
         expected = 'generated' if path.as_posix() in generated else 'authored'
         if metadata.get('basis') != expected:
             raise ValueError('incorrect documentation basis: ' + path.as_posix())
-        if expected == 'generated' and kind != 'contract element':
-            raise ValueError('generated documentation must be a contract element: ' + path.as_posix())
+        if expected == 'generated' and kind != 'spec':
+            raise ValueError('generated documentation must be a spec: ' + path.as_posix())
         components = metadata.get('component')
         components = components if isinstance(components, list) else [components]
         if not components or any(component not in PROJECTS for component in components):
             raise ValueError('incorrect documentation component: ' + path.as_posix())
-        if kind == 'guided workflow' and require_workflow_compatibility:
+        if kind == 'workflow' and require_workflow_compatibility:
             check_workflow_compatibility(metadata, path)
         document_types[path] = kind
     return document_types
@@ -452,13 +452,13 @@ def check_reading_graph(root, paths, document_types):
             destination = (root / path.parent / unquote(uri.path)).resolve().relative_to(root)
             if destination in documents:
                 links[path].add(destination)
-    workflows = {path for path, kind in document_types.items() if kind == 'guided workflow'}
-    contracts = {path for path, kind in document_types.items() if kind == 'contract element'}
+    workflows = {path for path, kind in document_types.items() if kind == 'workflow'}
+    contracts = {path for path, kind in document_types.items() if kind == 'spec'}
     if not workflows:
-        raise ValueError('documentation needs a guided workflow')
+        raise ValueError('documentation needs a workflow')
     missing = workflows - links[manuscript]
     if missing:
-        raise ValueError('guided workflows missing from manuscript: ' + ', '.join(map(str, sorted(missing))))
+        raise ValueError('workflows missing from manuscript: ' + ', '.join(map(str, sorted(missing))))
     seen, pending = set(), list(workflows)
     while pending:
         path = pending.pop()
@@ -469,7 +469,7 @@ def check_reading_graph(root, paths, document_types):
         # workflow context. Supporting cross-links can lead to deeper detail.
         pending.extend(links[path] - seen - {manuscript})
     if missing := contracts - seen:
-        raise ValueError('contract elements unreachable from guided workflows: ' +
+        raise ValueError('specs unreachable from workflows: ' +
                          ', '.join(map(str, sorted(missing))))
 
 

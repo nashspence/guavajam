@@ -68,6 +68,13 @@ def command_cells(ast, anchors):
     return cells
 
 
+def retained_labels(source):
+    """Convert only the original editorial captions; leave commands and quotations intact."""
+    return re.sub(r'(?m)^( +)Expect ', r'\1Observed ', source).replace(
+        'after entering your value', 'after the selected value was entered').replace(
+        'Enter the requested value.]*', 'The selected value was entered.]*')
+
+
 def retained_payload(ast, anchors):
     turns = []
     for anchor, index in sorted(anchors.items(), key=lambda item: item[1]):
@@ -77,7 +84,7 @@ def retained_payload(ast, anchors):
         if not commands:
             continue
         expectations = [node for node in walk(block)
-                        if node['t'] == 'Para' and plain_text(node['c']).startswith('Expect ')]
+                        if node['t'] == 'Para' and plain_text(node['c']).startswith(('Expect ', 'Observed '))]
         observations = [node for node in walk(block) if node['t'] == 'BlockQuote']
         if block['t'] != 'OrderedList' or len(commands) != 1 or not expectations or not observations:
             raise ValueError('retained command lacks its original expectation or observation: ' + anchor)
@@ -98,7 +105,8 @@ def check_retained(name, case, ast, anchors):
     source = baseline_source(name)
     baseline = retained_payload(*parse_gfm_record(source))
     current = retained_payload(ast, anchors)
-    if len(baseline['turns']) != RETAINED_TURNS[name] or current != baseline:
+    revised = retained_payload(*parse_gfm_record(retained_labels(source)))
+    if len(baseline['turns']) != RETAINED_TURNS[name] or current not in (baseline, revised):
         raise ValueError('retained commands, expectations or quotations changed: ' + name)
     return {'kind': 'retained', 'baseline_revision': RETAINED_BASELINE,
             'baseline_document_sha256': digest(source.encode()), 'source_record': RETAINED_RECORD,
@@ -165,11 +173,11 @@ def check_workflows(documentation, index_path):
     for path in sorted((documentation / 'content/supporting').glob('*.md')):
         _, fields, _ = split_frontmatter(path.read_text())
         metadata = dict(fields)
-        if metadata.get('type') == 'guided workflow':
+        if metadata.get('type') == 'workflow':
             reference.check_workflow_compatibility(metadata, path.relative_to(documentation))
             documents[path.name] = (path, metadata)
     if not documents or set(index['workflows']) != set(documents):
-        raise ValueError('custody index must cover every guided workflow exactly once')
+        raise ValueError('custody index must cover every workflow exactly once')
     results = {}
     for name, (path, metadata) in documents.items():
         case = index['workflows'][name]
@@ -204,7 +212,7 @@ def main(argv=None):
             stream.write(reference.encoded(report))
     except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         parser.exit(1, 'Workflow qualification failed: ' + str(exc) + '\n')
-    print('Workflow custody: ' + str(len(report['workflows'])) + ' guided workflows passed')
+    print('Workflow custody: ' + str(len(report['workflows'])) + ' workflows passed')
 
 
 if __name__ == '__main__':
