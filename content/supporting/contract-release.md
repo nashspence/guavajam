@@ -2,7 +2,7 @@
 title: "Release evidence and version applicability"
 abstract: "Keep software versions, format versions, generation provenance and accepted documentation editions distinct."
 metadata:
-  type: contract element
+  type: spec
   component: ["guavajam","a-guavajam-static-website-generator","a-chatgpt-conversation-archive-gfm-extractor","a-chatgpt-conversation-archiver-browser-extension"]
   basis: authored
 ---
@@ -19,7 +19,7 @@ metadata:
 
 <a name="distinction"></a>
 
-The coordinated software version comes from project metadata. A format identifier ending in v1 names a record contract, not software version 1. An edition is a full Git commit SHA, not the software version or its ordinal in a displayed history. The native [distribution reference](reference-distributions.md#versions) records the currently declared version.
+The coordinated software version comes from project metadata. A format identifier ending in v1 names a record format, not software version 1. An edition is a full Git commit SHA, not the software version or its ordinal in a displayed history. The native [distribution reference](reference-distributions.md#versions) records the currently declared version.
 
 <a name="origin"></a>
 
@@ -43,7 +43,7 @@ An editorial clarification may create a new documentation edition without rebuil
 
 <a name="boundary"></a>
 
-The current pre-v1 workspace has coordinated distribution versions. Document supported contracts deliberately; do not turn every importable Python helper or derived cache field into a compatibility promise. Regeneration and passing tests cannot by themselves authorize a changed public commitment. Every distribution prepared by this repository, including the independently distributed browser archiver, requires an exact accepted documentation edition and external publisher trust. The evidence identifies the covered components; this release qualification creates no runtime dependency between implementations.
+The current pre-v1 workspace has coordinated distribution versions. The specs distinguish supported interfaces from internal Python helpers and derived cache fields. Regeneration and passing tests alone do not establish that a change to a specified interface accords with the author's intent. Every distribution prepared by this repository, including the independently distributed browser archiver, requires an exact accepted documentation edition and external publisher trust. The evidence identifies the covered components; this release qualification creates no runtime dependency between implementations.
 
 <a name="owners"></a>
 

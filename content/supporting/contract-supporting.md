@@ -2,7 +2,7 @@
 title: "Supporting document format"
 abstract: "The title, abstract, literal metadata, stable block anchors and same-edition references of supporting GFM."
 metadata:
-  type: contract element
+  type: spec
   component: "guavajam"
   basis: authored
 ---
@@ -45,11 +45,11 @@ The first explicit unannotated anchor identifies the metadata block when fields 
 
 <a name="software-convention"></a>
 
-For this software work, each supporting document declares lowercase `type`, `component` and `basis` fields. Its type is either `guided workflow` or `contract element`; its basis is `authored` or `generated`. The manuscript introduces each workflow, and the workflows lead to the contract elements they use. A reusable task with a clear starting point and useful result belongs in its own workflow. These editorial rules help readers find their way; the general supporting-document format continues to preserve arbitrary literal labels and values.
+For this software work, each supporting document declares lowercase `type`, `component` and `basis` fields. Its type is either `workflow` or `spec`; its basis is `authored` or `generated`. The manuscript links to each workflow; the workflows collectively link to the specs that describe the software's rules, formats and interfaces. These conventions belong to this work; the general supporting-document format preserves arbitrary literal labels and values.
 
 <a name="workflow-compatibility"></a>
 
-Each guided workflow records a completed use of the software. Its lowercase `os`, `architecture` and `shell` fields describe the conditions of that use. `browser` and `storage` name those parts when the workflow depends on them. When commands run in a container, `host` names the operating system running that container. These fields form one tested combination; they are single values, not independent lists of possible combinations. The workflow links to its commands, observations and inputs. Reusable prerequisites must establish the starting conditions of the next workflow. A changed procedure or additional environment needs its own exercise before it becomes a guided workflow. Broader interface declarations belong in contract elements.
+A workflow records a completed use of the software, including use carried out by coding agents on the author's behalf. Its lowercase `os`, `architecture` and `shell` fields describe one exercised combination; `browser`, `storage` and `host` are present where relevant. The account uses first-person retrospective language, rather than instructions to another person. Numbered command entries contain recorded commands, observed statuses and quoted responses; grouped commands retain their recorded boundaries. Browser actions and other observations are identified as such. Paths, commit IDs, formatting and omissions may be marked when a record is normalized. The links identify the underlying records. Changed procedures and additional environments require their own exercises. Specs describe defined properties and intended behavior, without implying a separate party or proving the behavior by declaration.
 
 <a name="references"></a>
 

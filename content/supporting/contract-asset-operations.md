@@ -2,7 +2,7 @@
 title: "Storage, retention and delivery operations"
 abstract: "Operator configuration, credential boundaries, conservative collection and gateway deployment."
 metadata:
-  type: contract element
+  type: spec
   component: "guavajam"
   basis: authored
 ---

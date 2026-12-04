@@ -2,7 +2,7 @@
 title: guavajam archive
 abstract: Preserve signed source Git objects and deduplicated assets; verify against external trust.
 metadata:
-  type: contract element
+  type: spec
   component: guavajam
   version: 0.1.0
   basis: generated

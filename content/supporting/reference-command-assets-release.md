@@ -2,7 +2,7 @@
 title: guavajam assets-release
 abstract: Plan or authorize public delivery of the exact reviewed edition.
 metadata:
-  type: contract element
+  type: spec
   component: guavajam
   version: 0.1.0
   basis: generated

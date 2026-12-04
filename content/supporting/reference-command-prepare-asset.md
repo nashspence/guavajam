@@ -2,7 +2,7 @@
 title: guavajam prepare-asset
 abstract: Prepare original bytes for validated image delivery or an opaque download.
 metadata:
-  type: contract element
+  type: spec
   component: guavajam
   version: 0.1.0
   basis: generated

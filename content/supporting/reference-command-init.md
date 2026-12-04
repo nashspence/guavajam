@@ -2,7 +2,7 @@
 title: guavajam init
 abstract: One-time GitHub repository bootstrap; never part of ordinary authoring or publication.
 metadata:
-  type: contract element
+  type: spec
   component: guavajam
   version: 0.1.0
   basis: generated

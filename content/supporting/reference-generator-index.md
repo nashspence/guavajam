@@ -2,7 +2,7 @@
 title: a-guavajam-static-website-generator index
 abstract: 'Optional collection view: a public repository directory plus independent trust.'
 metadata:
-  type: contract element
+  type: spec
   component: a-guavajam-static-website-generator
   version: 0.1.0
   basis: generated

@@ -2,7 +2,7 @@
 title: "Work source and manuscript metadata"
 abstract: "The committed work boundary, required bibliography, optional declarations and manuscript passage identity."
 metadata:
-  type: contract element
+  type: spec
   component: "guavajam"
   basis: authored
 ---
@@ -67,4 +67,4 @@ The manuscript uses the pinned GFM/Pandoc profile. Headings start at H2 and carr
 
 <a name="evidence"></a>
 
-Source validation checks structure and declarations, not truth, authorship rights or independent publisher trust. The [native work field and source validator](https://github.com/nashspence/guavajam/blob/22934734b68e5cb1902601f6632b62600e77c36d/src/guavajam/validate_sources.py) and [source contract tests](https://github.com/nashspence/guavajam/blob/22934734b68e5cb1902601f6632b62600e77c36d/tests/guavajam/test_gfm_source_contract.py) govern exact acceptance.
+Source validation checks structure and declarations, not truth, authorship rights or independent publisher trust. The [native work field and source validator](https://github.com/nashspence/guavajam/blob/22934734b68e5cb1902601f6632b62600e77c36d/src/guavajam/validate_sources.py) and [source format tests](https://github.com/nashspence/guavajam/blob/22934734b68e5cb1902601f6632b62600e77c36d/tests/guavajam/test_gfm_source_contract.py) govern exact acceptance.

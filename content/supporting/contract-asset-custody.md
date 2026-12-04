@@ -2,7 +2,7 @@
 title: "Private asset custody and public release"
 abstract: "Exact storage identities, retention commitments, release records and the separate authority to expose bytes."
 metadata:
-  type: contract element
+  type: spec
   component: "guavajam"
   basis: authored
 ---

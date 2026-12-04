@@ -2,7 +2,7 @@
 title: "Optional website deployment and private preview"
 abstract: "The supplied Compose, Pages and private preview boundaries, with external configuration rather than source authority."
 metadata:
-  type: contract element
+  type: spec
   component: "a-guavajam-static-website-generator"
   basis: authored
 ---

@@ -2,7 +2,7 @@
 title: guavajam asset-workflow
 abstract: Dispatch trusted asset maintenance, or retire an exact branch tip in Actions.
 metadata:
-  type: contract element
+  type: spec
   component: guavajam
   version: 0.1.0
   basis: generated
