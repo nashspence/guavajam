@@ -1,5 +1,7 @@
 #!/bin/sh
 set -eu
+# The mounted output contains only public synthetic records; return it to the runner.
+trap 'status=$?; trap - 0; chmod -R a+rX /record; exit "$status"' 0
 dpkg-query -W -f='${Package}\t${Version}\n' > /record/base-packages.tsv
 cat /etc/os-release > /record/os-release
 uname -m > /record/architecture

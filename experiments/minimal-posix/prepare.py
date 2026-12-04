@@ -193,5 +193,5 @@ else:
     reader=json.loads((root/'reader-state.json').read_text())
     supply('site-site-example',reader['work'],reader['signers'],'refs/remotes/origin/guavajam',reader['catalog'])
     supply('archive-export',reader['work'],reader['revision'],reader['signers'])
-""".replace("value+'\\n'", "value+'\\\\n'"))
+""")
 print(f'Prepared {len(inventory)} command entries from trusted fixtures.')
