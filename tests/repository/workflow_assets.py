@@ -17,9 +17,12 @@ ORIGIN = 'https://assets.publisher.test'
 STATE = ['FIGURE', 'STAGING', 'ASSET_ORIGIN', 'IMAGE_LINK', 'PRIVATE_READ', 'DRAFT',
          'SIGNERS', 'RELEASE_ENV', 'REV', 'TIP']
 CELLS = [
-    ('setup', '''read -r -p 'Original PNG path: ' FIGURE
-read -r -p 'Staging credential file: ' STAGING
-read -r -p 'Approved HTTPS asset origin: ' ASSET_ORIGIN
+    ('setup', '''printf '%s' 'Original PNG path: ' >&2
+IFS= read -r FIGURE
+printf '%s' 'Staging credential file: ' >&2
+IFS= read -r STAGING
+printf '%s' 'Approved HTTPS asset origin: ' >&2
+IFS= read -r ASSET_ORIGIN
 python - "$ASSET_ORIGIN" <<'PY'
 import json, sys
 from pathlib import Path
@@ -32,9 +35,11 @@ else:
 PY'''),
     ('prepare', '''guavajam prepare-asset "$FIGURE"
 S3_ENV="$STAGING" guavajam assets upload "$FIGURE"'''),
-    ('image-link', '''read -r -p 'Reviewed image Markdown: ' IMAGE_LINK
+    ('image-link', '''printf '%s' 'Reviewed image Markdown: ' >&2
+IFS= read -r IMAGE_LINK
 printf '\\n%s\\n' "$IMAGE_LINK" >> content/manuscript.md'''),
-    ('qualify', '''read -r -p 'Private read credential file: ' PRIVATE_READ
+    ('qualify', '''printf '%s' 'Private read credential file: ' >&2
+IFS= read -r PRIVATE_READ
 git add content
 guavajam validate-sources
 git commit --no-gpg-sign -m 'Add reviewed image'
@@ -45,10 +50,13 @@ git switch guavajam
 git merge --no-ff -S draft -m 'Accept example image'
 git push origin guavajam
 REV=$(git rev-parse HEAD)
-TIP=$(git ls-remote origin refs/heads/guavajam | cut -f1)
+REMOTE_LINE=$(git ls-remote origin refs/heads/guavajam)
+TIP=$(printf '%s\\n' "$REMOTE_LINE" | cut -f1)
 printf '%s\\n' "$REV" "$TIP"'''),
-    ('release-example', '''read -r -p 'External allowed-signers file: ' SIGNERS
-read -r -p 'Separate release credential file: ' RELEASE_ENV
+    ('release-example', '''printf '%s' 'External allowed-signers file: ' >&2
+IFS= read -r SIGNERS
+printf '%s' 'Separate release credential file: ' >&2
+IFS= read -r RELEASE_ENV
 S3_ENV="$PRIVATE_READ" guavajam assets-release --revision "$REV" \\
   --expected-tip "$TIP" --release-env "$RELEASE_ENV" \\
   --ssh-allowed-signers "$SIGNERS"'''),

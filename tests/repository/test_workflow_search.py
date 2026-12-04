@@ -8,9 +8,9 @@ from workflow_search import ANCHORS, COMMANDS, check_guide, compatibility
 
 class SearchWorkflowTests(unittest.TestCase):
     def test_condition_names_come_from_the_actual_distribution_and_machine(self):
-        self.assertEqual({'os': 'ubuntu 24.04', 'architecture': 'x86-64', 'shell': 'bash'},
+        self.assertEqual({'os': 'ubuntu 24.04', 'architecture': 'x86-64', 'shell': Path('/bin/sh').resolve().name},
                          compatibility('ID=ubuntu\nVERSION_ID="24.04"\n', 'x86_64'))
-        self.assertEqual({'os': 'debian 13', 'architecture': 'arm64', 'shell': 'bash'},
+        self.assertEqual({'os': 'debian 13', 'architecture': 'arm64', 'shell': Path('/bin/sh').resolve().name},
                          compatibility('ID=debian\nVERSION_ID="13"\n', 'aarch64'))
         with self.assertRaisesRegex(ValueError, 'name and version'):
             compatibility('ID=debian\n', 'x86_64')

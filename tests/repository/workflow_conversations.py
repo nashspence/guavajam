@@ -15,16 +15,19 @@ from workflow_session import digest, environment, environment_details, save, ses
 ROOT = Path(__file__).resolve().parents[2]
 EXTRACTOR = 'a-chatgpt-conversation-archive-gfm-extractor'
 CELLS = [
-    ('list', '''read -r -p 'Private archive path: ' ARCHIVE
+    ('list', '''printf '%s' 'Private archive path: ' >&2
+IFS= read -r ARCHIVE
 umask 077
 REVIEW=$(mktemp -d)
 printf '%s\\n' "$REVIEW"
 a-chatgpt-conversation-archive-gfm-extractor "$ARCHIVE" --list'''),
-    ('extract', '''read -r -p 'Exact conversation ID: ' ID
+    ('extract', '''printf '%s' 'Exact conversation ID: ' >&2
+IFS= read -r ID
 a-chatgpt-conversation-archive-gfm-extractor "$ARCHIVE" --conversation "$ID" \\
   --output "$REVIEW/review.md"'''),
     ('review-file', 'cat "$REVIEW/review.md"'),
-    ('earlier-branch', '''read -r -p 'Earlier branch tip: ' TIP
+    ('earlier-branch', '''printf '%s' 'Earlier branch tip: ' >&2
+IFS= read -r TIP
 a-chatgpt-conversation-archive-gfm-extractor "$ARCHIVE" --conversation "$ID" \\
   --tip "$TIP" --output "$REVIEW/earlier.md"'''),
     ('earlier-review', 'cat "$REVIEW/earlier.md"'),

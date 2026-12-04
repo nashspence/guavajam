@@ -153,7 +153,7 @@ class DocumentationReferenceTests(unittest.TestCase):
         driver = (before + 'if\n' + rollback +
                   'then\n  echo "Unexpected acceptance of an earlier history" >&2\n'
                   '  exit 1\nelse\n  test "$?" -eq 1\nfi\n' + after)
-        result = subprocess.run(['bash', '-eu', '-o', 'pipefail', '-c', driver],
+        result = subprocess.run(['/bin/sh', '-eu', '-c', driver],
                                 cwd=self.root, env=env, capture_output=True, text=True, timeout=180)
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn('accepted revision must remain on the first-parent history', result.stderr)

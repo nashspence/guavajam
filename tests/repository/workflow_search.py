@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tomllib
 
+from workflow_session import posix_shell
+
 
 COMMANDS = (
     'cd "$SOFTWARE"',
@@ -54,7 +56,7 @@ def compatibility(os_release, architecture):
         raise ValueError('The operating system must identify its name and version')
     return {'os': (system['ID'] + ' ' + system['VERSION_ID']).lower(),
             'architecture': {'x86_64': 'x86-64', 'aarch64': 'arm64'}.get(architecture, architecture),
-            'shell': 'bash'}
+            'shell': Path(posix_shell()).resolve().name}
 
 
 def sha256(path):
@@ -77,7 +79,8 @@ def record(software, output):
         raise ValueError('Record evidence outside the software checkout')
     env = {k: v for k, v in os.environ.items()
            if not k.startswith(('S3_', 'AWS_', 'BACKBLAZE_', 'CLOUDFLARE_', 'GUAVAJAM_PUBLISHER_'))
-           and k not in {'GUAVAJAM_SQLITE_WASM_DIR', 'GUAVAJAM_REQUIRE_SEARCH', 'PYTHONPATH', 'PYTHONHOME'}}
+           and k not in {'GUAVAJAM_SQLITE_WASM_DIR', 'GUAVAJAM_REQUIRE_SEARCH', 'PYTHONPATH', 'PYTHONHOME',
+                         'ENV', 'BASH_ENV'}}
     env['GIT_TERMINAL_PROMPT'] = '0'
     if run(['git', 'status', '--porcelain=v1'], cwd=software, env=env):
         raise ValueError('Choose an exact clean software checkout')
@@ -87,7 +90,7 @@ def record(software, output):
     tree = run(['git', 'rev-parse', 'HEAD^{tree}'], cwd=software, env=env)
     pins = tomllib.loads((software / 'mise.toml').read_text())['tools']
     mise = Path(shutil.which('mise') or '').resolve(strict=True)
-    bash = Path(shutil.which('bash') or '').resolve(strict=True)
+    shell = posix_shell()
     roots = {name: run([str(mise), 'where', name + '@' + pins[name]], cwd=software, env=env)
              for name in ('python', 'uv', 'pandoc')}
     output.mkdir(parents=True)
@@ -123,14 +126,15 @@ def record(software, output):
     for name in ('python', 'uv', 'pandoc'):
         versions[name] = run([str(mise), 'exec', '--', name, '--version'], cwd=software, env=env)
     versions['mise'] = run([str(mise), '--version'], cwd=software, env=env)
-    versions['bash'] = run([str(bash), '--version'], cwd=software, env=env)
+    versions['shell_path'] = str(Path(shell).resolve())
     driver = '''set -eu
 record_cell() {
-    local number="$1" command="$2"
+    number="$1"
+    command="$2"
     printf '%s\\n' "$command" > "$RECORD/$number.command"
     set +e
     eval "$command" > "$RECORD/$number.stdout" 2> "$RECORD/$number.stderr"
-    local outcome=$?
+    outcome=$?
     set -e
     printf '%s\\n' "$outcome" > "$RECORD/$number.status"
     if [ "$outcome" -ne 0 ]; then exit "$outcome"; fi
@@ -138,7 +142,7 @@ record_cell() {
 '''
     driver += '\n'.join(f'record_cell {number:02} {shlex.quote(command)}'
                         for number, command in enumerate(COMMANDS, 1))
-    result = subprocess.run([str(bash), '--noprofile', '--norc', '-c', driver], cwd=software,
+    result = subprocess.run([shell, '-c', driver], cwd=software,
                             env=env, text=True, capture_output=True, timeout=900)
     observations = []
     for number, command in enumerate(COMMANDS, 1):
