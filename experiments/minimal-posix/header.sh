@@ -23,7 +23,7 @@ record() {
         REC_CODE=$?
     else
         # Only the independently owned single-command rollback is expected to fail.
-        if . "$REC_ACTIVE.sh" < "$REC_ACTIVE.stdin" > "$REC_ACTIVE.stdout" 2> "$REC_ACTIVE.stderr"; then
+        if (set +e; . "$REC_ACTIVE.sh") < "$REC_ACTIVE.stdin" > "$REC_ACTIVE.stdout" 2> "$REC_ACTIVE.stderr"; then
             REC_CODE=0
         else
             REC_CODE=$?
