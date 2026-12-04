@@ -204,7 +204,7 @@ APT, Ubuntu’s package manager, changes the system. The selected tools have the
 
 <a name="choose-code"></a>
 
-1. After [choosing the software and checking its evidence](guide-software.md), enter its exact 40-character *commit ID*, the identifier for that saved Git revision. For a prepared distribution, use `software.revision` from its retained evidence. To examine the source behind this documentation, use `origin.revision` from the [reference manifest](../manuscript.md#software), after reviewing that source and how you obtained it. Bash [read](https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html) collects the value.
+1. After [choosing the software and checking its evidence](guide-software.md), enter its exact 40-character *commit ID*, the identifier for that saved Git revision. For a prepared distribution, use `software.revision` from its retained evidence. To examine the source behind this documentation, use `origin.revision` from the [reference manifest](https://github.com/nashspence/guavajam/blob/530222981b600c7a7894acc335b8e75ddc4d2cfa/content/guavajam-reference.json), after reviewing that source and how you obtained it. Bash [read](https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html) collects the value.
 
    Invoke this:
 

@@ -23,7 +23,7 @@ Before installing software, decide which exact source or prepared files you mean
 
 <a name="select-revision"></a>
 
-2. Choose the exact source revision. A *commit ID* is the identifier for one saved Git revision. For prepared distribution files, obtain their retained `EVIDENCE.json` and use its `software.revision`. If you are examining the source behind this work, the [reference manifest](../manuscript.md#software) records that source as `origin.revision`. Review how you obtained the evidence and the source itself. A copied identifier or a metadata label does not make software trustworthy.
+2. Choose the exact source revision. A *commit ID* is the identifier for one saved Git revision. For prepared distribution files, obtain their retained `EVIDENCE.json` and use its `software.revision`. If you are examining the source behind this work, the [reference manifest](https://github.com/nashspence/guavajam/blob/530222981b600c7a7894acc335b8e75ddc4d2cfa/content/guavajam-reference.json) records that source as `origin.revision`. Review how you obtained the evidence and the source itself. A copied identifier or a metadata label does not make software trustworthy.
 
 <a name="files"></a>
 
