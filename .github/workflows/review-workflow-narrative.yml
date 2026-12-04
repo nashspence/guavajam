@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 30
     env:
       SOFTWARE_REVISION: 13d1f934fb789aac294d3cf2962a0cdbdf753164
-      DOCUMENTATION_REVISION: 3fcfed71ec8e468c2ba0138e3b43d267ca3ed141
+      DOCUMENTATION_REVISION: 8ec32d88e6d89a22423c407270314cd31967aca9
       RECORD_REVISION: 5a975a87b073c2f74b4e311289ed8d3718085a82
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
