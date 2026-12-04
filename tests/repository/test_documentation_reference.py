@@ -45,7 +45,7 @@ class DocumentationReferenceTests(unittest.TestCase):
         generated = sorted((target / 'content/supporting').glob('reference-*.md'))
         links = '\n'.join('- [Reference](' + p.name + ')' for p in generated)
         guide = target / 'content/supporting/guide.md'
-        guide.write_text('---\ntitle: Native references\nmetadata:\n  type: guided workflow\n  component: guavajam\n  basis: authored\n---\n\n<a name="metadata"></a>\n\n<a name="references"></a>\n\n' + links + '\n')
+        guide.write_text('---\ntitle: Native references\nmetadata:\n  type: workflow\n  component: guavajam\n  basis: authored\n---\n\n<a name="metadata"></a>\n\n<a name="references"></a>\n\n' + links + '\n')
         manuscript = '---\n' + yaml.safe_dump(facts, sort_keys=False) + '---\n\n<a id="commands"></a>\n## Native command references\n\n' + '[Guide](supporting/guide.md#references)\n'
         (target / 'content/manuscript.md').write_text(manuscript)
         paths = [p.relative_to(target) for p in (target / 'content').rglob('*') if p.is_file()]
@@ -57,7 +57,7 @@ class DocumentationReferenceTests(unittest.TestCase):
                          set(manifest['facts']['optional']['generator']))
         self.assertEqual(4, len(manifest['facts']['distributions']))
         for path in generated:
-            self.assertIn('type: contract element', path.read_text())
+            self.assertIn('type: specification', path.read_text())
             self.assertIn('basis: generated', path.read_text())
             self.assertNotIn('Native reference:', path.read_text())
             self.assertNotIn('Declared operational context', path.read_text())
@@ -72,10 +72,40 @@ class DocumentationReferenceTests(unittest.TestCase):
             reference.check_work(target, require_clean_origin=False)
         guide.write_text(guide.read_text().replace('basis: generated', 'basis: authored'))
         guide.write_text(guide.read_text().replace(links.splitlines()[0], '- An unlinked reference.'))
-        with self.assertRaisesRegex(ValueError, 'contract elements unreachable from guided workflows'):
+        with self.assertRaisesRegex(ValueError, 'specifications unreachable from workflows'):
             reference.check_work(target, require_clean_origin=False)
         with self.assertRaisesRegex(ValueError, 'clean software provenance'):
             reference.check_generated(target)
+
+    def test_historical_vocabulary_requires_independent_origin_and_cannot_mix(self):
+        target = self.generate()
+        manifest_path = target / reference.MANIFEST
+        manifest = json.loads(manifest_path.read_bytes())
+        legacy = reference.generated_files(manifest['facts'], document_type='contract element')
+        import hashlib
+        for name, raw in legacy.items():
+            (target / name).write_bytes(raw)
+        manifest['files'] = {name: hashlib.sha256(raw).hexdigest() for name, raw in legacy.items()}
+        manifest['origin'] = {'kind': 'clean-git', 'revision': '1' * 40, 'tree': '2' * 40,
+                              'tools': manifest['origin']['tools']}
+        manifest_path.write_bytes(reference.encoded(manifest))
+        links = '\n'.join('- [Reference](' + Path(name).name + ')' for name in legacy)
+        guide = target / 'content/supporting/guide.md'
+        guide.write_text(reference.document_frontmatter('History', metadata=[
+            ('type', 'guided workflow'), ('component', 'guavajam'), ('basis', 'authored')])
+            + reference.block('metadata', '') + reference.block('references', links))
+        facts = {'schema': 'guavajam.work.v1', 'title': 'Historical example',
+                 'author': 'Example Author', 'language': 'en', 'rights': 'Apache-2.0'}
+        (target / 'content/manuscript.md').write_text('---\n' + yaml.safe_dump(facts, sort_keys=False)
+            + '---\n\n[History](supporting/guide.md)\n')
+        with self.assertRaisesRegex(ValueError, 'stale native reference facts'):
+            reference.check_generated(target)
+        verified = []
+        reference.check_work(target, verify_origin=lambda value: verified.append(value))
+        self.assertEqual([manifest], verified)
+        guide.write_text(guide.read_text().replace('type: guided workflow', 'type: workflow'))
+        with self.assertRaisesRegex(ValueError, 'incorrect documentation type'):
+            reference.check_work(target, verify_origin=lambda value: None)
 
     def test_complete_owned_set_rejects_missing_unexpected_modified_and_stale_output(self):
         target = self.generate()
@@ -193,10 +223,10 @@ class DocumentationReadingTests(unittest.TestCase):
         (self.root / 'content/supporting').mkdir(parents=True)
         self.manuscript = Path('content/manuscript.md')
         self.write_manuscript('[Install](supporting/install.md). [Read](supporting/read.md).')
-        self.write_document('install', 'guided workflow', '[Read](read.md).')
-        self.write_document('read', 'guided workflow', '[Publication](publication.md).')
-        self.write_document('publication', 'contract element', '[Arguments](arguments.md).')
-        self.write_document('arguments', 'contract element', '[Publication](publication.md).')
+        self.write_document('install', 'workflow', '[Read](read.md).')
+        self.write_document('read', 'workflow', '[Publication](publication.md).')
+        self.write_document('publication', 'specification', '[Arguments](arguments.md).')
+        self.write_document('arguments', 'specification', '[Publication](publication.md).')
 
     def write_manuscript(self, body):
         fields = {'schema': 'guavajam.work.v1', 'title': 'Synthetic software work',
@@ -221,29 +251,30 @@ class DocumentationReadingTests(unittest.TestCase):
 
     def test_shared_workflows_and_deeper_contract_links_form_valid_reading_paths(self):
         self.check()
-        self.write_document('read', 'guided workflow', '[Publication](publication.md#body). [Install](install.md).')
+        self.write_document('read', 'workflow', '[Publication](publication.md#body). [Install](install.md).')
         self.check()
 
     def test_every_workflow_needs_a_manuscript_entry_even_when_another_workflow_links_it(self):
         self.write_manuscript('[Install](supporting/install.md).')
-        with self.assertRaisesRegex(ValueError, 'guided workflows missing from manuscript: content/supporting/read.md'):
+        with self.assertRaisesRegex(ValueError, 'workflows missing from manuscript: content/supporting/read.md'):
             self.check()
 
     def test_manuscript_links_and_disconnected_cycles_do_not_supply_workflow_context(self):
-        self.write_document('read', 'guided workflow', '[Introduction](../manuscript.md#entry).')
+        self.write_document('read', 'workflow', '[Introduction](../manuscript.md#entry).')
         self.write_manuscript('[Install](supporting/install.md). [Read](supporting/read.md). '
                               '[Publication](supporting/publication.md).')
-        with self.assertRaisesRegex(ValueError, 'contract elements unreachable from guided workflows'):
+        with self.assertRaisesRegex(ValueError, 'specifications unreachable from workflows'):
             self.check()
 
     def test_lowercase_types_and_basis_are_a_scoped_convention_with_independent_meanings(self):
         path = self.root / 'content/supporting/publication.md'
         source = path.read_text()
         for old, new, diagnostic in [
-            ('type: contract element', 'Type: contract element', 'labels must be lowercase'),
-            ('type: contract element', 'type: context research', 'incorrect documentation type'),
-            ('type: contract element', 'type: Contract Element', 'incorrect documentation type'),
-            ('  type: contract element\n', '', 'incorrect documentation type'),
+            ('type: specification', 'Type: specification', 'labels must be lowercase'),
+            ('type: specification', 'type: context research', 'incorrect documentation type'),
+            ('type: specification', 'type: contract element', 'incorrect documentation type'),
+            ('type: specification', 'type: Specification', 'incorrect documentation type'),
+            ('  type: specification\n', '', 'incorrect documentation type'),
             ('basis: authored', 'basis: Authored', 'incorrect documentation basis'),
             ('basis: authored', 'basis: generated', 'incorrect documentation basis'),
             ('component: guavajam', 'component: unknown', 'incorrect documentation component'),
@@ -255,16 +286,16 @@ class DocumentationReadingTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, diagnostic):
                     self.check()
         path.write_text(source)
-        self.write_document('arguments', 'contract element', 'Native arguments.', basis='generated')
+        self.write_document('arguments', 'specification', 'Native arguments.', basis='generated')
         self.check(generated={'content/supporting/arguments.md'})
-        self.write_document('arguments', 'guided workflow', 'Native arguments.', basis='generated')
-        with self.assertRaisesRegex(ValueError, 'generated documentation must be a contract element'):
+        self.write_document('arguments', 'workflow', 'Native arguments.', basis='generated')
+        with self.assertRaisesRegex(ValueError, 'generated documentation must be a specification'):
             self.check(generated={'content/supporting/arguments.md'})
 
     def test_contract_only_inventory_cannot_stand_in_for_guided_workflows(self):
-        self.write_document('install', 'contract element', '[Read](read.md).')
-        self.write_document('read', 'contract element', '[Publication](publication.md).')
-        with self.assertRaisesRegex(ValueError, 'documentation needs a guided workflow'):
+        self.write_document('install', 'specification', '[Read](read.md).')
+        self.write_document('read', 'specification', '[Publication](publication.md).')
+        with self.assertRaisesRegex(ValueError, 'documentation needs a workflow'):
             self.check()
 
     def test_current_workflows_declare_one_case_without_changing_historical_or_contract_metadata(self):
@@ -273,17 +304,17 @@ class DocumentationReadingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'workflow compatibility requires one lowercase os'):
             self.check(require_workflow_compatibility=True)
         environment = {'os': 'ubuntu 24.04', 'architecture': 'x86-64', 'shell': 'bash'}
-        self.write_document('install', 'guided workflow', '[Read](read.md).', **environment)
-        self.write_document('read', 'guided workflow', '[Publication](publication.md).',
+        self.write_document('install', 'workflow', '[Read](read.md).', **environment)
+        self.write_document('read', 'workflow', '[Publication](publication.md).',
                             **environment, host='ubuntu 24.04', browser='firefox 157', storage='seaweedfs 4.53')
         self.check(require_workflow_compatibility=True)
         # A contract may describe requirements; it does not claim an exercised workflow.
-        self.write_document('arguments', 'contract element', 'Native arguments.', os=['Linux', 'macOS'])
+        self.write_document('arguments', 'specification', 'Native arguments.', os=['Linux', 'macOS'])
         self.check(require_workflow_compatibility=True)
 
     def test_workflow_conditions_reject_missing_plural_empty_or_divergent_claims(self):
         environment = {'os': 'ubuntu 24.04', 'architecture': 'x86-64', 'shell': 'bash'}
-        self.write_document('read', 'guided workflow', '[Publication](publication.md).', **environment)
+        self.write_document('read', 'workflow', '[Publication](publication.md).', **environment)
         for name in environment:
             for value in (None, '', ' ', ['ubuntu 24.04', 'debian 13'], 'Unreviewed', 'two\nlines'):
                 with self.subTest(field=name, value=value):
@@ -292,28 +323,28 @@ class DocumentationReadingTests(unittest.TestCase):
                         del fields[name]
                     else:
                         fields[name] = value
-                    path = self.write_document('install', 'guided workflow', '[Read](read.md).', **fields)
+                    path = self.write_document('install', 'workflow', '[Read](read.md).', **fields)
                     # Generic GuavaJam metadata still accepts and preserves literal values.
                     reference.split_frontmatter((self.root / path).read_text())
                     with self.assertRaisesRegex(ValueError, 'workflow compatibility requires one lowercase ' + name):
                         self.check(require_workflow_compatibility=True)
         for value in ('', 'Chrome 140', ['chrome 140', 'firefox 157']):
             with self.subTest(browser=value):
-                self.write_document('install', 'guided workflow', '[Read](read.md).',
+                self.write_document('install', 'workflow', '[Read](read.md).',
                                     **environment, browser=value)
                 with self.assertRaisesRegex(ValueError, 'workflow compatibility requires one lowercase browser'):
                     self.check(require_workflow_compatibility=True)
-        self.write_document('install', 'guided workflow', '[Read](read.md).',
+        self.write_document('install', 'workflow', '[Read](read.md).',
                             **environment, storage=['seaweedfs 4.53', 'another provider'])
         with self.assertRaisesRegex(ValueError, 'workflow compatibility requires one lowercase storage'):
             self.check(require_workflow_compatibility=True)
         for value in ('', 'Ubuntu 24.04', ['ubuntu 24.04', 'debian 13']):
             with self.subTest(host=value):
-                self.write_document('install', 'guided workflow', '[Read](read.md).',
+                self.write_document('install', 'workflow', '[Read](read.md).',
                                     **environment, host=value)
                 with self.assertRaisesRegex(ValueError, 'workflow compatibility requires one lowercase host'):
                     self.check(require_workflow_compatibility=True)
-        self.write_document('install', 'guided workflow', '[Read](read.md).',
+        self.write_document('install', 'workflow', '[Read](read.md).',
                             **environment, **{'observed on': 'debian 13'})
         with self.assertRaisesRegex(ValueError, 'compatibility and observations must use the same conditions'):
             self.check(require_workflow_compatibility=True)

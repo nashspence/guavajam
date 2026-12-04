@@ -38,7 +38,7 @@ class WorkflowQualificationTests(unittest.TestCase):
                 'stdout': 'hello\n', 'stderr': '', **changes}
 
     def write_guide(self, name, body, **changes):
-        metadata = {'type': 'guided workflow', 'component': 'guavajam', 'basis': 'authored',
+        metadata = {'type': 'workflow', 'component': 'guavajam', 'basis': 'authored',
                     **self.environment, **changes}
         path = self.docs / 'content/supporting' / name
         path.write_text(reference.document_frontmatter(name, metadata=metadata.items())
@@ -83,7 +83,7 @@ class WorkflowQualificationTests(unittest.TestCase):
                 else:
                     self.index['workflows'][self.name]['workflow'] = 'guide-somewhere-else.md'
                 self.save()
-                with self.assertRaisesRegex(ValueError, 'every guided workflow|identify this workflow'):
+                with self.assertRaisesRegex(ValueError, 'every workflow|identify this workflow'):
                     self.check()
 
     def test_conditions_must_agree_across_document_case_and_record(self):
@@ -174,6 +174,16 @@ class WorkflowQualificationTests(unittest.TestCase):
             result = self.check()['workflows']['guide-install.md']
             self.assertEqual(58, result['turns'])
             self.assertEqual('retained', result['kind'])
+            path.write_text(qualification.retained_labels(baseline))
+            self.assertEqual(result['payload_sha256'], self.check()['workflows']['guide-install.md']['payload_sha256'])
+            revised = qualification.retained_labels(baseline)
+            for old, new in [('Observed exit code `0`', 'Observed exit code `1`'),
+                             ('> hello', '> altered')]:
+                with self.subTest(revised_change=new):
+                    path.write_text(revised.replace(old, new, 1))
+                    with self.assertRaisesRegex(ValueError, 'retained commands, expectations or quotations changed'):
+                        self.check()
+            path.write_text(baseline)
             for old, new in [("printf 'hello\\n'", "printf 'changed\\n'"),
                              ('Expect exit code `0`', 'Expect exit code `1`'),
                              ('> hello', '> changed')]:

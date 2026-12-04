@@ -168,8 +168,8 @@ def block(anchor, text):
     return '<a name="' + anchor + '"></a>\n\n' + text + '\n\n'
 
 
-def document(title, abstract, body, *, component, version=None):
-    metadata = [('type', 'contract element'), ('component', component)]
+def document(title, abstract, body, *, component, version=None, document_type='specification'):
+    metadata = [('type', document_type), ('component', component)]
     if version is not None:
         metadata.append(('version', version))
     metadata.append(('basis', 'generated'))
@@ -220,14 +220,15 @@ def command_blocks(facts, prefix='', level=2):
     return body
 
 
-def generated_files(facts):
+def generated_files(facts, *, document_type='specification'):
     files = {}
     def command_reference(prefix, name, command, component):
         title = component + ' ' + name if name else component
         abstract = command['description'] or 'Command invocation and accepted arguments.'
         path = 'content/supporting/' + prefix + (name + '.md' if name else '.md')
         files[path] = document(title, abstract, command_blocks(command),
-                               component=component, version=facts['distributions'][component]['version'])
+                               component=component, version=facts['distributions'][component]['version'],
+                               document_type=document_type)
     for name, command in facts['commands'].items():
         command_reference('reference-command-', name, command, 'guavajam')
     for name, command in facts['optional']['generator'].items():
@@ -252,7 +253,7 @@ def generated_files(facts):
                             for ext, mime in sorted(assets['image_mime_types'].items())))
     files['content/supporting/reference-source-contract.md'] = document(
         'Source declarations', 'Source vocabulary and bounded image declarations used by the native validators.',
-        body, component='guavajam', version=facts['package']['version'])
+        body, component='guavajam', version=facts['package']['version'], document_type=document_type)
     rows = ['| Distribution | Version | Runtime |', '| --- | --- | --- |']
     for name, data in sorted(facts['distributions'].items()):
         runtime = ('Chrome ' + data['minimum_chrome_version'] + ' or later' if 'minimum_chrome_version' in data
@@ -264,7 +265,7 @@ def generated_files(facts):
                   '; declared permissions: ' + literal(browser['permissions']) + '.')
     files['content/supporting/reference-distributions.md'] = document(
         'Software distributions', 'Coordinated software version, distribution names, runtime requirements and browser permissions.',
-        body, component=sorted(facts['distributions']))
+        body, component=sorted(facts['distributions']), document_type=document_type)
     return files
 
 
@@ -322,6 +323,12 @@ def check_generated(root, *, require_clean_origin=True, verify_origin=None):
         raise ValueError('invalid origin tool evidence')
     facts = native_facts()
     files = generated_files(facts)
+    # Historical origins may be compared only with independent origin regeneration.
+    # Do not accept an old generated vocabulary from a current direct check.
+    if verify_origin is not None and clean:
+        legacy = generated_files(facts, document_type='contract element')
+        if manifest['files'] == {name: hashlib.sha256(raw).hexdigest() for name, raw in legacy.items()}:
+            files = legacy
     # One explicit namespace covers the complete owned set, including unexpected extensions/subdirectories.
     owned = {p.relative_to(root).as_posix() for p in (root / 'content').rglob('reference-*')}
     owned |= {p.relative_to(root).as_posix() for p in (root / 'content').glob('guavajam-reference*')}
@@ -365,14 +372,17 @@ def check_work(root, *, require_clean_origin=True, verify_origin=None, require_w
     errors = validate_repository(root, paths, enforce_version=True)
     if errors:
         raise ValueError('assembled documentation fails native source validation: ' + '; '.join(errors))
+    _, fields, _ = split_frontmatter((root / 'content/supporting/reference-distributions.md').read_text('utf-8'))
+    legacy_types = dict(fields).get('type') == 'contract element'
     document_types = check_document_metadata(root, paths, manifest['files'],
-                                            require_workflow_compatibility=require_workflow_compatibility)
+                                            require_workflow_compatibility=require_workflow_compatibility,
+                                            legacy_types=legacy_types)
     check_reading_graph(root, paths, document_types)
     check_first_work(root)
     return manifest
 
 
-def check_document_metadata(root, paths, generated, *, require_workflow_compatibility=False):
+def check_document_metadata(root, paths, generated, *, require_workflow_compatibility=False, legacy_types=False):
     # This is this work's editorial check, not a new GuavaJam source rule.
     document_types = {}
     for path in paths:
@@ -383,18 +393,20 @@ def check_document_metadata(root, paths, generated, *, require_workflow_compatib
             raise ValueError('documentation metadata labels must be lowercase: ' + path.as_posix())
         metadata = dict(fields)
         kind = metadata.get('type')
-        if kind not in ('guided workflow', 'contract element'):
+        vocabulary = {'guided workflow': 'workflow', 'contract element': 'specification'} if legacy_types else {'workflow': 'workflow', 'specification': 'specification'}
+        if not isinstance(kind, str) or kind not in vocabulary:
             raise ValueError('incorrect documentation type: ' + path.as_posix())
+        kind = vocabulary[kind]
         expected = 'generated' if path.as_posix() in generated else 'authored'
         if metadata.get('basis') != expected:
             raise ValueError('incorrect documentation basis: ' + path.as_posix())
-        if expected == 'generated' and kind != 'contract element':
-            raise ValueError('generated documentation must be a contract element: ' + path.as_posix())
+        if expected == 'generated' and kind != 'specification':
+            raise ValueError('generated documentation must be a specification: ' + path.as_posix())
         components = metadata.get('component')
         components = components if isinstance(components, list) else [components]
         if not components or any(component not in PROJECTS for component in components):
             raise ValueError('incorrect documentation component: ' + path.as_posix())
-        if kind == 'guided workflow' and require_workflow_compatibility:
+        if kind == 'workflow' and require_workflow_compatibility:
             check_workflow_compatibility(metadata, path)
         document_types[path] = kind
     return document_types
@@ -452,13 +464,13 @@ def check_reading_graph(root, paths, document_types):
             destination = (root / path.parent / unquote(uri.path)).resolve().relative_to(root)
             if destination in documents:
                 links[path].add(destination)
-    workflows = {path for path, kind in document_types.items() if kind == 'guided workflow'}
-    contracts = {path for path, kind in document_types.items() if kind == 'contract element'}
+    workflows = {path for path, kind in document_types.items() if kind == 'workflow'}
+    contracts = {path for path, kind in document_types.items() if kind == 'specification'}
     if not workflows:
-        raise ValueError('documentation needs a guided workflow')
+        raise ValueError('documentation needs a workflow')
     missing = workflows - links[manuscript]
     if missing:
-        raise ValueError('guided workflows missing from manuscript: ' + ', '.join(map(str, sorted(missing))))
+        raise ValueError('workflows missing from manuscript: ' + ', '.join(map(str, sorted(missing))))
     seen, pending = set(), list(workflows)
     while pending:
         path = pending.pop()
@@ -469,7 +481,7 @@ def check_reading_graph(root, paths, document_types):
         # workflow context. Supporting cross-links can lead to deeper detail.
         pending.extend(links[path] - seen - {manuscript})
     if missing := contracts - seen:
-        raise ValueError('contract elements unreachable from guided workflows: ' +
+        raise ValueError('specifications unreachable from workflows: ' +
                          ', '.join(map(str, sorted(missing))))
 
 

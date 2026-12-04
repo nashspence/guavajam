@@ -192,7 +192,9 @@ def exercise(output, documentation, browser):
         'tests/repository/workflow_reader.mjs', 'tests/repository/workflow_search.py',
         'tests/repository/workflow_session.py', 'tests/deployment/test_configuration.py',
         'tests/deployment/test_compose.py',
-        'some-implementations/a-guavajam-static-website-generator/Dockerfile'}
+        'some-implementations/a-guavajam-static-website-generator/Dockerfile',
+        'tests/repository/test_artifact_documentation.py',
+        'some-implementations/a-guavajam-static-website-generator/tests/test_document_tools.py'}
     assert set(changed) <= qualification_files, 'Review software changes outside the qualified change set'
     assert manifest['facts'] == reference.native_facts()
     owned = {path: digest(documentation / path) for path in manifest['files']}

@@ -24,7 +24,7 @@ class DocumentToolsTests(unittest.TestCase):
 title: Evidence note
 abstract: Independent observations supporting the manuscript.
 metadata:
-  type: contract element
+  type: specification
   basis: authored
   Type: Observation
   Scope: '<script>literal evidence</script>'
@@ -185,7 +185,7 @@ See [the declared fields](#metadata).
         source = self.publisher.git('show', self.revision + ':content/supporting/note.md')
         self.assertEqual(source + '\n', (self.read / 'supporting/note.gfm').read_text())
         header = (self.read / 'supporting/note.html').read_text().split('<hr class="guavajam-document-divider">')[0]
-        expected = {'type': 'contract element', 'basis': 'authored', 'Type': 'Observation'}
+        expected = {'type': 'specification', 'basis': 'authored', 'Type': 'Observation'}
         for key, value in expected.items():
             self.assertIn('<dt>' + key + '</dt><dd>' + value + '</dd>', header)
         for database in (self.output / 'history.sqlite', self.edition / 'search/documents.sqlite',
@@ -200,7 +200,7 @@ See [the declared fields](#metadata).
                     'SELECT d.path FROM documents d JOIN document_facets t ON t.document_id=d.id '
                     'JOIN document_facets b ON b.document_id=d.id '
                     'WHERE t.key=? AND t.value=? AND b.key=? AND b.value=?',
-                    ('type', 'contract element', 'basis', 'authored')).fetchall()
+                    ('type', 'specification', 'basis', 'authored')).fetchall()
                 self.assertEqual([('content/supporting/note.md',)], matches)
             def items(descriptor):
                 node = json.loads((database.parent / descriptor['url']).read_bytes())
