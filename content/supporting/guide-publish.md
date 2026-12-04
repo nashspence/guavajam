@@ -1,17 +1,20 @@
 ---
 title: "Checking a publication"
-abstract: "Establish independent signer trust, select and retain a real work's accepted history, and understand later publication decisions."
+abstract: "Check the example publication from a separate reader copy and retain its accepted history."
 metadata:
   type: guided workflow
   component: "guavajam"
   basis: authored
+  os: ubuntu 24.04
+  architecture: x86-64
+  shell: bash
 ---
 
 <a name="metadata"></a>
 
 <a name="start"></a>
 
-Follow a publisher’s work from your own computer. You will keep a local copy, choose whose signatures you trust, and retain a *catalog*, a record of accepted editions that later updates must preserve. The [first-work example](guide-compose.md) lets you try those ideas locally before following someone else’s repository.
+Check the two editions made in [Example publication](guide-compose.md) from a separate reader copy. You will retain a *catalog*, a record of accepted editions that later updates must preserve. The example uses a local repository and its disposable signing key.
 
 <a name="trust"></a>
 
@@ -19,16 +22,16 @@ Follow a publisher’s work from your own computer. You will keep a local copy, 
 
 <a name="inputs"></a>
 
-Start in the checked tool shell from [Installation](guide-install.md#scope) or [Session setup](guide-resume.md#ready). Obtain the publisher’s public repository URL and an external SSH allowed-signers file: a *signer policy* that names the public keys you choose to trust. Check each key’s identity through a channel you trust. Copying a key from the candidate work alone cannot establish who owns it. This example uses SSH signatures; GPG signatures instead need independently chosen fingerprints and public keys.
+Start in the checked tool shell from [Installation](guide-install.md#scope) or [Session setup](guide-resume.md#ready). Keep the absolute paths to the example's `field-notes` directory and `allowed-signers` file. The latter is a *signer policy*: it names the public key you chose to trust when you created the example. It stays outside the repository being checked. [Publisher trust and citations](contract-trust.md) explains how independent trust differs from copying a key supplied by an unfamiliar publisher.
 
 <a name="setup"></a>
 
-Choose a new local directory for the source and keep the signer policy outside it. The commands below ask for the actual URL and the absolute path to your policy. They create a temporary reader directory; keep its path and retain the catalog when replacing the source copy. Run the examples in order in the same tool shell, stopping on unexpected failures. The examples describe the required results; they are not a recorded session with your publisher.
+Run the commands in order in the same tool shell, stopping on unexpected failures. At the first prompt, enter the example's `field-notes` path; at the second, enter its `allowed-signers` path. The commands create a new reader directory. The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json) retains these commands, their responses and the selected source. Each completed command group returned exit code `0`.
 
 <a name="clone"></a>
 
 ```sh
-read -r -p 'Public HTTPS repository URL: ' URL
+read -r -p 'Publication repository or URL: ' URL
 read -r -p 'Absolute allowed-signers file: ' SIGNERS
 LAB=$(mktemp -d)
 WORK="$LAB/source"
@@ -49,7 +52,7 @@ guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \
 
 <a name="interpret"></a>
 
-After a successful export, inspect the catalog file. It records the accepted editions in order and the observed *tip*, the last commit on the selected history. The [catalog command](reference-command-catalog-export.md) gives the arguments; [Catalog format](contract-catalog.md) explains the record. Keep this file as your checkpoint. Future exports to the same output check against it unless you explicitly supply another previous catalog. This step checks source history; it does not check delivery of external files.
+The recorded export reported `2 publication(s)`. Inspect the catalog file: it records those editions in order and the *tip*, the last commit on the selected history. Keep this file as your checkpoint. Future exports to the same output check against it. The [catalog command](reference-command-catalog-export.md) gives the arguments; [Catalog format](contract-catalog.md) explains the record.
 
 <a name="refresh"></a>
 
@@ -57,7 +60,7 @@ After a successful export, inspect the catalog file. It records the accepted edi
 
 <a name="fetch"></a>
 
-On a subsequent visit in this reader context, fetch the publication branch into the local reader repository, then export using the same output. A fetch can change the local candidate ref but must not erase the independently retained checkpoint. A forced update of that local cache is not acceptance.
+Fetch the publication branch again, then export using the same catalog path. With the unchanged example, the recorded response began `Unchanged` and still reported two editions. Keep the previous catalog when you later check an update. A fetch changes the local candidate history; the export checks it against your checkpoint.
 
 <a name="refresh-example"></a>
 
@@ -70,7 +73,7 @@ guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \
 
 <a name="continuity"></a>
 
-If the publication branch is missing, fetching fails. Keep your checkpoint and investigate instead of treating the old local copy as a fresh observation. Export also rejects a history that removes or changes previously accepted editions. It follows *first-parent history*, the line obtained by taking the first parent at each merge, so moving an old edition to a side branch is not enough. A successful check still cannot establish that the publisher has shown you every edition.
+The earlier [Example publication](guide-compose.md) also exercises rejection of an older history. The [publication contract](contract-publication.md) describes continuity and failure cases. Keep your checkpoint if an update fails; a successful check cannot establish that a publisher has shown you every edition.
 
 <a name="verify"></a>
 
@@ -90,15 +93,15 @@ guavajam publication-check --repo "$WORK" --revision "$REV" \
 
 <a name="verify-details"></a>
 
-The result verifies exact source and signature. Use --document and --anchor for a specific reviewed passage; omit --offline only when referenced public assets should also be checked. The [native publication-check declaration](reference-command-publication-check.md) and [trust and citation contract](contract-trust.md) describe the inputs and limits.
+The recorded result identifies the second edition, its `observation` anchor and the message `Clarify the observation`. It checks the exact source and signature. This example has no external files. The [native publication-check declaration](reference-command-publication-check.md) and [trust and citation contract](contract-trust.md) describe passage selection, external-file checks and other inputs.
 
 <a name="accept"></a>
 
-## If you maintain the publisher's history
+## Publication decisions
 
 <a name="principle"></a>
 
-Work in your own authoring checkout, not the reader's clone. Review and prepare a committed draft, integrate with a trusted signed commit on the selected first-parent publication branch, and never amend an accepted edition. A signed merge accepts its integrated content once; a fast-forward may accept multiple signed changes. Native [publication preparation](reference-command-publication-prepare.md) and [incoming history checks](reference-command-check-publications.md) have different responsibilities; the latter requires the operator's externally supplied policy and base when auditing incoming changes. See [Publication history](contract-publication.md).
+The reader's copy does not authorize publication. [Publication preparation](reference-command-publication-prepare.md), [incoming history checks](reference-command-check-publications.md) and [Publication history](contract-publication.md) describe the publisher's separate responsibilities.
 
 <a name="delivery"></a>
 
@@ -106,4 +109,4 @@ This guide concerns text source and accepted history, not storage authority. Man
 
 <a name="limits"></a>
 
-You now have a source copy, an independently chosen signer policy and a catalog that later updates must preserve. Keep all three for the next visit. This guide applies the exercised local journey to a real publisher; its commands have not been recorded against your remote service. Use the linked contract elements to check the exact command inputs and behavior.
+Keep the `WORK`, `SIGNERS`, `CATALOG` and `REV` values. They identify the source copy, external signer policy, retained history and checked edition used by the next workflows.

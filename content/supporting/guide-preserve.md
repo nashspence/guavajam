@@ -5,17 +5,20 @@ metadata:
   type: guided workflow
   component: "guavajam"
   basis: authored
+  os: ubuntu 24.04
+  architecture: x86-64
+  shell: bash
 ---
 
 <a name="metadata"></a>
 
 <a name="start"></a>
 
-Keep an edition so you can check its source again without the original publisher or website. Start with an edition you independently accepted in [Checking a publication](guide-publish.md) or the [first-work example](guide-compose.md). You will create an archive, then check it from outside the source repository. Keep the edition’s exact commit ID and your public-key policy separately from the archive. A saved web page is useful for reading; this workflow also preserves the source evidence.
+Keep the second edition from [Checking a publication](guide-publish.md) so you can check its source again without the original repository or website. You will create an archive, then check it from outside the source repository. Keep the exact commit ID and external signer policy separately from the archive.
 
 <a name="materials"></a>
 
-Start in the checked tool shell from [Installation](guide-install.md#scope) or [Session setup](guide-resume.md#ready). Export needs a local Git *worktree*, a checkout with files and the complete signed source history, plus access to any public managed files used by the edition. Enter the actual absolute source path, expected full edition ID and external signer-policy path. The commands choose a new archive location outside the repository. Keep the policy outside that archive.
+Start in the checked tool shell from [Installation](guide-install.md#scope) or [Session setup](guide-resume.md#ready). Enter the reader workflow's `WORK`, `REV` and `SIGNERS` values when prompted. The source is a Git *worktree*, a checkout with files and the complete signed history. This example has no external files. The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json) retains the commands and a recovery check with the source checkout made unavailable.
 
 <a name="export"></a>
 
@@ -30,7 +33,7 @@ ARCHIVE=$(mktemp -d)/edition-archive
 
 <a name="meaning"></a>
 
-Inspect the new archive directory after export succeeds. It contains a Git *bundle*, a portable file holding source history, an inventory and copies of the edition’s managed files. A text-only work has no managed files to copy. Ordinary external links are not automatically preserved. Retain the complete archive, the expected REV, external trust and (when needed for continuity) your independent catalog. See the [native archive reference](reference-command-archive.md) and [archive format](contract-archive.md).
+The recorded export returned exit code `0` and printed `Verified source archive dependencies: 0`. Inspect the archive directory. It contains a Git *bundle*, a portable file holding source history, and an inventory. The zero refers to this edition's lack of external files. Keep the complete archive, expected `REV`, external signer policy and independent catalog. The [native archive reference](reference-command-archive.md) and [archive format](contract-archive.md) describe the files and the handling of managed dependencies.
 
 <a name="check"></a>
 
@@ -38,7 +41,7 @@ Inspect the new archive directory after export succeeds. It contains a Git *bund
 
 <a name="check-example"></a>
 
-The checker uses the archive and independently retained revision and policy, not the original source repository. Once export has succeeded, run it from outside the source. You may move the archive and change ARCHIVE to its new actual path before checking.
+The checker uses the archive and independently retained revision and policy, not the original source repository. Once export has succeeded, run it from outside the source.
 
 <a name="check-code"></a>
 
@@ -50,4 +53,4 @@ guavajam archive check --revision "$REV" --directory "$ARCHIVE" \
 
 <a name="conclusion"></a>
 
-A successful check verifies the restored history, exact signed source, inventory and saved file bytes. Retain the archive and independent identity and trust records, then try the check again from the storage location you intend to rely on. The check cannot show that nothing newer has been published; [Catalog format](contract-catalog.md) describes the separate history record. This is an illustrative workflow. Your own recovery attempt supplies evidence about the copy you actually kept.
+The recorded check returned exit code `0` and printed `Verified source archive dependencies: 0`. A further check succeeded while the original source checkout was unavailable. These observations cover this text-only archive. They do not establish that nothing newer has been published; [Catalog format](contract-catalog.md) describes the separate history record.

@@ -5,6 +5,9 @@ metadata:
   type: guided workflow
   component: guavajam
   basis: authored
+  os: ubuntu 24.04
+  architecture: x86-64
+  shell: bash
 ---
 
 <a name="metadata"></a>

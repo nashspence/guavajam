@@ -1,29 +1,38 @@
 ---
 title: "Publishing with external files"
-abstract: "Follow an original file through private staging, a reviewed draft, accepted source, public delivery and retention."
+abstract: "Replay and inspect a local example of private staging, signed publication and file delivery."
 metadata:
   type: guided workflow
-  component: "guavajam"
+  component: guavajam
   basis: authored
+  os: debian 12
+  architecture: x86-64
+  shell: bash
+  storage: seaweedfs 4.53
+  host: ubuntu 24.04
 ---
 
 <a name="metadata"></a>
 
 <a name="start"></a>
 
-Add a photograph to a work while keeping it private until you choose to publish it. An *asset* is a separate file, such as a photograph, that the text refers to. Git can preserve that reference while the file itself lives elsewhere. This workflow identifies the file, stages it privately, checks a draft and plans delivery of an accepted edition.
+Follow a completed local example that adds an image to a work, keeps it private through draft preparation, then releases it and checks the delivered copy. You can inspect its recording or replay the complete example. An *asset* is a separate file that the text refers to. The work keeps the file's identity and address in Git; the bytes are stored separately.
 
 <a name="context"></a>
 
-Begin in the checked tool shell from [Installation](guide-install.md#scope) or [Session setup](guide-resume.md#ready). You also need an authoring checkout, protected publication history, trusted publisher signing setup, a readable PNG photograph and an existing private S3-compatible store. S3 is a common interface for storing separate files. Your operator must have configured an approved HTTPS *origin*, the public address from which readers will receive them. The [storage and delivery contract](contract-asset-operations.md) states the required capabilities and who may read or change each record. Prepare those inputs before continuing. The commands below are an operational example, not a recorded session with your provider.
+The [recording](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/assets/receipt.json) retains each command, its output and its *exit code*, the number reporting whether it completed successfully. The example uses a disposable local S3 service and a sample PNG. *S3* is a common interface for storing files. Its separate *gateway*, the server that delivers released files, uses `https://assets.publisher.test` inside the example's private network. The service keeps one version of each stored object and does not use Object Lock, a feature that prevents removal of particular versions for a stated period.
 
 <a name="identity"></a>
 
-## Establish the identity and privately stage the photograph
+## Run the example
 
 <a name="inputs"></a>
 
-Run from the authoring Git root on a private draft branch, not the accepted publication branch, in a dedicated Bash shell. Keep the original and owner-only credential files outside the work. Stop on any failed command. Enter actual absolute paths to your photograph and your staging configuration, and the approved origin (for example an operator-configured https://assets.example.org, not an S3 endpoint).
+For a replay, start in the tool shell from [Installation](guide-install.md#scope) or [Session setup](guide-resume.md#ready) on the host named in the metadata. Docker, its Compose command and OpenSSL must already be available. From the selected software checkout, run `.venv/bin/python tests/repository/workflow_assets.py --output /tmp/guavajam-assets-record`; choose a new output directory. The [example program](https://github.com/nashspence/guavajam/blob/2ba6730bc64a1bea2b0a9a628f614a6ad6303610/tests/repository/workflow_assets.py) prepares the service, runs the cells below automatically, and saves the results. It removes its temporary containers and storage afterward. Read the resulting `receipt.json`; a failed run retains its completed steps for inspection.
+
+<a name="prepared-inputs"></a>
+
+The example program supplies a signed initial edition, a local Git remote, a disposable signing key, a sample PNG, and separate staging, private-read and release credential files outside the work. It runs the commands in a Debian tool *container*, a separate environment managed by Docker; `os` describes that container and `host` describes the system running Docker. The cells below show the commands it executes and the prompts it fills. [Storage and delivery](contract-asset-operations.md) describes the settings and permissions.
 
 <a name="setup"></a>
 
@@ -45,7 +54,7 @@ PY
 
 <a name="policy"></a>
 
-The command creates a policy only when absent and otherwise checks that the existing origin matches your selection. It never replaces an existing policy. Previous editions keep their declared identities. Check that the approved origin is actually configured for delivery.
+The example program enters its prepared PNG path, staging credential file and local HTTPS origin. This cell creates the asset policy when absent and otherwise checks that its origin agrees. It leaves an existing policy intact.
 
 <a name="prepare"></a>
 
@@ -56,15 +65,22 @@ S3_ENV="$STAGING" guavajam assets upload "$FIGURE"
 
 <a name="staged"></a>
 
-Read the preparation and upload results before editing the manuscript. Preparation identifies the file’s bytes and *canonical URL*, the prescribed address based on that identity. Upload checks the privately stored copy and supplies a suggested Markdown link. The file is still private at this point. Copy the actual emitted image link into the manuscript, with meaningful alternative text, and review the resulting content. [Native preparation](reference-command-prepare-asset.md) and [Native upload](reference-command-assets.md#upload-usage) define their interfaces; [Asset identity](contract-asset-identity.md) and [Media](contract-media.md) describe the source declarations.
+The first command reports the file's SHA-256 identity and *canonical URL*, the address prescribed by that identity. The second uploads and privately checks the bytes, then prints an image link. The recorded gateway still returned `404`: the file was not released. Read [Native preparation](reference-command-prepare-asset.md), [Native upload](reference-command-assets.md#upload-usage), [Asset identity](contract-asset-identity.md) and [Media](contract-media.md) for their exact rules.
+
+<a name="image-link"></a>
+
+```sh
+read -r -p 'Reviewed image Markdown: ' IMAGE_LINK
+printf '\n%s\n' "$IMAGE_LINK" >> content/manuscript.md
+```
 
 <a name="pin"></a>
 
-## Qualify the committed draft
+## Check the draft
 
 <a name="private-read"></a>
 
-Use a separate read-only credential file to check the stored copy. If your policy requires *Object Lock*, a storage feature that retains particular file versions for a stated period, use the [pinning command](reference-command-asset-pin.md) with supported immutable versions and an explicit future retention date before proceeding. Pinning and private qualification do not publish assets. After reviewing the photograph and manuscript, stage the content, validate, and commit the draft on a private authoring branch. This command sequence assumes that branch is already checked out and is not the accepted publication branch.
+The example program enters the image's emitted URL with `Blue sample image` as its alternative text. The next commands use the separate read-only credential file, validate the added source, and save an unsigned draft. [Pinning](reference-command-asset-pin.md) describes retention options outside this example.
 
 <a name="qualify"></a>
 
@@ -72,28 +88,38 @@ Use a separate read-only credential file to check the stored copy. If your polic
 read -r -p 'Private read credential file: ' PRIVATE_READ
 git add content
 guavajam validate-sources
-git commit --no-gpg-sign -m 'Add reviewed photograph'
+git commit --no-gpg-sign -m 'Add reviewed image'
 DRAFT=$(git rev-parse HEAD)
 S3_ENV="$PRIVATE_READ" guavajam publication-prepare --revision "$DRAFT"
 ```
 
 <a name="observations"></a>
 
-Inspect the result: it should name `DRAFT` and list the privately verified asset; `public_delivery_verified` remains `false`. Preparation includes [private asset qualification](reference-command-assets-qualify.md). If bytes or pins fail verification, correct the draft or staging; do not authorize release. Review exact source and accept it through your normal signed publication process described in [Checking a publication](guide-publish.md).
+Inspect the preparation result: it names the draft and its one image, with `assets_verified: true` and `public_delivery_verified: false`. The recorded release record is still absent and the gateway still returns `404`. See [private asset qualification](reference-command-assets-qualify.md). The recording also checks that the file identity agrees with the source reference.
 
 <a name="release"></a>
 
-## Authorize delivery of the accepted edition
+## Accept the example edition
 
 <a name="accepted"></a>
 
-This step begins only after trusted signed integration and an operator-reviewed remote publication tip. Select REV as the exact accepted edition, not the private draft SHA unless it actually became the accepted signed revision. `TIP` is the exact last commit on the remote `guavajam` history that you reviewed independently. Use the source checkout containing those objects, the external signer policy, private read credentials and a separate release-prefix authority. The next command produces a plan for review.
+The supplied signing key belongs only to this disposable example. The following commands sign the draft, merge it into the example's publication history, and update its local remote. `REV` names the accepted edition; `TIP` names the remote publication tip. Compare their recorded values: they agree in this example. [Checking a publication](guide-publish.md) explains independent checks on accepted history.
+
+<a name="accept-example"></a>
+
+```sh
+git commit --amend -S -m 'Publish example image'
+git switch guavajam
+git merge --no-ff -S draft -m 'Accept example image'
+git push origin guavajam
+REV=$(git rev-parse HEAD)
+TIP=$(git ls-remote origin refs/heads/guavajam | cut -f1)
+printf '%s\n' "$REV" "$TIP"
+```
 
 <a name="release-example"></a>
 
 ```sh
-read -r -p 'Full accepted edition SHA: ' REV
-read -r -p 'Full reviewed remote publication tip SHA: ' TIP
 read -r -p 'External allowed-signers file: ' SIGNERS
 read -r -p 'Separate release credential file: ' RELEASE_ENV
 S3_ENV="$PRIVATE_READ" guavajam assets-release --revision "$REV" \
@@ -103,11 +129,23 @@ S3_ENV="$PRIVATE_READ" guavajam assets-release --revision "$REV" \
 
 <a name="release-detail"></a>
 
-Read the plan and check its selected edition, files and destination. The default command does not write release records. If you are the authorized operator and intend public disclosure, repeat it with `--apply`. It checks the accepted history and rechecks the remote tip before writes. Confirmed release records remain in force even after a later partial failure; reconcile and retry the same revision. See the [native release declaration](reference-command-assets-release.md) and [asset custody and release records](contract-asset-custody.md).
+The example program supplies its external allowed-signers file and separate release credential file. Inspect the resulting plan: it names the accepted revision, its reviewed remote tip and one asset. It reports `applied: false`; the recording also checks that no release record was written. The [release command](reference-command-assets-release.md) and [release records](contract-asset-custody.md) describe the authority checks.
 
 <a name="anonymous"></a>
 
-When the release is applied and the gateway is serving the selected source, enter the checked-out accepted work (not a private draft) and run the [public verification command](reference-command-verify-assets.md):
+## Release and check the image
+
+<a name="apply-example"></a>
+
+```sh
+S3_ENV="$PRIVATE_READ" guavajam assets-release --revision "$REV" \
+  --expected-tip "$TIP" --release-env "$RELEASE_ENV" \
+  --ssh-allowed-signers "$SIGNERS" --apply
+```
+
+<a name="delivery"></a>
+
+For this local sample, `--apply` authorizes delivery through the example gateway. The recorded result reports `applied: true` and `public_delivery_verified: true`. An anonymous request then returned `200` with the exact original PNG bytes and the accepted revision in its publication header. The final cell checks the work's referenced assets once more with [public verification](reference-command-verify-assets.md).
 
 <a name="delivery-check"></a>
 
@@ -115,14 +153,10 @@ When the release is applied and the gateway is serving the selected source, ente
 guavajam verify-assets
 ```
 
-<a name="delivery"></a>
-
-Successful verification of delivered bytes is distinct from preparing private bytes or signing a work. Configure the public gateway through its [native interface](reference-command-gateway.md) and external [deployment prerequisites](contract-asset-operations.md); no release credentials belong in the gateway.
-
 <a name="maintain"></a>
 
-## Retain what has been accepted
+## Keep the result
 
 <a name="maintenance"></a>
 
-Maintenance considers the entire publication ancestry and other retained roots, not just the latest references. Do not infer safety of deletion from one document disappearing. Use a reviewed collection plan and the trusted, separately authorized workflow; pause concurrent roots, lease and storage changes before applying it. [Native collection](reference-command-assets.md#gc-usage), [workflow requests](reference-command-asset-workflow.md) and [maintenance policy](reference-command-asset-policy.md) describe the interface. Use [Archiving and recovery](guide-preserve.md) to retain its actual file dependencies. This workflow is complete when you have checked private preparation, reviewed the release plan, and, if you authorized delivery, verified the public bytes. Retain the accepted revision and the operator’s release records for later maintenance.
+The completed recording shows private preparation, a release plan that wrote nothing, and successful delivery after explicit release. Keep its source revisions, file hashes and command results; the temporary service has been removed. For a work you intend to retain, [Archiving and recovery](guide-preserve.md) covers preserving an edition. [Native collection](reference-command-assets.md#gc-usage), [workflow requests](reference-command-asset-workflow.md), [maintenance policy](reference-command-asset-policy.md) and [gateway configuration](reference-command-gateway.md) describe operations outside this exercise. A release record is not undone by a later failure or by removing an image from the latest text.

@@ -5,6 +5,9 @@ metadata:
   type: guided workflow
   component: guavajam
   basis: authored
+  os: ubuntu 24.04
+  architecture: x86-64
+  shell: bash
 ---
 
 <a name="metadata"></a>
@@ -15,7 +18,7 @@ Set up GuavaJam once, then use the same installation for writing, reading, check
 
 <a name="limits"></a>
 
-Start on Ubuntu 24.04 LTS (x86-64) with a normal user allowed to use sudo, working package repositories including Universe, and internet access. No development tools, hosting account, cloud store or signing key are assumed. Choose the exact software you intend to run using [Software and evidence](guide-software.md). If you already completed this installation, [return to your installed tools](guide-resume.md).
+Start with a normal user allowed to use sudo, working package repositories including Universe, and internet access. No development tools, hosting account, cloud store or signing key are assumed. Choose the exact software you intend to run using [Software and evidence](guide-software.md). If you already completed this installation, [return to your installed tools](guide-resume.md).
 
 <a name="reading-turns"></a>
 
