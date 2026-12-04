@@ -340,12 +340,15 @@ export async function filterControlParity(page) {
 export async function readerMetadataRails(page) {
   const report = await page.locator('.guavajam-reader-metadata').evaluate(header => {
     const left = header.getBoundingClientRect().left, failures = [];
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const step = matchMedia('screen and (max-width: 36rem)').matches
+      ? Math.min(rem, Math.max(rem / 2, innerWidth * .025)) : rem;
     const flat = [...header.querySelectorAll('.guavajam-metadata-fields, .guavajam-metadata-leaf')];
     for (const node of flat) {
       const css = getComputedStyle(node);
       const nested = node.matches('.guavajam-metadata-leaf > .guavajam-metadata-fields');
       const expectedBorder = nested ? 2 : 0;
-      const expectedPadding = nested ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 0;
+      const expectedPadding = nested ? step : 0;
       if (parseFloat(css.borderInlineStartWidth) !== expectedBorder ||
           Math.abs(parseFloat(css.paddingInlineStart) - expectedPadding) > .1 ||
           Math.abs(node.getBoundingClientRect().left - left) > 1)

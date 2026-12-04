@@ -199,6 +199,8 @@ def exercise(output, documentation, browser):
         'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/styles/catalog.css',
         'some-implementations/a-guavajam-static-website-generator/tests/browser_fixture.py',
         'some-implementations/a-guavajam-static-website-generator/tests/test_browser.mjs',
+        'some-implementations/a-guavajam-static-website-generator/tests/interaction_contract.mjs',
+        'some-implementations/a-guavajam-static-website-generator/tests/verify_print.py',
         'some-implementations/a-guavajam-static-website-generator/tests/test_catalog_browser.mjs'}
     assert set(changed) <= qualification_files, 'Review software changes outside the qualified change set'
     assert manifest['facts'] == reference.native_facts()

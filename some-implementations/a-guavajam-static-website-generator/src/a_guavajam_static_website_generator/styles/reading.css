@@ -554,6 +554,11 @@ figure.guavajam-turn:target > figcaption.guavajam-turn-attribution { color: var(
   /* Monochrome print is readable even when browsers omit backgrounds. */
   code.sourceCode span[class] { color: inherit; }
   body { max-width: none; padding: 0; }
+  /* Explicit and long counters need room for their native marker and gap
+     even when the print surface has no screen gutter. */
+  :where(.guavajam-edition ol:not([class]):is([start], [reversed], :has(> li[value], > li:nth-of-type(100)))) {
+    padding-inline-start: max(40px, 5ch);
+  }
   /* Keep prose and labels readable across page breaks without forcing whole
      tables or long supporting passages onto one sheet. */
   p { orphans: 3; widows: 3; }
