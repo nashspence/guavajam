@@ -9,7 +9,7 @@ import sys
 import time
 import urllib.request
 
-from workflow_session import command, digest, environment, environment_details, save, session, software
+from workflow_session import command, digest, environment, environment_details, posix_shell, save, session, software
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'src')]
@@ -17,8 +17,10 @@ import documentation_reference as reference
 
 
 READER = (
-    ('clone', '''read -r -p 'Publication repository or URL: ' URL
-read -r -p 'Absolute allowed-signers file: ' SIGNERS
+    ('clone', '''printf '%s' 'Publication repository or URL: ' >&2
+IFS= read -r URL
+printf '%s' 'Absolute allowed-signers file: ' >&2
+IFS= read -r SIGNERS
 LAB=$(mktemp -d)
 WORK="$LAB/source"
 CATALOG="$LAB/accepted.json"
@@ -34,19 +36,26 @@ guavajam publication-check --repo "$WORK" --revision "$REV" \\
   --ssh-allowed-signers "$SIGNERS" --offline'''),
 )
 SITE = (
-    ('site-example', '''read -r -p 'Local source repository: ' WORK
-read -r -p 'External allowed-signers file: ' SIGNERS
-read -r -p 'Local publication ref: ' REF
-read -r -p 'Retained catalog file: ' CATALOG
+    ('site-example', '''printf '%s' 'Local source repository: ' >&2
+IFS= read -r WORK
+printf '%s' 'External allowed-signers file: ' >&2
+IFS= read -r SIGNERS
+printf '%s' 'Local publication ref: ' >&2
+IFS= read -r REF
+printf '%s' 'Retained catalog file: ' >&2
+IFS= read -r CATALOG
 SITE=$(mktemp -d)/site
 a-guavajam-static-website-generator site --repo "$WORK" --ref "$REF" \\
   --output "$SITE" --ssh-allowed-signers "$SIGNERS" --previous-catalog "$CATALOG"'''),
 )
 SERVER = 'python -m http.server --bind 127.0.0.1 --directory "$SITE" 8000'
 ARCHIVE = (
-    ('export', '''read -r -p 'Source repository: ' WORK
-read -r -p 'Full accepted edition SHA: ' REV
-read -r -p 'External allowed-signers file: ' SIGNERS
+    ('export', '''printf '%s' 'Source repository: ' >&2
+IFS= read -r WORK
+printf '%s' 'Full accepted edition SHA: ' >&2
+IFS= read -r REV
+printf '%s' 'External allowed-signers file: ' >&2
+IFS= read -r SIGNERS
 ARCHIVE=$(mktemp -d)/edition-archive
 (cd "$WORK" && guavajam archive export --revision "$REV" \\
   --directory "$ARCHIVE" --ssh-allowed-signers "$SIGNERS")'''),
@@ -122,7 +131,7 @@ def exercise(output, documentation, browser):
     stdout = output / 'server.stdout'; stderr = output / 'server.stderr'
     server_env = {**env, 'SITE': site_root}
     with stdout.open('w') as out, stderr.open('w') as err:
-        process = subprocess.Popen(['bash', '--noprofile', '--norc', '-c', SERVER],
+        process = subprocess.Popen([posix_shell(), '-c', 'exec ' + SERVER],
                                    env=server_env, cwd=ROOT, stdout=out, stderr=err,
                                    start_new_session=True)
         try:
@@ -212,7 +221,7 @@ def exercise(output, documentation, browser):
               {'component': 'guavajam', 'selected_revision': chosen, 'selected_tree': selected_tree,
                'reviewed_base': reviewed_base, 'base_tree': base_tree, 'origin': manifest['origin'],
                'reviewed_changes': changed,
-               'review': 'Workflow fixtures, CI and developer documentation checks are added. The container installs its Python environment at the final path so installed commands retain valid interpreter paths; the Compose and external-file exercises run those commands. The optional generator shares a responsive reading inset across native lists, code blocks, quotation/citation rails, metadata and contents; its browser checks cover the resulting geometry, markers, source whitespace and print behavior. Its supporting-document presentation preserves independently anchored single-item decimal prose lists, shares gutters only within adjacent consecutive runs with matching delimiters, and places their existing fragment/citation controls inline without altering source bytes, numbering or substantial multi-block passages. Core runtime source, package definitions, dependency locks and generated native facts are unchanged.'}),
+               'review': 'Workflow fixtures, CI and developer documentation checks are added, and current workflow execution uses POSIX shell commands and the system sh with recorded implementation identity. The container installs its Python environment at the final path so installed commands retain valid interpreter paths; the Compose and external-file exercises run those commands. The optional generator shares a responsive reading inset across native lists, code blocks, quotation/citation rails, metadata and contents; its browser checks cover the resulting geometry, markers, source whitespace and print behavior. Its supporting-document presentation preserves independently anchored single-item decimal prose lists, shares gutters only within adjacent consecutive runs with matching delimiters, and places their existing fragment/citation controls inline without altering source bytes, numbering or substantial multi-block passages. Core runtime source, package definitions, dependency locks and generated native facts are unchanged.'}),
         check('selected documentation and declarations match the selected component',
               {'documentation_revision': command('git', 'rev-parse', 'HEAD', cwd=documentation),
                'manifest_sha256': digest(documentation / reference.MANIFEST),

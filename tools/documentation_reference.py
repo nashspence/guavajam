@@ -426,7 +426,7 @@ def check_first_work(root):
         return
     ast, *_ = load_gfm_record(path, root=root)
     cells = [node['c'][1].rstrip('\n') for node in walk(ast['blocks'])
-             if node['t'] == 'CodeBlock' and node['c'][0][1] == ['bash']]
+             if node['t'] == 'CodeBlock' and node['c'][0][1] in (['sh'], ['bash'])]
     if cells != first_work_cells():
         raise ValueError('first-work command cells differ from the native exercised fixture')
 

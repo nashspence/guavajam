@@ -136,6 +136,8 @@ class DocumentationReferenceTests(unittest.TestCase):
         source = document_frontmatter('Synthetic cells') + body.rstrip() + '\n'
         path.write_text(source)
         reference.check_first_work(self.root)
+        path.write_text(source.replace('```bash\n', '```sh\n'))
+        reference.check_first_work(self.root)
         path.write_text(source.replace('umask 077', 'umask 022', 1))
         with self.assertRaisesRegex(ValueError, 'command cells differ'):
             reference.check_first_work(self.root)
@@ -153,7 +155,7 @@ class DocumentationReferenceTests(unittest.TestCase):
         driver = (before + 'if\n' + rollback +
                   'then\n  echo "Unexpected acceptance of an earlier history" >&2\n'
                   '  exit 1\nelse\n  test "$?" -eq 1\nfi\n' + after)
-        result = subprocess.run(['bash', '-eu', '-o', 'pipefail', '-c', driver],
+        result = subprocess.run(['/bin/sh', '-eu', '-c', driver],
                                 cwd=self.root, env=env, capture_output=True, text=True, timeout=180)
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn('accepted revision must remain on the first-parent history', result.stderr)
