@@ -173,11 +173,9 @@ def check_workflows(documentation, index_path):
     for path in sorted((documentation / 'content/supporting').glob('*.md')):
         _, fields, _ = split_frontmatter(path.read_text())
         metadata = dict(fields)
-        if metadata.get('type') in ('workflow', 'guided workflow'):
+        if metadata.get('type') == 'workflow':
             reference.check_workflow_compatibility(metadata, path.relative_to(documentation))
             documents[path.name] = (path, metadata)
-    if len({metadata['type'] for _, metadata in documents.values()}) > 1:
-        raise ValueError('mixed historical and current workflow vocabulary')
     if not documents or set(index['workflows']) != set(documents):
         raise ValueError('custody index must cover every workflow exactly once')
     results = {}
