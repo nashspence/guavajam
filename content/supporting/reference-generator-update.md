@@ -2,7 +2,7 @@
 title: a-guavajam-static-website-generator update
 abstract: 'One periodic update: fetch, verify, derive, reuse views, atomically switch site. No scheduler is installed. No source checkout, publication, DOI record or remote branch is changed. Only an operator-selected local fetch ref is updated. Serve OUTPUT/current; never serve the private cache or generation parent.'
 metadata:
-  type: contract element
+  type: specification
   component: a-guavajam-static-website-generator
   version: 0.1.0
   basis: generated

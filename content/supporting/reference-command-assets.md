@@ -2,7 +2,7 @@
 title: guavajam assets
 abstract: Upload original images or conservatively collect abandoned asset objects.
 metadata:
-  type: contract element
+  type: specification
   component: guavajam
   version: 0.1.0
   basis: generated

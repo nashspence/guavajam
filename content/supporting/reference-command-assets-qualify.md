@@ -2,7 +2,7 @@
 title: guavajam assets-qualify
 abstract: Qualify one exact committed draft using private storage, without release authority.
 metadata:
-  type: contract element
+  type: specification
   component: guavajam
   version: 0.1.0
   basis: generated

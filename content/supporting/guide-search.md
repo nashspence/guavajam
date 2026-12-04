@@ -1,8 +1,8 @@
 ---
 title: Browser search setup
-abstract: Add the selected browser runtime to an installed generator so newly built sites can offer search and metadata filters.
+abstract: "Installation and selection of the browser search runtime."
 metadata:
-  type: guided workflow
+  type: workflow
   component: a-guavajam-static-website-generator
   basis: authored
   os: ubuntu 24.04
@@ -14,45 +14,41 @@ metadata:
 
 <a name="start"></a>
 
-Prepare the extra browser code used to search a generated site and filter its documents. A plain Python installation of the generator can produce static lists and downloadable search databases. Interactive browser search also needs a *runtime*, the code that runs the search inside the reader’s browser. This workflow prepares that code for your next site build.
+I used a coding agent to prepare the browser search runtime for a generated site. A *runtime* is the code that runs search inside the browser. The generator can also produce static lists and downloadable search databases without it.
 
 <a name="inputs"></a>
 
-Start in the checked tool shell from [Optional tools](guide-tools.md), with the website generator installed and `SOFTWARE` still naming the reviewed source checkout. You need internet access for the downloads. If you closed that shell, first [return to your installed tools](guide-resume.md). Keep the selected source unchanged while following these steps.
+The exercise used an installed website generator and a reviewed checkout named by `SOFTWARE`. It had internet access and did not change the selected source. The corresponding environment is described in [Optional tools](guide-tools.md) and [Session setup](guide-resume.md).
 
 <a name="observations"></a>
 
-The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json) begins with the selected Python, uv, Pandoc and mise versions available, no Node installation in its separate mise directory, and no JavaScript packages in the checkout. Run one invocation at a time and stop on unexpected errors. *stdout* is normal command output; *stderr* often carries progress and diagnostics. An *exit code* of `0` reports success. Angle brackets replace varying paths and elapsed times; `...` marks omitted output.
+The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json) begins with Python, uv, Pandoc and mise available, no Node installation in its separate mise directory, and no JavaScript packages in the checkout. The numbered invocations and responses are from the linked recording. *stdout* is normal command output; *stderr* carries diagnostics and progress. An *exit code* reports the outcome of a completed command; `0` normally means success. Angle brackets replace varying values, `...` marks omissions, and bracketed prose describes effects rather than terminal text. The retained record normalizes paths, commit IDs and terminal formatting.
 
 <a name="node-tools"></a>
 
-## Obtain the tools for browser search
+## Runtime installation
 
 <a name="software-directory"></a>
 
-1. Return to the reviewed software checkout. Its configuration selects the versions used below.
-
-   Invoke this:
+1. I returned to the reviewed software checkout. Its configuration selects the versions used below.
 
    ```sh
    cd "$SOFTWARE"
    ```
 
-   Expect exit code `0` with no stdout or stderr ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
+   Observed exit code `0` with no stdout or stderr ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
 
    > *[No terminal output.]*
 
 <a name="install-node"></a>
 
-2. Use [mise install](https://mise.jdx.dev/cli/install.html) to obtain the Node version selected by this checkout. Node runs the package-download tool; the completed site will run search in the browser.
-
-   Invoke this:
+2. I used [mise install](https://mise.jdx.dev/cli/install.html) to obtain the Node version selected by this checkout. Node runs the package-download tool; the completed site will run search in the browser.
 
    ```sh
    MISE_DISABLE_TOOLS= mise install node
    ```
 
-   Expect exit code `0` with a stderr excerpt like this ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
+   Observed exit code `0` with a stderr excerpt like this ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
 
    > ```text
    > ...
@@ -60,7 +56,7 @@ The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671
    > ...
    > ```
 
-   Notice the effects of:
+   Notes:
 
    - `MISE_DISABLE_TOOLS=` clears the earlier Node exclusion for this invocation only.
    - `node` selects the version in `mise.toml`; it does not ask for the latest version.
@@ -68,120 +64,110 @@ The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671
 
 <a name="check-node"></a>
 
-3. Check the selected Node version before using its package tool.
-
-   Invoke this:
+3. I checked the selected Node version before using its package tool.
 
    ```sh
    MISE_DISABLE_TOOLS= mise exec -- node --version
    ```
 
-   Expect exit code `0` with this stdout ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
+   Observed exit code `0` with this stdout ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
 
    > ```text
    > v24.10.0
    > ```
 
-   Notice the effects of:
+   Notes:
 
    - `mise exec --` runs the command with the selected tool versions.
-   - The displayed version must agree with the reviewed checkout’s configuration.
+   - The displayed version agreed with the reviewed checkout’s configuration.
 
 <a name="install-runtime"></a>
 
-4. Download the browser packages using [npm ci](https://docs.npmjs.com/cli/v11/commands/npm-ci/). npm reads the *lockfile*, the saved list of exact package versions and download identities. This command replaces the checkout’s JavaScript package directory and leaves out development and test packages.
-
-   Invoke this:
+4. I downloaded the browser packages using [npm ci](https://docs.npmjs.com/cli/v11/commands/npm-ci/). npm reads the *lockfile*, the saved list of exact package versions and download identities. This command replaces the checkout’s JavaScript package directory and leaves out development and test packages.
 
    ```sh
    MISE_DISABLE_TOOLS= mise exec -- npm ci --omit=dev --ignore-scripts --no-audit --no-fund
    ```
 
-   Expect exit code `0` with stdout like this ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
+   Observed exit code `0` with stdout like this ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
 
    > ```text
    > added 2 packages in <elapsed time>
    > ```
 
-   Notice the effects of:
+   Notes:
 
    - `ci` installs the locked selection instead of rewriting it.
    - `--omit=dev` leaves out development packages; `--ignore-scripts` prevents package installation scripts from running.
-   - `--no-audit --no-fund` omits the automatic audit and funding reports. Review the dependency choices in the retained lockfile.
+   - `--no-audit --no-fund` omits the automatic audit and funding reports.
    - The linked record also retains stderr. Network settings can add diagnostics without changing the selected packages.
 
 <a name="select-runtime"></a>
 
-## Select the files for the next build
+## Runtime selection
 
 <a name="runtime-directory"></a>
 
-5. Tell the generator where to find the installed SQLite browser files. *SQLite* is the database system used for the generated search records; *WebAssembly* is a format for code that the browser can run.
-
-   Invoke this:
+5. I set the location of the installed SQLite browser files. *SQLite* is the database system used for search records; *WebAssembly* is a format for code that a browser can run.
 
    ```sh
    export GUAVAJAM_SQLITE_WASM_DIR="$SOFTWARE/node_modules/@sqlite.org/sqlite-wasm/dist"
    ```
 
-   Expect exit code `0` with no stdout or stderr ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
+   Observed exit code `0` with no stdout or stderr ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
 
    > *[No terminal output.]*
 
-   Notice the effects of:
+   Notes:
 
    - `export` makes the setting available to commands started from this shell.
    - The directory supplies `index.mjs` and `sqlite3.wasm`; the generator supplies the remaining search files.
 
 <a name="runtime-files"></a>
 
-6. Check that both files are present in the selected directory.
-
-   Invoke this:
+6. I checked that both files are present in the selected directory.
 
    ```sh
    ls "$GUAVAJAM_SQLITE_WASM_DIR/index.mjs" "$GUAVAJAM_SQLITE_WASM_DIR/sqlite3.wasm"
    ```
 
-   Expect exit code `0` with stdout like this ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
+   Observed exit code `0` with stdout like this ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
 
    > ```text
    > <SOFTWARE>/node_modules/@sqlite.org/sqlite-wasm/dist/index.mjs
    > <SOFTWARE>/node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm
    > ```
 
-   Notice the effects of:
+   Notes:
 
-   - The listed paths must belong to this reviewed checkout.
+   - The listed paths belonged to this reviewed checkout.
    - A file listing checks presence. The locked installation and the generator’s checks supply further evidence about the files being used.
 
 <a name="require-search"></a>
 
-7. Require search to be available when generating the next site.
-
-   Invoke this:
+7. I required search to be available when generating the next site.
 
    ```sh
    export GUAVAJAM_REQUIRE_SEARCH=1
    ```
 
-   Expect exit code `0` with no stdout or stderr ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
+   Observed exit code `0` with no stdout or stderr ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
 
    > *[No terminal output.]*
 
-   Notice the effects of:
+   Notes:
 
    - `1` makes missing required runtime files an error during generation.
    - This step sets a requirement; it does not rebuild an existing site.
 
 <a name="ready"></a>
 
-## Build and try the search
+## Site generation
 
 <a name="continue"></a>
 
-Keep this shell open. Once you have the publication and trust inputs described at the [start of Website generation and search](guide-read.md#start), continue at its [site-generation step](guide-read.md#site-example). Generate a new site with these settings, serve it through HTTP as that workflow describes, then try a search. The generator copies the selected runtime into the generated site; readers do not need your local Node installation. The [search contract](contract-search.md) explains the scopes and literal metadata fields.
+The runtime is used in [Website generation and search](guide-read.md#site-example). The generator copies it into the site; the reader does not need the local Node installation. The [search specification](contract-search.md) describes search scopes and metadata fields.
 
 <a name="return"></a>
 
-The downloaded files stay in the setup after the shell closes. The two exported settings do not. After [returning to your tools](guide-resume.md), repeat the [runtime selection and file check](#select-runtime) before building another searchable site. If you selected different software or removed its package directory, repeat the installation from the beginning. The [configuration contract](contract-configuration.md) records the generator’s settings, and the [site command](reference-generator-site.md) describes generation.
+The installed files persist after the shell closes, but the exported variables do not. [Session setup](guide-resume.md) records restoration of the tool environment; [runtime selection](#select-runtime) records the search-specific settings. The [configuration specification](contract-configuration.md) and [site command](reference-generator-site.md) describe the generator settings.

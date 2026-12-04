@@ -1,8 +1,8 @@
 ---
 title: "Archiving and recovery"
-abstract: "Keep an exact accepted edition and its required dependencies, then verify recovery without the original publisher or site."
+abstract: "An archive of the second local edition and its independent recovery check."
 metadata:
-  type: guided workflow
+  type: workflow
   component: "guavajam"
   basis: authored
   os: ubuntu 24.04
@@ -14,43 +14,67 @@ metadata:
 
 <a name="start"></a>
 
-Keep the second edition from [Checking a publication](guide-publish.md) so you can check its source again without the original repository or website. You will create an archive, then check it from outside the source repository. Keep the exact commit ID and external signer policy separately from the archive.
+I used a coding agent to export the second edition from [Checking a publication](guide-publish.md) and check its recovery outside the original source repository. The exercise kept its commit ID and external signer policy separate from the archive.
 
 <a name="materials"></a>
 
-Start in the checked tool shell from [Installation](guide-install.md#scope) or [Session setup](guide-resume.md#ready). Enter the reader workflow's `WORK`, `REV` and `SIGNERS` values when prompted. The source is a Git *worktree*, a checkout with files and the complete signed history. This example has no external files. The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json) retains the commands and a recovery check with the source checkout made unavailable.
+The exercise used the environment described in [Installation](guide-install.md#scope) and [Session setup](guide-resume.md#ready) and the reader's `WORK`, `REV` and `SIGNERS`. The source was a Git *worktree*, a checkout containing files and signed history. The edition had no external files. The [record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json) contains both command groups and the recovery check.
 
 <a name="export"></a>
 
-```sh
-read -r -p 'Source repository: ' WORK
-read -r -p 'Full accepted edition SHA: ' REV
-read -r -p 'External allowed-signers file: ' SIGNERS
-ARCHIVE=$(mktemp -d)/edition-archive
-(cd "$WORK" && guavajam archive export --revision "$REV" \
-  --directory "$ARCHIVE" --ssh-allowed-signers "$SIGNERS")
-```
+1. I exported the checked edition to a separate archive directory.
+
+   Command:
+
+   ```bash
+   read -r -p 'Source repository: ' WORK
+   read -r -p 'Full accepted edition SHA: ' REV
+   read -r -p 'External allowed-signers file: ' SIGNERS
+   ARCHIVE=$(mktemp -d)/edition-archive
+   (cd "$WORK" && guavajam archive export --revision "$REV" \
+     --directory "$ARCHIVE" --ssh-allowed-signers "$SIGNERS")
+   ```
+
+   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json)):
+
+   Standard output:
+
+   > ```text
+   > Verified source archive dependencies: 0
+   > ```
 
 <a name="meaning"></a>
 
-The recorded export returned exit code `0` and printed `Verified source archive dependencies: 0`. Inspect the archive directory. It contains a Git *bundle*, a portable file holding source history, and an inventory. The zero refers to this edition's lack of external files. Keep the complete archive, expected `REV`, external signer policy and independent catalog. The [native archive reference](reference-command-archive.md) and [archive format](contract-archive.md) describe the files and the handling of managed dependencies.
+The archive contained a Git *bundle*, a portable file holding source history, and an inventory. Zero dependencies referred to this edition's lack of external files. The [archive command](reference-command-archive.md) and [archive format](contract-archive.md) describe the files and managed dependencies.
 
 <a name="check"></a>
 
-## Recover in isolation
+## Recovery
 
 <a name="check-example"></a>
 
-The checker uses the archive and independently retained revision and policy, not the original source repository. Once export has succeeded, run it from outside the source.
+The next command group used the archive and independently retained revision and policy from outside the source repository.
 
 <a name="check-code"></a>
 
-```sh
-cd "$(dirname "$ARCHIVE")"
-guavajam archive check --revision "$REV" --directory "$ARCHIVE" \
-  --ssh-allowed-signers "$SIGNERS"
-```
+2. I checked the archive from outside the source repository.
+
+   Command:
+
+   ```bash
+   cd "$(dirname "$ARCHIVE")"
+   guavajam archive check --revision "$REV" --directory "$ARCHIVE" \
+     --ssh-allowed-signers "$SIGNERS"
+   ```
+
+   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json)):
+
+   Standard output:
+
+   > ```text
+   > Verified source archive dependencies: 0
+   > ```
 
 <a name="conclusion"></a>
 
-The recorded check returned exit code `0` and printed `Verified source archive dependencies: 0`. A further check succeeded while the original source checkout was unavailable. These observations cover this text-only archive. They do not establish that nothing newer has been published; [Catalog format](contract-catalog.md) describes the separate history record.
+The agent repeated the check with the original source checkout unavailable. It again returned exit code `0` and verified zero dependencies. These observations concern this text-only archive. [Catalog format](contract-catalog.md) describes the separate history record; recovery does not establish whether newer editions exist.

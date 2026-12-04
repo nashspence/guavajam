@@ -2,7 +2,7 @@
 title: "Reader representations and citation routes"
 abstract: "Exact source downloads, edition-scoped views, navigation and replacement of derived representations."
 metadata:
-  type: contract element
+  type: specification
   component: "a-guavajam-static-website-generator"
   basis: authored
 ---

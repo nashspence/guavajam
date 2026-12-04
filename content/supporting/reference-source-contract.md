@@ -2,7 +2,7 @@
 title: Source declarations
 abstract: Source vocabulary and bounded image declarations used by the native validators.
 metadata:
-  type: contract element
+  type: specification
   component: guavajam
   version: 0.1.0
   basis: generated

@@ -1,8 +1,8 @@
 ---
 title: "Checking a publication"
-abstract: "Check the example publication from a separate reader copy and retain its accepted history."
+abstract: "A separate reader copy and the accepted history of the two example editions."
 metadata:
-  type: guided workflow
+  type: workflow
   component: "guavajam"
   basis: authored
   os: ubuntu 24.04
@@ -14,99 +14,171 @@ metadata:
 
 <a name="start"></a>
 
-Check the two editions made in [Example publication](guide-compose.md) from a separate reader copy. You will retain a *catalog*, a record of accepted editions that later updates must preserve. The example uses a local repository and its disposable signing key.
+I used a coding agent to check the two editions made in [Example publication](guide-compose.md) from a separate reader copy. The local exercise retained a *catalog*, a record of accepted editions that later updates must preserve.
 
 <a name="trust"></a>
 
-## Obtain a work and its trust material
+## Source and trust
 
 <a name="inputs"></a>
 
-Start in the checked tool shell from [Installation](guide-install.md#scope) or [Session setup](guide-resume.md#ready). Keep the absolute paths to the example's `field-notes` directory and `allowed-signers` file. The latter is a *signer policy*: it names the public key you chose to trust when you created the example. It stays outside the repository being checked. [Publisher trust and citations](contract-trust.md) explains how independent trust differs from copying a key supplied by an unfamiliar publisher.
+The exercise used the tool environment described by [Installation](guide-install.md#scope) and [Session setup](guide-resume.md#ready), the local `field-notes` repository and its external `allowed-signers` file. A *signer policy* names the public keys selected for trust. [Publisher trust and citations](contract-trust.md) describes the distinction between independent trust and a key supplied by the work.
 
 <a name="setup"></a>
 
-Run the commands in order in the same tool shell, stopping on unexpected failures. At the first prompt, enter the example's `field-notes` path; at the second, enter its `allowed-signers` path. The commands create a new reader directory. The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json) retains these commands, their responses and the selected source. Each completed command group returned exit code `0`.
+The [record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json) retains the grouped commands, input identities, responses and selected source. The prompts received the example's repository and signer-policy paths. The groups were recorded separately; their exit codes describe each completed group.
 
 <a name="clone"></a>
 
-```sh
-read -r -p 'Publication repository or URL: ' URL
-read -r -p 'Absolute allowed-signers file: ' SIGNERS
-LAB=$(mktemp -d)
-WORK="$LAB/source"
-CATALOG="$LAB/accepted.json"
-git clone --single-branch --branch guavajam --no-tags "$URL" "$WORK"
-```
+1. I made a separate reader copy.
+
+   Command:
+
+   ```bash
+   read -r -p 'Publication repository or URL: ' URL
+   read -r -p 'Absolute allowed-signers file: ' SIGNERS
+   LAB=$(mktemp -d)
+   WORK="$LAB/source"
+   CATALOG="$LAB/accepted.json"
+   git clone --single-branch --branch guavajam --no-tags "$URL" "$WORK"
+   ```
+
+   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json)):
+
+   Standard error:
+
+   > ```text
+   > Cloning into '/tmp/tmp.h8GwVTrdNs/source'...
+   > done.
+   > ```
 
 <a name="catalog"></a>
 
-## Establish and retain a baseline
+## Accepted history
 
 <a name="export"></a>
 
-```sh
-guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \
-  --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
-```
+2. I exported the accepted catalog.
+
+   Command:
+
+   ```bash
+   guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \
+     --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
+   ```
+
+   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json)):
+
+   Standard output:
+
+   > ```text
+   > Wrote /tmp/tmp.h8GwVTrdNs/accepted.json for 2 publication(s) at 574ebff17b58e34819fffe9f7158d56be6b9b578
+   > ```
 
 <a name="interpret"></a>
 
-The recorded export reported `2 publication(s)`. Inspect the catalog file: it records those editions in order and the *tip*, the last commit on the selected history. Keep this file as your checkpoint. Future exports to the same output check against it. The [catalog command](reference-command-catalog-export.md) gives the arguments; [Catalog format](contract-catalog.md) explains the record.
+The catalog contained two editions in order and the *tip*, the last commit on the selected history. It became the retained checkpoint. The [catalog command](reference-command-catalog-export.md) and [Catalog format](contract-catalog.md) describe the record.
 
 <a name="refresh"></a>
 
-## Refresh without silently resetting continuity
+## Refresh
 
 <a name="fetch"></a>
 
-Fetch the publication branch again, then export using the same catalog path. With the unchanged example, the recorded response began `Unchanged` and still reported two editions. Keep the previous catalog when you later check an update. A fetch changes the local candidate history; the export checks it against your checkpoint.
+The same catalog path was used for a second fetch and export. The source history was unchanged.
 
 <a name="refresh-example"></a>
 
-```sh
-git -C "$WORK" fetch --no-tags origin \
-   +refs/heads/guavajam:refs/remotes/origin/guavajam &&
-guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \
-  --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
-```
+3. I fetched and exported again against the same catalog.
+
+   Command:
+
+   ```bash
+   git -C "$WORK" fetch --no-tags origin \
+      +refs/heads/guavajam:refs/remotes/origin/guavajam &&
+   guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \
+     --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
+   ```
+
+   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json)):
+
+   Standard output:
+
+   > ```text
+   > Unchanged /tmp/tmp.h8GwVTrdNs/accepted.json for 2 publication(s) at 574ebff17b58e34819fffe9f7158d56be6b9b578
+   > ```
 
 <a name="continuity"></a>
 
-The earlier [Example publication](guide-compose.md) also exercises rejection of an older history. The [publication contract](contract-publication.md) describes continuity and failure cases. Keep your checkpoint if an update fails; a successful check cannot establish that a publisher has shown you every edition.
+[Example publication](guide-compose.md) also records rejection of older history. The [publication specification](contract-publication.md) describes continuity and failure cases. A successful check does not establish that a publisher has shown every edition.
 
 <a name="verify"></a>
 
-## Inspect a particular edition
+## Edition verification
 
 <a name="choose"></a>
 
-Select a revision from the accepted catalog, not a moving branch or an arbitrary signed draft. The following uses the most recent accepted edition in this retained catalog; it assumes at least one edition was discovered and that Python from the selected toolchain is available.
+The selected revision was the second accepted edition in the retained catalog.
 
 <a name="verify-example"></a>
 
-```sh
-REV=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["editions"][-1]["revision"])' "$CATALOG")
-guavajam publication-check --repo "$WORK" --revision "$REV" \
-  --ssh-allowed-signers "$SIGNERS" --offline
-```
+4. I checked the selected edition and signature.
+
+   Command:
+
+   ```bash
+   REV=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["editions"][-1]["revision"])' "$CATALOG")
+   guavajam publication-check --repo "$WORK" --revision "$REV" \
+     --ssh-allowed-signers "$SIGNERS" --offline
+   ```
+
+   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json)):
+
+   Standard output excerpt:
+
+   > ```text
+   > {
+   >   "anchors": [
+   >     "observation"
+   >   ],
+   >   "assets_verified": false,
+   >   "citation": {
+   >     "hash_algorithm": "sha1",
+   >     "manuscript": "content/manuscript.md",
+   >     "recommended_string": "Example Author. Field Notes. 2026-12-04.\nGit commit 574ebff17b58e34819fffe9f7158d56be6b9b578 · content/manuscript.md",
+   >     "revision": "574ebff17b58e34819fffe9f7158d56be6b9b578",
+   >     "schema": "guavajam.source-citation.v1"
+   >   },
+   >   "citation_facts": {
+   > ...
+   >   "manuscript": "content/manuscript.md",
+   >   "media": [],
+   >   "media_verified": true,
+   >   "message": "Clarify the observation\n",
+   >   "published": "2026-12-04",
+   >   "revision": "574ebff17b58e34819fffe9f7158d56be6b9b578",
+   >   "schema": "guavajam.source-citation.v1",
+   >   "signer": "external-ssh-allowed-signers",
+   >   "tree": "c252da7a7deae8588a51360533be503df0f91ae6"
+   > }
+   > ```
 
 <a name="verify-details"></a>
 
-The recorded result identifies the second edition, its `observation` anchor and the message `Clarify the observation`. It checks the exact source and signature. This example has no external files. The [native publication-check declaration](reference-command-publication-check.md) and [trust and citation contract](contract-trust.md) describe passage selection, external-file checks and other inputs.
+The result identified the second edition, the `observation` anchor and the message `Clarify the observation`. It checked the source and signature. The work had no external files. The [publication-check declaration](reference-command-publication-check.md) and [trust and citation specification](contract-trust.md) describe passage selection and external-file checks.
 
 <a name="accept"></a>
 
-## Publication decisions
+## Publication authority
 
 <a name="principle"></a>
 
-The reader's copy does not authorize publication. [Publication preparation](reference-command-publication-prepare.md), [incoming history checks](reference-command-check-publications.md) and [Publication history](contract-publication.md) describe the publisher's separate responsibilities.
+The reader copy did not authorize publication. [Publication preparation](reference-command-publication-prepare.md), [incoming history checks](reference-command-check-publications.md) and [Publication history](contract-publication.md) describe the publisher's separate operations.
 
 <a name="delivery"></a>
 
-This guide concerns text source and accepted history, not storage authority. Managed dependencies need the separate qualification and release sequence in [Publishing with external files](guide-assets.md). For rendering and recovery, follow [Website generation and search](guide-read.md) and [Archiving and recovery](guide-preserve.md).
+This record concerns text source and accepted history. Related workflows: [Publishing with external files](guide-assets.md), [Website generation and search](guide-read.md) and [Archiving and recovery](guide-preserve.md).
 
 <a name="limits"></a>
 
-Keep the `WORK`, `SIGNERS`, `CATALOG` and `REV` values. They identify the source copy, external signer policy, retained history and checked edition used by the next workflows.
+`WORK`, `SIGNERS`, `CATALOG` and `REV` named the source copy, external signer policy, retained history and checked edition used in the recorded reading and archive exercises.

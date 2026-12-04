@@ -2,7 +2,7 @@
 title: "Configuration and command recipes"
 abstract: "Installed entry points, external environment settings and shipped Make wrapper responsibilities."
 metadata:
-  type: contract element
+  type: specification
   component: ["guavajam","a-guavajam-static-website-generator","a-chatgpt-conversation-archive-gfm-extractor"]
   basis: authored
 ---

@@ -2,7 +2,7 @@
 title: "Native conversation capture"
 abstract: "The browser extension's private archive, native graph, selected-branch evidence and limits of observation."
 metadata:
-  type: contract element
+  type: specification
   component: "a-chatgpt-conversation-archiver-browser-extension"
   basis: authored
 ---

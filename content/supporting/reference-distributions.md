@@ -2,7 +2,7 @@
 title: Software distributions
 abstract: Coordinated software version, distribution names, runtime requirements and browser permissions.
 metadata:
-  type: contract element
+  type: specification
   component:
   - a-chatgpt-conversation-archive-gfm-extractor
   - a-chatgpt-conversation-archiver-browser-extension

@@ -2,7 +2,7 @@
 title: "Publisher trust and citations"
 abstract: "Independent signature policy, verified-source records, and exact document and passage locators."
 metadata:
-  type: contract element
+  type: specification
   component: "guavajam"
   basis: authored
 ---
