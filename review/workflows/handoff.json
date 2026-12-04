@@ -1,0 +1,85 @@
+{
+  "schema": "guavajam.workflow-handoff.v1",
+  "software": {
+    "base": "7e8056abb2f88b895983bcd539aa61fca466723c",
+    "revision": "2ba6730bc64a1bea2b0a9a628f614a6ad6303610",
+    "tree": "32893f4759af7c5e3305dd7ca8d10e0b9d5582f1"
+  },
+  "documentation": {
+    "base": "ade7db498d365e3a21fff2ad3d59c22a1b190994",
+    "revision": "05e1afe02f7b291050cb211530e2807d80e6adfe",
+    "tree": "8bec12051d1d4690e260971f002a1337524dbbad"
+  },
+  "origin": {
+    "kind": "clean-git",
+    "revision": "56938cb6ffd227b34bf21289c4d922bab66a83a7",
+    "tools": {
+      "pandoc": "3.12.1",
+      "python": "3.12.12",
+      "uv": "0.11.24"
+    },
+    "tree": "e9b7fadd4ebd35fe2c23ab91b4f7263f59e44040"
+  },
+  "workflow_run": {
+    "url": "https://github.com/nashspence/guavajam/actions/runs/47275890869",
+    "conclusion": "success",
+    "artifact_sha256": "61e9976b3703375c0b75d204ff0fc6b4640df0c37a03f1b2f8b7649a2ae2aaf7"
+  },
+  "package_run": "https://github.com/nashspence/guavajam/actions/runs/47275890849",
+  "original_workflow_records": "2967eeeb613671234b16c9d7c74fd2392085ab65",
+  "validation": {
+    "workflow_inventory": 11,
+    "retained_workflows": 4,
+    "retained_recorded_turns": 132,
+    "newly_exercised_workflows": 7,
+    "native_documentation_pages": 57,
+    "contract_elements": 45,
+    "origin_files_and_manifest": 28,
+    "supporting_source_downloads_match": 56,
+    "firefox_display_cases": 22,
+    "firefox_version": "157.0",
+    "browser_page_errors": []
+  },
+  "review": {
+    "guide_search_continuation": "Removed an instruction to try a metadata filter; the linked example exercises passage search. All recorded commands and observations remain unchanged.",
+    "manuscript_titles_generated_references": "Preserved the manuscript, all eleven approved titles, all 27 generated documents and their complete manifest.",
+    "scope": "Metadata describes the exercised combination. Custody checks compare source and records; they do not authenticate arbitrary receipts or prove all prose claims. Independent fixtures and observations require review.",
+    "local_render_environment": {
+      "os": "debian 13",
+      "architecture": "x86-64",
+      "browser": "firefox 157.0",
+      "scope": "Display and native-document checks only; workflow compatibility uses the real Ubuntu CI records and the stated Debian container on that Ubuntu host."
+    },
+    "source_selection_ci": "The source-selection case freezes a reviewed baseline and a sixteen-path allowance. Any changed file outside those paths requires a reviewed update; changes within them still require content review."
+  },
+  "evidence_scope": "This data-only review tree is neither a software candidate nor an accepted publication.",
+  "files_sha256": {
+    "assets/cleanup.json": "8591a8cdafed360b33ade69e91507191f3e605ff6c5a5df6794742657a7d91d9",
+    "assets/host.json": "0e37bafdf34254ad111b784fef77fbccdd46859321900fea48525b4c4e4b15bc",
+    "assets/receipt.json": "e07cc858b9d601278b149498587304bf2f26f8ffcfad5f4a1eb1e666a27b2666",
+    "assets/setup.jsonl": "ebaea23a0339e4268f9689223ff0a44783d0d3e3e40c0d24ab942755b0fb4531",
+    "assets/source.json": "909d4a48c0811b5c1051e35c735f3f237fbd31071100fda8e2e0dd274e540b83",
+    "container-command-regression.json": "686661c3e0ce29edf6df402fb8688b300b79568e2731e1fc2c23aed9c6ad77ee",
+    "conversations/capture.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "conversations/capture.stdout": "455130b95b9177df406964bed1e6ddf5ab8d78c6401cc528df5b6c7a77a77b7b",
+    "conversations/captures/happy.zip": "1b97e50c5eae25d49de6c947c4d0e7689d6fea3427f74dd88fbc553b6b4b8b2d",
+    "conversations/earlier.md": "c075d63c1fd87f89fc2728ea6f1bc7ad2b051c44c6a00ef878ef1ece107df233",
+    "conversations/receipt.json": "e0369a67cd34ab57f86fe75c528b7baa1d018984aca1d59ce515d97736815641",
+    "conversations/review.md": "98719e1467c99edfeba5d267caf7ab09a8a895223f95a4ec9462ba9fcb36de9f",
+    "custody.json": "1f25d6eaacf5915e4ec2857087703466b9305271fc36d1718aa3f9eb0f9f0a5e",
+    "index.json": "fdb2095546f025b5bd33421e1ac834b66e87677ece7d38a9c5f67a822480e3a7",
+    "publication/browser/latest-edition.png": "8d3ff51d31b2576d19902c4d5857dc84edca10d85fdc23e203cbfdb61cb37c3d",
+    "publication/browser/passage-search.png": "2383353a69d437f092db2fe74fedbcfd035358a8abff2f09f54531f27d098e46",
+    "publication/browser/receipt.json": "ad6fad7fe593ff5c8bfffa7089fa84660296a7f24c7b240912242323bdd67a37",
+    "publication/receipt.json": "aa6d617540ac1545a5d13d858bc358e066edf18402077951f98db7e83be1f47d",
+    "qualification/browser-receipt.json": "642698e5dee45d54e04ac2c0fbc38736342a61e27122477efb8c58345e9dc8a7",
+    "qualification/guide-assets-390.png": "879b7b270cdacd5ebae11ff54875e263999d31c11203b97c8783794ea96008b0",
+    "qualification/guide-software-390.png": "ff1ea94ea34c01785ccc2de6afa3ab6f7a02943e7caa5eae96819dcc46df196c",
+    "qualification/origin-regeneration.json": "b5103efb9ca84ce23dee8144a5b81e2f36d3ffbbe4d9645d16e90200ef57e5cd",
+    "qualification/qualify.py": "1936f6a739788e9986d49ca618002dd1015cae5a6c92ac8f839bbf8f6333d774",
+    "qualification/receipt.json": "c9e778307f3b12f55552303ced0ea7a223709d3f68dc43047abccbd6cab7333c",
+    "qualification/review.mjs": "dd77459e3eb5c3bb7f1311359a7b3efbf6c3ad9094db18cc96e56b316e93dde8",
+    "run.json": "9b9f3235c752d2090eb6f2c34fbb5e072ebee03e625f160f34ccc1d814a33997",
+    "search/receipt.json": "f1d4066b1ea966bc5c5f4eaf028dec0f06d649b28539b0f469ca29e21f51fc65"
+  }
+}

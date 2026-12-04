@@ -1,0 +1,1173 @@
+{
+  "software": {
+    "kind": "clean-git",
+    "revision": "2ba6730bc64a1bea2b0a9a628f614a6ad6303610",
+    "tree": "32893f4759af7c5e3305dd7ca8d10e0b9d5582f1"
+  },
+  "browser": "157.0",
+  "cases": [
+    {
+      "name": "guide-assets.md",
+      "width": 390,
+      "title": "Publishing with external files",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "component",
+          "value": "guavajam",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "os",
+          "value": "debian 12",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "storage",
+          "value": "seaweedfs 4.53",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "host",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        }
+      ],
+      "scrollWidth": 390
+    },
+    {
+      "name": "guide-compose.md",
+      "width": 390,
+      "title": "Example publication",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "component",
+          "value": "guavajam",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        }
+      ],
+      "scrollWidth": 390
+    },
+    {
+      "name": "guide-conversations.md",
+      "width": 390,
+      "title": "Conversation records",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "component",
+          "value": "a-chatgpt-conversation-archive-gfm-extractor",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        }
+      ],
+      "scrollWidth": 390
+    },
+    {
+      "name": "guide-install.md",
+      "width": 390,
+      "title": "Installation",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "component",
+          "value": "guavajam",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        }
+      ],
+      "scrollWidth": 390
+    },
+    {
+      "name": "guide-preserve.md",
+      "width": 390,
+      "title": "Archiving and recovery",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "component",
+          "value": "guavajam",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        }
+      ],
+      "scrollWidth": 390
+    },
+    {
+      "name": "guide-publish.md",
+      "width": 390,
+      "title": "Checking a publication",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "component",
+          "value": "guavajam",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        }
+      ],
+      "scrollWidth": 390
+    },
+    {
+      "name": "guide-read.md",
+      "width": 390,
+      "title": "Website generation and search",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "component",
+          "value": "a-guavajam-static-website-generator",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "browser",
+          "value": "firefox 157.0",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        }
+      ],
+      "scrollWidth": 390
+    },
+    {
+      "name": "guide-resume.md",
+      "width": 390,
+      "title": "Session setup",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "component",
+          "value": "guavajam",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        }
+      ],
+      "scrollWidth": 390
+    },
+    {
+      "name": "guide-search.md",
+      "width": 390,
+      "title": "Browser search setup",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "component",
+          "value": "a-guavajam-static-website-generator",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        }
+      ],
+      "scrollWidth": 390
+    },
+    {
+      "name": "guide-software.md",
+      "width": 390,
+      "title": "Software and evidence",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "component",
+          "value": [
+            "guavajam",
+            "a-guavajam-static-website-generator",
+            "a-chatgpt-conversation-archiver-browser-extension",
+            "a-chatgpt-conversation-archive-gfm-extractor"
+          ],
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        }
+      ],
+      "scrollWidth": 390
+    },
+    {
+      "name": "guide-tools.md",
+      "width": 390,
+      "title": "Optional tools",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "component",
+          "value": [
+            "guavajam",
+            "a-guavajam-static-website-generator",
+            "a-chatgpt-conversation-archive-gfm-extractor",
+            "a-chatgpt-conversation-archiver-browser-extension"
+          ],
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 17,
+          "right": 373
+        }
+      ],
+      "scrollWidth": 390
+    },
+    {
+      "name": "guide-assets.md",
+      "width": 1280,
+      "title": "Publishing with external files",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "component",
+          "value": "guavajam",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "os",
+          "value": "debian 12",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "storage",
+          "value": "seaweedfs 4.53",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "host",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        }
+      ],
+      "scrollWidth": 1280
+    },
+    {
+      "name": "guide-compose.md",
+      "width": 1280,
+      "title": "Example publication",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "component",
+          "value": "guavajam",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        }
+      ],
+      "scrollWidth": 1280
+    },
+    {
+      "name": "guide-conversations.md",
+      "width": 1280,
+      "title": "Conversation records",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "component",
+          "value": "a-chatgpt-conversation-archive-gfm-extractor",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        }
+      ],
+      "scrollWidth": 1280
+    },
+    {
+      "name": "guide-install.md",
+      "width": 1280,
+      "title": "Installation",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "component",
+          "value": "guavajam",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        }
+      ],
+      "scrollWidth": 1280
+    },
+    {
+      "name": "guide-preserve.md",
+      "width": 1280,
+      "title": "Archiving and recovery",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "component",
+          "value": "guavajam",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        }
+      ],
+      "scrollWidth": 1280
+    },
+    {
+      "name": "guide-publish.md",
+      "width": 1280,
+      "title": "Checking a publication",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "component",
+          "value": "guavajam",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        }
+      ],
+      "scrollWidth": 1280
+    },
+    {
+      "name": "guide-read.md",
+      "width": 1280,
+      "title": "Website generation and search",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "component",
+          "value": "a-guavajam-static-website-generator",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "browser",
+          "value": "firefox 157.0",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        }
+      ],
+      "scrollWidth": 1280
+    },
+    {
+      "name": "guide-resume.md",
+      "width": 1280,
+      "title": "Session setup",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "component",
+          "value": "guavajam",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        }
+      ],
+      "scrollWidth": 1280
+    },
+    {
+      "name": "guide-search.md",
+      "width": 1280,
+      "title": "Browser search setup",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "component",
+          "value": "a-guavajam-static-website-generator",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        }
+      ],
+      "scrollWidth": 1280
+    },
+    {
+      "name": "guide-software.md",
+      "width": 1280,
+      "title": "Software and evidence",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "component",
+          "value": [
+            "guavajam",
+            "a-guavajam-static-website-generator",
+            "a-chatgpt-conversation-archiver-browser-extension",
+            "a-chatgpt-conversation-archive-gfm-extractor"
+          ],
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        }
+      ],
+      "scrollWidth": 1280
+    },
+    {
+      "name": "guide-tools.md",
+      "width": 1280,
+      "title": "Optional tools",
+      "entries": [
+        {
+          "label": "type",
+          "value": "guided workflow",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "component",
+          "value": [
+            "guavajam",
+            "a-guavajam-static-website-generator",
+            "a-chatgpt-conversation-archive-gfm-extractor",
+            "a-chatgpt-conversation-archiver-browser-extension"
+          ],
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "basis",
+          "value": "authored",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "os",
+          "value": "ubuntu 24.04",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "architecture",
+          "value": "x86-64",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        },
+        {
+          "label": "shell",
+          "value": "bash",
+          "transform": "none",
+          "left": 292.83331298828125,
+          "right": 987.1666870117188
+        }
+      ],
+      "scrollWidth": 1280
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,197 @@
+{
+  "index_sha256": "fdb2095546f025b5bd33421e1ac834b66e87677ece7d38a9c5f67a822480e3a7",
+  "schema": "guavajam.workflow-custody-report.v1",
+  "scope": "source and receipt custody; recorded claims still require review of the independently run fixtures",
+  "software": {
+    "revision": "2ba6730bc64a1bea2b0a9a628f614a6ad6303610",
+    "tree": "32893f4759af7c5e3305dd7ca8d10e0b9d5582f1"
+  },
+  "workflows": {
+    "guide-assets.md": {
+      "checks": [
+        "private preparation",
+        "reviewed release plan",
+        "released delivery"
+      ],
+      "environment": {
+        "architecture": "x86-64",
+        "host": "ubuntu 24.04",
+        "os": "debian 12",
+        "shell": "bash",
+        "storage": "seaweedfs 4.53"
+      },
+      "kind": "exercise",
+      "receipt": "assets/receipt.json",
+      "receipt_sha256": "e07cc858b9d601278b149498587304bf2f26f8ffcfad5f4a1eb1e666a27b2666",
+      "receipt_workflow": "guide-assets.md",
+      "source_sha256": "5c2b4763e60f19df8875ea12e4a15bccd575a6f02ffad8b45f422a2e47e11419",
+      "steps": 8
+    },
+    "guide-compose.md": {
+      "baseline_document_sha256": "9cfc098dcff79d66391834efc0ccb70f539ba2a4406e68ded04948d9d3f3aafd",
+      "baseline_revision": "ade7db498d365e3a21fff2ad3d59c22a1b190994",
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "retained",
+      "payload_sha256": "d5b798fba8d9541e444f7ff23dc85b384fa77ca9218d78aaaa5f17d4f4e46b19",
+      "source_record": "https://github.com/nashspence/guavajam/actions/runs/47118847940",
+      "source_sha256": "388c322704b49d89929a0d47ece8ed6679f9605d59ce2a2258e19fa562eab4c1",
+      "turns": 50
+    },
+    "guide-conversations.md": {
+      "checks": [
+        "native input custody",
+        "selected branches",
+        "review boundaries"
+      ],
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "exercise",
+      "receipt": "conversations/receipt.json",
+      "receipt_sha256": "e0369a67cd34ab57f86fe75c528b7baa1d018984aca1d59ce515d97736815641",
+      "receipt_workflow": "guide-conversations.md",
+      "source_sha256": "9206cdbe7ffc60b2fe9a45e708d52d6eb65475858ccd019393ee4c8034759e4e",
+      "steps": 5
+    },
+    "guide-install.md": {
+      "baseline_document_sha256": "f6aec4baf9c87fffb13fe7fb102d5ea7c81e5ca99f00796c08b78e5eb4b83d5e",
+      "baseline_revision": "ade7db498d365e3a21fff2ad3d59c22a1b190994",
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "retained",
+      "payload_sha256": "4347d225aa8515a816fbefb6953351aa4b89b9518977901cdbd78675da22ed51",
+      "source_record": "https://github.com/nashspence/guavajam/actions/runs/47118847940",
+      "source_sha256": "4188d0b20f9c8a9174ff58c2ba0db7df4b2de55a26ff6e726ba3e773b0735b66",
+      "turns": 58
+    },
+    "guide-preserve.md": {
+      "checks": [
+        "recovery succeeds while source checkout is unavailable"
+      ],
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "exercise",
+      "receipt": "publication/receipt.json",
+      "receipt_sha256": "aa6d617540ac1545a5d13d858bc358e066edf18402077951f98db7e83be1f47d",
+      "receipt_workflow": "guide-preserve.md",
+      "source_sha256": "791037e5e6c3ebc801ff5a1147f5484bdf6693585e639de69a85a04220013c34",
+      "steps": 2
+    },
+    "guide-publish.md": {
+      "checks": [
+        "separate reader retains the two accepted editions"
+      ],
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "exercise",
+      "receipt": "publication/receipt.json",
+      "receipt_sha256": "aa6d617540ac1545a5d13d858bc358e066edf18402077951f98db7e83be1f47d",
+      "receipt_workflow": "guide-publish.md",
+      "source_sha256": "18197bd0ef7a0a315bce8e1b3724c905fcd38e449c2551a9454ddbb999aac01a",
+      "steps": 4
+    },
+    "guide-read.md": {
+      "checks": [
+        "both accepted editions appear in the generated history",
+        "latest edition contains both recorded observations",
+        "earlier edition keeps its earlier wording",
+        "history links and the reader search control open their selected views",
+        "search finds shore and opens the exact source passage",
+        "browser search loaded the required runtime without page errors"
+      ],
+      "environment": {
+        "architecture": "x86-64",
+        "browser": "firefox 157.0",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "exercise",
+      "receipt": "publication/receipt.json",
+      "receipt_sha256": "aa6d617540ac1545a5d13d858bc358e066edf18402077951f98db7e83be1f47d",
+      "receipt_workflow": "guide-read.md",
+      "source_sha256": "dcd7affb3cf498ad2881d0230735660d640ef66514c0e3b471f316d8c71c3e87",
+      "steps": 2
+    },
+    "guide-resume.md": {
+      "baseline_document_sha256": "7b1e5b4e3c2cc61a3397baef515250192177334d77ca19693b9886ae273acb04",
+      "baseline_revision": "ade7db498d365e3a21fff2ad3d59c22a1b190994",
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "retained",
+      "payload_sha256": "725b590fcee498dcc2ed4deac0a658fb2e39904d84e80e0eaf7c122dc07a511d",
+      "source_record": "https://github.com/nashspence/guavajam/actions/runs/47118847940",
+      "source_sha256": "c5c8561cf5e779cf9f066b0ac7de41bd874fa74655332d8d305cafda476272f1",
+      "turns": 14
+    },
+    "guide-search.md": {
+      "checks": [
+        "commands completed",
+        "runtime selection",
+        "missing runtime rejected",
+        "software unchanged"
+      ],
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "exercise",
+      "receipt": "search/receipt.json",
+      "receipt_sha256": "f1d4066b1ea966bc5c5f4eaf028dec0f06d649b28539b0f469ca29e21f51fc65",
+      "receipt_workflow": "guide-search.md",
+      "source_sha256": "086c3697671a684aff6c7f28dc4602a91cc784710cda6229cbac68d7b9e558e7",
+      "steps": 7
+    },
+    "guide-software.md": {
+      "checks": [
+        "selected source preserves runtime code and records the container packaging correction",
+        "selected documentation and declarations match the selected component",
+        "source route selected and prepared artifacts excluded",
+        "observed tasks and declared interfaces inspected separately"
+      ],
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "exercise",
+      "receipt": "publication/receipt.json",
+      "receipt_sha256": "aa6d617540ac1545a5d13d858bc358e066edf18402077951f98db7e83be1f47d",
+      "receipt_workflow": "guide-software.md",
+      "source_sha256": "c1f3ed0f64333a5708bca99b3c8b793a69b8aaa0f47a8481f70ea90675b9ae26",
+      "steps": 0
+    },
+    "guide-tools.md": {
+      "baseline_document_sha256": "69aa62bfa2a31d532d11049645cdfedfcc7aec6e1547099cc9ec6385fc7502df",
+      "baseline_revision": "ade7db498d365e3a21fff2ad3d59c22a1b190994",
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "bash"
+      },
+      "kind": "retained",
+      "payload_sha256": "551e61c3f8c03eacbbb957ceaed2457c01dddd2e419afcf0dadc83523aca49d9",
+      "source_record": "https://github.com/nashspence/guavajam/actions/runs/47118847940",
+      "source_sha256": "da84394ed4143c0c4f538ccb9e8f88f8d78e833271b914c3373fa4760b5b286a",
+      "turns": 10
+    }
+  }
+}
