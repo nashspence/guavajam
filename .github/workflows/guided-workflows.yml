@@ -1,4 +1,4 @@
-name: Exercise guided workflows
+name: Exercise workflows
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   workflows:
-    name: Record guided workflows
+    name: Record workflows
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
