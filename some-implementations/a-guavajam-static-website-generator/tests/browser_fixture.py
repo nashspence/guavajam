@@ -28,6 +28,11 @@ def make_fixture(directory):
         stream.write("\n<a name=\"numbered-passage\"></a>\n\n24. A substantial numbered passage.\n\n    Invoke this:\n\n    ```bash\n    echo example\n    ```\n\n    Expect exit code 0:\n\n    > ```text\n    > example\n    > ```\n\n    Notice the effects of:\n\n    - A nested argument list.\n    - Another argument.\n\n<a name=\"ordinary-numbered-list\"></a>\n\n1. First ordinary item.\n2. Second ordinary item.\n\n<a name=\"ordinary-single-item\"></a>\n\n1. A short single item.\n\n<a name=\"ordinary-bullet-list\"></a>\n\n- A bullet.\n- Another bullet.\n\n<a name=\"quoted-numbered-list\"></a>\n\n> 1. A quoted item.\n>\n>    Its second paragraph.\n")
     with (work/'supporting/note.md').open('a') as stream:
         stream.write("\n<a name=\"adaptive-indent-list\"></a>\n\n- First level.\n  - Second level.\n    - Third level.\n      - Fourth level.\n        - Fifth level.\n\n          ```python\n          if ready:\n              run()\n          ```\n\n<a name=\"adaptive-indent-counter\"></a>\n\n99. First item.\n100. Second item.\n")
+    with (work/'supporting/note.md').open('a') as stream:
+        for number in (1, 2, 3, 9, 10, 99, 100, 123456789):
+            stream.write(f'\n<a name="numbered-step-{number}"></a>\n\n{number}. '
+                         'A separately citable observation with `2ba6730bc64a1bea2b0a9a628f614a6ad6303610` '
+                         'and enough prose to wrap on a narrow reading surface.\n')
     assets={}
     def asset(name,raw,mime):
         digest=hashlib.sha256(raw).hexdigest();key='/sha256/'+digest+'.'+name.rsplit('.',1)[1]

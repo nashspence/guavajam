@@ -362,6 +362,34 @@ li > p { margin-bottom: .5em; }
   }
 }
 
+/* Independently anchored decimal prose passages keep native outside
+   markers and use the widest counter of their consecutive source run.
+   A single paragraph carries the same inline controls as ordinary prose.
+   Do not give a short explicit start the long-counter fallback gutter. */
+.guavajam-supporting-element[data-guavajam-number-width] > ol {
+  --guavajam-counter-gutter: 5ch;
+  padding-inline-start: max(40px, var(--guavajam-counter-gutter));
+  margin-block: .65em;
+}
+.guavajam-supporting-element[data-guavajam-number-width="1"] > ol { --guavajam-counter-gutter: 1.4em; }
+.guavajam-supporting-element[data-guavajam-number-width="2"] > ol { --guavajam-counter-gutter: 2em; }
+.guavajam-supporting-element[data-guavajam-number-width="4"] > ol { --guavajam-counter-gutter: 6ch; }
+.guavajam-supporting-element[data-guavajam-number-width="5"] > ol { --guavajam-counter-gutter: 7ch; }
+.guavajam-supporting-element[data-guavajam-number-width="6"] > ol { --guavajam-counter-gutter: 8ch; }
+.guavajam-supporting-element[data-guavajam-number-width="7"] > ol { --guavajam-counter-gutter: 9ch; }
+.guavajam-supporting-element[data-guavajam-number-width="8"] > ol { --guavajam-counter-gutter: 10ch; }
+.guavajam-supporting-element[data-guavajam-number-width="9"] > ol { --guavajam-counter-gutter: 11ch; }
+.guavajam-supporting-element[data-guavajam-number-width] > ol > li > p { margin: 0; }
+.guavajam-supporting-element[data-guavajam-number-width] > ol > li::marker { font-variant-numeric: tabular-nums; }
+@media screen and (max-width: 36rem) {
+  .guavajam-edition .guavajam-supporting-element[data-guavajam-number-width="1"] > ol {
+    padding-inline-start: clamp(1.4em, calc(2.5 * var(--guavajam-indent-step)), 40px);
+  }
+  .guavajam-edition .guavajam-supporting-element[data-guavajam-number-width="2"] > ol {
+    padding-inline-start: clamp(2em, calc(3 * var(--guavajam-indent-step)), 40px);
+  }
+}
+
 /* A standalone, substantial numbered passage is a reading unit. Keep its
    marker inside the reading column so enlarged text cannot clip in the page
    gutter. Preserve normal nested, quoted and ordinary list layout. */

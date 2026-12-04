@@ -111,6 +111,29 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
       assert.equal(lists.explicit.start,99);
       assert.equal(lists.explicit.marker,'outside');
       assert(lists.explicit.padding>=39.5,'reserve room for explicit counters');
+      const steps=await page.evaluate(()=>{
+        return [1,2,3,9,10,99,100,123456789].map(number=>{
+          const node=document.querySelector('#numbered-step-'+number);
+          const ol=node.querySelector(':scope > ol'),item=ol.firstElementChild,p=item.querySelector(':scope > p');
+          return {number:ol.start,width:node.dataset.guavajamNumberWidth,
+            padding:parseFloat(getComputedStyle(ol).paddingInlineStart),
+            left:p.getBoundingClientRect().left,marker:getComputedStyle(ol).listStylePosition,
+            paragraphs:node.querySelectorAll('p').length,items:ol.children.length,
+            permalink:p.querySelector(':scope > .guavajam-permalink')?.getAttribute('href'),
+            links:node.querySelectorAll('.guavajam-permalink').length};
+        });
+      });
+      assert.deepEqual(steps.map(s=>s.number),[1,2,3,9,10,99,100,123456789]);
+      assert.deepEqual(steps.map(s=>s.width),['1','1','1','2','2','3','3','9']);
+      for(const group of [steps.slice(0,3),steps.slice(3,5),steps.slice(5,7)]){
+        assert(group.every(s=>Math.abs(s.left-group[0].left)<1&&Math.abs(s.padding-group[0].padding)<1),
+          'consecutive source passages must share the widest marker gutter: '+JSON.stringify(group));
+      }
+      assert(steps.every(s=>s.marker==='outside'&&s.paragraphs===1&&s.items===1&&s.links===1&&
+        s.permalink==='#numbered-step-'+s.number),'one inline permalink per native numbered passage');
+      if(lists.narrow&&!enlarge)assert(steps[0].padding<30&&steps[3].padding>steps[0].padding,
+        'short explicit starts receive adaptive indentation; two-digit runs reserve more space');
+      assert(steps[7].padding>steps[6].padding,'long counters retain their native marker allowance');
       assert(Math.abs(lists.code.start-lists.step)<1&&Math.abs(lists.code.end-lists.step)<1);
       assert.equal(lists.code.text,'if ready:\n    run()');
       assert.equal(lists.code.white,'pre');
