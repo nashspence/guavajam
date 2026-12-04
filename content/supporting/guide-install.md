@@ -1,5 +1,5 @@
 ---
-title: Install GuavaJam from its public repository
+title: Installation
 abstract: Obtain an exact reviewed source revision, install its required tools on Ubuntu, and leave a reusable working environment.
 metadata:
   type: guided workflow
@@ -15,7 +15,7 @@ Set up GuavaJam once, then use the same installation for writing, reading, check
 
 <a name="limits"></a>
 
-Start on Ubuntu 24.04 LTS (x86-64) with a normal user allowed to use sudo, working package repositories including Universe, and internet access. No development tools, hosting account, cloud store or signing key are assumed. Choose the exact software you intend to run using [Choose software and check its evidence](guide-software.md). If you already completed this installation, [return to your installed tools](guide-resume.md).
+Start on Ubuntu 24.04 LTS (x86-64) with a normal user allowed to use sudo, working package repositories including Universe, and internet access. No development tools, hosting account, cloud store or signing key are assumed. Choose the exact software you intend to run using [Software and evidence](guide-software.md). If you already completed this installation, [return to your installed tools](guide-resume.md).
 
 <a name="reading-turns"></a>
 
@@ -1254,7 +1254,7 @@ Confirm that each selected version matches the configuration and that the GuavaJ
 
 <a name="retained-setup"></a>
 
-Keep the setup directory while you use these tools. When finished, leave the tool shell and then the setup shell by entering `exit` once in each. [Return to your installed tools](guide-resume.md) explains how to reopen the same environment in a new terminal. Removing the setup directory removes its local tools and checkout; Ubuntu packages installed through APT remain installed.
+Keep the setup directory while you use these tools. When finished, leave the tool shell and then the setup shell by entering `exit` once in each. [Session setup](guide-resume.md) explains how to reopen the same environment in a new terminal. Removing the setup directory removes its local tools and checkout; Ubuntu packages installed through APT remain installed.
 
 <a name="continue"></a>
 

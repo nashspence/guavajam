@@ -24,16 +24,16 @@ The intent behind GuavaJam is to establish conventions for publishing works with
 
 The following guided workflows illustrate the software in use and provide context for the supporting contract elements, which describe the software's rules, formats and interfaces.
 
-- [Choose software and check its evidence](supporting/guide-software.md)
-- [Install GuavaJam from its public repository](supporting/guide-install.md)
-- [Return to your installed tools](supporting/guide-resume.md)
-- [Your first work](supporting/guide-compose.md)
-- [Publish with external assets](supporting/guide-assets.md)
-- [Follow a publication](supporting/guide-publish.md)
-- [Add an optional tool](supporting/guide-tools.md)
-- [Prepare browser search](supporting/guide-search.md)
-- [Read and discover works](supporting/guide-read.md)
-- [Preserve and recover an edition](supporting/guide-preserve.md)
-- [Turn a conversation into reviewed source](supporting/guide-conversations.md)
+- [Software and evidence](supporting/guide-software.md)
+- [Installation](supporting/guide-install.md)
+- [Session setup](supporting/guide-resume.md)
+- [Example publication](supporting/guide-compose.md)
+- [Publishing with external files](supporting/guide-assets.md)
+- [Checking a publication](supporting/guide-publish.md)
+- [Optional tools](supporting/guide-tools.md)
+- [Browser search setup](supporting/guide-search.md)
+- [Website generation and search](supporting/guide-read.md)
+- [Archiving and recovery](supporting/guide-preserve.md)
+- [Conversation records](supporting/guide-conversations.md)
 
 GuavaJam is available under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0).

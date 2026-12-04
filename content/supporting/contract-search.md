@@ -11,7 +11,7 @@ metadata:
 
 <a name="purpose"></a>
 
-A search *scope* is the part of a collection you choose to examine, such as one edition or one document. A *facet* is a filter based on a declared field and value. [Read and discover works](guide-read.md) shows how to use those boundaries.
+A search *scope* is the part of a collection you choose to examine, such as one edition or one document. A *facet* is a filter based on a declared field and value. [Website generation and search](guide-read.md) shows how to use those boundaries.
 
 <a name="scope"></a>
 
@@ -43,7 +43,7 @@ The generator uses bounded physically scoped SQLite and optional compressed chun
 
 <a name="browser-runtime"></a>
 
-A plain Python installation supplies static directories and downloadable search databases. Interactive filtering also needs the pinned SQLite browser runtime, the code that lets a browser query those databases. Source builds can provide its directory through `GUAVAJAM_SQLITE_WASM_DIR`; `GUAVAJAM_REQUIRE_SEARCH=1` makes a missing runtime fail the build. The supplied Docker and Pages configurations include this preparation. Follow [Prepare browser search](guide-search.md) for a local source installation, then serve the generated site over HTTP as shown in [Read and discover works](guide-read.md#serve).
+A plain Python installation supplies static directories and downloadable search databases. Interactive filtering also needs the pinned SQLite browser runtime, the code that lets a browser query those databases. Source builds can provide its directory through `GUAVAJAM_SQLITE_WASM_DIR`; `GUAVAJAM_REQUIRE_SEARCH=1` makes a missing runtime fail the build. The supplied Docker and Pages configurations include this preparation. Follow [Browser search setup](guide-search.md) for a local source installation, then serve the generated site over HTTP as shown in [Website generation and search](guide-read.md#serve).
 
 <a name="owners"></a>
 

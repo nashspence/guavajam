@@ -11,7 +11,7 @@ metadata:
 
 <a name="purpose"></a>
 
-The *source* is the saved material from which a work can be read or presented. Its *manuscript* is the main document. These rules define the saved files, descriptive fields and passage names. Follow [Create your first work](guide-compose.md) to assemble a small example.
+The *source* is the saved material from which a work can be read or presented. Its *manuscript* is the main document. These rules define the saved files, descriptive fields and passage names. Follow [Example publication](guide-compose.md) to assemble a small example.
 
 <a name="boundary"></a>
 

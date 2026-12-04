@@ -1,5 +1,5 @@
 ---
-title: "Publish with external assets"
+title: "Publishing with external files"
 abstract: "Follow an original file through private staging, a reviewed draft, accepted source, public delivery and retention."
 metadata:
   type: guided workflow
@@ -15,7 +15,7 @@ Add a photograph to a work while keeping it private until you choose to publish 
 
 <a name="context"></a>
 
-Begin in the checked tool shell from [Install GuavaJam](guide-install.md#scope) or [Return to your installed tools](guide-resume.md#ready). You also need an authoring checkout, protected publication history, trusted publisher signing setup, a readable PNG photograph and an existing private S3-compatible store. S3 is a common interface for storing separate files. Your operator must have configured an approved HTTPS *origin*, the public address from which readers will receive them. The [storage and delivery contract](contract-asset-operations.md) states the required capabilities and who may read or change each record. Prepare those inputs before continuing. The commands below are an operational example, not a recorded session with your provider.
+Begin in the checked tool shell from [Installation](guide-install.md#scope) or [Session setup](guide-resume.md#ready). You also need an authoring checkout, protected publication history, trusted publisher signing setup, a readable PNG photograph and an existing private S3-compatible store. S3 is a common interface for storing separate files. Your operator must have configured an approved HTTPS *origin*, the public address from which readers will receive them. The [storage and delivery contract](contract-asset-operations.md) states the required capabilities and who may read or change each record. Prepare those inputs before continuing. The commands below are an operational example, not a recorded session with your provider.
 
 <a name="identity"></a>
 
@@ -79,7 +79,7 @@ S3_ENV="$PRIVATE_READ" guavajam publication-prepare --revision "$DRAFT"
 
 <a name="observations"></a>
 
-Inspect the result: it should name `DRAFT` and list the privately verified asset; `public_delivery_verified` remains `false`. Preparation includes [private asset qualification](reference-command-assets-qualify.md). If bytes or pins fail verification, correct the draft or staging; do not authorize release. Review exact source and accept it through your normal signed publication process described in [Following a publication](guide-publish.md).
+Inspect the result: it should name `DRAFT` and list the privately verified asset; `public_delivery_verified` remains `false`. Preparation includes [private asset qualification](reference-command-assets-qualify.md). If bytes or pins fail verification, correct the draft or staging; do not authorize release. Review exact source and accept it through your normal signed publication process described in [Checking a publication](guide-publish.md).
 
 <a name="release"></a>
 
@@ -125,4 +125,4 @@ Successful verification of delivered bytes is distinct from preparing private by
 
 <a name="maintenance"></a>
 
-Maintenance considers the entire publication ancestry and other retained roots, not just the latest references. Do not infer safety of deletion from one document disappearing. Use a reviewed collection plan and the trusted, separately authorized workflow; pause concurrent roots, lease and storage changes before applying it. [Native collection](reference-command-assets.md#gc-usage), [workflow requests](reference-command-asset-workflow.md) and [maintenance policy](reference-command-asset-policy.md) describe the interface. [Preserve an edition](guide-preserve.md) to retain its actual file dependencies. This workflow is complete when you have checked private preparation, reviewed the release plan, and, if you authorized delivery, verified the public bytes. Retain the accepted revision and the operator’s release records for later maintenance.
+Maintenance considers the entire publication ancestry and other retained roots, not just the latest references. Do not infer safety of deletion from one document disappearing. Use a reviewed collection plan and the trusted, separately authorized workflow; pause concurrent roots, lease and storage changes before applying it. [Native collection](reference-command-assets.md#gc-usage), [workflow requests](reference-command-asset-workflow.md) and [maintenance policy](reference-command-asset-policy.md) describe the interface. Use [Archiving and recovery](guide-preserve.md) to retain its actual file dependencies. This workflow is complete when you have checked private preparation, reviewed the release plan, and, if you authorized delivery, verified the public bytes. Retain the accepted revision and the operator’s release records for later maintenance.

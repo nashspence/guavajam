@@ -1,5 +1,5 @@
 ---
-title: Add an optional tool
+title: Optional tools
 abstract: Add the website generator or conversation extractor to a retained core installation, then check its command.
 metadata:
   type: guided workflow
@@ -11,7 +11,7 @@ metadata:
 
 <a name="start"></a>
 
-Start in the checked tool shell from [Install GuavaJam](guide-install.md#scope) or [Return to your installed tools](guide-resume.md#ready). Keep `SOFTWARE` set to that reviewed checkout. This workflow adds a selected command to the same installation; it does not publish a work or upload a conversation.
+Start in the checked tool shell from [Installation](guide-install.md#scope) or [Session setup](guide-resume.md#ready). Keep `SOFTWARE` set to that reviewed checkout. This workflow adds a selected command to the same installation; it does not publish a work or upload a conversation.
 
 <a name="reading-turns"></a>
 

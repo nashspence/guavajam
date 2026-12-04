@@ -1,5 +1,5 @@
 ---
-title: "Read and discover works"
+title: "Website generation and search"
 abstract: "Turn a verified local history into a reader, then understand discovery across works and private preview boundaries."
 metadata:
   type: guided workflow
@@ -11,11 +11,11 @@ metadata:
 
 <a name="start"></a>
 
-Make a reading site from a publication you have already checked. Start with the local source copy, external signer policy and retained catalog from [Follow a publication](guide-publish.md). You will finish with a generated site and know how to find its source documents and passages. The site presents the accepted history; it does not choose a new publisher for you.
+Make a reading site from a publication you have already checked. Start with the local source copy, external signer policy and retained catalog from [Checking a publication](guide-publish.md). You will finish with a generated site and know how to find its source documents and passages. The site presents the accepted history; it does not choose a new publisher for you.
 
 <a name="setup"></a>
 
-Begin with the website generator installed through [Add an optional tool](guide-tools.md). For the interactive filters used below, complete [Prepare browser search](guide-search.md), then return to the site-generation step below. If you already prepared search in this shell, keep its settings and continue. You need the complete local Git history and access to any referenced public assets. Supply the absolute paths of your source copy, external signer policy and retained catalog. For the *ref*, the name selecting a Git history, use `refs/remotes/origin/guavajam` from the reader workflow, or deliberately choose the actual complete local publication history. The commands create a new output directory outside the source repository.
+Begin with the website generator installed through [Optional tools](guide-tools.md). For the interactive filters used below, complete [Browser search setup](guide-search.md), then return to the site-generation step below. If you already prepared search in this shell, keep its settings and continue. You need the complete local Git history and access to any referenced public assets. Supply the absolute paths of your source copy, external signer policy and retained catalog. For the *ref*, the name selecting a Git history, use `refs/remotes/origin/guavajam` from the reader workflow, or deliberately choose the actual complete local publication history. The commands create a new output directory outside the source repository.
 
 <a name="site-example"></a>
 

@@ -11,7 +11,7 @@ metadata:
 
 <a name="purpose"></a>
 
-The browser extension saves a private record of a conversation. A conversation can have several branches: different paths through edits and replies. These rules state what the capture records and what it cannot establish. Follow [Review a conversation](guide-conversations.md) to take a selected branch toward a work.
+The browser extension saves a private record of a conversation. A conversation can have several branches: different paths through edits and replies. These rules state what the capture records and what it cannot establish. Follow [Conversation records](guide-conversations.md) to take a selected branch toward a work.
 
 <a name="scope"></a>
 

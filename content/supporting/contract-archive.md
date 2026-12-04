@@ -11,7 +11,7 @@ metadata:
 
 <a name="purpose"></a>
 
-An *archive* is a saved package that can be checked and opened later. This one contains the selected edition, its Git history and the managed files that edition needs. Use [Save and recover a work](guide-preserve.md) to make and check one.
+An *archive* is a saved package that can be checked and opened later. This one contains the selected edition, its Git history and the managed files that edition needs. Use [Archiving and recovery](guide-preserve.md) to make and check one.
 
 <a name="structure"></a>
 
@@ -36,4 +36,4 @@ Bundle ancestry contains all reachable parents, not only first parents; a merged
 
 <a name="owner"></a>
 
-See [native archive implementation](https://github.com/nashspence/guavajam/blob/4538caddfe5fca7adec330db2d0b6140ed31e820/src/guavajam/source_archive.py), [archive tests](https://github.com/nashspence/guavajam/blob/4538caddfe5fca7adec330db2d0b6140ed31e820/tests/guavajam/test_source_archive.py), [archive command](reference-command-archive.md), and [Preserving and recovering works](guide-preserve.md).
+See [native archive implementation](https://github.com/nashspence/guavajam/blob/4538caddfe5fca7adec330db2d0b6140ed31e820/src/guavajam/source_archive.py), [archive tests](https://github.com/nashspence/guavajam/blob/4538caddfe5fca7adec330db2d0b6140ed31e820/tests/guavajam/test_source_archive.py), [archive command](reference-command-archive.md), and [Archiving and recovery](guide-preserve.md).

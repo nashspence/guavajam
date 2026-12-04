@@ -11,7 +11,7 @@ metadata:
 
 <a name="purpose"></a>
 
-A *supplement* is an extra file supplied with a work. A *transcript* gives the spoken or meaningful recorded content in readable text. These rules describe which files can accompany a manuscript and how audio and video connect to their text. Follow [Add files to a work](guide-assets.md) to prepare the files.
+A *supplement* is an extra file supplied with a work. A *transcript* gives the spoken or meaningful recorded content in readable text. These rules describe which files can accompany a manuscript and how audio and video connect to their text. Follow [Publishing with external files](guide-assets.md) to prepare the files.
 
 <a name="supplements"></a>
 

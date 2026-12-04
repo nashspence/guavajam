@@ -11,7 +11,7 @@ metadata:
 
 <a name="purpose"></a>
 
-An *edition* is an accepted version of a work. Git records changes as *commits*. When histories join, the *first parent* is the preceding commit on the history being continued; following first parents gives the publication sequence used here. Follow [Create your first work](guide-compose.md) or [Follow a publication](guide-publish.md) to see this in use.
+An *edition* is an accepted version of a work. Git records changes as *commits*. When histories join, the *first parent* is the preceding commit on the history being continued; following first parents gives the publication sequence used here. Follow [Example publication](guide-compose.md) or [Checking a publication](guide-publish.md) to see this in use.
 
 <a name="authority"></a>
 

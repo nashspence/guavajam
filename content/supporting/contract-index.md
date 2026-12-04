@@ -11,7 +11,7 @@ metadata:
 
 <a name="purpose"></a>
 
-An *index* lists repositories to follow. A *checkpoint* is a saved record of history already accepted. The list helps find works; the separate trust policy and retained checkpoints govern whether an update is accepted. Follow [Read and discover works](guide-read.md) for the reader path.
+An *index* lists repositories to follow. A *checkpoint* is a saved record of history already accepted. The list helps find works; the separate trust policy and retained checkpoints govern whether an update is accepted. Follow [Website generation and search](guide-read.md) for the reader path.
 
 <a name="index"></a>
 

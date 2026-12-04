@@ -1,5 +1,5 @@
 ---
-title: "Turn a conversation into reviewed source"
+title: "Conversation records"
 abstract: "Capture a native private conversation, choose a branch for review, and incorporate only reviewed material in a work."
 metadata:
   type: guided workflow
@@ -55,4 +55,4 @@ The output is a new private review file and diagnostics, not a publication. Revi
 
 <a name="publish-detail"></a>
 
-After reviewing and removing material that should stay private, copy only the text you chose into the work. If it belongs in a supporting document, give it a stable filename, link it from the manuscript and validate the work. *GFM* means GitHub Flavored Markdown, the text format used for this review output. The [first-work guide](guide-compose.md) explains the source and acceptance steps; [Following a publication](guide-publish.md) explains independent verification. Keep the native archive and credentials outside the published source. You now have the original private record, a separate review file and a deliberate decision about any material carried into the work. These commands describe the workflow; they do not claim a newly recorded session with your conversation.
+After reviewing and removing material that should stay private, copy only the text you chose into the work. If it belongs in a supporting document, give it a stable filename, link it from the manuscript and validate the work. *GFM* means GitHub Flavored Markdown, the text format used for this review output. The [first-work guide](guide-compose.md) explains the source and acceptance steps; [Checking a publication](guide-publish.md) explains independent verification. Keep the native archive and credentials outside the published source. You now have the original private record, a separate review file and a deliberate decision about any material carried into the work. These commands describe the workflow; they do not claim a newly recorded session with your conversation.
