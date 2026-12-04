@@ -11,7 +11,7 @@ metadata:
 
 <a name="purpose"></a>
 
-*Extraction* here means turning one selected conversation branch into a private file for review. It does not decide whether the statements are true or ready to publish. Follow [Review a conversation](guide-conversations.md) for that larger task.
+*Extraction* here means turning one selected conversation branch into a private file for review. It does not decide whether the statements are true or ready to publish. Follow [Conversation records](guide-conversations.md) for that larger task.
 
 <a name="inputs"></a>
 

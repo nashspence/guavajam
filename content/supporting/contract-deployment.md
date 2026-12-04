@@ -11,7 +11,7 @@ metadata:
 
 <a name="purpose"></a>
 
-A *deployment* makes a generated website available through a running service. These settings belong to the operator who runs that service. [Read and discover works](guide-read.md) first shows how to make a local site and check what it represents.
+A *deployment* makes a generated website available through a running service. These settings belong to the operator who runs that service. [Website generation and search](guide-read.md) first shows how to make a local site and check what it represents.
 
 <a name="public"></a>
 

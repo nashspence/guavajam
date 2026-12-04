@@ -11,7 +11,7 @@ metadata:
 
 <a name="purpose"></a>
 
-These rules are for the person who runs storage and delivery. *Retention* means keeping files for an agreed period; *collection* means finding and, when authorized, removing files under the stated rules. Begin with [Add files to a work](guide-assets.md) for the publication path.
+These rules are for the person who runs storage and delivery. *Retention* means keeping files for an agreed period; *collection* means finding and, when authorized, removing files under the stated rules. Begin with [Publishing with external files](guide-assets.md) for the publication path.
 
 <a name="configuration"></a>
 

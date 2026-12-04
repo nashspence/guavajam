@@ -1,5 +1,5 @@
 ---
-title: Your first work
+title: Example publication
 abstract: Publish a field note locally, read it independently, then verify that a correction preserves the accepted history.
 metadata:
   type: guided workflow
@@ -21,7 +21,7 @@ Write a field note. Give a reader a copy. Correct the note and see what the read
 
 <a name="limits"></a>
 
-Begin in the dedicated tool shell from [Install GuavaJam](guide-install.md#scope) or [Return to your installed tools](guide-resume.md#ready). Keep its `SETUP`, `SOFTWARE` and `CODE` values available. This workflow creates a fresh private example beside that installation. It does not require a hosting account, cloud store or existing signing key.
+Begin in the dedicated tool shell from [Installation](guide-install.md#scope) or [Session setup](guide-resume.md#ready). Keep its `SETUP`, `SOFTWARE` and `CODE` values available. This workflow creates a fresh private example beside that installation. It does not require a hosting account, cloud store or existing signing key.
 
 <a name="reading-turns"></a>
 
@@ -1040,7 +1040,7 @@ The reader has retained two editions and rejected a rollback without changing th
 
 <a name="end"></a>
 
-Keep `LAB` and the displayed paths and commit IDs while you inspect this example. Before working with real material, leave both dedicated shells and open a fresh terminal. The exercise's sample Git identity and configuration overrides would otherwise remain active. [Return to your installed tools](guide-resume.md) from that fresh terminal. This restores the installation only; it does not restore this example's variables or start it halfway through. The files remain after the shell closes. To repeat the exercise, start here again with a new example directory. Remove the old example directory and its disposable key when you no longer need them. Keep `SETUP` for other workflows.
+Keep `LAB` and the displayed paths and commit IDs while you inspect this example. Before working with real material, leave both dedicated shells and open a fresh terminal. The exercise's sample Git identity and configuration overrides would otherwise remain active. Use [Session setup](guide-resume.md) in that fresh terminal. This restores the installation only; it does not restore this example's variables or start it halfway through. The files remain after the shell closes. To repeat the exercise, start here again with a new example directory. Remove the old example directory and its disposable key when you no longer need them. Keep `SETUP` for other workflows.
 
 <a name="continue"></a>
 

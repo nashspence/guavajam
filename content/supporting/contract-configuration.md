@@ -11,7 +11,7 @@ metadata:
 
 <a name="purpose"></a>
 
-A *configuration* supplies settings that a program needs, such as a repository address or a trust file. A *wrapper* is a short recipe that invokes another command. The tables keep those settings tied to their owners. [Install GuavaJam](guide-install.md) or [return to your tools](guide-resume.md) before using them.
+A *configuration* supplies settings that a program needs, such as a repository address or a trust file. A *wrapper* is a short recipe that invokes another command. The tables keep those settings tied to their owners. Install GuavaJam or set up a session as described in [Installation](guide-install.md) and [Session setup](guide-resume.md) before using them.
 
 <a name="initial"></a>
 
@@ -68,4 +68,4 @@ The [generator Makefile](https://github.com/nashspence/guavajam/blob/22934734b68
 
 <a name="search-owner"></a>
 
-The generator's [runtime selection](https://github.com/nashspence/guavajam/blob/56938cb6ffd227b34bf21289c4d922bab66a83a7/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/search_index.py) owns these settings. [Prepare browser search](guide-search.md) sets them in the shell used for generation; they are not declarations in the published work.
+The generator's [runtime selection](https://github.com/nashspence/guavajam/blob/56938cb6ffd227b34bf21289c4d922bab66a83a7/some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/search_index.py) owns these settings. [Browser search setup](guide-search.md) sets them in the shell used for generation; they are not declarations in the published work.

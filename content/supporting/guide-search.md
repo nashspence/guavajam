@@ -1,5 +1,5 @@
 ---
-title: Prepare browser search
+title: Browser search setup
 abstract: Add the selected browser runtime to an installed generator so newly built sites can offer search and metadata filters.
 metadata:
   type: guided workflow
@@ -15,7 +15,7 @@ Prepare the extra browser code used to search a generated site and filter its do
 
 <a name="inputs"></a>
 
-Start in the checked tool shell from [Add an optional tool](guide-tools.md), with the website generator installed and `SOFTWARE` still naming the reviewed source checkout. You need internet access for the downloads. If you closed that shell, first [return to your installed tools](guide-resume.md). Keep the selected source unchanged while following these steps.
+Start in the checked tool shell from [Optional tools](guide-tools.md), with the website generator installed and `SOFTWARE` still naming the reviewed source checkout. You need internet access for the downloads. If you closed that shell, first [return to your installed tools](guide-resume.md). Keep the selected source unchanged while following these steps.
 
 <a name="observations"></a>
 
@@ -177,7 +177,7 @@ The [recorded setup experiment](https://github.com/nashspence/guavajam/blob/bbc7
 
 <a name="continue"></a>
 
-Keep this shell open. Once you have the publication and trust inputs described at the [start of Read and discover works](guide-read.md#start), continue at its [site-generation step](guide-read.md#site-example). Generate a new site with these settings, serve it through HTTP as that workflow describes, then try a search and a metadata filter. The generator copies the selected runtime into the generated site; readers do not need your local Node installation. The [search contract](contract-search.md) explains the scopes and literal metadata fields.
+Keep this shell open. Once you have the publication and trust inputs described at the [start of Website generation and search](guide-read.md#start), continue at its [site-generation step](guide-read.md#site-example). Generate a new site with these settings, serve it through HTTP as that workflow describes, then try a search and a metadata filter. The generator copies the selected runtime into the generated site; readers do not need your local Node installation. The [search contract](contract-search.md) explains the scopes and literal metadata fields.
 
 <a name="return"></a>
 

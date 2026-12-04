@@ -11,7 +11,7 @@ metadata:
 
 <a name="purpose"></a>
 
-An *asset* is a file used by a work. Its *digest* is a calculated value used to check that its bytes have not changed. These rules connect the file, its address and the permitted place to obtain it. Follow [Add files to a work](guide-assets.md) to use them.
+An *asset* is a file used by a work. Its *digest* is a calculated value used to check that its bytes have not changed. These rules connect the file, its address and the permitted place to obtain it. Follow [Publishing with external files](guide-assets.md) to use them.
 
 <a name="policy"></a>
 

@@ -11,7 +11,7 @@ metadata:
 
 <a name="purpose"></a>
 
-A *representation* is one way to present a work, such as a website. The same source may have several representations. These rules keep each reader page, download and citation tied to the source it represents. Follow [Read and discover works](guide-read.md) to build and inspect one.
+A *representation* is one way to present a work, such as a website. The same source may have several representations. These rules keep each reader page, download and citation tied to the source it represents. Follow [Website generation and search](guide-read.md) to build and inspect one.
 
 <a name="authority"></a>
 

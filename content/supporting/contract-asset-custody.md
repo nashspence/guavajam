@@ -11,7 +11,7 @@ metadata:
 
 <a name="purpose"></a>
 
-An *asset* is a file used by a work, such as an image or recording. *Custody* means keeping the file and controlling access to it. The records below distinguish keeping a file privately from authorizing its public delivery. Follow [Add files to a work](guide-assets.md) for the steps.
+An *asset* is a file used by a work, such as an image or recording. *Custody* means keeping the file and controlling access to it. The records below distinguish keeping a file privately from authorizing its public delivery. Follow [Publishing with external files](guide-assets.md) for the steps.
 
 <a name="pin"></a>
 

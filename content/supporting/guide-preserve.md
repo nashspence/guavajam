@@ -1,5 +1,5 @@
 ---
-title: "Preserve and recover an edition"
+title: "Archiving and recovery"
 abstract: "Keep an exact accepted edition and its required dependencies, then verify recovery without the original publisher or site."
 metadata:
   type: guided workflow
@@ -11,11 +11,11 @@ metadata:
 
 <a name="start"></a>
 
-Keep an edition so you can check its source again without the original publisher or website. Start with an edition you independently accepted in [Follow a publication](guide-publish.md) or the [first-work example](guide-compose.md). You will create an archive, then check it from outside the source repository. Keep the edition’s exact commit ID and your public-key policy separately from the archive. A saved web page is useful for reading; this workflow also preserves the source evidence.
+Keep an edition so you can check its source again without the original publisher or website. Start with an edition you independently accepted in [Checking a publication](guide-publish.md) or the [first-work example](guide-compose.md). You will create an archive, then check it from outside the source repository. Keep the edition’s exact commit ID and your public-key policy separately from the archive. A saved web page is useful for reading; this workflow also preserves the source evidence.
 
 <a name="materials"></a>
 
-Start in the checked tool shell from [Install GuavaJam](guide-install.md#scope) or [Return to your installed tools](guide-resume.md#ready). Export needs a local Git *worktree*, a checkout with files and the complete signed source history, plus access to any public managed files used by the edition. Enter the actual absolute source path, expected full edition ID and external signer-policy path. The commands choose a new archive location outside the repository. Keep the policy outside that archive.
+Start in the checked tool shell from [Installation](guide-install.md#scope) or [Session setup](guide-resume.md#ready). Export needs a local Git *worktree*, a checkout with files and the complete signed source history, plus access to any public managed files used by the edition. Enter the actual absolute source path, expected full edition ID and external signer-policy path. The commands choose a new archive location outside the repository. Keep the policy outside that archive.
 
 <a name="export"></a>
 

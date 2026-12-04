@@ -1,5 +1,5 @@
 ---
-title: Choose software and check its evidence
+title: Software and evidence
 abstract: Select an exact software revision, match it to its documentation, and inspect what the retained evidence establishes.
 metadata:
   type: guided workflow
@@ -35,7 +35,7 @@ Before installing software, decide which exact source or prepared files you mean
 
 <a name="edition"></a>
 
-4. For prepared files, find `documentation.edition` in the evidence and open that exact documentation edition. Its commit ID differs from `software.revision`: one identifies the writing and the other identifies the software. Keep the original association even if newer documentation later appears. Use [Following a publication](guide-publish.md) when you need to establish accepted history from an independently chosen publisher key.
+4. For prepared files, find `documentation.edition` in the evidence and open that exact documentation edition. Its commit ID differs from `software.revision`: one identifies the writing and the other identifies the software. Keep the original association even if newer documentation later appears. Use [Checking a publication](guide-publish.md) when you need to establish accepted history from an independently chosen publisher key.
 
 <a name="applicability"></a>
 

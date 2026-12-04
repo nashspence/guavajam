@@ -1,5 +1,5 @@
 ---
-title: Return to your installed tools
+title: Session setup
 abstract: Reopen a retained GuavaJam installation in a new terminal and check which tools you are about to use.
 metadata:
   type: guided workflow

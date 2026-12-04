@@ -1,5 +1,5 @@
 ---
-title: "Follow a publication"
+title: "Checking a publication"
 abstract: "Establish independent signer trust, select and retain a real work's accepted history, and understand later publication decisions."
 metadata:
   type: guided workflow
@@ -19,7 +19,7 @@ Follow a publisher’s work from your own computer. You will keep a local copy, 
 
 <a name="inputs"></a>
 
-Start in the checked tool shell from [Install GuavaJam](guide-install.md#scope) or [Return to your installed tools](guide-resume.md#ready). Obtain the publisher’s public repository URL and an external SSH allowed-signers file: a *signer policy* that names the public keys you choose to trust. Check each key’s identity through a channel you trust. Copying a key from the candidate work alone cannot establish who owns it. This example uses SSH signatures; GPG signatures instead need independently chosen fingerprints and public keys.
+Start in the checked tool shell from [Installation](guide-install.md#scope) or [Session setup](guide-resume.md#ready). Obtain the publisher’s public repository URL and an external SSH allowed-signers file: a *signer policy* that names the public keys you choose to trust. Check each key’s identity through a channel you trust. Copying a key from the candidate work alone cannot establish who owns it. This example uses SSH signatures; GPG signatures instead need independently chosen fingerprints and public keys.
 
 <a name="setup"></a>
 
@@ -102,7 +102,7 @@ Work in your own authoring checkout, not the reader's clone. Review and prepare 
 
 <a name="delivery"></a>
 
-This guide concerns text source and accepted history, not storage authority. Managed dependencies need the separate qualification and release sequence in [Publishing with external assets](guide-assets.md). For rendering and recovery, follow [Reading a work](guide-read.md) and [Preservation](guide-preserve.md).
+This guide concerns text source and accepted history, not storage authority. Managed dependencies need the separate qualification and release sequence in [Publishing with external files](guide-assets.md). For rendering and recovery, follow [Website generation and search](guide-read.md) and [Archiving and recovery](guide-preserve.md).
 
 <a name="limits"></a>
 
