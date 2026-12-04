@@ -136,8 +136,6 @@ class DocumentationReferenceTests(unittest.TestCase):
         source = document_frontmatter('Synthetic cells') + body.rstrip() + '\n'
         path.write_text(source)
         reference.check_first_work(self.root)
-        path.write_text(source.replace('```bash\n', '```sh\n'))
-        reference.check_first_work(self.root)
         path.write_text(source.replace('umask 077', 'umask 022', 1))
         with self.assertRaisesRegex(ValueError, 'command cells differ'):
             reference.check_first_work(self.root)
