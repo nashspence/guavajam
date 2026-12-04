@@ -17,20 +17,30 @@ try {
   page.setDefaultTimeout(20000);
   await page.goto(fixture.origin);
   const latest = fixture.editions.at(-1), first = fixture.editions[0];
-  for (const revision of [first, latest]) {
-    const link = page.locator('a[href*="' + revision + '"]').first();
-    assert(await link.count(), 'Each accepted edition is linked');
+  for (const [label, revision] of [['v1', first], ['v2', latest]]) {
+    const link = page.getByRole('link', {name:label, exact:true});
+    assert.equal(await link.count(), 1, 'Each accepted edition has one history link');
+    assert((await link.getAttribute('href')).includes(revision));
   }
   check('both accepted editions appear in the generated history', fixture.editions);
-  await page.goto(fixture.origin + 'editions/' + latest + '/read/');
+  await page.getByRole('link', {name:'v2', exact:true}).click();
+  assert.equal(new URL(page.url()).pathname, '/editions/' + latest + '/read/index.html');
   await page.getByText('The tide was low.', {exact:false}).first().waitFor();
   assert((await page.locator('body').innerText()).includes('The observation was made from the shore.'));
   await page.screenshot({path:path.join(output,'latest-edition.png'),fullPage:true});
   check('latest edition contains both recorded observations', latest);
-  await page.goto(fixture.origin + 'editions/' + first + '/read/');
+  await page.goBack();
+  await page.getByRole('link', {name:'v1', exact:true}).click();
+  assert.equal(new URL(page.url()).pathname, '/editions/' + first + '/read/index.html');
+  await page.getByText('The tide was low.', {exact:false}).first().waitFor();
   assert(!(await page.locator('body').innerText()).includes('The observation was made from the shore.'));
   check('earlier edition keeps its earlier wording', first);
-  await page.goto(fixture.origin + 'editions/' + latest + '/read/search.html');
+  await page.goBack();
+  await page.getByRole('link', {name:'v2', exact:true}).click();
+  await page.getByRole('link', {name:'Search', exact:true}).click();
+  assert.equal(new URL(page.url()).pathname, '/editions/' + latest + '/read/search.html');
+  check('history links and the reader search control open their selected views',
+        {history_links:['v2','v1','v2'], reader_control:'Search', search_url:page.url()});
   const hidden = await page.locator('#guavajam-index-search').evaluate(node=>node.hidden);
   if (hidden) await page.locator('#guavajam-search-toggle').click();
   await page.locator('input[name=q]').fill('shore');

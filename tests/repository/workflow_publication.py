@@ -177,16 +177,30 @@ def exercise(output, documentation, browser):
 
     # A concrete source-selection case; prepared release files are outside this case.
     manifest = json.loads((documentation / reference.MANIFEST).read_text())
-    chosen = '7e8056abb2f88b895983bcd539aa61fca466723c'
-    selected_tree = command('git', 'rev-parse', chosen + '^{tree}', cwd=ROOT)
-    assert manifest['origin']['tree'] == selected_tree
+    reviewed_base = '7e8056abb2f88b895983bcd539aa61fca466723c'
+    base_tree = command('git', 'rev-parse', reviewed_base + '^{tree}', cwd=ROOT)
+    assert manifest['origin']['tree'] == base_tree
+    chosen = receipt['software']['revision']
+    selected_tree = receipt['software']['tree']
+    changed = command('git', 'diff', '--name-only', reviewed_base, chosen, cwd=ROOT).splitlines()
+    qualification_files = {
+        '.github/workflows/guided-workflows.yml', 'tools/documentation_reference.py',
+        'tools/workflow_qualification.py', 'tests/repository/test_documentation_reference.py',
+        'tests/repository/test_workflow_qualification.py', 'tests/repository/test_workflow_search.py',
+        'tests/repository/test_workflow_session.py', 'tests/repository/workflow_assets.py',
+        'tests/repository/workflow_conversations.py', 'tests/repository/workflow_publication.py',
+        'tests/repository/workflow_reader.mjs', 'tests/repository/workflow_search.py',
+        'tests/repository/workflow_session.py'}
+    assert set(changed) <= qualification_files, 'Review software changes outside the qualification code'
     assert manifest['facts'] == reference.native_facts()
     owned = {path: digest(documentation / path) for path in manifest['files']}
     assert owned == manifest['files']
     receipt['workflows']['guide-software.md'] = {'steps': [], 'checks': [
-        check('selected source and recorded origin have identical software trees',
+        check('selected source preserves the reviewed runtime and package files',
               {'component': 'guavajam', 'selected_revision': chosen, 'selected_tree': selected_tree,
-               'origin': manifest['origin']}),
+               'reviewed_base': reviewed_base, 'base_tree': base_tree, 'origin': manifest['origin'],
+               'qualification_changes': changed,
+               'review': 'Changes are restricted to workflow fixtures, their CI job and developer documentation checks. Runtime sources, package definitions, dependency locks and generated native facts are unchanged.'}),
         check('selected documentation and declarations match the selected component',
               {'documentation_revision': command('git', 'rev-parse', 'HEAD', cwd=documentation),
                'manifest_sha256': digest(documentation / reference.MANIFEST),
@@ -197,6 +211,7 @@ def exercise(output, documentation, browser):
               {'workflow_examples': ['guide-compose.md', 'guide-publish.md', 'guide-read.md', 'guide-preserve.md'],
                'declarations': ['reference-distributions.md', 'reference-command-publication-check.md'],
                'scope': 'Source identity and retained declarations; no claim of suitability for other users.'})]}
+    assert software(ROOT) == receipt['software'], 'Software changed during the recorded workflows'
     receipt['passed'] = True
     save(output / 'receipt.json', receipt)
     print(json.dumps({'passed': True, 'workflows': sorted(receipt['workflows'])}))

@@ -33,7 +33,7 @@ import yaml
 SCHEMA = 'guavajam.documentation-reference.v1'
 SCOPE = 'guavajam.public-surface.v1'
 MANIFEST = 'content/guavajam-reference.json'
-WORKFLOW_COMPATIBILITY_FIELDS = ('os', 'architecture', 'shell', 'browser', 'storage')
+WORKFLOW_COMPATIBILITY_FIELDS = ('os', 'host', 'architecture', 'shell', 'browser', 'storage')
 
 
 def optional_facts():
@@ -406,7 +406,7 @@ def check_workflow_compatibility(metadata, path):
     if 'observed on' in metadata:
         raise ValueError('workflow compatibility and observations must use the same conditions: ' + path.as_posix())
     for name in WORKFLOW_COMPATIBILITY_FIELDS:
-        if name in ('browser', 'storage') and name not in metadata:
+        if name in ('host', 'browser', 'storage') and name not in metadata:
             continue
         value = metadata.get(name)
         if (not isinstance(value, str) or not value or value != value.strip()

@@ -258,6 +258,8 @@ def run(output):
                     '/qualification/tests/repository/workflow_assets.py', '--inside', '--output', '/record')
             receipt = json.loads((records / 'receipt.json').read_text())
             assert receipt['passed']
+            receipt['passed'] = False
+            receipt['environment']['host'] = host['host']['os']['ID'] + ' ' + host['host']['os']['VERSION_ID']
             receipt['host'] = host
             save(output / 'receipt.json', receipt)
         except Exception:
@@ -269,6 +271,12 @@ def run(output):
             volumes = command('docker', 'volume', 'ls', '-q', '--filter', 'label=com.docker.compose.project=' + project)
             save(output / 'cleanup.json', {'containers_removed': not containers, 'volumes_removed': not volumes})
             assert not containers and not volumes
+    if software(ROOT) != host['software']:
+        raise RuntimeError('software identity changed during the asset workflow')
+    if command('git', 'status', '--porcelain', '--untracked-files=no', cwd=ROOT):
+        raise RuntimeError('tracked software changed during the asset workflow')
+    receipt['passed'] = True
+    save(output / 'receipt.json', receipt)
     return receipt
 
 

@@ -275,7 +275,7 @@ class DocumentationReadingTests(unittest.TestCase):
         environment = {'os': 'ubuntu 24.04', 'architecture': 'x86-64', 'shell': 'bash'}
         self.write_document('install', 'guided workflow', '[Read](read.md).', **environment)
         self.write_document('read', 'guided workflow', '[Publication](publication.md).',
-                            **environment, browser='firefox 157', storage='seaweedfs 4.53')
+                            **environment, host='ubuntu 24.04', browser='firefox 157', storage='seaweedfs 4.53')
         self.check(require_workflow_compatibility=True)
         # A contract may describe requirements; it does not claim an exercised workflow.
         self.write_document('arguments', 'contract element', 'Native arguments.', os=['Linux', 'macOS'])
@@ -307,6 +307,12 @@ class DocumentationReadingTests(unittest.TestCase):
                             **environment, storage=['seaweedfs 4.53', 'another provider'])
         with self.assertRaisesRegex(ValueError, 'workflow compatibility requires one lowercase storage'):
             self.check(require_workflow_compatibility=True)
+        for value in ('', 'Ubuntu 24.04', ['ubuntu 24.04', 'debian 13']):
+            with self.subTest(host=value):
+                self.write_document('install', 'guided workflow', '[Read](read.md).',
+                                    **environment, host=value)
+                with self.assertRaisesRegex(ValueError, 'workflow compatibility requires one lowercase host'):
+                    self.check(require_workflow_compatibility=True)
         self.write_document('install', 'guided workflow', '[Read](read.md).',
                             **environment, **{'observed on': 'debian 13'})
         with self.assertRaisesRegex(ValueError, 'compatibility and observations must use the same conditions'):

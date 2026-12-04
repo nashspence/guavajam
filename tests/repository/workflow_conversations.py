@@ -64,8 +64,10 @@ def run(output, archive=None):
                          'fixture_sha256': digest(fixture_path),
                          'conversation_id': fixture['conversation_id'],
                          'current_node': fixture['current_node'], 'earlier_tip': 'a1'}
+    selected_env = {**os.environ, 'PATH': str(Path(sys.executable).parent) + os.pathsep + os.environ['PATH']}
     with tempfile.TemporaryDirectory(prefix='guavajam-conversation-workflow-') as temporary:
         case = session(CELLS, output / 'steps', cwd=temporary,
+                       env=selected_env,
                        inputs={'list': str(archive) + '\n',
                                'extract': fixture['conversation_id'] + '\n', 'earlier-branch': 'a1\n'},
                        state_names=['REVIEW'])

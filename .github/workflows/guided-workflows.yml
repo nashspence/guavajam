@@ -30,6 +30,7 @@ jobs:
           MISE_DISABLE_TOOLS=node mise exec -- .venv/bin/python tests/repository/workflow_search.py \
             --software "$PWD" --output "$RUNNER_TEMP/guavajam-workflows/search"
       - name: Install the browser qualification tools
+        id: qualification-tools
         run: |
           mise install node
           mise exec -- uv sync --locked --all-packages --no-dev
@@ -46,6 +47,7 @@ jobs:
           mise exec -- .venv/bin/python tests/repository/workflow_conversations.py \
             --output "$RUNNER_TEMP/guavajam-workflows/conversations"
       - name: Record external files with disposable local services
+        if: ${{ !cancelled() && steps.qualification-tools.outcome == 'success' }}
         run: |
           mise exec -- .venv/bin/python tests/repository/workflow_assets.py \
             --output "$RUNNER_TEMP/guavajam-workflows/assets"

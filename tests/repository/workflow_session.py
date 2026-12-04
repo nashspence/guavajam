@@ -38,6 +38,8 @@ def environment():
 
 
 def software(root):
+    if command('git', 'status', '--porcelain=v1', '--untracked-files=normal', cwd=root):
+        raise ValueError('Workflow evidence requires an exact clean software checkout')
     return {'revision': command('git', 'rev-parse', 'HEAD', cwd=root),
             'tree': command('git', 'rev-parse', 'HEAD^{tree}', cwd=root)}
 
