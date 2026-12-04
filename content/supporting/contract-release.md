@@ -2,7 +2,7 @@
 title: "Release evidence and version applicability"
 abstract: "Keep software versions, format versions, generation provenance and accepted documentation editions distinct."
 metadata:
-  type: specification
+  type: spec
   component: ["guavajam","a-guavajam-static-website-generator","a-chatgpt-conversation-archive-gfm-extractor","a-chatgpt-conversation-archiver-browser-extension"]
   basis: authored
 ---
@@ -43,7 +43,7 @@ An editorial clarification may create a new documentation edition without rebuil
 
 <a name="boundary"></a>
 
-The current pre-v1 workspace has coordinated distribution versions. The specifications distinguish supported interfaces from internal Python helpers and derived cache fields. Regeneration and passing tests alone do not establish that a change to a specified interface accords with the author's intent. Every distribution prepared by this repository, including the independently distributed browser archiver, requires an exact accepted documentation edition and external publisher trust. The evidence identifies the covered components; this release qualification creates no runtime dependency between implementations.
+The current pre-v1 workspace has coordinated distribution versions. The specs distinguish supported interfaces from internal Python helpers and derived cache fields. Regeneration and passing tests alone do not establish that a change to a specified interface accords with the author's intent. Every distribution prepared by this repository, including the independently distributed browser archiver, requires an exact accepted documentation edition and external publisher trust. The evidence identifies the covered components; this release qualification creates no runtime dependency between implementations.
 
 <a name="owners"></a>
 

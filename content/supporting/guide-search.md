@@ -166,8 +166,8 @@ The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671
 
 <a name="continue"></a>
 
-The runtime is used in [Website generation and search](guide-read.md#site-example). The generator copies it into the site; the reader does not need the local Node installation. The [search specification](contract-search.md) describes search scopes and metadata fields.
+The runtime is used in [Website generation and search](guide-read.md#site-example). The generator copies it into the site; the reader does not need the local Node installation. The [search spec](contract-search.md) describes search scopes and metadata fields.
 
 <a name="return"></a>
 
-The installed files persist after the shell closes, but the exported variables do not. [Session setup](guide-resume.md) records restoration of the tool environment; [runtime selection](#select-runtime) records the search-specific settings. The [configuration specification](contract-configuration.md) and [site command](reference-generator-site.md) describe the generator settings.
+The installed files persist after the shell closes, but the exported variables do not. [Session setup](guide-resume.md) records restoration of the tool environment; [runtime selection](#select-runtime) records the search-specific settings. The [configuration spec](contract-configuration.md) and [site command](reference-generator-site.md) describe the generator settings.

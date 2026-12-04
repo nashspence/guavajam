@@ -14,7 +14,7 @@ metadata:
 
 <a name="start"></a>
 
-I used a coding agent to compare a selected source revision with an earlier documentation edition and its generated specifications. The [record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json) retains the selected identities, file checks and conclusions. These identities describe that exercise, not the edition containing this account.
+I used a coding agent to compare a selected source revision with an earlier documentation edition and its generated specs. The [record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json) retains the selected identities, file checks and conclusions. These identities describe that exercise, not the edition containing this account.
 
 <a name="choose"></a>
 
@@ -42,7 +42,7 @@ I used a coding agent to compare a selected source revision with an earlier docu
 
 <a name="applicability"></a>
 
-5. The record distinguished *origin*, the source of generated declarations, from *applicability*, the basis for describing a selected revision. The [earlier verification run](https://github.com/nashspence/guavajam/actions/runs/47222778475) covered the retained runtime; the new workflow records covered the selected revision. The [release specification](contract-release.md#origin) describes the applicability rules.
+5. The record distinguished *origin*, the source of generated declarations, from *applicability*, the basis for describing a selected revision. The [earlier verification run](https://github.com/nashspence/guavajam/actions/runs/47222778475) covered the retained runtime; the new workflow records covered the selected revision. The [release spec](contract-release.md#origin) describes the applicability rules.
 
 <a name="basis"></a>
 
@@ -50,7 +50,7 @@ I used a coding agent to compare a selected source revision with an earlier docu
 
 <a name="authorities"></a>
 
-6. I associated the observed [Example publication](guide-compose.md) with the [publication-check declaration](reference-command-publication-check.md). The workflow records use of the software; the specification states accepted command arguments. In this edition `type` distinguishes the two, and `basis` distinguishes authored text from generated declarations. Neither field establishes the truth of the text. The manifest records the source identity.
+6. I associated the observed [Example publication](guide-compose.md) with the [publication-check declaration](reference-command-publication-check.md). The workflow records use of the software; the spec states accepted command arguments. In this edition `type` distinguishes the two, and `basis` distinguishes authored text from generated declarations. Neither field establishes the truth of the text. The manifest records the source identity.
 
 <a name="custody"></a>
 
@@ -58,4 +58,4 @@ The record retains the software ID, documentation ID and checks together. [Check
 
 <a name="operation"></a>
 
-Related records: [Installation](guide-install.md), [Session setup](guide-resume.md) and [Optional tools](guide-tools.md). The [configuration specification](contract-configuration.md) and [distribution declarations](reference-distributions.md) describe the settings and packages.
+Related records: [Installation](guide-install.md), [Session setup](guide-resume.md) and [Optional tools](guide-tools.md). The [configuration spec](contract-configuration.md) and [distribution declarations](reference-distributions.md) describe the settings and packages.

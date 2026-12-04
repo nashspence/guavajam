@@ -2,7 +2,7 @@
 title: "Media and passive supplements"
 abstract: "How a work declares managed images, downloadable files, audio, video and their accessible transcripts."
 metadata:
-  type: specification
+  type: spec
   component: "guavajam"
   basis: authored
 ---

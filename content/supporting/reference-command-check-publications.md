@@ -2,7 +2,7 @@
 title: guavajam check-publications
 abstract: Audit accepted content changes using repository-external publisher trust.
 metadata:
-  type: specification
+  type: spec
   component: guavajam
   version: 0.1.0
   basis: generated

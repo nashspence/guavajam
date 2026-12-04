@@ -2,7 +2,7 @@
 title: "Conversation extraction and reviewed GFM"
 abstract: "Exact branch selection, accepted private inputs, transformation limits and metadata handoff."
 metadata:
-  type: specification
+  type: spec
   component: "a-chatgpt-conversation-archive-gfm-extractor"
   basis: authored
 ---

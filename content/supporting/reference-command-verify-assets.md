@@ -2,7 +2,7 @@
 title: guavajam verify-assets
 abstract: Verify every referenced asset, including media, on every source check.
 metadata:
-  type: specification
+  type: spec
   component: guavajam
   version: 0.1.0
   basis: generated

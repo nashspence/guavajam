@@ -87,7 +87,7 @@ The supplied image path, staging credential file and local HTTPS origin were ent
 
 <a name="staged"></a>
 
-The first command reported the SHA-256 identity and *canonical URL*, the address prescribed by that identity. The upload privately checked the bytes and printed an image link. The gateway still returned `404`: no release had occurred. Related specifications: [Native preparation](reference-command-prepare-asset.md), [Native upload](reference-command-assets.md#upload-usage), [Asset identity](contract-asset-identity.md) and [Media](contract-media.md).
+The first command reported the SHA-256 identity and *canonical URL*, the address prescribed by that identity. The upload privately checked the bytes and printed an image link. The gateway still returned `404`: no release had occurred. Related specs: [Native preparation](reference-command-prepare-asset.md), [Native upload](reference-command-assets.md#upload-usage), [Asset identity](contract-asset-identity.md) and [Media](contract-media.md).
 
 <a name="image-link"></a>
 

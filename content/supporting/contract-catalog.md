@@ -2,7 +2,7 @@
 title: "Catalog format"
 abstract: "The exact accepted-edition sequence and selected history tip retained by a consumer."
 metadata:
-  type: specification
+  type: spec
   component: "guavajam"
   basis: authored
 ---

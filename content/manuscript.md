@@ -22,7 +22,7 @@ I do not recommend that anyone other than me examine it.
 
 The intent behind GuavaJam is to establish conventions for publishing works with identifiable histories, independent of their presentation or hosting arrangements. The software builds upon [Git](https://git-scm.com/) and includes tools for publication, verification, reading, discovery, preservation and the preparation of source material from conversation records.
 
-The following workflows record uses of the software. The supporting specifications describe its rules, formats and interfaces.
+The following workflows record uses of the software. The supporting specs describe its rules, formats and interfaces.
 
 - [Software and evidence](supporting/guide-software.md)
 - [Installation](supporting/guide-install.md)

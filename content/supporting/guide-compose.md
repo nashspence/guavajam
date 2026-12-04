@@ -26,7 +26,7 @@ The exercise used the tool environment described in [Installation](guide-install
 
 <a name="reading-turns"></a>
 
-The numbered invocations and responses are from the linked recording. *stdout* is normal command output; *stderr* carries diagnostics and progress. An *exit code* reports the outcome of a completed command; `0` normally means success. Angle brackets replace varying values, `...` marks omissions, and bracketed prose describes effects rather than terminal text. The retained record normalizes paths, commit IDs and terminal formatting. The [generated specifications](guide-software.md#basis) state the command declarations.
+The numbered invocations and responses are from the linked recording. *stdout* is normal command output; *stderr* carries diagnostics and progress. An *exit code* reports the outcome of a completed command; `0` normally means success. Angle brackets replace varying values, `...` marks omissions, and bracketed prose describes effects rather than terminal text. The retained record normalizes paths, commit IDs and terminal formatting. The [generated specs](guide-software.md#basis) state the command declarations.
 
 <a name="lab"></a>
 
@@ -402,7 +402,7 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 <a name="support"></a>
 
-Related specifications: [supporting documents](contract-supporting.md), [media](contract-media.md), [resource export](reference-command-resources.md) and [source declarations](reference-source-contract.md#facts).
+Related specs: [supporting documents](contract-supporting.md), [media](contract-media.md), [resource export](reference-command-resources.md) and [source declarations](reference-source-contract.md#facts).
 
 <a name="key"></a>
 
@@ -945,4 +945,4 @@ The example used its own Git identity, configuration overrides, directory and si
 
 <a name="continue"></a>
 
-Related workflows: [Checking a publication](guide-publish.md), [Publishing with external files](guide-assets.md) and [Archiving and recovery](guide-preserve.md). Related specifications and selection record: [Publication history](contract-publication.md) and [Software and evidence](guide-software.md).
+Related workflows: [Checking a publication](guide-publish.md), [Publishing with external files](guide-assets.md) and [Archiving and recovery](guide-preserve.md). Related specs and selection record: [Publication history](contract-publication.md) and [Software and evidence](guide-software.md).

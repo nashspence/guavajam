@@ -2,7 +2,7 @@
 title: "Collection index, trust and retained state"
 abstract: "Repository discovery configuration, independent trust, accepted checkpoints and Atom feeds."
 metadata:
-  type: specification
+  type: spec
   component: "a-guavajam-static-website-generator"
   basis: authored
 ---

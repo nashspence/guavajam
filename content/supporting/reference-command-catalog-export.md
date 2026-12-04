@@ -2,7 +2,7 @@
 title: guavajam catalog-export
 abstract: Export one work's verified first-parent edition history from Git objects.
 metadata:
-  type: specification
+  type: spec
   component: guavajam
   version: 0.1.0
   basis: generated

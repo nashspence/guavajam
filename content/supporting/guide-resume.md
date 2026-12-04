@@ -256,4 +256,4 @@ The numbered invocations and responses are from the linked recording. *stdout* i
 
 <a name="continue"></a>
 
-Related workflows: [Example publication](guide-compose.md), [Checking a publication](guide-publish.md), [Optional tools](guide-tools.md), [Publishing with external files](guide-assets.md) and [Archiving and recovery](guide-preserve.md). The [configuration specification](contract-configuration.md) describes the settings.
+Related workflows: [Example publication](guide-compose.md), [Checking a publication](guide-publish.md), [Optional tools](guide-tools.md), [Publishing with external files](guide-assets.md) and [Archiving and recovery](guide-preserve.md). The [configuration spec](contract-configuration.md) describes the settings.

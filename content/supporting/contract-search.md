@@ -2,7 +2,7 @@
 title: "Discovery, metadata and search scopes"
 abstract: "How the supplied generator derives independently scoped search representations and literal metadata facets."
 metadata:
-  type: specification
+  type: spec
   component: "a-guavajam-static-website-generator"
   basis: authored
 ---
@@ -31,7 +31,7 @@ Work keywords and subject declarations keep their exact spelling. Document metad
 
 <a name="software-fields"></a>
 
-This software work uses lowercase metadata labels. The `type` field has value `workflow` for a record of use or `specification` for a defined rule, format or interface. `component` identifies the software covered, and `basis` has value `authored` or `generated`. A generated command specification also records its component's `version`. These are declarations in this work, not special document classes built into GuavaJam. Other works may use their own literal labels and values, including case-sensitive names.
+This software work uses lowercase metadata labels. The `type` field has value `workflow` for a record of use or `spec` for a defined rule, format or interface. `component` identifies the software covered, and `basis` has value `authored` or `generated`. A generated command spec also records its component's `version`. These are declarations in this work, not special document classes built into GuavaJam. Other works may use their own literal labels and values, including case-sensitive names.
 
 <a name="transport"></a>
 

@@ -18,7 +18,7 @@ I used a coding agent to extract two branches from a retained conversation archi
 
 <a name="capture-inputs"></a>
 
-The [native archive](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/conversations/captures/happy.zip) was produced by the built browser extension using supplied test responses. The [record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/conversations/receipt.json) identifies its exact bytes. The [recording program](https://github.com/nashspence/guavajam/blob/2ba6730bc64a1bea2b0a9a628f614a6ad6303610/tests/repository/workflow_conversations.py) checked the input and extracted files. The [capture specification](contract-capture.md) and [distribution declarations](reference-distributions.md) describe the browser extension's limits and requirements.
+The [native archive](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/conversations/captures/happy.zip) was produced by the built browser extension using supplied test responses. The [record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/conversations/receipt.json) identifies its exact bytes. The [recording program](https://github.com/nashspence/guavajam/blob/2ba6730bc64a1bea2b0a9a628f614a6ad6303610/tests/repository/workflow_conversations.py) checked the input and extracted files. The [capture spec](contract-capture.md) and [distribution declarations](reference-distributions.md) describe the browser extension's limits and requirements.
 
 <a name="select"></a>
 
@@ -73,7 +73,7 @@ The listing identified `12345678-1234-1234-1234-123456789abc`, titled `Synthetic
 
 <a name="review"></a>
 
-The command created `review.md` and reported that review was required. *GFM* means GitHub Flavored Markdown, the format of the output. The [extraction specification](contract-extract.md) describes the selection.
+The command created `review.md` and reported that review was required. *GFM* means GitHub Flavored Markdown, the format of the output. The [extraction spec](contract-extract.md) describes the selection.
 
 <a name="review-file"></a>
 
@@ -123,7 +123,7 @@ The file contained the original question and regenerated answer, including its c
 
 <a name="earlier-input"></a>
 
-## Earlier branch
+## Earlier answer
 
 <a name="earlier-choice"></a>
 

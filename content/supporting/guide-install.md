@@ -22,7 +22,7 @@ The installation record begins with a normal user allowed to use sudo, working p
 
 <a name="reading-turns"></a>
 
-The numbered invocations and responses are from the linked recording. *stdout* is normal command output; *stderr* carries diagnostics and progress. An *exit code* reports the outcome of a completed command; `0` normally means success. Angle brackets replace varying values, `...` marks omissions, and bracketed prose describes effects rather than terminal text. The retained record normalizes paths, commit IDs and terminal formatting. The [generated specifications](guide-software.md#basis) state the command declarations.
+The numbered invocations and responses are from the linked recording. *stdout* is normal command output; *stderr* carries diagnostics and progress. An *exit code* reports the outcome of a completed command; `0` normally means success. Angle brackets replace varying values, `...` marks omissions, and bracketed prose describes effects rather than terminal text. The retained record normalizes paths, commit IDs and terminal formatting. The [generated specs](guide-software.md#basis) state the command declarations.
 
 <a name="setup"></a>
 
@@ -807,7 +807,7 @@ mise manages the selected tool versions. I used a particular [mise release](http
 
 <a name="python"></a>
 
-### Python
+### Python runtime
 
 <a name="python-install"></a>
 
@@ -849,7 +849,7 @@ mise manages the selected tool versions. I used a particular [mise release](http
 
 <a name="uv"></a>
 
-### uv
+### uv package manager
 
 <a name="uv-install"></a>
 
@@ -887,7 +887,7 @@ mise manages the selected tool versions. I used a particular [mise release](http
 
 <a name="pandoc"></a>
 
-### Pandoc
+### Pandoc parser
 
 <a name="pandoc-install"></a>
 
@@ -1145,4 +1145,4 @@ The checkout and tools remained in the setup directory. Leaving the tool shell a
 
 <a name="continue"></a>
 
-Related workflows: [Example publication](guide-compose.md), [Checking a publication](guide-publish.md) and [Optional tools](guide-tools.md). The [configuration specification](contract-configuration.md) describes the settings and command wrappers.
+Related workflows: [Example publication](guide-compose.md), [Checking a publication](guide-publish.md) and [Optional tools](guide-tools.md). The [configuration spec](contract-configuration.md) describes the settings and command wrappers.

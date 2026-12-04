@@ -2,7 +2,7 @@
 title: "Supporting document format"
 abstract: "The title, abstract, literal metadata, stable block anchors and same-edition references of supporting GFM."
 metadata:
-  type: specification
+  type: spec
   component: "guavajam"
   basis: authored
 ---
@@ -45,11 +45,11 @@ The first explicit unannotated anchor identifies the metadata block when fields 
 
 <a name="software-convention"></a>
 
-For this software work, each supporting document declares lowercase `type`, `component` and `basis` fields. Its type is either `workflow` or `specification`; its basis is `authored` or `generated`. The manuscript links to each workflow; the workflows collectively link to the specifications that describe the software's rules, formats and interfaces. These conventions belong to this work; the general supporting-document format preserves arbitrary literal labels and values.
+For this software work, each supporting document declares lowercase `type`, `component` and `basis` fields. Its type is either `workflow` or `spec`; its basis is `authored` or `generated`. The manuscript links to each workflow; the workflows collectively link to the specs that describe the software's rules, formats and interfaces. These conventions belong to this work; the general supporting-document format preserves arbitrary literal labels and values.
 
 <a name="workflow-compatibility"></a>
 
-A workflow records a completed use of the software, including use carried out by coding agents on the author's behalf. Its lowercase `os`, `architecture` and `shell` fields describe one exercised combination; `browser`, `storage` and `host` are present where relevant. The account uses first-person retrospective language, rather than instructions to another person. Numbered command entries contain recorded commands, observed statuses and quoted responses; grouped commands retain their recorded boundaries. Browser actions and other observations are identified as such. Paths, commit IDs, formatting and omissions may be marked when a record is normalized. The links identify the underlying records. Changed procedures and additional environments require their own exercises. Specifications describe defined properties and intended behavior, without implying a separate party or proving the behavior by declaration.
+A workflow records a completed use of the software, including use carried out by coding agents on the author's behalf. Its lowercase `os`, `architecture` and `shell` fields describe one exercised combination; `browser`, `storage` and `host` are present where relevant. The account uses first-person retrospective language, rather than instructions to another person. Numbered command entries contain recorded commands, observed statuses and quoted responses; grouped commands retain their recorded boundaries. Browser actions and other observations are identified as such. Paths, commit IDs, formatting and omissions may be marked when a record is normalized. The links identify the underlying records. Changed procedures and additional environments require their own exercises. Specs describe defined properties and intended behavior, without implying a separate party or proving the behavior by declaration.
 
 <a name="references"></a>
 

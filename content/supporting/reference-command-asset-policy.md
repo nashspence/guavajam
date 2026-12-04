@@ -2,7 +2,7 @@
 title: guavajam asset-policy
 abstract: Plan or install the branch-deletion-only ruleset for a dedicated maintenance App.
 metadata:
-  type: specification
+  type: spec
   component: guavajam
   version: 0.1.0
   basis: generated

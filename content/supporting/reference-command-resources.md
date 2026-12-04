@@ -2,7 +2,7 @@
 title: guavajam resources
 abstract: Export optional installed resources without a Git or view dependency.
 metadata:
-  type: specification
+  type: spec
   component: guavajam
   version: 0.1.0
   basis: generated

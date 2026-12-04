@@ -2,7 +2,7 @@
 title: guavajam asset-pin
 abstract: Hash and pin stored objects, using versions and retention only when available.
 metadata:
-  type: specification
+  type: spec
   component: guavajam
   version: 0.1.0
   basis: generated

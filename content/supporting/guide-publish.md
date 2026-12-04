@@ -77,7 +77,7 @@ The catalog contained two editions in order and the *tip*, the last commit on th
 
 <a name="refresh"></a>
 
-## Refresh
+## History refresh
 
 <a name="fetch"></a>
 
@@ -104,7 +104,7 @@ The same catalog path was used for a second fetch and export. The source history
 
 <a name="continuity"></a>
 
-[Example publication](guide-compose.md) also records rejection of older history. The [publication specification](contract-publication.md) describes continuity and failure cases. A successful check does not establish that a publisher has shown every edition.
+[Example publication](guide-compose.md) also records rejection of older history. The [publication spec](contract-publication.md) describes continuity and failure cases. A successful check does not establish that a publisher has shown every edition.
 
 <a name="verify"></a>
 
@@ -157,7 +157,7 @@ The selected revision was the second accepted edition in the retained catalog.
 
 <a name="verify-details"></a>
 
-The result identified the second edition, the `observation` anchor and the message `Clarify the observation`. It checked the source and signature. The work had no external files. The [publication-check declaration](reference-command-publication-check.md) and [trust and citation specification](contract-trust.md) describe passage selection and external-file checks.
+The result identified the second edition, the `observation` anchor and the message `Clarify the observation`. It checked the source and signature. The work had no external files. The [publication-check declaration](reference-command-publication-check.md) and [trust and citation spec](contract-trust.md) describe passage selection and external-file checks.
 
 <a name="accept"></a>
 

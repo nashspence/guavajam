@@ -215,7 +215,7 @@ A *package* is an installable piece of software. The recorded run selected the g
 
 <a name="browser-setup"></a>
 
-The browser archiver is independent of these Python installations. [Native capture](contract-capture.md) and the distribution specification describe its separate build. The core installation does not require Node.
+The browser archiver is independent of these Python installations. [Native capture](contract-capture.md) and the distribution spec describe its separate build. The core installation does not require Node.
 
 <a name="ready"></a>
 

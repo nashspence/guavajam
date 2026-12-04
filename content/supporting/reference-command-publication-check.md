@@ -2,7 +2,7 @@
 title: guavajam publication-check
 abstract: Verify an exact publication commit, source and declared citation anchor.
 metadata:
-  type: specification
+  type: spec
   component: guavajam
   version: 0.1.0
   basis: generated
