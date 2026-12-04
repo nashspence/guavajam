@@ -190,17 +190,19 @@ def exercise(output, documentation, browser):
         'tests/repository/test_workflow_session.py', 'tests/repository/workflow_assets.py',
         'tests/repository/workflow_conversations.py', 'tests/repository/workflow_publication.py',
         'tests/repository/workflow_reader.mjs', 'tests/repository/workflow_search.py',
-        'tests/repository/workflow_session.py'}
-    assert set(changed) <= qualification_files, 'Review software changes outside the qualification code'
+        'tests/repository/workflow_session.py', 'tests/deployment/test_configuration.py',
+        'tests/deployment/test_compose.py',
+        'some-implementations/a-guavajam-static-website-generator/Dockerfile'}
+    assert set(changed) <= qualification_files, 'Review software changes outside the qualified change set'
     assert manifest['facts'] == reference.native_facts()
     owned = {path: digest(documentation / path) for path in manifest['files']}
     assert owned == manifest['files']
     receipt['workflows']['guide-software.md'] = {'steps': [], 'checks': [
-        check('selected source preserves the reviewed runtime and package files',
+        check('selected source preserves runtime code and records the container packaging correction',
               {'component': 'guavajam', 'selected_revision': chosen, 'selected_tree': selected_tree,
                'reviewed_base': reviewed_base, 'base_tree': base_tree, 'origin': manifest['origin'],
-               'qualification_changes': changed,
-               'review': 'Changes are restricted to workflow fixtures, their CI job and developer documentation checks. Runtime sources, package definitions, dependency locks and generated native facts are unchanged.'}),
+               'reviewed_changes': changed,
+               'review': 'Workflow fixtures, CI and developer documentation checks are added. The container now installs its Python environment at the final path so installed commands retain valid interpreter paths; the Compose and external-file exercises run those commands. Runtime source code, package definitions, dependency locks and generated native facts are unchanged.'}),
         check('selected documentation and declarations match the selected component',
               {'documentation_revision': command('git', 'rev-parse', 'HEAD', cwd=documentation),
                'manifest_sha256': digest(documentation / reference.MANIFEST),

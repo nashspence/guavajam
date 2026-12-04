@@ -182,6 +182,10 @@ class ComposeLifecycleTests(unittest.TestCase):
                 # OpenSSH requires a passwd entry even when verification needs no home files.
                 dc('exec','-T','updater','python','-c','import os,pwd;assert pwd.getpwuid(os.getuid()).pw_uid==1000')
                 wait_for(lambda:catalog()['editions'][-1]['revision']==p.revisions[-1])
+                # The installed console scripts must resolve their interpreter in the final image.
+                for executable in ('guavajam', 'a-guavajam-static-website-generator'):
+                    help_text = dc('exec', '-T', 'updater', executable, '--help')
+                    self.assertIn('usage: ' + executable, help_text)
                 import xml.etree.ElementTree as ET
                 for feed in ('/feed.atom', '/sources/' + source_id + '/feed.atom'):
                     with urllib.request.urlopen(origin + feed, timeout=3) as response:

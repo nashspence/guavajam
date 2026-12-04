@@ -18,14 +18,15 @@ COPY src src
 COPY some-implementations/a-guavajam-static-website-generator/src some-implementations/a-guavajam-static-website-generator/src
 COPY --from=search_assets /search/node_modules/@sqlite.org/sqlite-wasm/dist/index.mjs some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/sqlite3.mjs
 COPY --from=search_assets /search/node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/sqlite3.wasm
+ENV UV_PROJECT_ENVIRONMENT=/opt/guavajam
 RUN uv sync --locked --package a-guavajam-static-website-generator --no-dev --no-editable
-RUN .venv/bin/python -c "import importlib.util; assert importlib.util.find_spec('a_chatgpt_conversation_archive_gfm_extractor') is None"
+RUN /opt/guavajam/bin/python -c "import importlib.util; assert importlib.util.find_spec('a_chatgpt_conversation_archive_gfm_extractor') is None"
 
 FROM python:3.12.12-slim-bookworm@sha256:593bd06efe90efa80dc4eee3948be7c0fde4134606dd40d8dd8dbcade98e669c AS a-guavajam-static-website-generator
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git openssh-client gnupg libgmp10 && rm -rf /var/lib/apt/lists/*
 COPY some-implementations/a-guavajam-static-website-generator/deploy/install_pandoc.py /tmp/install_pandoc.py
 RUN python /tmp/install_pandoc.py && rm /tmp/install_pandoc.py
-COPY --from=packages /build/.venv /opt/guavajam
+COPY --from=packages /opt/guavajam /opt/guavajam
 ENV PATH="/opt/guavajam/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 GIT_TERMINAL_PROMPT=0 HOME=/state
 RUN groupadd --gid 1000 guavajam && useradd --uid 1000 --gid guavajam --home-dir /state --no-create-home --shell /usr/sbin/nologin guavajam && mkdir /state && chown 1000:1000 /state
 USER 1000:1000
@@ -39,7 +40,7 @@ COPY --from=node /usr/local/bin/node /usr/local/bin/node
 ENTRYPOINT ["python", "-m", "a_guavajam_static_website_generator.preview_service"]
 
 FROM node AS gateway
-COPY --from=packages /build/.venv/lib/python3.12/site-packages/guavajam/resources/storage /opt/gateway
+COPY --from=packages /opt/guavajam/lib/python3.12/site-packages/guavajam/resources/storage /opt/gateway
 COPY --from=packages /build/LICENSES /usr/share/licenses/guavajam/LICENSES
 COPY --from=packages /build/REUSE.toml /usr/share/licenses/guavajam/REUSE.toml
 USER 1000:1000

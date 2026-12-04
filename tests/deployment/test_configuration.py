@@ -134,7 +134,7 @@ class DeploymentConfigurationTests(unittest.TestCase):
         self.assertIn('!' + extractor + 'pyproject.toml', context)
         self.assertNotIn('!' + extractor + 'src/**', context)
         self.assertIn('RUN python /tmp/install_pandoc.py', self.stages['a-guavajam-static-website-generator'])
-        self.assertIn('COPY --from=packages /build/.venv/lib/python3.12/site-packages/guavajam/resources/storage /opt/gateway',
+        self.assertIn('COPY --from=packages /opt/guavajam/lib/python3.12/site-packages/guavajam/resources/storage /opt/gateway',
                       self.stages['gateway'])
         self.assertIn('ENTRYPOINT ["node", "server.mjs"]', self.stages['gateway'])
 
