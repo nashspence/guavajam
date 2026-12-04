@@ -25,8 +25,6 @@ The generator and search settings are described in [Optional tools](guide-tools.
 
 1. I generated the site from the reader copy and retained catalog.
 
-   Command:
-
    ```bash
    read -r -p 'Local source repository: ' WORK
    read -r -p 'External allowed-signers file: ' SIGNERS
@@ -60,8 +58,6 @@ A *web server* sends files to a browser over HTTP. The exercise used Python's [l
 <a name="serve-command"></a>
 
 2. I served the generated site locally for the browser session. The response below is the completed server session, including its interruption.
-
-   Command:
 
    ```bash
    python -m http.server --bind 127.0.0.1 --directory "$SITE" 8000

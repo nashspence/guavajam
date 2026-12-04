@@ -32,8 +32,6 @@ The exercise used the conversation extractor described in [Optional tools](guide
 
 1. I supplied the archive and listed its conversations.
 
-   Command:
-
    ```bash
    read -r -p 'Private archive path: ' ARCHIVE
    umask 077
@@ -59,8 +57,6 @@ The listing identified `12345678-1234-1234-1234-123456789abc`, titled `Synthetic
 
 2. I extracted the selected branch into a new private file.
 
-   Command:
-
    ```bash
    read -r -p 'Exact conversation ID: ' ID
    a-chatgpt-conversation-archive-gfm-extractor "$ARCHIVE" --conversation "$ID" \
@@ -82,8 +78,6 @@ The command created `review.md` and reported that review was required. *GFM* mea
 <a name="review-file"></a>
 
 3. I read the selected branch file.
-
-   Command:
 
    ```bash
    cat "$REVIEW/review.md"
@@ -139,8 +133,6 @@ The graph named the earlier answer `a1`. The [extractor command](reference-extra
 
 4. I extracted the earlier answer into a separate file.
 
-   Command:
-
    ```bash
    read -r -p 'Earlier branch tip: ' TIP
    a-chatgpt-conversation-archive-gfm-extractor "$ARCHIVE" --conversation "$ID" \
@@ -158,8 +150,6 @@ The graph named the earlier answer `a1`. The [extractor command](reference-extra
 <a name="earlier-review"></a>
 
 5. I read the earlier branch file.
-
-   Command:
 
    ```bash
    cat "$REVIEW/earlier.md"

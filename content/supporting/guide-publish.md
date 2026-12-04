@@ -32,8 +32,6 @@ The [record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d
 
 1. I made a separate reader copy.
 
-   Command:
-
    ```bash
    read -r -p 'Publication repository or URL: ' URL
    read -r -p 'Absolute allowed-signers file: ' SIGNERS
@@ -59,8 +57,6 @@ The [record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d
 <a name="export"></a>
 
 2. I exported the accepted catalog.
-
-   Command:
 
    ```bash
    guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \
@@ -90,8 +86,6 @@ The same catalog path was used for a second fetch and export. The source history
 <a name="refresh-example"></a>
 
 3. I fetched and exported again against the same catalog.
-
-   Command:
 
    ```bash
    git -C "$WORK" fetch --no-tags origin \
@@ -123,8 +117,6 @@ The selected revision was the second accepted edition in the retained catalog.
 <a name="verify-example"></a>
 
 4. I checked the selected edition and signature.
-
-   Command:
 
    ```bash
    REV=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["editions"][-1]["revision"])' "$CATALOG")

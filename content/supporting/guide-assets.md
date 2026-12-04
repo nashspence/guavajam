@@ -38,8 +38,6 @@ The program supplied a signed initial edition, local Git remote, disposable sign
 
 1. I supplied the image path, staging credential file and HTTPS origin, and checked the asset policy.
 
-   Command:
-
    ```bash
    read -r -p 'Original PNG path: ' FIGURE
    read -r -p 'Staging credential file: ' STAGING
@@ -68,8 +66,6 @@ The supplied image path, staging credential file and local HTTPS origin were ent
 
 2. I identified the image and uploaded it to private storage.
 
-   Command:
-
    ```bash
    guavajam prepare-asset "$FIGURE"
    S3_ENV="$STAGING" guavajam assets upload "$FIGURE"
@@ -97,8 +93,6 @@ The first command reported the SHA-256 identity and *canonical URL*, the address
 
 3. I added the reviewed image link to the manuscript.
 
-   Command:
-
    ```bash
    read -r -p 'Reviewed image Markdown: ' IMAGE_LINK
    printf '\n%s\n' "$IMAGE_LINK" >> content/manuscript.md
@@ -119,8 +113,6 @@ The image link used `Blue sample image` as alternative text. The separate read-o
 <a name="qualify"></a>
 
 4. I saved and checked the draft using separate private-read credentials.
-
-   Command:
 
    ```bash
    read -r -p 'Private read credential file: ' PRIVATE_READ
@@ -178,8 +170,6 @@ The signing key belonged only to the local example. `REV` named the accepted edi
 
 5. I signed and accepted the example edition and compared its revision with the local remote tip.
 
-   Command:
-
    ```bash
    git commit --amend -S -m 'Publish example image'
    git switch guavajam
@@ -220,8 +210,6 @@ The signing key belonged only to the local example. `REV` named the accepted edi
 
 6. I produced a release plan without applying it.
 
-   Command:
-
    ```bash
    read -r -p 'External allowed-signers file: ' SIGNERS
    read -r -p 'Separate release credential file: ' RELEASE_ENV
@@ -250,8 +238,6 @@ The plan reported `applied: false` and named the reviewed tip, revision and one 
 
 7. I applied the release to the local gateway.
 
-   Command:
-
    ```bash
    S3_ENV="$PRIVATE_READ" guavajam assets-release --revision "$REV" \
      --expected-tip "$TIP" --release-env "$RELEASE_ENV" \
@@ -273,8 +259,6 @@ The applied result reported `applied: true` and `public_delivery_verified: true`
 <a name="delivery-check"></a>
 
 8. I checked the delivered image against its source reference.
-
-   Command:
 
    ```bash
    guavajam verify-assets

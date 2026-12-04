@@ -24,8 +24,6 @@ The exercise used the environment described in [Installation](guide-install.md#s
 
 1. I exported the checked edition to a separate archive directory.
 
-   Command:
-
    ```bash
    read -r -p 'Source repository: ' WORK
    read -r -p 'Full accepted edition SHA: ' REV
@@ -58,8 +56,6 @@ The next command group used the archive and independently retained revision and 
 <a name="check-code"></a>
 
 2. I checked the archive from outside the source repository.
-
-   Command:
 
    ```bash
    cd "$(dirname "$ARCHIVE")"
