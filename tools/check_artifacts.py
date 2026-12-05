@@ -11,9 +11,10 @@ import tarfile
 import tempfile
 import zipfile
 import tomllib
-from native_test_evidence import write_new,require_execution,source_inputs,hash_inputs
-from guavajam.contracts.encoding import PROFILE as ENCODING,canonical,digest
+from native_test_evidence import write_bundle,require_execution,source_inputs,hash_inputs
+from guavajam.contracts.encoding import PROFILE as ENCODING,canonical,decode,digest
 from release_contract.artifacts import read_artifact
+from release_contract.evidence import MATRIX_SCHEMA
 from version import check
 from workspace import PROJECTS, PYTHON_PROJECTS, MODULES, TESTS, GENERATOR_NAME, EXTRACTOR_NAME, ARCHIVER_NAME
 
@@ -38,11 +39,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--package', choices=[*PYTHON_PROJECTS, 'all'], default='all')
     parser.add_argument('--artifacts-dir', type=Path, default=ROOT / 'dist', help='Directory containing the prepared artifacts')
-    parser.add_argument('--evidence-output',type=Path,help='New external artifact matrix execution record')
+    parser.add_argument('--evidence-output',type=Path,help='New external directory containing the complete matrix and native payload')
     args = parser.parse_args()
     artifacts = args.artifacts_dir
     version = check()
     packages = list(PYTHON_PROJECTS) if args.package == 'all' else [args.package]
+    from workspace import CONTRACT_RENDERER_NAME
     env = {key: value for key, value in os.environ.items() if key not in {'PYTHONPATH', 'VIRTUAL_ENV', 'UV_PROJECT_ENVIRONMENT'}}
     env['UV_NO_PROGRESS'] = '1'
     inventory_paths = set()
@@ -59,7 +61,7 @@ def main():
     tool_paths = {name.decode('utf-8') for name in tracked if name and (
         name.startswith((b'tools/',b'release/')) or name in (b'mise.toml',b'uv.lock',b'pyproject.toml'))}
     tool_inputs = hash_inputs(ROOT,tool_paths)
-    executions = {}
+    executions,native_observations,native_payload = {},{},None
     with tempfile.TemporaryDirectory(prefix='guavajam-artifacts-') as directory:
         scratch = Path(directory)
         wheels = {}
@@ -113,6 +115,13 @@ def main():
             run('uv', 'pip', 'install', '--python', str(python), *requirements, env=env)
             # -I removes the checkout and inherited import paths from module resolution.
             run(str(python), '-I', str(ROOT / 'tools/artifact_smoke.py'), package, cwd=work, env=env)
+            if package == CONTRACT_RENDERER_NAME:
+                with (work / 'CONTRACT-1.json').open('rb') as stream:
+                    native_raw=stream.read(16 * 1024 * 1024 + 1)
+                native_payload=decode(native_raw,maximum=16 * 1024 * 1024)
+                native_observations['guavajam']={
+                    'sha256':digest(native_raw),'observer':CONTRACT_RENDERER_NAME,
+                    'installed':[wheels['guavajam'].name,wheels[package].name]}
             execution_path = work / 'TEST-EXECUTION.json'
             run(str(python), '-I', str(ROOT / 'tools/run_tests.py'), package,
                 '--evidence-output',str(execution_path),cwd=work,env=env)
@@ -133,14 +142,19 @@ def main():
             raise ValueError('Artifact verification tools changed during conformance')
         if identities() != inventory:
             raise ValueError('Selected prepared artifacts changed during installed conformance')
-        matrix = {'schema':'guavajam.artifact-matrix-evidence.v1','encoding':ENCODING,
+        matrix = {'schema':MATRIX_SCHEMA,'encoding':ENCODING,
                   'qualification_scope':'isolated-distributions','artifacts':inventory,
-                  'artifact_set_sha256':digest(canonical(inventory)),'tool_inputs':tool_inputs,'executions':executions}
+                  'artifact_set_sha256':digest(canonical(inventory)),'tool_inputs':tool_inputs,
+                  'native_observations':native_observations,'executions':executions}
         from release_contract.evidence import verify_matrix
         verify_matrix(matrix,inventory=inventory,required_components=set(packages),
-                      expected_sources={name:source_inputs(ROOT,TESTS[name],[]) for name in packages},expected_tools=tool_inputs)
+                      expected_sources={name:source_inputs(ROOT,TESTS[name],[]) for name in packages},expected_tools=tool_inputs,
+                      expected_observations=native_observations)
         if args.evidence_output:
-            write_new(args.evidence_output,matrix,source_root=ROOT)
+            files={'MATRIX.json':matrix}
+            if native_payload is not None:
+                files['CONTRACT.json']=native_payload
+            write_bundle(args.evidence_output,files,source_root=ROOT)
         for artifact in sorted(artifacts.glob('*')):
             if artifact.is_file() and any(artifact.name.startswith(f'{DISTRIBUTIONS[package]}-{version}') for package in packages):
                 print(hashlib.sha256(artifact.read_bytes()).hexdigest(), artifact.name)

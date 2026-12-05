@@ -7,6 +7,7 @@ import platform
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 
 from guavajam.contracts.encoding import PROFILE as ENCODING, canonical, digest
@@ -157,3 +158,27 @@ def write_new(path,value,*,source_root):
     with os.fdopen(descriptor,"wb") as stream:
         stream.write(raw)
     return digest(raw)
+
+
+
+def write_bundle(path,files,*,source_root):
+    """Publish a complete external evidence set in one directory rename."""
+    output=Path(path).expanduser().absolute()
+    if (output.exists() or output.is_symlink() or output.resolve()!=output
+            or output.is_relative_to(Path(source_root).resolve()) or not output.parent.is_dir()
+            or type(files) is not dict or not files or len(files)>16
+            or any(type(name) is not str or re.fullmatch(r"[A-Z][A-Z0-9_-]{0,64}[.]json",name) is None for name in files)):
+        raise ValueError("evidence bundle requires a new external directory and owned simple names")
+    claim=output.with_name(output.name+".writing")
+    descriptor=os.open(claim,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    os.close(descriptor)
+    try:
+        with tempfile.TemporaryDirectory(prefix=".conformance-",dir=output.parent) as pending:
+            staging=Path(pending)/"complete";staging.mkdir(mode=0o700)
+            for name,value in sorted(files.items()):
+                write_new(staging/name,value,source_root=source_root)
+            if output.exists() or output.is_symlink():
+                raise ValueError("evidence destination acquired by another owner")
+            staging.rename(output)
+    finally:
+        claim.unlink()

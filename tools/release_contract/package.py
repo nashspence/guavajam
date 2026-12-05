@@ -4,6 +4,7 @@ import re
 
 from a_guavajam_native_contract_gfm_renderer.common import (
     INPUT_SCHEMA, ENCODING, MAX_INPUT_BYTES, canonical, digest, exact_fields)
+from guavajam.contracts.encoding import decode as decode_json
 from . import native
 from .scope import Scope
 
@@ -121,17 +122,9 @@ def validate(value, *, scope):
 
 
 def decode(raw, *, scope):
-    """Accept only bounded exact canonical bytes, including unique JSON members."""
-    if type(raw) is not bytes or len(raw) > MAX_INPUT_BYTES:
-        raise PackageError("native package bytes exceed the finite encoding profile")
     try:
-        value = json.loads(raw.decode("utf-8"))
-        validate(value,scope=scope)
-        if canonical(value) != raw:
-            raise PackageError("native package bytes are not canonical")
-        return value
-    except PackageError:
-        raise
+        value=decode_json(raw,maximum=MAX_INPUT_BYTES)
+        return validate(value,scope=scope)
     except (ValueError,TypeError,UnicodeError,RecursionError) as exc:
         raise PackageError("invalid native package bytes") from exc
 

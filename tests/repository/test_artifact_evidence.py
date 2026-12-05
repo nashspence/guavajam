@@ -3,13 +3,14 @@ import copy
 import io
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools"))
 from guavajam.contracts.encoding import PROFILE,canonical,digest
-from native_test_evidence import execute
-from release_contract.evidence import CATALOG_BINDINGS,catalog_observations,verify_matrix
+from native_test_evidence import execute,write_bundle
+from release_contract.evidence import CATALOG_BINDINGS,catalog_observations,verify_matrix,read_bundle
 
 
 def fixture():
@@ -36,7 +37,7 @@ def fixture():
         executions[name]=item
     return {"schema":"guavajam.artifact-matrix-evidence.v1","encoding":PROFILE,
             "qualification_scope":"isolated-distributions","artifacts":inventory,
-            "artifact_set_sha256":digest(canonical(inventory)),"tool_inputs":tools,"executions":executions}
+            "artifact_set_sha256":digest(canonical(inventory)),"tool_inputs":tools,"native_observations":{},"executions":executions}
 
 
 class ArtifactEvidenceTests(unittest.TestCase):
@@ -49,7 +50,7 @@ class ArtifactEvidenceTests(unittest.TestCase):
 
     def verify(self,value):
         return verify_matrix(value,inventory=self.inventory,required_components={"guavajam","consumer"},
-                             expected_sources=self.sources,expected_tools=self.tools)
+                             expected_sources=self.sources,expected_tools=self.tools,expected_observations=getattr(self,'observations',{}))
 
     def test_scoped_matrix_binds_actual_observations_to_selected_artifact_and_source_identities(self):
         self.assertIs(self.value,self.verify(self.value))
@@ -94,6 +95,80 @@ class ArtifactEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.verify(changed)
         changed=copy.deepcopy(self.value);changed["executions"]["guavajam"]["catalog_observations"]["obligations"].pop("catalog.calendar")
         with self.assertRaises(ValueError):self.verify(changed)
+
+    def renderer_observation(self):
+        name="a-guavajam-native-contract-gfm-renderer"
+        wheel="renderer.whl"
+        self.value["artifacts"][wheel]={"component":name,"version":"0.1.0","format":"wheel","sha256":"1"*64}
+        item=copy.deepcopy(self.value["executions"]["consumer"])
+        item["installed"]=["guavajam.whl",wheel]
+        item["test_execution"]["package"]=name
+        self.value["executions"][name]=item
+        self.value["native_observations"]={"guavajam":{"sha256":"2"*64,"observer":name,"installed":item["installed"]}}
+        self.value["artifact_set_sha256"]=digest(canonical(self.value["artifacts"]))
+        self.inventory=copy.deepcopy(self.value["artifacts"])
+        self.sources[name]=copy.deepcopy(item["test_execution"]["source_inputs"])
+        self.observations=copy.deepcopy(self.value["native_observations"])
+        return name
+
+    def test_native_payload_observation_requires_its_exact_executed_runtime_matrix(self):
+        name=self.renderer_observation()
+        verify_matrix(self.value,inventory=self.inventory,required_components=set(self.value["executions"]),
+            expected_sources=self.sources,expected_tools=self.tools,expected_observations=self.observations)
+        for field,value in (("sha256","3"*64),("observer","consumer"),("installed",["consumer.whl"])):
+            changed=copy.deepcopy(self.value);changed["native_observations"]["guavajam"][field]=value
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                verify_matrix(changed,inventory=self.inventory,required_components=set(self.value["executions"]),
+                    expected_sources=self.sources,expected_tools=self.tools,expected_observations=self.observations)
+
+    def test_native_observation_cannot_claim_an_unexecuted_optional_environment(self):
+        self.value["native_observations"]={"guavajam":{"sha256":"2"*64,"observer":"consumer","installed":["consumer.whl"]}}
+        with self.assertRaises(ValueError):
+            verify_matrix(self.value,inventory=self.inventory,required_components=set(self.value["executions"]),
+                expected_sources=self.sources,expected_tools=self.tools,expected_observations=self.value["native_observations"])
+
+    def test_retained_bundle_keeps_the_exact_native_bytes_and_rejects_substitution(self):
+        self.renderer_observation()
+        contract={"schema":"original.native-fixture.v1","facts":{"bound":10}}
+        self.value["native_observations"]["guavajam"]["sha256"]=digest(canonical(contract))
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);software=root/"software";software.mkdir()
+            bundle=root/"evidence"
+            write_bundle(bundle,{"MATRIX.json":self.value,"CONTRACT.json":contract},source_root=software)
+            self.assertEqual((self.value,contract),read_bundle(bundle))
+            self.assertEqual(0o700,bundle.stat().st_mode & 0o777)
+            self.assertEqual(0o600,(bundle/"CONTRACT.json").stat().st_mode & 0o777)
+            (bundle/"CONTRACT.json").write_bytes(canonical(contract|{"facts":{"bound":20}}))
+            with self.assertRaisesRegex(ValueError,"installed native observation"):read_bundle(bundle)
+
+    def test_missing_extra_or_symlinked_retained_payloads_are_not_custody(self):
+        self.renderer_observation();contract={"original":"fixture"}
+        self.value["native_observations"]["guavajam"]["sha256"]=digest(canonical(contract))
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);software=root/"software";software.mkdir()
+            for change in ("missing","extra","symlink"):
+                bundle=root/change
+                write_bundle(bundle,{"MATRIX.json":self.value,"CONTRACT.json":contract},source_root=software)
+                if change=="missing":(bundle/"CONTRACT.json").unlink()
+                if change=="extra":(bundle/"unowned").write_text("unowned")
+                if change=="symlink":
+                    (bundle/"CONTRACT.json").rename(root/"actual-contract")
+                    (bundle/"CONTRACT.json").symlink_to(root/"actual-contract")
+                with self.subTest(change=change),self.assertRaises(ValueError):read_bundle(bundle)
+
+    def test_failed_bundle_write_never_publishes_a_partial_set_or_overwrites_existing_custody(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);software=root/"software";software.mkdir()
+            output=root/"evidence"
+            with self.assertRaises(ValueError):
+                write_bundle(output,{"FIRST.json":{"passed":True},"INVALID.json":{"unsupported":object()}},source_root=software)
+            self.assertFalse(output.exists())
+            self.assertFalse(output.with_name(output.name+".writing").exists())
+            write_bundle(output,{"MATRIX.json":self.value},source_root=software)
+            before=(output/"MATRIX.json").read_bytes()
+            with self.assertRaises(ValueError):write_bundle(output,{"MATRIX.json":{}},source_root=software)
+            self.assertEqual(before,(output/"MATRIX.json").read_bytes())
+            self.assertEqual((self.value,None),read_bundle(output))
 
     def test_an_isolation_matrix_is_not_a_complete_release_or_release_authorization(self):
         for mutate in (

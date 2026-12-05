@@ -35,3 +35,17 @@ def canonical(value):
 
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
+
+
+
+def decode(raw,*,maximum):
+    """Require exact bounded canonical bytes; duplicate or ambiguous JSON is rejected."""
+    if type(raw) is not bytes or type(maximum) is not int or maximum<1 or len(raw)>maximum:
+        raise EncodingError("inert bytes exceed their explicit finite profile")
+    try:
+        value=json.loads(raw.decode("utf-8"))
+        if canonical(value)!=raw:
+            raise EncodingError("inert JSON bytes are not canonical")
+        return value
+    except (ValueError,UnicodeError,RecursionError) as exc:
+        raise EncodingError("invalid canonical inert JSON bytes") from exc

@@ -2,6 +2,8 @@
 from guavajam.contracts.catalog import OBLIGATIONS
 from native_test_evidence import require_execution
 
+MATRIX_SCHEMA="guavajam.artifact-matrix-evidence.v1"
+
 CATALOG_BINDINGS = {
     "catalog.size":("test_catalog_contracts.NativeCatalogTests.test_byte_limit_covers_both_input_and_canonical_representation",),
     "catalog.message-bytes":("test_catalog_contracts.NativeCatalogTests.test_utf8_message_bound_is_measured_in_bytes_and_unencodable_text_is_rejected",),
@@ -27,21 +29,35 @@ def catalog_observations(execution,*,version):
 
 
 
-def verify_matrix(matrix,*,inventory,required_components,expected_sources,expected_tools):
+def verify_matrix(matrix,*,inventory,required_components,expected_sources,expected_tools,expected_observations):
     """Check retained observations against independently selected artifacts and source."""
     from guavajam.contracts.encoding import PROFILE,canonical,digest
     if (type(matrix) is not dict or matrix.keys() != {"schema","encoding","qualification_scope","artifacts",
-            "artifact_set_sha256","tool_inputs","executions"}
-            or matrix["schema"] != "guavajam.artifact-matrix-evidence.v1"
+            "artifact_set_sha256","tool_inputs","native_observations","executions"}
+            or matrix["schema"] != MATRIX_SCHEMA
             or matrix["encoding"] != PROFILE or matrix["qualification_scope"] != "isolated-distributions"
             or matrix["artifacts"] != inventory
-            or matrix["artifact_set_sha256"] != digest(canonical(inventory))):
+            or matrix["artifact_set_sha256"] != digest(canonical(inventory))
+            or matrix["native_observations"] != expected_observations):
         raise ValueError("artifact evidence is not bound to the exact selected inventory")
     if (not required_components or type(matrix["executions"]) is not dict
             or matrix["executions"].keys() != set(required_components)
             or expected_sources.keys() != set(required_components)
             or type(matrix["tool_inputs"]) is not dict or not matrix["tool_inputs"] or matrix["tool_inputs"] != expected_tools):
         raise ValueError("artifact matrix has missing or unowned required executions")
+    renderer="a-guavajam-native-contract-gfm-renderer"
+    if renderer in required_components:
+        observed=matrix["native_observations"]
+        if type(observed) is not dict or observed.keys()!={"guavajam"}:
+            raise ValueError("installed native observations are missing or unowned")
+        record=observed["guavajam"]
+        from .authentication import sha256
+        if (type(record) is not dict or record.keys()!={"sha256","observer","installed"}
+                or record["observer"]!=renderer or record["installed"]!=matrix["executions"][renderer]["installed"]):
+            raise ValueError("native observation came from another runtime matrix")
+        sha256(record["sha256"])
+    elif matrix["native_observations"]!={}:
+        raise ValueError("native observation has no executed owning environment")
     for component,execution in matrix["executions"].items():
         fields={"installed","sdist_content_parity","installed_smoke","test_execution"}
         if component == "guavajam":
@@ -62,3 +78,40 @@ def verify_matrix(matrix,*,inventory,required_components,expected_sources,expect
         if component == "guavajam" and execution["catalog_observations"] != catalog_observations(observed,version=own[0]["version"]):
             raise ValueError("catalog observation bindings are stale or changed")
     return matrix
+
+
+
+def read_bundle(directory):
+    """Read one complete retained evidence set; this alone grants no authority."""
+    from pathlib import Path
+    from guavajam.contracts.encoding import decode,digest,canonical
+    root=Path(directory).expanduser().absolute()
+    if root.resolve()!=root or not root.is_dir():
+        raise ValueError("retained evidence requires a canonical directory")
+    def read(name):
+        path=root/name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("retained evidence is not a regular owned file")
+        with path.open("rb") as stream:
+            raw=stream.read(16*1024*1024+1)
+        return decode(raw,maximum=16*1024*1024),raw
+    matrix,_=read("MATRIX.json")
+    if (type(matrix) is not dict or matrix.get("schema")!=MATRIX_SCHEMA
+            or matrix.get("encoding")!="guavajam.contract-json.v1"
+            or matrix.get("qualification_scope")!="isolated-distributions"
+            or type(matrix.get("native_observations")) is not dict):
+        raise ValueError("unsupported retained matrix evidence")
+    native=matrix["native_observations"]
+    expected={"MATRIX.json"}|({"CONTRACT.json"} if native else set())
+    if {path.name for path in root.iterdir()}!=expected:
+        raise ValueError("retained evidence set contains missing or unowned files")
+    contract=None
+    if native:
+        if native.keys()!={"guavajam"}:
+            raise ValueError("unsupported native observation owner")
+        if type(native["guavajam"]) is not dict:
+            raise ValueError("unsupported native observation")
+        contract,raw=read("CONTRACT.json")
+        if digest(raw)!=native["guavajam"].get("sha256"):
+            raise ValueError("retained contract differs from the installed native observation")
+    return matrix,contract
