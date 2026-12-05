@@ -1,0 +1,307 @@
+{
+  "schema": "guavajam.workflow-exercise.v1",
+  "workflow": "Browser search setup",
+  "software": {
+    "revision": "e85a5703572120469f86bda6f99217dce0b68080",
+    "tree": "40417dc7c279ba7d5abc92537c73eb700d53416c"
+  },
+  "fixture_sha256": "c58535f5311bc7827af58a1f32da43155d6be28cef45f316f67bfd1739c5a8d8",
+  "fixture_execution": "Fixed trusted commands; documentation is never executed.",
+  "environment": {
+    "os": "ubuntu 24.04",
+    "architecture": "x86-64",
+    "shell": "dash"
+  },
+  "raw_environment": {
+    "os_release": "PRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.5 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\n",
+    "architecture": "x86_64",
+    "versions": {
+      "python": "Python 3.12.12",
+      "uv": "uv 0.11.24 (x86_64-unknown-linux-gnu)",
+      "pandoc": "pandoc 3.12.1\nFeatures: +server +lua\nScripting engine: Lua 5.4\nUser data directory: /home/runner/.local/share/pandoc\nCopyright (C) 2006-2025 John MacFarlane. Web:  https://pandoc.org\nThis is free software; see the source for copying conditions. There is no\nwarranty, not even for merchantability or fitness for a particular purpose.",
+      "mise": "2026.11.0 linux-x64 (2026-11-03)",
+      "shell_path": "/usr/bin/dash",
+      "node": "v24.10.0",
+      "npm": "11.6.1"
+    }
+  },
+  "starting_state": {
+    "node_modules_present": false,
+    "selected_mise_node_present": false,
+    "runtime_files": {},
+    "base_tools": "Previously installed pinned tools linked into a new mise state."
+  },
+  "preparation": [
+    {
+      "args": [
+        "/home/runner/.local/share/mise/bin/mise",
+        "trust",
+        "/home/runner/work/guavajam/guavajam/mise.toml"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "\u001b[2mmise\u001b[0m trusted ~/work/guavajam/guavajam\n"
+    },
+    {
+      "args": [
+        "/home/runner/.local/share/mise/bin/mise",
+        "link",
+        "python@3.12.12",
+        "/home/runner/.local/share/mise/installs/python/3.12.12"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "/home/runner/.local/share/mise/bin/mise",
+        "link",
+        "uv@0.11.24",
+        "/home/runner/.local/share/mise/installs/uv/0.11.24"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "/home/runner/.local/share/mise/bin/mise",
+        "link",
+        "pandoc@3.12.1",
+        "/home/runner/.local/share/mise/installs/pandoc/3.12.1"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "/home/runner/.local/share/mise/bin/mise",
+        "exec",
+        "--",
+        "uv",
+        "sync",
+        "--locked",
+        "--package",
+        "guavajam",
+        "--package",
+        "a-guavajam-static-website-generator",
+        "--no-dev"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "Resolved 17 packages in 0.84ms\nUninstalled 1 package in 0.30ms\n - a-chatgpt-conversation-archive-gfm-extractor==0.1.0 (from file:///home/runner/work/guavajam/guavajam/some-implementations/a-chatgpt-conversation-archive-gfm-extractor)\n"
+    }
+  ],
+  "cells": [
+    {
+      "number": 1,
+      "command": "cd \"$SOFTWARE\"",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "number": 2,
+      "command": "MISE_DISABLE_TOOLS= mise install node",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "\u001b[2mmise\u001b[0m \u001b[2mby @jdx\u001b[0m \u2013 installing 1 tool\n\u001b[2mmise\u001b[0m \u001b[34mnode\u001b[0m@24.10.0 v24.10.0\n\u001b[2mmise\u001b[0m \u001b[34mnode\u001b[0m@24.10.0 11.6.1\n\u001b[2mmise\u001b[0m \u001b[38;5;10m\u2713\u001b[0m \u001b[34mnode\u001b[0m@24.10.0  1.1s  \u001b[2mnode-v24.10.0-linux-x64.tar.gz\u001b[0m\n\u001b[2mmise\u001b[0m \u001b[36m\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u001b[0m\u001b[31m\u001b[0m\u001b[2m\u001b[0m 1/1 \u00b7 installed 1 tool in 1.1s\n"
+    },
+    {
+      "number": 3,
+      "command": "MISE_DISABLE_TOOLS= mise exec -- node --version",
+      "exit_code": 0,
+      "stdout": "v24.10.0\n",
+      "stderr": ""
+    },
+    {
+      "number": 4,
+      "command": "MISE_DISABLE_TOOLS= mise exec -- npm ci --omit=dev --ignore-scripts --no-audit --no-fund",
+      "exit_code": 0,
+      "stdout": "\nadded 2 packages in 296ms\n",
+      "stderr": ""
+    },
+    {
+      "number": 5,
+      "command": "export GUAVAJAM_SQLITE_WASM_DIR=\"$SOFTWARE/node_modules/@sqlite.org/sqlite-wasm/dist\"",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "number": 6,
+      "command": "ls \"$GUAVAJAM_SQLITE_WASM_DIR/index.mjs\" \"$GUAVAJAM_SQLITE_WASM_DIR/sqlite3.wasm\"",
+      "exit_code": 0,
+      "stdout": "/home/runner/work/guavajam/guavajam/node_modules/@sqlite.org/sqlite-wasm/dist/index.mjs\n/home/runner/work/guavajam/guavajam/node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm\n",
+      "stderr": ""
+    },
+    {
+      "number": 7,
+      "command": "export GUAVAJAM_REQUIRE_SEARCH=1",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "driver_exit_code": 0,
+  "driver_stdout": "",
+  "driver_stderr": "",
+  "workflows": {
+    "guide-search.md": {
+      "steps": [
+        {
+          "anchor": "software-directory",
+          "number": 1,
+          "command": "cd \"$SOFTWARE\"",
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "anchor": "install-node",
+          "number": 2,
+          "command": "MISE_DISABLE_TOOLS= mise install node",
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": "\u001b[2mmise\u001b[0m \u001b[2mby @jdx\u001b[0m \u2013 installing 1 tool\n\u001b[2mmise\u001b[0m \u001b[34mnode\u001b[0m@24.10.0 v24.10.0\n\u001b[2mmise\u001b[0m \u001b[34mnode\u001b[0m@24.10.0 11.6.1\n\u001b[2mmise\u001b[0m \u001b[38;5;10m\u2713\u001b[0m \u001b[34mnode\u001b[0m@24.10.0  1.1s  \u001b[2mnode-v24.10.0-linux-x64.tar.gz\u001b[0m\n\u001b[2mmise\u001b[0m \u001b[36m\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u001b[0m\u001b[31m\u001b[0m\u001b[2m\u001b[0m 1/1 \u00b7 installed 1 tool in 1.1s\n"
+        },
+        {
+          "anchor": "check-node",
+          "number": 3,
+          "command": "MISE_DISABLE_TOOLS= mise exec -- node --version",
+          "exit_code": 0,
+          "stdout": "v24.10.0\n",
+          "stderr": ""
+        },
+        {
+          "anchor": "install-runtime",
+          "number": 4,
+          "command": "MISE_DISABLE_TOOLS= mise exec -- npm ci --omit=dev --ignore-scripts --no-audit --no-fund",
+          "exit_code": 0,
+          "stdout": "\nadded 2 packages in 296ms\n",
+          "stderr": ""
+        },
+        {
+          "anchor": "runtime-directory",
+          "number": 5,
+          "command": "export GUAVAJAM_SQLITE_WASM_DIR=\"$SOFTWARE/node_modules/@sqlite.org/sqlite-wasm/dist\"",
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "anchor": "runtime-files",
+          "number": 6,
+          "command": "ls \"$GUAVAJAM_SQLITE_WASM_DIR/index.mjs\" \"$GUAVAJAM_SQLITE_WASM_DIR/sqlite3.wasm\"",
+          "exit_code": 0,
+          "stdout": "/home/runner/work/guavajam/guavajam/node_modules/@sqlite.org/sqlite-wasm/dist/index.mjs\n/home/runner/work/guavajam/guavajam/node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm\n",
+          "stderr": ""
+        },
+        {
+          "anchor": "require-search",
+          "number": 7,
+          "command": "export GUAVAJAM_REQUIRE_SEARCH=1",
+          "exit_code": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      ],
+      "checks": [
+        {
+          "name": "commands completed",
+          "passed": true,
+          "observation": "All 7 fixed commands returned exit code 0."
+        },
+        {
+          "name": "runtime selection",
+          "passed": true,
+          "observation": "No runtime files before setup; 16 files selected afterward."
+        },
+        {
+          "name": "missing runtime rejected",
+          "passed": true,
+          "observation": "search: missing pinned SQLite WASM runtime assets"
+        },
+        {
+          "name": "software unchanged",
+          "passed": true,
+          "observation": "git status --porcelain=v1 was empty before and after the workflow."
+        }
+      ]
+    }
+  },
+  "native_runtime": {
+    "runtime_asset_count": 16,
+    "files": {
+      "sqlite3.mjs": {
+        "sha256": "0dcdd860e6ec672623b13b8b8e41bb6c78be7a5df80ec553fc4f69160161c8af",
+        "bytes": 656872
+      },
+      "sqlite3.wasm": {
+        "sha256": "b8a92a19f441a90ff2339fe988fbe317c4adf3ed844096f12aee04aa72d58257",
+        "bytes": 879084
+      },
+      "search.js": {
+        "sha256": "d9fcb49b21d8e5d39b890438970bfaef8dd680ed90573922d44b17f3cec23034",
+        "bytes": 44283
+      },
+      "search-worker.js": {
+        "sha256": "5b1ad3965c1849e2ef06f7ba75a3ef82293b887227f9cb95bb385ed99b4e6a69",
+        "bytes": 19259
+      },
+      "search-download.js": {
+        "sha256": "862bdd9bc578e3b0f958e9dda2615cc8c12eb657e61f751821ada0e19f383da2",
+        "bytes": 8496
+      },
+      "search-prefetch.js": {
+        "sha256": "4f98c6ee821e899fc3200db6ec0af2ec24d3357bf9645acb891d8010158b0f98",
+        "bytes": 4833
+      },
+      "search-facets.js": {
+        "sha256": "8352756f00c16a19852afecf08ff49d20a4515fd57869e2f81dddb4e46ef8757",
+        "bytes": 7606
+      },
+      "search-picker.js": {
+        "sha256": "24ab578bef797bff3037b57fa04e5ed01aa7a2658e2b5a0b2fea7bf7ba18c27a",
+        "bytes": 29641
+      },
+      "search-options.js": {
+        "sha256": "f29ca908657787add5a156a68f84fdf1b6406954bce197b40eeb204111a98f91",
+        "bytes": 6458
+      },
+      "search-hash.js": {
+        "sha256": "40b1c552af9ec034a6f7c09e3280d9f17d5be4d4f1968a359b63678e5e032f66",
+        "bytes": 3772
+      },
+      "search-chunks.js": {
+        "sha256": "69c6cab71aeabf69227ef843e67037620eb0539d62b686f3b68a2bca83d002f4",
+        "bytes": 11721
+      },
+      "search-limits.js": {
+        "sha256": "c546a0392d47825c9bb364e2b51c488a94f4ec401f5be4890c65448c71f87769",
+        "bytes": 439
+      },
+      "search-state.js": {
+        "sha256": "1ea4466b9a5ea38c70e21e8b2a8383fa07b078fbc9cd19e55a359a62d873de1b",
+        "bytes": 3165
+      },
+      "fflate.mjs": {
+        "sha256": "b7ca4450b19559a1d50eb381adcee94b82449674be4cd17789d9beba7e6122a1",
+        "bytes": 90922
+      },
+      "fflate-LICENSE.txt": {
+        "sha256": "26d2e81e4b9974829caeae45f645d2a3e5b1672dc7e01e38951e95a2bcdc18e6",
+        "bytes": 1285
+      },
+      "sqlite3-LICENSE.txt": {
+        "sha256": "3893280049c5b8f618a7b33a61fd6a3dba205bc78687b3440a9d28cc0a3723c3",
+        "bytes": 24722
+      }
+    },
+    "missing_runtime_failure": "search: missing pinned SQLite WASM runtime assets"
+  },
+  "source_status_after": "",
+  "passed": true
+}

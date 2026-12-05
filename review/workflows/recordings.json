@@ -1,0 +1,26 @@
+{
+  "actions_run": "https://github.com/nashspence/guavajam/actions/runs/47464835927",
+  "artifacts": [
+    {
+      "artifact": 15909075182,
+      "bytes": 111289,
+      "name": "installation-workflow-evidence",
+      "path": "main-installation-workflow-evidence.zip",
+      "run": 47464835927,
+      "sha256": "d911eb6d26e05600f58c6952532aefac5aeaebce132d883dffc0337a9b9a99c5"
+    },
+    {
+      "artifact": 15907069908,
+      "bytes": 215695,
+      "name": "guided-workflow-evidence",
+      "path": "main-guided-workflow-evidence.zip",
+      "run": 47464835927,
+      "sha256": "0c6c275f11d9d085c0088d53f8938c11707a1ae7f8bdd4a7c73ceab165b26618"
+    }
+  ],
+  "scope": "Fresh recordings from merged main. Retained receipts contain complete command/status/stream observations; original artifact archives are retained independently. The minimal installation, browser, and external-file environments are distinct.",
+  "software": {
+    "revision": "e85a5703572120469f86bda6f99217dce0b68080",
+    "tree": "40417dc7c279ba7d5abc92537c73eb700d53416c"
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "details": {
+    "architecture": "x86_64",
+    "fixture_sha256": "4eab4b9581daa6097b35d87eb9fc661f6f4792fc68967d5f53be3f966537fee6",
+    "git": "git version 2.39.5",
+    "object_lock": false,
+    "os": {
+      "BUG_REPORT_URL": "https://bugs.debian.org/",
+      "HOME_URL": "https://www.debian.org/",
+      "ID": "debian",
+      "NAME": "Debian GNU/Linux",
+      "PRETTY_NAME": "Debian GNU/Linux 12 (bookworm)",
+      "SUPPORT_URL": "https://www.debian.org/support",
+      "VERSION": "12 (bookworm)",
+      "VERSION_CODENAME": "bookworm",
+      "VERSION_ID": "12"
+    },
+    "pandoc": "pandoc 3.12.1",
+    "provider": "chrislusf/seaweedfs:4.53@sha256:ccad23e18639c8b98cee17e7100b95830a06077b56d8e5b006d6dcf8ec5e94a0",
+    "python": "3.12.12",
+    "shell": "dash",
+    "shell_path": "/usr/bin/dash",
+    "versioning": false
+  },
+  "environment": {
+    "architecture": "x86-64",
+    "host": "ubuntu 24.04",
+    "os": "debian 12",
+    "shell": "dash",
+    "storage": "seaweedfs 4.53"
+  },
+  "host": {
+    "compose": "Docker Compose version v2.38.2",
+    "docker": "{\"Client\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Version\":\"28.0.4\",\"ApiVersion\":\"1.48\",\"DefaultAPIVersion\":\"1.48\",\"GitCommit\":\"b8034c0\",\"GoVersion\":\"go1.23.7\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"BuildTime\":\"Tue Mar 25 15:07:16 2025\",\"Context\":\"default\"},\"Server\":{\"Platform\":{\"Name\":\"Docker Engine - Community\"},\"Components\":[{\"Name\":\"Engine\",\"Version\":\"28.0.4\",\"Details\":{\"ApiVersion\":\"1.48\",\"Arch\":\"amd64\",\"BuildTime\":\"Tue Mar 25 15:07:16 2025\",\"Experimental\":\"false\",\"GitCommit\":\"6430e49\",\"GoVersion\":\"go1.23.7\",\"KernelVersion\":\"7.0.0-1018-aws\",\"MinAPIVersion\":\"1.24\",\"Os\":\"linux\"}},{\"Name\":\"containerd\",\"Version\":\"v2.4.2\",\"Details\":{\"GitCommit\":\"b7a25261e029d68978bbf290df0a62fc819b3c51\"}},{\"Name\":\"runc\",\"Version\":\"1.5.3\",\"Details\":{\"GitCommit\":\"v1.5.3-0-g46365c62\"}},{\"Name\":\"docker-init\",\"Version\":\"0.19.0\",\"Details\":{\"GitCommit\":\"de40ad0\"}}],\"Version\":\"28.0.4\",\"ApiVersion\":\"1.48\",\"MinAPIVersion\":\"1.24\",\"GitCommit\":\"6430e49\",\"GoVersion\":\"go1.23.7\",\"Os\":\"linux\",\"Arch\":\"amd64\",\"KernelVersion\":\"7.0.0-1018-aws\",\"BuildTime\":\"2025-03-25T15:07:16.000000000+00:00\"}}",
+    "host": {
+      "architecture": "x86_64",
+      "git": "git version 2.56.1",
+      "os": {
+        "BUG_REPORT_URL": "https://bugs.launchpad.net/ubuntu/",
+        "HOME_URL": "https://www.ubuntu.com/",
+        "ID": "ubuntu",
+        "ID_LIKE": "debian",
+        "LOGO": "ubuntu-logo",
+        "NAME": "Ubuntu",
+        "PRETTY_NAME": "Ubuntu 24.04.5 LTS",
+        "PRIVACY_POLICY_URL": "https://www.ubuntu.com/legal/terms-and-policies/privacy-policy",
+        "SUPPORT_URL": "https://help.ubuntu.com/",
+        "UBUNTU_CODENAME": "noble",
+        "VERSION": "24.04.5 LTS (Noble Numbat)",
+        "VERSION_CODENAME": "noble",
+        "VERSION_ID": "24.04"
+      },
+      "pandoc": "pandoc 3.12.1",
+      "python": "3.12.12",
+      "shell": "dash",
+      "shell_path": "/usr/bin/dash"
+    },
+    "software": {
+      "revision": "e85a5703572120469f86bda6f99217dce0b68080",
+      "tree": "40417dc7c279ba7d5abc92537c73eb700d53416c"
+    }
+  },
+  "inputs": {
+    "asset_key": "sha256/159e247545db0924ecc0f45ddf012a07e9669277d3d977218e31033a45bca253.png",
+    "asset_origin": "https://assets.publisher.test",
+    "image_bytes": 82,
+    "image_sha256": "159e247545db0924ecc0f45ddf012a07e9669277d3d977218e31033a45bca253",
+    "image_shape": [
+      17,
+      13
+    ],
+    "network_policy_sha256": "d4f0c0cac0371e7ed2388bfaa629c73ee0bef7e6f4de72b0c18a141171b2eacd",
+    "signer_policy_sha256": "eca25cf83158896e1d075a89a86151a7ba3228c21820769bd84e7312feafcaaa"
+  },
+  "passed": true,
+  "result": {
+    "accepted_revision": "af26221fa9503e85ed688ee271196e3b13aba622",
+    "delivered_sha256": "159e247545db0924ecc0f45ddf012a07e9669277d3d977218e31033a45bca253",
+    "draft": "e5ed2f726cd2aa0b6dce4a943e2351d4df397026",
+    "reviewed_tip": "af26221fa9503e85ed688ee271196e3b13aba622"
+  },
+  "schema": "guavajam.workflow-exercise.v1",
+  "software": {
+    "revision": "e85a5703572120469f86bda6f99217dce0b68080",
+    "tree": "40417dc7c279ba7d5abc92537c73eb700d53416c"
+  },
+  "workflows": {
+    "guide-assets.md": {
+      "checks": [
+        {
+          "name": "private preparation",
+          "observation": "The exact PNG was uploaded and privately verified. The committed draft names its SHA-256 key, release record is absent, and the HTTPS gateway returns 404.",
+          "passed": true
+        },
+        {
+          "name": "reviewed release plan",
+          "observation": "The signed local merge is the reviewed remote publication tip. Planning selects one asset, leaves release records absent, and the HTTPS gateway still returns 404.",
+          "passed": true
+        },
+        {
+          "name": "released delivery",
+          "observation": "Explicit apply created the release for the accepted revision. Anonymous HTTPS GET returned the exact original PNG bytes and matching publication header; guavajam verify-assets exited 0.",
+          "passed": true
+        }
+      ],
+      "exit_code": 0,
+      "recorded_at": "2026-12-05T02:02:13.446775+00:00",
+      "steps": [
+        {
+          "anchor": "setup",
+          "command": "printf '%s' 'Original PNG path: ' >&2\nIFS= read -r FIGURE\nprintf '%s' 'Staging credential file: ' >&2\nIFS= read -r STAGING\nprintf '%s' 'Approved HTTPS asset origin: ' >&2\nIFS= read -r ASSET_ORIGIN\npython - \"$ASSET_ORIGIN\" <<'PY'\nimport json, sys\nfrom pathlib import Path\npolicy = Path('content/asset-policy.json')\nif policy.exists():\n    assert json.loads(policy.read_text()) == {'origin': sys.argv[1]}, 'Existing origin differs; review before proceeding'\nelse:\n    with policy.open('x') as f:\n        f.write(json.dumps({'origin': sys.argv[1]}) + '\\n')\nPY",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "Original PNG path: Staging credential file: Approved HTTPS asset origin: ",
+          "stdout": ""
+        },
+        {
+          "anchor": "prepare",
+          "command": "guavajam prepare-asset \"$FIGURE\"\nS3_ENV=\"$STAGING\" guavajam assets upload \"$FIGURE\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "Object: sha256/159e247545db0924ecc0f45ddf012a07e9669277d3d977218e31033a45bca253.png\nURL: https://assets.publisher.test/sha256/159e247545db0924ecc0f45ddf012a07e9669277d3d977218e31033a45bca253.png\nContent-Type: image/png\nCache-Control: public, max-age=31536000, immutable\nBytes: 82\nUploaded and privately verified (not released): https://assets.publisher.test/sha256/159e247545db0924ecc0f45ddf012a07e9669277d3d977218e31033a45bca253.png\n![Describe the image](https://assets.publisher.test/sha256/159e247545db0924ecc0f45ddf012a07e9669277d3d977218e31033a45bca253.png)\n"
+        },
+        {
+          "anchor": "image-link",
+          "command": "printf '%s' 'Reviewed image Markdown: ' >&2\nIFS= read -r IMAGE_LINK\nprintf '\\n%s\\n' \"$IMAGE_LINK\" >> content/manuscript.md",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "Reviewed image Markdown: ",
+          "stdout": ""
+        },
+        {
+          "anchor": "qualify",
+          "command": "printf '%s' 'Private read credential file: ' >&2\nIFS= read -r PRIVATE_READ\ngit add content\nguavajam validate-sources\ngit commit --no-gpg-sign -m 'Add reviewed image'\nDRAFT=$(git rev-parse HEAD)\nS3_ENV=\"$PRIVATE_READ\" guavajam publication-prepare --revision \"$DRAFT\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "Private read credential file: ",
+          "stdout": "Source policy passed: 2 tracked paths checked\n[draft e5ed2f7] Add reviewed image\n 2 files changed, 3 insertions(+)\n create mode 100644 content/asset-policy.json\n{\n  \"asset_origin\": \"https://assets.publisher.test\",\n  \"assets\": [\n    {\n      \"byte_count\": 82,\n      \"content_type\": \"image/png\",\n      \"etag\": \"\\\"a66c6361fb27b8a3bde13b50a23ea6a5\\\"\",\n      \"extension\": \"png\",\n      \"key\": \"sha256/159e247545db0924ecc0f45ddf012a07e9669277d3d977218e31033a45bca253.png\",\n      \"retain_until\": null,\n      \"retention_mode\": null,\n      \"schema\": \"guavajam.asset.v1\",\n      \"sha256\": \"159e247545db0924ecc0f45ddf012a07e9669277d3d977218e31033a45bca253\",\n      \"version_id\": null\n    }\n  ],\n  \"assets_verified\": true,\n  \"content_tree\": \"541bf3a895f45bce403c70771bb7bd475a8eb8bc\",\n  \"manuscript\": \"content/manuscript.md\",\n  \"public_delivery_verified\": false,\n  \"retention_verified\": false,\n  \"revision\": \"e5ed2f726cd2aa0b6dce4a943e2351d4df397026\",\n  \"schema\": \"guavajam.publication-preparation.v1\",\n  \"source_tree\": \"57fc7da68a3b2f5797942afa26b528b0af7d6387\"\n}\n"
+        },
+        {
+          "anchor": "accept-example",
+          "command": "git commit --amend -S -m 'Publish example image'\ngit switch guavajam\ngit merge --no-ff -S draft -m 'Accept example image'\ngit push origin guavajam\nREV=$(git rev-parse HEAD)\nREMOTE_LINE=$(git ls-remote origin refs/heads/guavajam)\nTIP=$(printf '%s\\n' \"$REMOTE_LINE\" | cut -f1)\nprintf '%s\\n' \"$REV\" \"$TIP\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "Switched to branch 'guavajam'\nTo /tmp/guavajam-assets-workflow-k70zac9z/publication.git\n   d8a31c4..af26221  guavajam -> guavajam\n",
+          "stdout": "[draft 33301d8] Publish example image\n Date: Sat Dec 5 02:02:11 2026 +0000\n 2 files changed, 3 insertions(+)\n create mode 100644 content/asset-policy.json\nMerge made by the 'ort' strategy.\n content/asset-policy.json | 1 +\n content/manuscript.md     | 2 ++\n 2 files changed, 3 insertions(+)\n create mode 100644 content/asset-policy.json\naf26221fa9503e85ed688ee271196e3b13aba622\naf26221fa9503e85ed688ee271196e3b13aba622\n"
+        },
+        {
+          "anchor": "release-example",
+          "command": "printf '%s' 'External allowed-signers file: ' >&2\nIFS= read -r SIGNERS\nprintf '%s' 'Separate release credential file: ' >&2\nIFS= read -r RELEASE_ENV\nS3_ENV=\"$PRIVATE_READ\" guavajam assets-release --revision \"$REV\" \\\n  --expected-tip \"$TIP\" --release-env \"$RELEASE_ENV\" \\\n  --ssh-allowed-signers \"$SIGNERS\"",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "External allowed-signers file: Separate release credential file: ",
+          "stdout": "{\"applied\": false, \"assets\": 1, \"public_delivery_verified\": false, \"publication_tip\": \"af26221fa9503e85ed688ee271196e3b13aba622\", \"revision\": \"af26221fa9503e85ed688ee271196e3b13aba622\", \"schema\": \"guavajam.asset-release-result.v1\"}\n"
+        },
+        {
+          "anchor": "apply-example",
+          "command": "S3_ENV=\"$PRIVATE_READ\" guavajam assets-release --revision \"$REV\" \\\n  --expected-tip \"$TIP\" --release-env \"$RELEASE_ENV\" \\\n  --ssh-allowed-signers \"$SIGNERS\" --apply",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "{\"applied\": true, \"assets\": 1, \"public_delivery_verified\": true, \"publication_tip\": \"af26221fa9503e85ed688ee271196e3b13aba622\", \"revision\": \"af26221fa9503e85ed688ee271196e3b13aba622\", \"schema\": \"guavajam.asset-release-result.v1\"}\n"
+        },
+        {
+          "anchor": "delivery-check",
+          "command": "guavajam verify-assets",
+          "exit_code": 0,
+          "expected_exit_code": 0,
+          "stderr": "",
+          "stdout": "Verified source assets: 1 content-addressed HTTPS objects\n"
+        }
+      ]
+    }
+  }
+}
