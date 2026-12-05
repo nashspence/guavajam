@@ -207,6 +207,8 @@ def exercise(output, documentation, browser):
         'some-implementations/a-guavajam-static-website-generator/Dockerfile',
         'tests/repository/test_artifact_documentation.py',
         'some-implementations/a-guavajam-static-website-generator/tests/test_document_tools.py',
+        'some-implementations/a-guavajam-static-website-generator/tests/test_metadata.py',
+        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/metadata.py',
         'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/styles/reading.css',
         'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/supporting.py',
         'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/styles/catalog.css',

@@ -204,7 +204,7 @@ class MetadataTests(unittest.TestCase):
         for supporting in (False,True):
             for issued in (False,True):
                 with self.subTest(supporting=supporting,issued=issued):
-                    html=self.render({'title':'Evidence','language':'en-GB'},
+                    html=self.render({'title':'Evidence','author':'Author','language':'en-GB'},
                                      publication=publication,supporting=supporting,issued=issued)
                     introduction,context=html.split('<details class="guavajam-metadata-disclosure">')
                     self.assertNotIn('Language',introduction)
