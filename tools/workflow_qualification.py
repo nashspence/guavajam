@@ -7,27 +7,17 @@ import re
 import subprocess
 
 import documentation_reference as reference
-from guavajam.source_ast import plain_text, walk
-from guavajam.supporting_gfm import load_gfm_record, parse_gfm_record
+from guavajam.supporting_gfm import load_gfm_record
 from guavajam.supporting_metadata import split_frontmatter
 
 INDEX_SCHEMA = 'guavajam.workflow-custody.v1'
 EXERCISE_SCHEMA = 'guavajam.workflow-exercise.v1'
 REPORT_SCHEMA = 'guavajam.workflow-custody-report.v1'
-RETAINED_BASELINE = 'ade7db498d365e3a21fff2ad3d59c22a1b190994'
-RETAINED_RECORD = 'https://github.com/nashspence/guavajam/actions/runs/47118847940'
-RETAINED_ENVIRONMENT = {'os': 'ubuntu 24.04', 'architecture': 'x86-64', 'shell': 'bash'}
-RETAINED_TURNS = {'guide-install.md': 58, 'guide-compose.md': 50,
-                  'guide-resume.md': 14, 'guide-tools.md': 10}
 MAX_RECORD_BYTES = 32 * 1024 * 1024
 
 
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
-
-
-def object_digest(value):
-    return digest(reference.encoded(value))
 
 
 def read_json(path):
@@ -62,55 +52,11 @@ def software_identity(value):
 def command_cells(ast, anchors):
     cells = []
     for anchor, index in sorted(anchors.items(), key=lambda item: item[1]):
-        for node in walk(ast['blocks'][index]):
-            if node['t'] == 'CodeBlock' and node['c'][0][1] in (['sh'], ['bash']):
-                cells.append({'anchor': anchor, 'command': node['c'][1].rstrip('\n')})
+        for node in reference.unquoted_code_blocks(ast['blocks'][index]):
+            if node['c'][0][1] != ['sh']:
+                raise ValueError('workflow command fences must use sh: ' + anchor)
+            cells.append({'anchor': anchor, 'command': node['c'][1].rstrip('\n')})
     return cells
-
-
-def retained_labels(source):
-    """Convert only the original editorial captions; leave commands and quotations intact."""
-    return re.sub(r'(?m)^( +)Expect ', r'\1Observed ', source).replace(
-        'after entering your value', 'after the selected value was entered').replace(
-        'Enter the requested value.]*', 'The selected value was entered.]*')
-
-
-def retained_payload(ast, anchors):
-    turns = []
-    for anchor, index in sorted(anchors.items(), key=lambda item: item[1]):
-        block = ast['blocks'][index]
-        commands = [node['c'] for node in walk(block)
-                    if node['t'] == 'CodeBlock' and node['c'][0][1] in (['sh'], ['bash'])]
-        if not commands:
-            continue
-        expectations = [node for node in walk(block)
-                        if node['t'] == 'Para' and plain_text(node['c']).startswith(('Expect ', 'Observed '))]
-        observations = [node for node in walk(block) if node['t'] == 'BlockQuote']
-        if block['t'] != 'OrderedList' or len(commands) != 1 or not expectations or not observations:
-            raise ValueError('retained command lacks its original expectation or observation: ' + anchor)
-        turns.append({'anchor': anchor, 'command': commands[0],
-                      'expectations': expectations, 'observations': observations})
-    return {'turns': turns, 'quotations': [node for node in walk(ast['blocks']) if node['t'] == 'BlockQuote']}
-
-
-def baseline_source(name):
-    return subprocess.check_output(['git', 'show', RETAINED_BASELINE + ':content/supporting/' + name],
-                                   cwd=reference.ROOT, text=True, stderr=subprocess.PIPE)
-
-
-def check_retained(name, case, ast, anchors):
-    if (name not in RETAINED_TURNS or case.get('baseline_revision') != RETAINED_BASELINE
-            or case.get('source_record') != RETAINED_RECORD or case.get('environment') != RETAINED_ENVIRONMENT):
-        raise ValueError('retained evidence must identify the reviewed baseline and original recording: ' + name)
-    source = baseline_source(name)
-    baseline = retained_payload(*parse_gfm_record(source))
-    current = retained_payload(ast, anchors)
-    revised = retained_payload(*parse_gfm_record(retained_labels(source)))
-    if len(baseline['turns']) != RETAINED_TURNS[name] or current not in (baseline, revised):
-        raise ValueError('retained commands, expectations or quotations changed: ' + name)
-    return {'kind': 'retained', 'baseline_revision': RETAINED_BASELINE,
-            'baseline_document_sha256': digest(source.encode()), 'source_record': RETAINED_RECORD,
-            'turns': len(baseline['turns']), 'payload_sha256': object_digest(baseline)}
 
 
 def expected_exit(name, step):
@@ -188,12 +134,9 @@ def check_workflows(documentation, index_path):
         if declared != conditions:
             raise ValueError('document compatibility differs from its evidence: ' + name)
         ast, anchors, source_sha256, _ = load_gfm_record(path, root=documentation)
-        if case.get('kind') == 'retained':
-            result = check_retained(name, case, ast, anchors)
-        elif case.get('kind') == 'exercise':
-            result = check_exercise(name, case, ast, anchors, index_path, software)
-        else:
-            raise ValueError('unknown workflow evidence kind: ' + name)
+        if case.get('kind') != 'exercise':
+            raise ValueError('workflow evidence requires a current exercise: ' + name)
+        result = check_exercise(name, case, ast, anchors, index_path, software)
         results[name] = {**result, 'source_sha256': source_sha256, 'environment': declared}
     return {'schema': REPORT_SCHEMA, 'index_sha256': index_sha256, 'software': software,
             'workflows': results,

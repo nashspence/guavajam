@@ -82,7 +82,7 @@ git clone --no-local --single-branch --branch guavajam --no-tags "$WORK" "$READE
 SIGNERS="$LAB/allowed-signers"
 # cell policy-2
 printf 'publisher namespaces="git" %s\n' "$(cat "$LAB/publisher.pub")" > "$SIGNERS"
-# cell verify
+# cell verify-command
 guavajam publication-check --repo "$READER" --revision "$REV" \
   --ssh-allowed-signers "$SIGNERS" --anchor observation --offline > "$LAB/citation.json"
 # cell citation
