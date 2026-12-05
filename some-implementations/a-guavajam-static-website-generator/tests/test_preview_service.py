@@ -23,9 +23,10 @@ class PreviewServiceTests(unittest.TestCase):
                    'GUAVAJAM_PREVIEW_TOKEN_FILE': str(token), 'GUAVAJAM_SITE_ORIGIN': 'https://publication.example'}
             preview = Preview(state, env)
             def request(authenticated=True):
+                reader = '/editions/' + preview.revision + '/read/index.html'
                 headers = {'Host': 'preview.publisher.test'}
                 if authenticated: headers['Cookie'] = 'guavajam_preview=' + 'e' * 64
-                return urllib.request.Request('http://127.0.0.1:' + str(port) + '/', headers=headers)
+                return urllib.request.Request('http://127.0.0.1:' + str(port) + reader, headers=headers)
             try:
                 with patch('a_guavajam_static_website_generator.preview_service.credentials', side_effect=AssertionError('no asset credentials')):
                     self.assertEqual('updated', preview.refresh())
@@ -39,7 +40,7 @@ class PreviewServiceTests(unittest.TestCase):
                 draft.git('add', 'content'); draft.git('commit', '-qm', 'Revise private draft')
                 self.assertEqual('updated', preview.refresh()); self.assertNotEqual(first, preview.revision)
                 from test_site_origin import link_icons
-                self.assertFalse(link_icons((preview.output / 'index.html').read_text())['https://publication.example/note'])
+                self.assertFalse(link_icons((preview.output / 'editions' / preview.revision / 'read/index.html').read_text())['https://publication.example/note'])
                 self.assertFalse(old_output.exists())
                 (draft.repo / 'content/manuscript.md').write_text('Invalid manuscript')
                 draft.git('add', 'content'); draft.git('commit', '-qm', 'Invalid candidate')

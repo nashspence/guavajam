@@ -10,7 +10,7 @@ import {timingSafeEqual} from 'node:crypto';
 import {previewFetch} from './worker.js';
 import {configuration} from './server.mjs';
 
-const types={'.html':'text/html; charset=utf-8','.json':'application/json','.gfm':'text/plain; charset=utf-8','.xml':'application/xml'};
+const types={'.html':'text/html; charset=utf-8','.json':'application/json','.gfm':'text/plain; charset=utf-8','.xml':'application/xml','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.wasm':'application/wasm','.sqlite':'application/vnd.sqlite3'};
 
 // Preview-only *response* adaptation. Signed canonical files on disk are never
 // rewritten: a later production build can be compared byte-for-byte. Only

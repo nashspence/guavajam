@@ -282,7 +282,7 @@ def _render_snapshot(root, files, sha, output, *, preview, site_origin, supporti
     from guavajam.supporting_gfm import parse_gfm_record
     from guavajam.validate_sources import validate_front_matter, inspect_manuscript_syntax
     from guavajam.catalog import encoded
-    from guavajam.publication_commit import citation
+    from .presentation_identity import source_citation
     from .navigation_manifest import file_inventory, write_json, write_document
     from .navigation import document_directory, reader_navigation
     from .citation_routes import source_download
@@ -371,7 +371,7 @@ def _render_snapshot(root, files, sha, output, *, preview, site_origin, supporti
         metadata_html = reader_metadata(facts=meta, publication=manuscript_facts, source=path,
             revision=sha, source_sha256=detail['source_sha256'], view=dest,
             fields=navigation.get('metadata', ()), metadata_anchor=detail.get('metadata_anchor'),
-            used=set(element_ids(body)) | set(anchors))
+            used=set(element_ids(body)) | set(anchors), provisional=preview)
         write(dest, _html(title=title, language=language, revision_sha=sha, path=path, body=body,
                          css=css, origin=origin, preview=preview, facts=manuscript_facts, details=detail,
                          navigation=reader_navigation(path), site_origin=site_origin, metadata_html=metadata_html).encode('utf-8'))
@@ -380,7 +380,7 @@ def _render_snapshot(root, files, sha, output, *, preview, site_origin, supporti
             'citation_facts': manuscript_facts, 'document_titles': {path: title} if path != manuscript else {}}
         download = source_download(dest)
         write(download, source)
-        write(str(PurePosixPath(download).with_suffix('.citation.json')), encoded(citation(record, document=path, provisional=preview)))
+        write(str(PurePosixPath(download).with_suffix('.citation.json')), encoded(source_citation(record, document=path, provisional=preview)))
         del navigation, source, body
     directory = _html(title='Documents in this edition', language='en', revision_sha=sha,
         path='', body='<h1>Documents in this edition</h1>' + document_directory({'documents': documents}),

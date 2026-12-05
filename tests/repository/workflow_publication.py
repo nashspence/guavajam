@@ -217,6 +217,26 @@ def exercise(output, documentation, browser):
         'some-implementations/a-guavajam-static-website-generator/tests/interaction_contract.mjs',
         'some-implementations/a-guavajam-static-website-generator/tests/verify_print.py',
         'some-implementations/a-guavajam-static-website-generator/tests/test_catalog_browser.mjs'}
+    qualification_files.update({
+        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search.js',
+        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/directory_pages.py',
+        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/passage_storage.py',
+        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/presentation_identity.py',
+        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/preview.py',
+        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/proposed_version.py',
+        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/renderer.py',
+        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/search_build.py',
+        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/search_index.py',
+        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/site.py',
+        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/work_search.py',
+        'some-implementations/a-guavajam-static-website-generator/tests/test_preview.py',
+        'some-implementations/a-guavajam-static-website-generator/tests/test_preview_browser.mjs',
+        'some-implementations/a-guavajam-static-website-generator/tests/test_preview_service.py',
+        'some-implementations/a-guavajam-static-website-generator/tests/test_site_origin.py',
+        'some-implementations/a-guavajam-static-website-generator/tests/test_work_search.py',
+        'src/guavajam/resources/storage/preview.mjs',
+        'tests/guavajam/test_private_preview.mjs',
+    })
     assert set(changed) <= qualification_files, 'Review software changes outside the qualified change set'
     assert manifest['facts'] == reference.native_facts()
     owned = {path: digest(documentation / path) for path in manifest['files']}
@@ -226,7 +246,7 @@ def exercise(output, documentation, browser):
               {'component': 'guavajam', 'selected_revision': chosen, 'selected_tree': selected_tree,
                'reviewed_base': reviewed_base, 'base_tree': base_tree, 'origin': manifest['origin'],
                'reviewed_changes': changed,
-               'review': 'Workflow fixtures, CI and developer documentation checks are added, and current workflow execution uses POSIX shell commands and the system sh with recorded implementation identity. The software owns fixed installation/resumption/optional-tool cells and records them in a pinned minimal Ubuntu container through the shared source-cell recorder. Current documentation custody requires fresh complete exercise receipts and sh command fences; quoted output is excluded structurally. Source-selection qualification remains independent evidence; each published workflow has a nonempty command record and exact source coverage. The native first-work content check is independent of syntax-highlighting tags, and its verification anchor matches the published source. The container installs its Python environment at the final path so installed commands retain valid interpreter paths; the Compose and external-file exercises run those commands. The optional generator shares a responsive reading inset across native lists, code blocks, quotation/citation rails, metadata and contents; its browser checks cover the resulting geometry, markers, source whitespace and print behavior. Its supporting-document presentation preserves independently anchored single-item decimal prose lists, shares gutters only within adjacent consecutive runs with matching delimiters, and places their existing fragment/citation controls inline without altering source bytes, numbering or substantial multi-block passages. Core runtime source, package definitions, dependency locks and generated native facts are unchanged.'}),
+               'review': 'Workflow fixtures, CI and developer documentation checks are added, and current workflow execution uses POSIX shell commands and the system sh with recorded implementation identity. The software owns fixed installation/resumption/optional-tool cells and records them in a pinned minimal Ubuntu container through the shared source-cell recorder. Current documentation custody requires fresh complete exercise receipts and sh command fences; quoted output is excluded structurally. Source-selection qualification remains independent evidence; each published workflow has a nonempty command record and exact source coverage. The native first-work content check is independent of syntax-highlighting tags, and its verification anchor matches the published source. The container installs its Python environment at the final path so installed commands retain valid interpreter paths; the Compose and external-file exercises run those commands. The optional generator shares a responsive reading inset across native lists, code blocks, quotation/citation rails, metadata and contents; its browser checks cover the resulting geometry, markers, source whitespace and print behavior. Its supporting-document presentation preserves independently anchored single-item decimal prose lists, shares gutters only within adjacent consecutive runs with matching delimiters, and places their existing fragment/citation controls inline without altering source bytes, numbering or substantial multi-block passages. The unsigned website preview now shares the production reader, metadata, navigation, directories, Contents, search and footer composition while retaining provisional source identities and no issuance record. Its private transport serves inventoried JavaScript, modules, WebAssembly and SQLite through the same authenticated, no-store, exact-byte handler. Core Python publication runtime source, package definitions, dependency locks and generated native facts are unchanged.'}),
         check('selected documentation and declarations match the selected component',
               {'documentation_revision': command('git', 'rev-parse', 'HEAD', cwd=documentation),
                'manifest_sha256': digest(documentation / reference.MANIFEST),

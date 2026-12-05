@@ -32,6 +32,12 @@ globalThis.fetch=async(target,options)=>{
   return new Response(options.method==='HEAD'?null:body,{status,headers});
 };
 const listener=previewServer(env,fixture.preview_root,fixture.preview_manifest,token);
+const mediaResponses=[];
+listener.on('request',(req,res)=>{
+  const extension=/\.(mp3|mp4)(?:\?|$)/.exec(req.url)?.[1];
+  if(extension)res.on('finish',()=>mediaResponses.push({
+    extension,status:res.statusCode,authenticated:!!req.headers.cookie,range:!!req.headers.range}));
+});
 await new Promise(resolve=>listener.listen(0,'127.0.0.1',resolve));
 const origin='http://127.0.0.1:'+listener.address().port;
 try{
@@ -71,6 +77,45 @@ try{
       }
       await page.goto(origin+'/');
       assert.equal(await page.evaluate(()=>document.referrer),'');
+      const reader=origin+'/editions/'+fixture.preview_manifest.revision+'/read/';
+      const query = async (url, term) => {
+        await page.goto(url);
+        if (await page.locator('#guavajam-index-search').isHidden())
+          await page.locator('#guavajam-search-toggle').click();
+        await page.locator('input[name=q]').fill(term);
+        await page.locator('#guavajam-search button[type=submit]').click();
+        await page.waitForFunction(() => {
+          const results=document.querySelector('#guavajam-search-results');
+          return !results.hidden && !results.hasAttribute('aria-busy') &&
+            results.querySelectorAll(':scope > li mark').length > 0;
+        });
+        assert.equal(await page.locator('#guavajam-search').getAttribute('data-preview'),'true');
+        assert.equal(await page.locator('.guavajam-preview-accessible').innerText(),'Unsigned proposed edition, not issued.');
+      };
+      // The actual shared runtime, authenticated worker/WASM and scoped SQLite
+      // files must work; prebuilt lists alone do not qualify a complete preview.
+      await query(origin+'/', 'Draft');
+      assert.equal(await page.locator('#guavajam-search-results h3 .guavajam-link-label').textContent(),'Draft');
+      await query(reader+'documents.html', 'Reviewed supporting note');
+      assert.equal(await page.locator('#guavajam-search-results > li').count(),1);
+      const note=page.locator('#guavajam-search-results h3 a');
+      assert.equal(new URL(await note.getAttribute('href'),page.url()).pathname,
+        new URL(reader+'supporting/note.html').pathname);
+      await query(reader+'search.html', 'synthetic');
+      assert(await page.locator('#guavajam-search-results > li').count()>0);
+      assert.equal(await page.locator('#guavajam-search-results time').count(),0,'source matches have no invented publication date');
+      await page.goto(reader+'index.html');
+      const provisionalCitations = async links => {
+        for (const link of await links.all()) {
+          const response=await context.request.get(new URL(await link.getAttribute('href'),page.url()).href);
+          assert.equal(response.status(),200);
+          const cited=await response.json();
+          assert.equal(cited.provisional,true);
+          assert.equal(cited.publication,false);
+          assert.equal(cited.revision,fixture.preview_manifest.revision);
+          assert(!cited.published,'draft citation invents no issuance');
+        }
+      };
       const csp=await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
       assert.match(csp,/media-src[^;]*'self'/);
       const requests=[];page.on('request',request=>requests.push(request.url()));
@@ -100,8 +145,8 @@ try{
         assert.equal(await saved.failure(),null);
         assert.deepEqual(await fs.readFile(await saved.path()),expected);
         assert.match(saved.suggestedFilename(),/^[0-9a-f]{64}\.(png|svg)$/);
-        assert.equal(page.url(),origin+'/','image retrieval retains the reader and session');
-        assert.equal(await unit.locator('.guavajam-passage-cite').count(),0,'drafts invent no issued image citations');
+        assert.equal(page.url(),reader+'index.html','image retrieval retains the reader and session');
+        await provisionalCitations(unit.locator('.guavajam-passage-cite'));
       }
       console.log(engine+' private image downloads preserve exact bytes and session isolation.');
       const codeDownload=page.getByRole('link',{name:'Download code (text/plain)',exact:true});
@@ -113,22 +158,34 @@ try{
       assert.equal(await codeSaved.failure(),null);
       assert.deepEqual(await fs.readFile(await codeSaved.path()),Buffer.from(fixture.code_payload,'base64'));
       assert.match(codeSaved.suggestedFilename(),/^[0-9a-f]{64}\.txt$/);
-      assert.equal(page.url(),origin+'/');
-      assert.equal(await page.locator('[data-guavajam-media-scope="code-only"] .guavajam-passage-cite').count(),0);
+      assert.equal(page.url(),reader+'index.html');
+      const codeCitations=page.locator('[data-guavajam-media-scope="code-only"] .guavajam-passage-cite');
+      assert.equal(await codeCitations.count(),1);await provisionalCitations(codeCitations);
       console.log(engine+' private code downloads preserve committed bytes and session isolation.');
 
       for(const selector of ['video','audio']){
         const media=page.locator(selector);await media.scrollIntoViewIfNeeded();
         assert((await media.locator('source').getAttribute('src')).startsWith('/_assets/'));
-        await media.evaluate(element=>{element.muted=true;element.play().catch(error=>{element.dataset.playError=error.name;});});
-        await page.waitForFunction(selector=>{const element=document.querySelector(selector);return element.currentTime>0||element.dataset.playError;},selector);
+        await media.evaluate(element=>{element.muted=true;});
+        await media.focus();
+        if(engine==='webkit') await page.keyboard.press('Tab');
+        await page.keyboard.press('Space');
+        try {
+          await page.waitForFunction(selector=>{const element=document.querySelector(selector);return element.currentTime>0||element.dataset.playError;},selector);
+        } catch (error) {
+          const state=await media.evaluate(element=>({readyState:element.readyState,
+            networkState:element.networkState,paused:element.paused,ended:element.ended,
+            errorCode:element.error?.code??null,currentTime:element.currentTime}));
+          throw new Error(engine+' '+selector+' native playback did not advance: '+JSON.stringify({
+            ...state,responses:mediaResponses.filter(row=>row.extension===(selector==='audio'?'mp3':'mp4'))}),{cause:error});
+        }
         assert((await media.evaluate(element=>element.currentTime))>0,engine+' '+selector+' playback failed: '+await media.evaluate(element=>element.dataset.playError));
         await media.evaluate(element=>element.pause());
       }
       await page.locator('video').evaluate(video=>{video.textTracks[0].mode='showing';});
       await page.waitForFunction(()=>document.querySelector('video').textTracks[0].cues?.length>0);
       assert(requests.every(value=>{const url=new URL(value);return url.origin===origin&&['http:','blob:'].includes(url.protocol);}));
-      const source=await context.request.get(origin+'/source.gfm');
+      const source=await context.request.get(reader+'source.gfm');
       assert.equal(source.headers()['cache-control'],'private, no-store');
       assert((await source.text()).includes(fixture.origin));
       assert.equal((await context.request.get(origin+'/PREVIEW.json')).status(),404);

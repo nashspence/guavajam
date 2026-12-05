@@ -59,8 +59,16 @@ test('private server authenticates the whole site, pins its inventory and reject
  const content='<!doctype html><title>PRIVATE</title><p>Private preview</p>';
  await writeFile(join(directory,'index.html'),content);
  await writeFile(join(directory,'credentials.env'),'DO NOT SERVE');
+ const runtime={
+  'runtime.js':['text/javascript; charset=utf-8',Buffer.from('export const value=1;')],
+  'runtime.mjs':['text/javascript; charset=utf-8',Buffer.from('export const value=2;')],
+  'runtime.wasm':['application/wasm',Buffer.from([0,97,115,109,1,0,0,0])],
+  'search.sqlite':['application/vnd.sqlite3',Buffer.from('SQLite format 3')]
+ };
+ for(const [name,[,raw]] of Object.entries(runtime))await writeFile(join(directory,name),raw);
  const token='f'.repeat(64);
  const manifest={schema:'guavajam.preview.v1',origin:'https://'+env.ASSET_HOST,candidate_signed:false,assets:{[key]:pin},files:{'index.html':createHash('sha256').update(content).digest('hex')}};
+ for(const [name,[,raw]] of Object.entries(runtime))manifest.files[name]=createHash('sha256').update(raw).digest('hex');
  const listener=previewServer(env,directory,manifest,token);
  await new Promise(resolve=>listener.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+listener.address().port,fetch=globalThis.fetch;let calls=0;
@@ -71,12 +79,19 @@ test('private server authenticates the whole site, pins its inventory and reject
  };
  try{
   assert.equal((await fetch(origin+'/')).status,404);
+  for(const name of Object.keys(runtime))assert.equal((await fetch(origin+'/'+name)).status,404);
   assert.equal((await fetch(origin+'/_assets/'+key)).status,404);assert.equal(calls,0);
   const session=await fetch(origin+'/_session?token='+token,{redirect:'manual'});
   assert.equal(session.status,303);assert.match(session.headers.get('Set-Cookie'),/HttpOnly; SameSite=Strict/);
   const Cookie=session.headers.get('Set-Cookie').split(';')[0];
   const page=await fetch(origin+'/',{headers:{Cookie}});
   assert.match(await page.text(),/Private preview/);assert.equal(page.headers.get('Cache-Control'),'private, no-store');
+  for(const [name,[mime,raw]] of Object.entries(runtime)){
+   const response=await fetch(origin+'/'+name,{headers:{Cookie}});
+   assert.equal(response.status,200);assert.equal(response.headers.get('Content-Type'),mime);
+   assert.equal(response.headers.get('Cache-Control'),'private, no-store');
+   assert.deepEqual(Buffer.from(await response.arrayBuffer()),raw);
+  }
   for(const path of ['/credentials.env','/PREVIEW.json','/_assets/sha256/'+'b'.repeat(64)+'.mp4','/?token='+token]){
    assert.equal((await fetch(origin+path,{headers:{Cookie}})).status,404);
   }

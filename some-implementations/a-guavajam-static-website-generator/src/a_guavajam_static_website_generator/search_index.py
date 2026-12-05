@@ -30,14 +30,14 @@ def _json(root, relative, *, maximum=MAX_DOCUMENT_BYTES):
     return read_json(root, relative, maximum)
 
 
-def _navigation(read, view):
+def _navigation(read, view, *, allow_preview=False):
     """Consume the same bounded source-derived inventory as static navigation.
 
     A render's inventory hashes the derivative; it does not replace signature
     verification of the source, which has already happened before site building.
     """
     from .navigation_manifest import load_navigation
-    navigation = load_navigation(read, view)
+    navigation = load_navigation(read, view, allow_preview=allow_preview)
     return navigation, (Path(read) / 'NAV.json').stat().st_size
 
 
@@ -61,10 +61,10 @@ def _authors(facts):
     return ', '.join(item['name'] for item in ordered_authors(facts)) if facts else ''
 
 
-def create_index(site, entries, *, filename='index.sqlite', scope='collection', revision=None):
+def create_index(site, entries, *, filename='index.sqlite', scope='collection', revision=None, proposed=None):
     """Build only the selected logical corpus; no all-history loading shortcut."""
     from .search_build import build
-    return build(site, entries, filename=filename, scope=scope, revision=revision)
+    return build(site, entries, filename=filename, scope=scope, revision=revision, proposed=proposed)
 
 
 def _runtime_files():
