@@ -43,9 +43,9 @@ jobs:
       - run: mise install
       - name: Install only this package and its dependencies
         run: |
-          mise exec -- uv sync --locked --package "${{ matrix.package }}" --group dev
+          mise exec -- uv sync --locked --package guavajam --package "${{ matrix.package }}" --group dev
       - name: Enforce repository documentation policy
-        run: mise exec -- make test-repository PYTHON=.venv/bin/python
+        run: mise exec -- make test-repository REPOSITORY_PYTHON=.venv/bin/python
       - name: Enforce package boundaries
         run: .venv/bin/python tools/check_boundaries.py
       - name: Verify coordinated versions

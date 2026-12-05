@@ -4,6 +4,7 @@ PYTHON := mise exec -- uv run --locked --package guavajam --no-dev python
 GENERATOR_PYTHON := mise exec -- uv run --locked --package a-guavajam-static-website-generator --group dev python
 EXTRACTOR_PYTHON := mise exec -- uv run --locked --package a-chatgpt-conversation-archive-gfm-extractor python
 CONTRACT_RENDERER_PYTHON := mise exec -- uv run --locked --package a-guavajam-native-contract-gfm-renderer python
+REPOSITORY_PYTHON := mise exec -- uv run --locked --package guavajam --group dev python
 export REPO REV OUTPUT TRUSTED_GPG_FINGERPRINT SSH_ALLOWED_SIGNERS PREVIEW PREVIOUS_CATALOG INDEX TRUST SOURCE_REF REMOTE NO_FETCH REBUILD SERVE PORT REQUIRE_RETENTION
 include src/guavajam/resources/commands.mk
 
@@ -44,7 +45,7 @@ check-licenses: ## Verify REUSE copyright and license coverage.
 	@UV_PROJECT_ENVIRONMENT=.build/licensing mise exec -- uv run --locked --only-group licensing reuse lint
 
 test-repository: ## Verify licensing, the documentation boundary and onboarding links.
-	@$(PYTHON) -m unittest discover -s tests/repository -v
+	@$(REPOSITORY_PYTHON) -m unittest discover -s tests/repository -v
 
 test-deployment-config: ## Verify Compose boundaries and pinned build inputs without Docker.
 	@$(PYTHON) -m unittest discover -s tests/deployment -p test_configuration.py -v
