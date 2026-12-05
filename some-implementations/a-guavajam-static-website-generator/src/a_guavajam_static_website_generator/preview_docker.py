@@ -5,7 +5,7 @@ Docker runs an independently pinned GuavaJam image with read-only source,
 optional read-only private S3 access; no source program
 runs with either credential. No Docker socket is mounted inside the container.
 """
-import argparse
+from .contracts.cli import preview_docker as argument_parser
 import importlib.metadata
 import json
 import os
@@ -69,7 +69,7 @@ def safe_file(repo, file, *, owner_only=False):
 
 
 def run(repo, *, port=8082, site_origin=None):
-    from .icons import normalize_site_origin
+    from .contracts.origin import normalize_site_origin
     site_origin = normalize_site_origin(site_origin)
     repo = Path(repo).expanduser().resolve(strict=True)
     if not 1 <= port <= 65535:
@@ -111,15 +111,6 @@ def run(repo, *, port=8082, site_origin=None):
         print('http://127.0.0.1:'+str(port)+'/_session?token='+token, flush=True)
         print('Source: '+ref+' (committed snapshot). Ctrl+C stops preview. No public release.', flush=True)
         return subprocess.run(argv, check=False).returncode
-
-
-def argument_parser(prog=None):
-    parser=argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use Docker and an independently reviewed digest-pinned GUAVAJAM_PREVIEW_IMAGE, a local committed work repository, and a free local port. If the work uses private assets, provide owner-only read-only S3_ENV. Do not mount publisher signing keys or release credentials.")
-    from .icons import normalize_site_origin
-    parser.add_argument('--repo', default='.', help="Path to the source Git repository.")
-    parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
-    parser.add_argument('--port', type=int, default=8082, help="Local preview service port.")
-    return parser
 
 
 def main(argv=None):

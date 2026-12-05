@@ -4,6 +4,7 @@ import hashlib
 import re
 import tomllib
 from workspace import ROOT, PROJECTS, PYTHON_PROJECTS, MODULES, DEPENDENCIES
+from release_contract.scope import check_source
 
 
 def normalized(value):
@@ -11,6 +12,9 @@ def normalized(value):
 
 
 def check(projects=PROJECTS):
+    if projects is PROJECTS:
+        check_source(ROOT)
+    assert not DEPENDENCIES['guavajam'], 'GuavaJam cannot depend on an optional authority'
     core = tomllib.loads((projects['guavajam'] / 'pyproject.toml').read_text())
     assert core['project']['name'] == 'guavajam'
     assert core['project']['scripts'] == {'guavajam': 'guavajam.cli:main'}
@@ -48,7 +52,7 @@ def check(projects=PROJECTS):
                     digest = hashlib.sha256(file.read_bytes()).digest()
                     assert digest not in owners, f'copied implementation: {file} and {owners.get(digest)}'
                     owners[digest] = file
-    print('GuavaJam is independent; generator/extractor consume its contracts; the archiver is independent; implementation files have one owner.')
+    print('GuavaJam is independent; optional Python implementations consume its contracts; the archiver is independent; implementation files have one owner.')
 
 
 if __name__ == '__main__': check()

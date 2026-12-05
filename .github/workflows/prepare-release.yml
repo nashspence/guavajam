@@ -22,8 +22,7 @@ on:
       package:
         description: Distribution to prepare; no tag, release or registry publication is created
         required: true
-        type: choice
-        options: [all, guavajam, a-guavajam-static-website-generator, a-chatgpt-conversation-archive-gfm-extractor, a-chatgpt-conversation-archiver-browser-extension]
+        type: string
         default: all
 
 permissions:

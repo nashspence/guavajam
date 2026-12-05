@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Audit accepted content changes using repository-external publisher trust."""
+from .contracts.cli import check_publications as declaration_parser
 from .repository import repository_root
 from pathlib import Path
-import argparse
 import os
 import subprocess
 import sys
@@ -66,13 +66,7 @@ def check(root, base=None, *, online=True, all_history=False, require_retention=
 
 
 def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside a complete source Git repository. For content changes, provide exactly one external signer policy: GUAVAJAM_PUBLISHER_SSH_SIGNERS text, or GUAVAJAM_PUBLISHER_GPG_FINGERPRINTS and GUAVAJAM_PUBLISHER_GPG_PUBLIC_KEYS. Git, pinned Pandoc and the corresponding verifier are needed; online checks also require reachable public assets. Retention checking requires online mode.")
-    parser.add_argument('--ref', default=PUBLICATION_REF, help="Publication history ref to inspect.")
-    parser.add_argument('--base', default=os.environ.get('GUAVAJAM_BASE_SHA', ''), help="Exact previous accepted tip; may be supplied by GUAVAJAM_BASE_SHA.")
-    parser.add_argument('--offline', action='store_true', help="Verify source and signatures without public asset requests.")
-    parser.add_argument('--all', action='store_true', dest='all_history', help="Inspect the complete selected history.")
-    parser.add_argument('--require-retention', action='store_true', help="Require current verified Object Lock protection for every asset.")
-    return parser
+    return declaration_parser(prog, base_sha=os.environ.get("GUAVAJAM_BASE_SHA", ""))
 
 
 def main():

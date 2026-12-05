@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Plan/apply the public asset Worker and its certificate-managed Custom Domain."""
+from .contracts.cli import deploy_asset_gateway as argument_parser
 from .repository import repository_root
-import argparse
 import json
 import os
 import re
@@ -87,12 +87,6 @@ def deploy(root, *, apply=False):
     upload_worker(RESOURCES/'storage/worker.js',account,worker,token,bindings)
     cf_request(account,'domains',token,method='PUT',body=json.dumps({'hostname':hostname,'service':worker,'environment':'production','zone_id':zone}).encode())
     print('S3 asset gateway deployed: '+policy.origin)
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside a work repository with an approved asset origin. Planning reads no provider credentials. Applying needs external Cloudflare and delivery-read S3 configuration, a reviewed target service and applicable zone/account authority; use CLOUDFLARE_ENV and S3_ENV. Never give the gateway private release or deletion authority.")
-    parser.add_argument("--apply", action="store_true", help="Deploy; otherwise print a plan without API writes")
-    return parser
 
 
 def main():

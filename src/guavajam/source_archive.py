@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Preserve signed source Git objects and deduplicated assets; verify against external trust."""
+from .contracts.cli import source_archive as argument_parser
 from .repository import repository_root
 from pathlib import Path
 import argparse,hashlib,json,os,re,subprocess,sys,tempfile
@@ -134,17 +135,6 @@ def check(archive,revision,*,fingerprints=(),allowed_signers=None):
                 from .media_formats import inspect
                 with target.open('rb') as stream:inspect(stream,extension)
         return len(expected)
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Export from the source Git repository containing the exact signed commit; check can run outside that repository. Both require Git, pinned Pandoc, external signer trust and the exact expected revision. Export uses public managed dependencies when present and a new external directory. Check uses the saved bundle and objects, not the original service.")
-    parser.add_argument('operation', choices=['export', 'check'], help="Export a new archive or verify an existing archive against external trust.")
-    parser.add_argument('--revision', required=True, help="Exact signed publication commit.")
-    parser.add_argument('--directory', required=True, type=Path, help="New external archive directory for export, or existing archive directory for check.")
-    trust = parser.add_mutually_exclusive_group(required=True)
-    trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[], help="Externally trusted GPG fingerprint; repeat for multiple trusted signers.")
-    trust.add_argument('--ssh-allowed-signers', type=Path, help="External SSH allowed-signers policy file.")
-    return parser
 
 
 def main():

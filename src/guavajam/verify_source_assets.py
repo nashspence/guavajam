@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Verify every referenced asset, including media, on every source check."""
+from .contracts.cli import verify_source_assets as argument_parser
 from .repository import repository_root
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -69,11 +70,6 @@ def verify_source_assets(root, *, fetcher=fetch_asset, media_verifier=verify_ite
     if all_media:
         media_verifier(all_media,policy.origin)
     return len(remote_sizes)+len({url for item in all_media for key,url in item.items() if key in {'src','poster','captions'}})
-
-
-def argument_parser(prog=None):
-    import argparse
-    return argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside the work Git checkout with the referenced source and approved asset policy. Managed assets require reachable anonymous public delivery; this check does not upload or release private bytes.")
 
 
 def main():

@@ -1,0 +1,137 @@
+"""Reviewed evidence associations; never a replacement for normative declarations."""
+from guavajam.contracts.catalog import OBLIGATIONS
+from native_test_evidence import require_execution
+
+MATRIX_SCHEMA="guavajam.artifact-matrix-evidence.v1"
+
+CATALOG_BINDINGS = {
+    "catalog.size":("test_catalog_contracts.NativeCatalogTests.test_byte_limit_covers_both_input_and_canonical_representation",),
+    "catalog.message-bytes":("test_catalog_contracts.NativeCatalogTests.test_utf8_message_bound_is_measured_in_bytes_and_unencodable_text_is_rejected",),
+    "catalog.calendar":("test_catalog_contracts.NativeCatalogTests.test_calendar_assertion_is_separate_from_the_schema_format_annotation",),
+    "catalog.revision-uniqueness":("test_catalog_data.CatalogDataTests.test_duplicate_revisions_are_rejected_but_reused_trees_are_valid",),
+    "catalog.json-members":("test_catalog_contracts.NativeCatalogTests.test_decoder_rejects_duplicate_members_and_nonfinite_tokens_before_validation",),
+    "catalog.finite-json":("test_catalog_contracts.NativeCatalogTests.test_decoder_rejects_duplicate_members_and_nonfinite_tokens_before_validation",),
+    "catalog.encoding":("test_catalog_contracts.NativeCatalogTests.test_serializer_consumes_its_native_encoding_declaration_without_mutating_input",),
+    "catalog.accepted-prefix":("test_catalog_data.CatalogDataTests.test_retained_editions_are_an_immutable_ordered_prefix",),
+    "catalog.parsing-authority":(
+        "test_discovery.DiscoveryTests.test_unsigned_content_is_rejected_not_skipped_before_a_later_signed_change",
+        "test_discovery.DiscoveryTests.test_first_content_can_be_the_signed_root_commit"),
+}
+
+
+def catalog_observations(execution,*,version):
+    if CATALOG_BINDINGS.keys() != OBLIGATIONS.keys():
+        raise ValueError("catalog behavior evidence associations are missing or stale")
+    required = {name for tests in CATALOG_BINDINGS.values() for name in tests}
+    require_execution(execution,required=required,package="guavajam",version=version)
+    return {"qualification_scope":"catalog-behavior-observations",
+            "obligations":{identity:{"tests":list(tests),"status":"passed"} for identity,tests in sorted(CATALOG_BINDINGS.items())}}
+
+
+
+def verify_matrix(matrix,*,inventory,required_components,expected_sources,expected_tools,expected_observations):
+    """Check retained observations against independently selected artifacts and source."""
+    from guavajam.contracts.encoding import PROFILE,canonical,digest
+    if (type(matrix) is not dict or matrix.keys() != {"schema","encoding","qualification_scope","artifacts",
+            "artifact_set_sha256","tool_inputs","native_observations","executions"}
+            or matrix["schema"] != MATRIX_SCHEMA
+            or matrix["encoding"] != PROFILE or matrix["qualification_scope"] != "isolated-distributions"
+            or matrix["artifacts"] != inventory
+            or matrix["artifact_set_sha256"] != digest(canonical(inventory))
+            or matrix["native_observations"] != expected_observations):
+        raise ValueError("artifact evidence is not bound to the exact selected inventory")
+    if (not required_components or type(matrix["executions"]) is not dict
+            or matrix["executions"].keys() != set(required_components)
+            or expected_sources.keys() != set(required_components)
+            or type(matrix["tool_inputs"]) is not dict or not matrix["tool_inputs"] or matrix["tool_inputs"] != expected_tools):
+        raise ValueError("artifact matrix has missing or unowned required executions")
+    renderer="a-guavajam-native-contract-gfm-renderer"
+    if renderer in required_components:
+        observed=matrix["native_observations"]
+        if type(observed) is not dict or observed.keys()!={"guavajam"}:
+            raise ValueError("installed native observations are missing or unowned")
+        record=observed["guavajam"]
+        from .authentication import sha256
+        if (type(record) is not dict or record.keys()!={"sha256","observer","installed"}
+                or record["observer"]!=renderer or record["installed"]!=matrix["executions"][renderer]["installed"]):
+            raise ValueError("native observation came from another runtime matrix")
+        sha256(record["sha256"])
+    elif matrix["native_observations"]!={}:
+        raise ValueError("native observation has no executed owning environment")
+    for component,execution in matrix["executions"].items():
+        fields={"installed","sdist_content_parity","installed_smoke","test_execution"}
+        if component == "guavajam":
+            fields.add("catalog_observations")
+        if (type(execution) is not dict or execution.keys() != fields
+                or execution["sdist_content_parity"] != "passed" or execution["installed_smoke"] != "passed"):
+            raise ValueError("selected artifact checks were not executed successfully")
+        selected={name:item for name,item in inventory.items() if item["component"] in {"guavajam",component}
+                  and item["format"] == "wheel"}
+        own=[item for item in selected.values() if item["component"] == component]
+        core=[item for item in selected.values() if item["component"] == "guavajam"]
+        if len(own) != 1 or len(core) != 1 or sorted(execution["installed"]) != sorted(selected):
+            raise ValueError("runtime evidence selected a different installed artifact matrix")
+        observed=execution["test_execution"]
+        require_execution(observed,required=set(observed["tests"]),package=component,version=own[0]["version"])
+        if observed["source_inputs"] != expected_sources[component]:
+            raise ValueError("test source identity differs from independently selected evidence inputs")
+        if component == "guavajam" and execution["catalog_observations"] != catalog_observations(observed,version=own[0]["version"]):
+            raise ValueError("catalog observation bindings are stale or changed")
+    return matrix
+
+
+
+def read_bundle(directory):
+    """Read one complete retained evidence set; this alone grants no authority."""
+    from pathlib import Path
+    from guavajam.contracts.encoding import decode,digest,canonical
+    root=Path(directory).expanduser().absolute()
+    if root.resolve()!=root or not root.is_dir():
+        raise ValueError("retained evidence requires a canonical directory")
+    def read(name):
+        path=root/name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("retained evidence is not a regular owned file")
+        with path.open("rb") as stream:
+            raw=stream.read(16*1024*1024+1)
+        return decode(raw,maximum=16*1024*1024),raw
+    matrix,_=read("MATRIX.json")
+    if (type(matrix) is not dict or matrix.get("schema")!=MATRIX_SCHEMA
+            or matrix.get("encoding")!="guavajam.contract-json.v1"
+            or matrix.get("qualification_scope")!="isolated-distributions"
+            or type(matrix.get("native_observations")) is not dict):
+        raise ValueError("unsupported retained matrix evidence")
+    native=matrix["native_observations"]
+    expected={"MATRIX.json"}|({"CONTRACT.json"} if native else set())
+    if {path.name for path in root.iterdir()}!=expected:
+        raise ValueError("retained evidence set contains missing or unowned files")
+    contract=None
+    if native:
+        if native.keys()!={"guavajam"}:
+            raise ValueError("unsupported native observation owner")
+        if type(native["guavajam"]) is not dict:
+            raise ValueError("unsupported native observation")
+        contract,raw=read("CONTRACT.json")
+        if digest(raw)!=native["guavajam"].get("sha256"):
+            raise ValueError("retained contract differs from the installed native observation")
+    return matrix,contract
+
+
+def artifact_inventory(records):
+    """One file identity projection for installed and complete artifact inventories."""
+    result={}
+    for item in records:
+        if item.filename in result:
+            raise ValueError("duplicate prepared artifact filename")
+        result[item.filename]={"component":item.name,"version":item.version,
+                               "format":item.format,"sha256":item.sha256}
+    return dict(sorted(result.items()))
+
+
+def tool_inputs(root):
+    """Derive verifier inputs from tracked tools and build policy, never a candidate manifest."""
+    from .scope import tracked_paths
+    from native_test_evidence import hash_inputs
+    selected={name for name in tracked_paths(root) if name.startswith(("tools/","release/"))
+              or name in {"mise.toml","uv.lock","pyproject.toml"}}
+    return hash_inputs(root,selected)

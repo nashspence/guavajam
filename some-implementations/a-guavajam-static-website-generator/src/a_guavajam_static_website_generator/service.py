@@ -1,5 +1,5 @@
 """Environment-configured collection view service with independent publisher trust."""
-import argparse
+from .contracts.cli import service as argument_parser
 from contextlib import contextmanager
 import fcntl
 import json
@@ -52,9 +52,7 @@ def healthy(state, interval):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--once', action='store_true')
-    parser.add_argument('--health', action='store_true')
+    parser = argument_parser()
     args = parser.parse_args(argv)
     try:
         state = Path(os.environ.get('GUAVAJAM_STATE', '/state')).absolute()

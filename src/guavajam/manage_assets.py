@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Upload original images or conservatively collect abandoned asset objects."""
 from __future__ import annotations
+from .contracts.cli import manage_assets as argument_parser
 
 from .repository import repository_root
 from .publication_ref import PUBLICATION_BRANCH
-import argparse
 import fcntl
 import html
 import json
@@ -297,16 +297,6 @@ def require_action(repo):
             or os.environ.get("GITHUB_WORKFLOW_REF") != repo + "/.github/workflows/maintain-assets.yml@refs/heads/main"
             or os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"):
         raise AssetError("deletion requires a manual dispatch of the main-branch asset maintenance Action")
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside the work Git repository. Upload uses an approved source asset origin, readable input and scoped private storage credentials. Collection additionally requires complete history, a stable remote branch/PR inventory and independently retained roots/leases. Apply only through the trusted maintenance workflow with concurrent mutations paused.")
-    commands = parser.add_subparsers(dest="command", required=True)
-    push = commands.add_parser("upload", description="Verify and stage an original asset privately.")
-    push.add_argument("image", type=Path, help="Local original asset file.")
-    gc = commands.add_parser("gc", description="Conservatively identify and collect eligible abandoned assets.")
-    gc.add_argument("--apply", action="store_true", help="Collect verified eligible objects; otherwise report a plan.")
-    return parser
 
 
 def main():

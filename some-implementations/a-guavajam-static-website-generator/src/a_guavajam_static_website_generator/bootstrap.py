@@ -1,5 +1,5 @@
 """Initialize an optional static website index using GuavaJam repository primitives."""
-import argparse
+from .contracts.cli import bootstrap as argument_parser
 import json
 from pathlib import Path
 
@@ -47,15 +47,6 @@ def finish(repo, name, env, workflow):
 def bootstrap(settings, output, *, local=False):
     return create_repository(settings, output, local=local, initialize=make_index,
                              configure_remote=None, finish=finish)
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Supply a literal external env file with GUAVAJAM_REPO and GUAVAJAM_TOOL_REF (exact reviewed SHA), even for --local. Git needs a commit identity; output must be new. Remote initialization also needs gh authentication, repository creation, Actions and Pages configuration authority. The index starts without publisher trust.")
-    parser.add_argument('kind', choices=('index',), help="Initialize a new index repository.")
-    parser.add_argument('--env', type=Path, required=True, help="Explicit configuration environment file.")
-    parser.add_argument('--output', type=Path, help="Destination for the new local index repository.")
-    parser.add_argument('--local', action='store_true', help="Initialize locally, without GitHub operations.")
-    return parser
 
 
 def main(argv=None):
