@@ -80,13 +80,14 @@ def reader_metadata(*, facts, publication, source, revision, source_sha256, view
         used.add(identifier)
         return identifier
 
-    def group(name, identifier, content):
+    def group(name, identifier, content, *, fields=True):
         identifier = fresh(identifier)
         heading = fresh(identifier + '-heading')
+        if fields:
+            content = '<dl class="guavajam-metadata-fields">' + content + '</dl>'
         return ('<section class="guavajam-metadata-branch" id="' + escape(identifier, quote=True) +
                 '" aria-labelledby="' + heading + '"><h2 id="' + heading + '">' +
-                escape(name) + '</h2><dl class="guavajam-metadata-fields">' + content +
-                '</dl></section>')
+                escape(name) + '</h2>' + content + '</section>')
 
     manuscript = source == 'content/manuscript.md'
     introduction = _field('Title', facts['title'], heading=True)
@@ -96,9 +97,8 @@ def reader_metadata(*, facts, publication, source, revision, source_sha256, view
             introduction += _field('Author' if len(authors) == 1 else f'Author {number}', author['name'])
             if author.get('orcid'):
                 introduction += _field('ORCID', author['orcid'])
-        for key, label in [('language', 'Language'), ('schema_type', 'Type')]:
-            if facts.get(key):
-                introduction += _field(label, facts[key])
+        if facts.get('schema_type'):
+            introduction += _field('Type', facts['schema_type'])
     if facts.get('abstract'):
         introduction += _field('Abstract', facts['abstract'])
     if manuscript:
@@ -137,27 +137,36 @@ def reader_metadata(*, facts, publication, source, revision, source_sha256, view
     provenance += _links_field(links)
 
     rights = _field('Rights', publication.get('rights') or 'No rights statement declared')
-    locators = ([('Subject', item) for item in publication.get('subjects', ())] +
-                [('Tag', item) for item in publication.get('keywords', ())])
-    locator_body = '<ol class="guavajam-metadata-locators">'
-    for kind, item in locators:
-        name = item['subject'] if kind == 'Subject' else item
-        locator_body += ('<li><article class="guavajam-metadata-leaf"><p class="guavajam-metadata-kind">' +
-                         kind + '</p><p class="guavajam-metadata-value">' + escape(name) + '</p>')
-        if kind == 'Subject':
-            details = ''.join(_field(label, item[key]) for key, label in SUBJECT_FIELDS if item.get(key))
-            if details:
-                locator_body += '<dl class="guavajam-metadata-fields">' + details + '</dl>'
-        locator_body += '</article></li>'
-    locator_body += '</ol>'
-    if not locators:
-        locator_body += '<p>No subjects or tags declared.</p>'
+    locator_body = ''
+    for kind, items in [('Subjects', publication.get('subjects', ())),
+                        ('Tags', publication.get('keywords', ()))]:
+        if not items:
+            continue
+        heading = fresh('locator-' + kind.lower() + '-heading')
+        locator_body += ('<section class="guavajam-metadata-locator-group" aria-labelledby="' +
+                         heading + '"><h3 id="' + heading + '">' + kind + '</h3>'
+                         '<ul class="guavajam-metadata-locators" role="list">')
+        for item in items:
+            name = item['subject'] if kind == 'Subjects' else item
+            locator_body += ('<li class="guavajam-metadata-leaf">'
+                             '<p class="guavajam-metadata-value">' + escape(name) + '</p>')
+            if kind == 'Subjects':
+                details = ''.join(_field(label, item[key]) for key, label in SUBJECT_FIELDS if item.get(key))
+                if details:
+                    locator_body += '<dl class="guavajam-metadata-fields">' + details + '</dl>'
+            locator_body += '</li>'
+        locator_body += '</ul></section>'
+    if not locator_body:
+        locator_body = '<p>No subjects or tags declared.</p>'
 
     body = '<dl class="guavajam-metadata-fields">' + introduction + '</dl>'
-    context = group('Provenance', 'provenance', provenance) + group('Rights', 'rights', rights)
-    identifier = fresh('locators'); heading = fresh(identifier + '-heading')
-    context += ('<section class="guavajam-metadata-branch" id="' + identifier + '" aria-labelledby="' + heading +
-             '"><h2 id="' + heading + '">Locators</h2>' + locator_body + '</section>')
+    context = ''
+    if publication.get('language'):
+        context += group('Language', 'publication-language',
+                         '<p class="guavajam-metadata-value">' + escape(publication['language']) + '</p>',
+                         fields=False)
+    context += group('Provenance', 'provenance', provenance) + group('Rights', 'rights', rights)
+    context += group('Locators', 'locators', locator_body, fields=False)
     if not manuscript and fields:
         if not metadata_anchor:
             raise ValueError('declared document metadata requires its verified source anchor')

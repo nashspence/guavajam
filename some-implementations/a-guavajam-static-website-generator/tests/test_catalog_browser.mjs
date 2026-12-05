@@ -238,7 +238,7 @@ try {
       assert.deepEqual(await fs.readFile(await source.path()), await fs.readFile(path.join(root, edition, 'read/source.gfm')));
       assert.equal(await page.locator('.guavajam-reader-metadata h1').count(), 1);
       assert((await page.locator('main').textContent()).includes('CC-BY-4.0'));
-      for (const branch of ['Provenance', 'Rights', 'Locators']) {
+      for (const branch of ['Language', 'Provenance', 'Rights', 'Locators']) {
         assert.equal(await page.getByRole('heading', {name: branch, exact: true}).count(), 1);
       }
       const metadataURL = page.url();
