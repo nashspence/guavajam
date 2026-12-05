@@ -131,10 +131,12 @@ class DocumentationReferenceTests(unittest.TestCase):
         from guavajam.supporting_metadata import document_frontmatter
         path = self.root / 'content/supporting/guide-compose.md'
         path.parent.mkdir(parents=True)
-        body = ''.join(reference.block('cell-' + str(i), '```bash\n' + cell + '\n```')
+        body = ''.join(reference.block('cell-' + str(i), '```sh\n' + cell + '\n```')
                        for i, cell in enumerate(reference.first_work_cells()))
         source = document_frontmatter('Synthetic cells') + body.rstrip() + '\n'
         path.write_text(source)
+        reference.check_first_work(self.root)
+        path.write_text((source + reference.block('observation', '> ```text\n> Unrelated quoted output.\n> ```')).rstrip() + '\n')
         reference.check_first_work(self.root)
         path.write_text(source.replace('umask 077', 'umask 022', 1))
         with self.assertRaisesRegex(ValueError, 'command cells differ'):

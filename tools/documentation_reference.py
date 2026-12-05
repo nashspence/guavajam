@@ -419,14 +419,27 @@ def first_work_cells():
     return [part.split('\n', 1)[1].rstrip('\n') for part in source.split('# cell ')[1:]]
 
 
+def unquoted_code_blocks(node):
+    """Select command blocks while treating quoted output as observations."""
+    if isinstance(node, dict):
+        if node.get('t') == 'BlockQuote':
+            return
+        if node.get('t') == 'CodeBlock':
+            yield node
+        else:
+            yield from unquoted_code_blocks(node.get('c', []))
+    elif isinstance(node, list):
+        for child in node:
+            yield from unquoted_code_blocks(child)
+
+
 def check_first_work(root):
     # Treat the work as data. Only the trusted software-side fixture is executed.
     path = root / 'content/supporting/guide-compose.md'
     if not path.exists():
         return
     ast, *_ = load_gfm_record(path, root=root)
-    cells = [node['c'][1].rstrip('\n') for node in walk(ast['blocks'])
-             if node['t'] == 'CodeBlock' and node['c'][0][1] == ['bash']]
+    cells = [node['c'][1].rstrip('\n') for node in unquoted_code_blocks(ast['blocks'])]
     if cells != first_work_cells():
         raise ValueError('first-work command cells differ from the native exercised fixture')
 

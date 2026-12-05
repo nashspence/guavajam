@@ -55,9 +55,10 @@ def save(path, value):
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + '\n')
 
 
-def session(cells, directory, *, cwd, env=None, inputs=None, state_names=(), expected_status=None):
-    """One POSIX sh process; retain streams and statuses, including failures."""
+def prepare_session(cells, directory, *, inputs=None, state_names=(), expected_status=None, execution_directory=None):
+    """Write the shared recorder for either a local or isolated execution path."""
     directory.mkdir(parents=True)
+    execution_directory = Path(execution_directory) if execution_directory is not None else directory
     inputs = inputs or {}
     expected_status = expected_status or {}
     if any(type(code) is not int or not 0 <= code <= 255 for code in expected_status.values()):
@@ -78,12 +79,13 @@ def session(cells, directory, *, cwd, env=None, inputs=None, state_names=(), exp
         stem = directory / f'{number:02d}-{name}'
         stem.with_suffix('.sh').write_text(source + '\n')
         stem.with_suffix('.stdin').write_text(inputs.get(name, ''))
-        invocation = (f'. {shlex.quote(str(stem.with_suffix(".sh")))} '
-                      f'< {shlex.quote(str(stem.with_suffix(".stdin")))} '
-                      f'> {shlex.quote(str(stem.with_suffix(".stdout")))} '
-                      f'2> {shlex.quote(str(stem.with_suffix(".stderr")))}')
+        target = execution_directory / stem.name
+        invocation = (f'. {shlex.quote(str(target.with_suffix(".sh")))} '
+                      f'< {shlex.quote(str(target.with_suffix(".stdin")))} '
+                      f'> {shlex.quote(str(target.with_suffix(".stdout")))} '
+                      f'2> {shlex.quote(str(target.with_suffix(".stderr")))}')
         expected = expected_status.get(name, 0)
-        script.append(f'workflow_active={shlex.quote(str(stem))}')
+        script.append(f'workflow_active={shlex.quote(str(target))}')
         if expected:
             # A failing cell runs in an isolated subshell with errexit enabled.
             # Its filesystem effects remain; its shell state is not retained.
@@ -97,14 +99,28 @@ def session(cells, directory, *, cwd, env=None, inputs=None, state_names=(), exp
                        f'test "$workflow_status" -eq {expected}'])
     if state_names:
         script.append("printf '%s\\0' " + ' '.join('"${' + name + '-}"' for name in state_names)
-                      + ' > ' + shlex.quote(str(directory / 'state.bin')))
+                      + ' > ' + shlex.quote(str(execution_directory / 'state.bin')))
     driver = directory / 'session.sh'
     driver.write_text('\n'.join(script) + '\n')
+    return driver
+
+
+def session(cells, directory, *, cwd, env=None, inputs=None, state_names=(), expected_status=None):
+    """Run one prepared POSIX shell, preserving state and complete cell receipts."""
+    driver = prepare_session(cells, directory, inputs=inputs, state_names=state_names,
+                             expected_status=expected_status)
     process_env = dict(os.environ if env is None else env)
     for startup in ('ENV', 'BASH_ENV'):
         process_env.pop(startup, None)
     result = subprocess.run([posix_shell(), str(driver)], cwd=cwd, env=process_env,
                             text=True, capture_output=True)
+    return read_session(cells, directory, result.returncode, stdout=result.stdout,
+                        stderr=result.stderr, state_names=state_names, expected_status=expected_status)
+
+
+def read_session(cells, directory, exit_code, *, stdout='', stderr='', state_names=(), expected_status=None):
+    """Check the same complete receipt contract after local or container execution."""
+    expected_status = expected_status or {}
     rows = []
     for number, (name, source) in enumerate(cells, 1):
         stem = directory / f'{number:02d}-{name}'
@@ -120,6 +136,6 @@ def session(cells, directory, *, cwd, env=None, inputs=None, state_names=(), exp
     complete = all(row['exit_code'] == row['expected_exit_code']
                    and row['stdout'] is not None and row['stderr'] is not None for row in rows)
     complete = complete and (not state_names or state_path.exists())
-    return {'steps': rows, 'exit_code': result.returncode or (0 if complete else 1), 'stdout': result.stdout,
-            'stderr': result.stderr, 'state': state,
+    return {'steps': rows, 'exit_code': exit_code or (0 if complete else 1), 'stdout': stdout,
+            'stderr': stderr, 'state': state,
             'recorded_at': datetime.now(timezone.utc).isoformat()}

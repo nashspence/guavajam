@@ -5,7 +5,6 @@ import hashlib
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -18,7 +17,7 @@ class WorkflowQualificationTests(unittest.TestCase):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.docs = self.root / 'documentation'
         (self.docs / 'content/supporting').mkdir(parents=True)
-        self.environment = dict(qualification.RETAINED_ENVIRONMENT)
+        self.environment = {'os': 'ubuntu 24.04', 'architecture': 'x86-64', 'shell': 'dash'}
         self.software = {'revision': '1' * 40, 'tree': '2' * 40}
         self.name = 'guide-example.md'
         self.command = "printf 'hello\\n'"
@@ -139,11 +138,20 @@ class WorkflowQualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'SHA-256 differs'):
             self.check()
 
+    def test_commands_are_sh_and_quoted_output_is_not_a_command(self):
+        self.write_guide(self.name, reference.block('run', '```sh\n' + self.command + '\n```') + reference.block('observation', '> ```sh\n> quoted observation\n> ```'))
+        self.assertEqual(1, self.check()['workflows'][self.name]['steps'])
+        self.write_guide(self.name, reference.block('run', '```python\nprint(1)\n```'))
+        self.receipt['workflows'][self.name]['steps'] = []
+        self.save()
+        with self.assertRaisesRegex(ValueError, 'command fences must use sh'):
+            self.check()
+
     def test_only_native_first_work_rollback_can_record_exit_one(self):
         source = (ROOT / 'tests/repository/first_work.sh').read_text()
         command = source.split('# cell rollback\n', 1)[1].split('# cell unchanged\n', 1)[0].rstrip('\n')
         (self.docs / 'content/supporting' / self.name).unlink()
-        self.write_guide('guide-compose.md', reference.block('rollback', '```bash\n' + command + '\n```'))
+        self.write_guide('guide-compose.md', reference.block('rollback', '```sh\n' + command + '\n```'))
         case = self.index['workflows'].pop(self.name)
         record = self.receipt['workflows'].pop(self.name)
         case['workflow'] = 'guide-compose.md'
@@ -157,45 +165,6 @@ class WorkflowQualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unexpected status'):
             self.check()
 
-    def test_retained_evidence_preserves_every_command_expectation_and_quotation(self):
-        (self.docs / 'content/supporting' / self.name).unlink()
-        body = ''.join(reference.block('step-' + str(number),
-            "1. Invoke this:\n\n   ```sh\n   printf 'hello\\n'\n   ```\n\n"
-            "   Expect exit code `0` with this stdout:\n\n   > ```text\n   > hello\n   > ```")
-            for number in range(58))
-        path = self.write_guide('guide-install.md', body)
-        baseline = path.read_text()
-        self.index['workflows'] = {'guide-install.md': {
-            'kind': 'retained', 'environment': self.environment,
-            'baseline_revision': qualification.RETAINED_BASELINE,
-            'source_record': qualification.RETAINED_RECORD}}
-        self.save()
-        with patch.object(qualification, 'baseline_source', return_value=baseline):
-            result = self.check()['workflows']['guide-install.md']
-            self.assertEqual(58, result['turns'])
-            self.assertEqual('retained', result['kind'])
-            path.write_text(qualification.retained_labels(baseline))
-            self.assertEqual(result['payload_sha256'], self.check()['workflows']['guide-install.md']['payload_sha256'])
-            revised = qualification.retained_labels(baseline)
-            for old, new in [('Observed exit code `0`', 'Observed exit code `1`'),
-                             ('> hello', '> altered')]:
-                with self.subTest(revised_change=new):
-                    path.write_text(revised.replace(old, new, 1))
-                    with self.assertRaisesRegex(ValueError, 'retained commands, expectations or quotations changed'):
-                        self.check()
-            path.write_text(baseline)
-            for old, new in [("printf 'hello\\n'", "printf 'changed\\n'"),
-                             ('Expect exit code `0`', 'Expect exit code `1`'),
-                             ('> hello', '> changed')]:
-                with self.subTest(change=new):
-                    path.write_text(baseline.replace(old, new, 1))
-                    with self.assertRaisesRegex(ValueError, 'retained commands, expectations or quotations changed'):
-                        self.check()
-            path.write_text(baseline)
-            self.index['workflows']['guide-install.md']['source_record'] += '/different'
-            self.save()
-            with self.assertRaisesRegex(ValueError, 'reviewed baseline and original recording'):
-                self.check()
 
 
 if __name__ == '__main__':

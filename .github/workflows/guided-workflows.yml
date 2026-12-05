@@ -79,3 +79,30 @@ jobs:
           path: ${{ runner.temp }}/workflow-evidence
           if-no-files-found: error
           retention-days: 30
+
+  installation:
+    name: Record installation and resumption
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Record a minimal Ubuntu installation and fresh session
+        run: python3 tests/repository/workflow_installation.py --output "$RUNNER_TEMP/installation-record"
+      - name: Retain exact commands, streams, starting conditions and transitions
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: installation-workflow-evidence
+          path: |
+            ${{ runner.temp }}/installation-record/**/*.json
+            ${{ runner.temp }}/installation-record/**/*.sh
+            ${{ runner.temp }}/installation-record/**/*.stdin
+            ${{ runner.temp }}/installation-record/**/*.stdout
+            ${{ runner.temp }}/installation-record/**/*.stderr
+            ${{ runner.temp }}/installation-record/**/*.status
+            ${{ runner.temp }}/installation-record/**/*.tsv
+          if-no-files-found: error
+          retention-days: 30
