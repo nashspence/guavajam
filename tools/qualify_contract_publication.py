@@ -1,7 +1,6 @@
 """Qualify a selected native contract in a disposable signed publication using prepared wheels."""
 from pathlib import Path
 import argparse
-import os
 import subprocess
 import sys
 import tempfile
@@ -16,6 +15,7 @@ def parser():
     value.add_argument("--evidence",type=Path,required=True)
     value.add_argument("--output",type=Path,required=True)
     value.add_argument("--trust-output",type=Path,required=True,help="New independent directory retaining only fixture public signer policies")
+    value.add_argument("--reader-output",type=Path,required=True,help="New independent ordinary-reader qualification output")
     value.add_argument("--installed",action="store_true",help=argparse.SUPPRESS)
     return value
 
@@ -132,27 +132,30 @@ def main(argv=None):
     if args.installed:
         installed(args)
         return
-    from release_contract.artifacts import discover_artifact_directory
-    from workspace import CONTRACT_RENDERER_NAME
-    records,_ = discover_artifact_directory(args.artifacts)
-    selected = [args.artifacts/item.filename for item in records
-                if item.format=="wheel" and item.name in {"guavajam",CONTRACT_RENDERER_NAME}]
-    if len(selected) != 2:
-        raise ValueError("qualification requires exactly the prepared core and renderer wheels")
-    environment = {key:value for key,value in os.environ.items()
-                   if key not in {"PYTHONPATH","PYTHONHOME","VIRTUAL_ENV","UV_PROJECT_ENVIRONMENT"}
-                   and not key.startswith(("AWS_","S3_","GUAVAJAM_PUBLISHER_"))}
-    environment["UV_NO_PROGRESS"] = "1"
-    with tempfile.TemporaryDirectory(prefix="guavajam-contract-publication-") as directory:
-        virtual = Path(directory)/"environment"
-        subprocess.run(["uv","venv","--python",sys.executable,str(virtual)],env=environment,check=True)
-        python = virtual/"bin/python"
-        subprocess.run(["uv","pip","install","--python",str(python),*map(str,selected)],env=environment,check=True)
+    from release_contract.qualification import installed_environment
+    from release_contract.authentication import regular
+    from guavajam.contracts.encoding import digest
+    from documentation_reference import source_identity
+    from workspace import CONTRACT_RENDERER_NAME,GENERATOR_NAME
+    before=source_identity(ROOT)
+    if before["revision"]!=args.software_revision:
+        raise ValueError("qualification requires the exact clean software revision")
+    with installed_environment(args.artifacts,{"guavajam",CONTRACT_RENDERER_NAME}) as (python,environment):
         subprocess.run([str(python),"-I",str(Path(__file__).resolve()),
             "--software-revision",args.software_revision,"--artifacts",str(args.artifacts.resolve()),
             "--evidence",str(args.evidence.resolve()),"--output",str(args.output.absolute()),
-            "--trust-output",str(args.trust_output.absolute()),"--installed"],
-            env=environment,check=True)
+            "--trust-output",str(args.trust_output.absolute()),"--reader-output",str(args.reader_output.absolute()),
+            "--installed"],env=environment,check=True)
+    # The trusted fresh invocation observes these bytes independently; candidate
+    # QUALIFICATION.json does not select the authenticated record identity.
+    selected=digest(regular(args.output/"RECORD.json",16*1024*1024)[1])
+    with installed_environment(args.artifacts,{"guavajam",GENERATOR_NAME}) as (python,environment):
+        subprocess.run([str(python),"-I",str(ROOT/"tools/qualify_contract_reader.py"),
+            "--publication",str(args.output.absolute()),"--artifacts",str(args.artifacts.resolve()),
+            "--trust",str(args.trust_output.absolute()),"--record-sha256",selected,
+            "--output",str(args.reader_output.absolute())],env=environment,check=True)
+    if source_identity(ROOT)!=before:
+        raise ValueError("software source changed during the installed reader qualification")
 
 
 if __name__ == "__main__":
