@@ -83,10 +83,10 @@ def check_exercise(name, case, ast, anchors, index_path, software):
     conditions = environment(recorded.get('environment', receipt.get('environment')), name)
     if conditions != case['environment']:
         raise ValueError('exercise conditions differ from declared compatibility: ' + name)
-    steps = recorded.get('steps')
-    if not isinstance(steps, list) or any(not isinstance(step, dict) for step in steps):
-        raise ValueError('exercise receipt requires recorded command steps: ' + name)
     cells = command_cells(ast, anchors)
+    steps = recorded.get('steps')
+    if not isinstance(steps, list) or not steps or any(not isinstance(step, dict) for step in steps):
+        raise ValueError('exercise receipt requires recorded command steps: ' + name)
     if [{'anchor': step.get('anchor'), 'command': step.get('command')} for step in steps] != cells:
         raise ValueError('workflow command cells differ from recorded steps: ' + name)
     for step in steps:
