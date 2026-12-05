@@ -1,0 +1,108 @@
+{
+  "kind": "reference-only source audit; not production configuration or test evidence",
+  "inspected_commit": "e491e4d31f0cdf52a601c56da3bf71894ee4f4c9",
+  "method": "Read repository files and historical GitHub commit patches. No runtime execution, screenshots, deployment inspection or test runs.",
+  "findings": [
+    {
+      "path": "some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/preview.py",
+      "blob": "09d19f79fa7855011f95c347de8ca08502bd8578",
+      "lines": [
+        27,
+        52
+      ],
+      "observation": "build_preview resolves one exact commit, qualifies assets, calls render(..., preview=True) directly, records private inventory and atomically installs output."
+    },
+    {
+      "path": "some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/site.py",
+      "lines": [
+        108,
+        166
+      ],
+      "observation": "_build verifies editions, renders their readers, adds publication_navigation, work indexes and directories, and writes the site manifest."
+    },
+    {
+      "path": "some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/work_search.py",
+      "blob": "a04283821ac80d425614cfa90929f55cbc47af82",
+      "lines": [
+        27,
+        154
+      ],
+      "observation": "Site-only transformation adds catalog CSS, breadcrumbs, enriched metadata, separate Contents and document menus, passage citation controls and the site footer. It removes standalone navigation and inline TOC."
+    },
+    {
+      "path": "some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/directory_pages.py",
+      "blob": "b5d7b0972b04d32f6025aa35aab52a6740f0b48b",
+      "lines": [
+        160,
+        338
+      ],
+      "observation": "Shared production directory writers own work, document, contents and search page presentation."
+    },
+    {
+      "path": "some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/styles/preview.css",
+      "lines": [
+        1,
+        42
+      ],
+      "observation": "2px full-document green rail, visually hidden announcement, light/dark and print behavior. This is not a replacement reading stylesheet."
+    },
+    {
+      "path": "some-implementations/a-guavajam-static-website-generator/tests/test_preview.py",
+      "blob": "ee133a509ba07dbee229720ae50c8b50e270487e",
+      "lines": [
+        18,
+        58
+      ],
+      "observation": "Current functional tests explicitly require no CATALOG.json and exactly the three standalone HTML routes in the fixture; retain real publication isolation, committed bytes and private inventory rather than the incidental route limitation."
+    },
+    {
+      "path": "some-implementations/a-guavajam-static-website-generator/tests/test_preview_browser.mjs",
+      "blob": "fc3cefcd800436fef6914b18da5746b520ae633e",
+      "lines": [
+        42,
+        69
+      ],
+      "observation": "Existing browser coverage checks authentication, accessible unsigned marker, 2px full-height rail, color, overflow and print suppression; no new visual test infrastructure is requested."
+    },
+    {
+      "path": "src/guavajam/resources/storage/preview.mjs",
+      "blob": "1733e63f9cac1c67159c7c87167c5be34ca6dc7a",
+      "lines": [
+        28,
+        86
+      ],
+      "observation": "Private server rewrites managed asset routes and protects responses with session authorization and no-store; new generated routes must remain private and inventoried."
+    }
+  ],
+  "history": [
+    {
+      "commit": "d381d178ecae84a681b220d33719f4181294cfa4",
+      "pr": 66,
+      "observation": "Complete hypothetical site assembled via build_site with provisional catalog overlay."
+    },
+    {
+      "commit": "88518c65a066451d1c155b4f56d5f2dc7988978b",
+      "observation": "Remove repeated provisional/fixed banners in favor of slim accessible rails."
+    },
+    {
+      "commit": "e586a957be",
+      "pr": 74,
+      "observation": "Single-work refactor replaces build_site call with render(..., preview=True) and removes whole-site parity tests; this is the architectural regression, not the single-work model itself.",
+      "removed_tests": [
+        "test_whole_site_unsigned_includes_current_edition_and_proposed_revision",
+        "test_first_edition_is_in_full_site_not_a_separate_preview_page",
+        "test_signed_candidate_is_exact_unmodified_production_site_bytes"
+      ]
+    },
+    {
+      "commit": "5b6e399ede8e5fc59ac6edd4f1053001f67196a7",
+      "pr": 72,
+      "observation": "Merged restrained full-document right-edge rails after single-work refactor."
+    },
+    {
+      "commit": "a0fa67bb54",
+      "observation": "Further site-only navigation, search and footer improvements widen difference."
+    }
+  ],
+  "disposition": "Branch-only receipt for integration agent. Do not merge this reference file or treat it as a required runtime artifact."
+}
