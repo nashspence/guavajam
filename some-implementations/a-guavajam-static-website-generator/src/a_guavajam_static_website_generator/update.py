@@ -5,8 +5,8 @@ remote branch is changed. Only an operator-selected local fetch ref is updated.
 Serve OUTPUT/current; never serve the private cache or generation parent.
 """
 from __future__ import annotations
+from .contracts.cli import update as argument_parser
 
-import argparse
 from contextlib import contextmanager
 import hashlib
 import json
@@ -23,7 +23,7 @@ import uuid
 from guavajam.catalog import CatalogError, encoded, read_catalog
 from guavajam.publication_protocol import first_parent_contains, discover, resolve, run
 from .site import build_site
-from .icons import normalize_site_origin
+from .contracts.origin import normalize_site_origin
 from .search_index import runtime_identity
 
 MARKER = 'guavajam.periodic-root.v1\n'
@@ -256,21 +256,6 @@ def update(repo, output=Path('.build/site'), *, ref=PUBLICATION_REF, remote='ori
         atomic(last, encoded(last_record))
         return {'status': 'updated', 'changed': True, 'source_tip': tip,
                 'site': str(root / 'current'), 'publications': len(evidence['publications'])}
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use a complete local source repository with a configured remote/ref unless --no-fetch selects an independently refreshed local history. Supply Git, pinned Pandoc, independent publisher trust and reachable public dependencies. If no explicit trust flags, use TRUSTED_GPG_FINGERPRINT or SSH_ALLOWED_SIGNERS (default external file ~/.config/guavajam/allowed_signers). The output is a managed root; serve only current, not private caches.")
-    parser.add_argument('--repo', type=Path, required=True, help="Path to the source Git repository.")
-    parser.add_argument('--output', type=Path, default=Path('.build/site'), help="Managed root for cached and currently selected site generations.")
-    parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
-    parser.add_argument('--ref', default=PUBLICATION_REF, help="Publication history ref to update.")
-    parser.add_argument('--remote', default='origin', help="Remote supplying the selected ref.")
-    parser.add_argument('--no-fetch', action='store_true', help='read the selected local branch, e.g. an independently refreshed mirror')
-    parser.add_argument('--rebuild', action='store_true', help='requalify views without using the private render cache')
-    trust = parser.add_mutually_exclusive_group()
-    trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[], help="Externally trusted GPG fingerprint; repeat for multiple trusted signers.")
-    trust.add_argument('--ssh-allowed-signers', type=Path, help="External SSH allowed-signers policy file.")
-    return parser
 
 
 def main(argv=None):

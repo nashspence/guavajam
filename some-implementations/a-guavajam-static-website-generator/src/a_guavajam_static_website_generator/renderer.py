@@ -5,7 +5,7 @@ release identity is required. Callers explicitly supply an independently
 trusted revision/signature policy, or request an unmistakable draft preview.
 """
 from __future__ import annotations
-import argparse
+from .contracts.cli import renderer as argument_parser, COMMANDS
 import base64
 import hashlib
 from html import escape
@@ -18,7 +18,8 @@ from urllib.parse import unquote, urlsplit
 
 from guavajam.media import asset, declarations, MediaError, SLUG
 from guavajam.source_ast import walk
-from .icons import finish_html, link_mime, normalize_site_origin
+from .icons import finish_html, link_mime
+from .contracts.origin import normalize_site_origin
 
 READER = 'gfm+raw_html+tex_math_dollars+yaml_metadata_block'
 REV = re.compile(r'[0-9a-f]{40}\Z')
@@ -429,23 +430,6 @@ def render(repo: Path, sha: str, output: Path, *, fingerprints=(), allowed_signe
                 output.rmdir()
             stage.rename(output)
     return count
-
-
-COMMANDS = {'init': 'bootstrap', 'preview-docker': 'preview_docker', 'index': 'index',
-            'preview': 'preview', 'update': 'update', 'site': 'site', 'render': 'renderer'}
-
-
-def argument_parser(prog=None):
-    p=argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use a complete source Git repository with the exact full commit and the pinned Pandoc toolchain. Supply external SSH or GPG trust for verified rendering; unsigned preview is explicitly provisional. The output directory must be new. Verified rendering checks source and signatures without verifying public asset delivery; readers need access to referenced assets. Use site for a work history and index for a collection.")
-    p.add_argument('--repo',required=True, type=Path, help="Path to the source Git repository.")
-    p.add_argument('--revision',required=True, help="Full exact commit to render.")
-    p.add_argument('--output',required=True,type=Path, help="New destination for the edition view.")
-    p.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
-    trust=p.add_mutually_exclusive_group(required=True)
-    trust.add_argument('--trusted-gpg-fingerprint',action='append',default=[], help="Externally trusted GPG fingerprint; repeat for multiple trusted signers.")
-    trust.add_argument('--ssh-allowed-signers',type=Path, help="External SSH allowed-signers policy file.")
-    trust.add_argument('--unsigned-preview',action='store_true', help="Render explicitly unverified draft source, never public publication.")
-    return p
 
 
 def main(argv=None):

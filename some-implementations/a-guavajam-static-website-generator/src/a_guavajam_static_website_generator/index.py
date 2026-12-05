@@ -1,7 +1,7 @@
 """Optional collection view: a public repository directory plus independent trust."""
 from __future__ import annotations
+from .contracts.cli import index as argument_parser
 
-import argparse
 from contextlib import contextmanager
 import json
 import os
@@ -193,7 +193,7 @@ def update_index(index, trust_file, output, *, site_origin=None):
     Baselines survive removal from the public directory, so adding a repository
     again cannot erase its previously observed publication history.
     """
-    from .icons import normalize_site_origin
+    from .contracts.origin import normalize_site_origin
     site_origin = normalize_site_origin(site_origin)
     urls = read_index(index)
     policies = read_trust(trust_file)
@@ -273,7 +273,7 @@ def build_pages(index, trust_file, output, previous_state, state_output, *, site
     No publisher code, Makefile, hooks, source program or working tree is run.
     The output directory must be new and the checkpoint must be outside it.
     """
-    from .icons import normalize_site_origin
+    from .contracts.origin import normalize_site_origin
     site_origin = normalize_site_origin(site_origin)
     urls = read_index(index)
     policies = read_trust(trust_file)
@@ -331,19 +331,6 @@ def build_pages(index, trust_file, output, previous_state, state_output, *, site
         destination.parent.mkdir(parents=True, exist_ok=True)
         staging.rename(destination)
     return {'repositories': len(urls), 'output': str(destination), 'checkpoint': str(state_file)}
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use Git, pinned Pandoc, a public HTTPS index URL or local YAML file listing repositories, and an independently supplied trust YAML with external keys. Verify every selected public dependency. The managed output retains state; Pages mode requires both previous-state and state-output, and those arguments are invalid outside Pages mode.")
-    from .icons import normalize_site_origin
-    parser.add_argument('--index', required=True, help="Public index URL or local YAML index.")
-    parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
-    parser.add_argument('--trust', required=True, type=Path, help="External per-repository trust policy file.")
-    parser.add_argument('--output', required=True, type=Path, help="Destination for the verified collection view.")
-    parser.add_argument('--pages', action='store_true', help='Build a static GitHub Pages artifact')
-    parser.add_argument('--previous-state', type=Path, help="Previously retained Pages checkpoint.")
-    parser.add_argument('--state-output', type=Path, help="Destination for the verified next Pages checkpoint.")
-    return parser
 
 
 def main(argv=None):

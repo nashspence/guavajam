@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Dispatch trusted asset maintenance, or retire an exact branch tip in Actions."""
+from .contracts.cli import asset_workflow as argument_parser
 from .repository import repository_root
 from .publication_ref import PUBLICATION_REF, PUBLICATION_BRANCH
-import argparse
 import json
 import os
 import re
@@ -91,12 +91,6 @@ def retire(root, repo, branch, expected, token):
         "https://github.com/" + repo + ".git", ":" + ref,
         env={**os.environ, "GH_TOKEN": token})
     summary({"branch": branch, "expected_head": expected, "retirement": "deleted"})
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside the work Git repository with an authenticated gh CLI and the trusted administrative workflow. request-gc uses APPLY; request-retire needs BRANCH and HEAD_SHA. The retire operation itself is restricted to trusted Actions context with RETIRE_BRANCH, RETIRE_HEAD_SHA and GUAVAJAM_ASSET_RETIRE_TOKEN. Pause concurrent changes before destructive work.")
-    parser.add_argument("command", choices=["request-gc", "request-retire", "retire"], help="Request maintenance or retire an exact reviewed branch in Actions.")
-    return parser
 
 
 def main():

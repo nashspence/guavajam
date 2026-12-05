@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Plan or install the branch-deletion-only ruleset for a dedicated maintenance App."""
+from .contracts.cli import configure_asset_maintenance as argument_parser
 from .repository import repository_root
 from .publication_ref import PUBLICATION_REF
-import argparse
 import json
 import os
 import subprocess
@@ -70,12 +70,6 @@ def configure(repo, slug, *, apply=False):
         if any(created.get(k) != v for k, v in expected.items()):
             raise AssetError("created maintenance ruleset differs from the approved plan")
     print("Branch retirement protection is active; independent administrative and publication protection was not modified.")
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside a GitHub work repository with authenticated gh administrative permissions and ASSET_APP set to the dedicated maintenance App slug. Independent active no-bypass protections and disabled automatic branch deletion are prerequisites; planning does not bypass those checks.")
-    parser.add_argument("--apply", action="store_true", help="Apply the reviewed maintenance policy; otherwise only plan.")
-    return parser
 
 
 def main():

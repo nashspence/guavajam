@@ -3,7 +3,7 @@
 Source and storage are read-only. Candidate programs, hooks and build files never run.
 The operator owns the checkout, selection, TLS ingress and a mode-0600 session key.
 """
-import argparse
+from .contracts.cli import preview_service as argument_parser
 import json
 import os
 from pathlib import Path
@@ -105,7 +105,7 @@ class Preview:
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__); parser.add_argument('--health', action='store_true')
+    parser = argument_parser()
     args = parser.parse_args(argv)
     try:
         state = Path(os.environ.get('GUAVAJAM_STATE', '/state')).absolute()

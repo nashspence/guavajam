@@ -3,7 +3,7 @@
 An unsigned preview is always labelled as such, even when the selected commit
 also happens to be signed. Private assets stay behind the isolated session server.
 """
-import argparse
+from .contracts.cli import preview as argument_parser
 import hashlib
 import json
 import os
@@ -25,7 +25,7 @@ from .renderer import render
 
 
 def build_preview(repo, ref, output, *, store=None, require_retention=False, site_origin=None):
-    from .icons import normalize_site_origin
+    from .contracts.origin import normalize_site_origin
     site_origin = normalize_site_origin(site_origin)
     repo = Path(repo).resolve(strict=True)
     revision = resolve(repo, ref)
@@ -101,20 +101,6 @@ def serve(output, manifest, values, *, port=0):
         if process.poll() is None:
             process.terminate()
             process.wait()
-
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use a complete local source repository, exact commit or explicit local ref, pinned Pandoc and a new output directory. Private managed assets need scoped read-only S3 configuration; serving them needs the isolated session server. Preview is not accepted publication.")
-    from .icons import normalize_site_origin
-    parser.add_argument('--repo', type=Path, required=True, help="Path to the source Git repository.")
-    parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
-    parser.add_argument('--ref', required=True, help='full commit or explicit local branch ref')
-    parser.add_argument('--output', type=Path, required=True, help="New destination for the explicitly unsigned preview.")
-    parser.add_argument('--serve', action='store_true', help="Serve the preview in an isolated local session.")
-    parser.add_argument('--port', type=int, default=0, help="Local preview port; zero chooses a free port.")
-    parser.add_argument('--require-retention', action='store_true', help="Require current verified Object Lock protection for every asset.")
-    return parser
 
 
 def main(argv=None):

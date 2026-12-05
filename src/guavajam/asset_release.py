@@ -6,8 +6,8 @@ operator, never a PR job or the optional view. Missing records deny delivery.
 Multiple object writes are intentionally not a distributed transaction: retry
 reconciles exact records and public delivery without signing another edition.
 """
+from .contracts.cli import asset_release as argument_parser
 from pathlib import Path
-import argparse
 import json
 import re
 import sys
@@ -159,22 +159,6 @@ def release_stores(repo, release_env, *, apply=False):
             or left.access_key == right.access_key):
         raise AssetError('release requires a distinct credential for the same configured storage')
     return store, release_store
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description='Plan or authorize public delivery of the exact reviewed edition.', epilog="Use a complete source Git repository, an independently trusted signed accepted edition and the exact reviewed remote publication tip. Provide private read configuration and the distinct owner-only release configuration; both must identify the intended private store and released mappings. Plan first. Applying authorizes irreversible disclosure, not a reversible preview.")
-    parser.add_argument('--repo', type=Path, default=Path('.'), help="Path to the source Git repository.")
-    parser.add_argument('--revision', required=True, help='exact signed publication commit')
-    parser.add_argument('--expected-tip', required=True, help='exact reviewed remote publication tip')
-    parser.add_argument('--remote', default='origin', help="Remote whose publication tip is independently checked.")
-    parser.add_argument('--release-env', type=Path, required=True,
-                        help='owner-only S3 configuration for the separate release-prefix authority')
-    parser.add_argument('--apply', action='store_true', help='authorize public disclosure; default verifies without writes')
-    parser.add_argument('--require-retention', action='store_true', help="Require current verified Object Lock protection for every asset.")
-    trust = parser.add_mutually_exclusive_group(required=True)
-    trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[], help="Externally trusted GPG fingerprint; repeat for multiple trusted signers.")
-    trust.add_argument('--ssh-allowed-signers', type=Path, help="External SSH allowed-signers policy file.")
-    return parser
 
 
 def main(argv=None):

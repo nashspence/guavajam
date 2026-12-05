@@ -7,7 +7,7 @@ Discovery separately establishes acceptance on a selected first-parent history.
 The command never signs, publishes, uploads or mutates a repository.
 """
 from __future__ import annotations
-import argparse
+from .contracts.cli import publication_commit as argument_parser
 import json
 import os
 from pathlib import Path
@@ -122,19 +122,6 @@ def citation(record, anchor=None, document=None, *, provisional=False):
         published='' if provisional else record['published'],
         document_title=record.get('document_titles', {}).get(document, ''), provisional=provisional)
     return result
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description='Verify an exact publication commit, source and declared citation anchor.', epilog="Use a repository containing the full selected commit, Git and pinned Pandoc. Supply independently retained SSH allowed signers outside the repository or GPG fingerprints with verification keys available. Online mode also needs anonymous access to managed dependencies; offline mode does not establish public delivery. A valid exact source check alone does not establish acceptance on a selected history.")
-    parser.add_argument('--repo', default='.', help="Path to the source Git repository.")
-    parser.add_argument('--revision', required=True, help='full Git commit SHA-1, never branch or tag')
-    trust = parser.add_mutually_exclusive_group(required=True)
-    trust.add_argument('--trusted-gpg-fingerprint', action='append', dest='fingerprints', help="Externally trusted GPG fingerprint; repeat for multiple trusted signers.")
-    trust.add_argument('--ssh-allowed-signers', help="External SSH allowed-signers policy file.")
-    parser.add_argument('--offline', action='store_true', help='inspect signature and source only; cannot qualify publication assets')
-    parser.add_argument('--anchor', help="Declared stable passage anchor in the selected document.")
-    parser.add_argument('--document',help='full reviewed supporting-document path in the published work')
-    return parser
 
 
 def main(argv=None):

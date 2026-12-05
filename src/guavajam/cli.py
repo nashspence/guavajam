@@ -1,25 +1,7 @@
 """Installed entry point; repository commands use the caller's Git root."""
-import argparse
+from .contracts.cli import dispatch as argument_parser, COMMANDS
 import importlib
 import sys
-
-COMMANDS = {
-    'validate-sources': 'validate_sources', 'verify-assets': 'verify_source_assets',
-    'check-publications': 'check_publications', 'publication-check': 'publication_commit',
-    'publication-prepare': 'prepare_publication', 'prepare-asset': 'prepare_asset',
-    'assets': 'manage_assets', 'asset-workflow': 'asset_workflow',
-    'assets-qualify': 'qualify_assets', 'assets-release': 'asset_release',
-    'asset-policy': 'configure_asset_maintenance', 'asset-pin': 'asset_versions',
-    'gateway': 'deploy_asset_gateway', 'archive': 'source_archive',
-    'catalog-export': 'export_catalog',
-    'init': 'bootstrap', 'resources': 'starters',
-}
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, usage='%(prog)s COMMAND [arguments]')
-    parser.add_argument('command', choices=COMMANDS)
-    return parser
 
 
 def main():

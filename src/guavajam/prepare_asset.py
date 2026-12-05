@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepare original bytes for validated image delivery or an opaque download."""
+from .contracts.cli import prepare_asset as argument_parser
 from .repository import repository_root
-import argparse
 import hashlib
 import os
 import stat
@@ -23,11 +23,6 @@ def prepare_image(image):
     media_type = verify_bytes(raw, extension, MIME.get(extension, 'application/octet-stream'))
     key = f"sha256/{hashlib.sha256(raw).hexdigest()}.{extension}"
     return raw, key, media_type
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside a work repository with content/asset-policy.json declaring the approved HTTPS origin. Supply a readable original file. This identifies bytes without uploading them or granting public access.")
-    parser.add_argument("image", type=Path, help="Local source asset file.")
-    return parser
 
 
 def main():

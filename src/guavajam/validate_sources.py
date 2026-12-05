@@ -6,6 +6,7 @@ Git tracks the allowed source set; a public branch must be protected separately.
 """
 
 from __future__ import annotations
+from .contracts.cli import validate_sources as argument_parser
 
 from .repository import repository_root
 import json
@@ -261,7 +262,6 @@ def parse_document(path: Path, relative: Path) -> tuple[dict | None, list[str]]:
     if relative == Path("content/manuscript.md"):
         return normalize_table_captions(ast, source, relative, parse_pandoc)
     return ast, []
-
 
 
 def validate_front_matter(relative: Path, source: str) -> tuple[dict | None, str, int, list[str]]:
@@ -655,11 +655,6 @@ def _validate_repository(root, paths, pandoc, *, enforce_version, inventory):
 def git_sources(root: Path) -> list[Path]:
     result = subprocess.run(["git", "ls-files", "-z", "--", "content/"], cwd=root, capture_output=True, check=True)
     return [Path(b.decode("utf-8")) for b in result.stdout.split(b"\0") if b]
-
-
-def argument_parser(prog=None):
-    import argparse
-    return argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside the authoring Git worktree with Git and the pinned Pandoc available. Stage the intended content paths first. Checks read working-tree bytes at tracked paths; validate the committed revision separately before acceptance.")
 
 
 def main() -> int:
