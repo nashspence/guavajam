@@ -32,6 +32,10 @@ version: ## VERSION=x.y.z Update coordinated project versions and exact GuavaJam
 	@$(PYTHON) tools/version.py "$${VERSION:?Set VERSION}"
 	mise exec -- uv lock
 
+.PHONY: check-release-scope
+check-release-scope: ## Reconcile native packaging ownership; ARTIFACT_DIR optionally supplies the complete artifact directory.
+	@$(PYTHON) tools/check_release_scope.py $(if $(ARTIFACT_DIR),--artifacts "$(ARTIFACT_DIR)")
+
 check-boundaries: ## Enforce GuavaJam independence and single implementation ownership.
 	@$(PYTHON) tools/check_boundaries.py
 

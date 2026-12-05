@@ -1,0 +1,35 @@
+profile = "guavajam.release-scope.v1"
+
+[[components]]
+name = "guavajam"
+root = "."
+kind = "python"
+allowed-dependencies = []
+
+[[components]]
+name = "a-guavajam-static-website-generator"
+root = "some-implementations/a-guavajam-static-website-generator"
+kind = "python"
+allowed-dependencies = ["guavajam"]
+
+[[components]]
+name = "a-chatgpt-conversation-archive-gfm-extractor"
+root = "some-implementations/a-chatgpt-conversation-archive-gfm-extractor"
+kind = "python"
+allowed-dependencies = ["guavajam"]
+
+[[components]]
+name = "a-chatgpt-conversation-archiver-browser-extension"
+root = "some-implementations/a-chatgpt-conversation-archiver-browser-extension"
+kind = "webextension"
+allowed-dependencies = []
+
+[[tooling]]
+path = "package.json"
+owner = "a-guavajam-static-website-generator"
+reason = "Private Node toolchain and browser qualification; shipped browser resources remain owned by the generator distribution."
+
+[[tooling]]
+path = "some-implementations/a-chatgpt-conversation-archiver-browser-extension/package.json"
+owner = "a-chatgpt-conversation-archiver-browser-extension"
+reason = "Private Node test entry point and coordinated version input; the release product is the independently inspected extension ZIP."
