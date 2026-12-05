@@ -792,15 +792,12 @@ details[open] > .guavajam-disclosure-summary .guavajam-disclosure-arrow > svg { 
   margin: 0; font: .95rem/1.6 system-ui, sans-serif; overflow-wrap: anywhere;
   white-space: pre-wrap; min-width: 0;
 }
-.guavajam-metadata-locators { list-style: none; padding: 0; margin: 0; }
-.guavajam-metadata-locators > li { margin: 0 0 .95rem; }
-.guavajam-metadata-leaf {
-  padding: .15rem 0 .2rem; min-width: 0;
-}
-.guavajam-metadata-kind {
-  margin: 0 0 .05rem; color: var(--guavajam-muted);
-  font: 700 .74rem/1.5 system-ui, sans-serif; letter-spacing: .025em;
-}
+.guavajam-metadata-locator-group { margin: .8rem 0 1rem; }
+.guavajam-metadata-locator-group:last-child { margin-block-end: 0; }
+.guavajam-metadata-locator-group h3 { font: 600 .95rem/1.6 system-ui, sans-serif; margin: 0 0 .35rem; }
+.guavajam-metadata-locators { list-style: disc outside; padding: 0; padding-inline-start: 1.2rem; margin: 0; }
+.guavajam-metadata-locators > li { margin: .25rem 0; min-width: 0; }
+.guavajam-metadata-locators > li::marker { color: var(--guavajam-muted); font-size: .8em; }
 .guavajam-metadata-value {
   font: .95rem/1.6 system-ui, sans-serif; margin: 0 0 .25rem;
   overflow-wrap: anywhere;

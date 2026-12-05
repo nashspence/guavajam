@@ -40,7 +40,7 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual(2,html.count('guavajam-icon-file-json'))
         self.assertIn('guavajam-icon-mail',html)
         self.assertIn('aria-label="Morgan &amp; Lee"',html)
-        self.assertEqual(4,html.count('<li><article class="guavajam-metadata-leaf">'))
+        self.assertEqual(4,html.count('<li class="guavajam-metadata-leaf">'))
         self.assertIn('<dt>Classification code</dt><dd>D4</dd>',html)
         self.assertEqual(1,html.count('<h1>'))
         self.assertNotIn('>Publication</h2>',html)
@@ -169,8 +169,10 @@ class MetadataTests(unittest.TestCase):
                     self.assertEqual(html,finish_html(html))
 
     def test_generated_metadata_ids_avoid_source_ids(self):
-        used={'provenance','provenance-2','provenance-3-heading','rights','locators','locators-heading','metadata'}
-        html=self.render({'title':'Evidence'},supporting=True,fields=[('Field','value')],used=used)
+        used={'provenance','provenance-2','provenance-3-heading','rights','locators','locators-heading','metadata',
+              'publication-language','publication-language-2-heading','locator-subjects-heading','locator-tags-heading'}
+        html=self.render({'title':'Evidence','language':'en','subjects':[{'subject':'Topic'}],'keywords':['Label']},
+                         supporting=True,fields=[('Field','value')],used=used)
         class IDs(HTMLParser):
             def __init__(self):super().__init__();self.ids=[]
             def handle_starttag(self,tag,attrs):
@@ -180,16 +182,44 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual({'metadata'},set(parsed.ids)&used)
         self.assertEqual(1,html.count('href="#metadata"'))
 
-    def test_locators_retain_one_unpaged_list_and_source_order(self):
+    def test_locator_groups_keep_all_values_and_their_details_in_source_order(self):
         html=self.render({'title':'Evidence','author':'Someone','subjects':[
             {'subject':f'Field-{i:02d}','value_uri':f'urn:field:{i}'} for i in range(35)],
             'keywords':[f'Label-{i:02d}' for i in range(18)]})
-        self.assertEqual(53,html.count('<li><article class="guavajam-metadata-leaf">'))
-        self.assertLess(html.index('<p class="guavajam-metadata-value">Field-00</p>'),
-                        html.index('<p class="guavajam-metadata-value">Label-00</p>'))
-        locators=html.split('<ol class="guavajam-metadata-locators">',1)[1].split('</ol>',1)[0]
-        self.assertNotRegex(locators,r'<h[1-6]\b')
-        self.assertEqual(53,locators.count('<p class="guavajam-metadata-value">'))
+        groups=re.findall(r'<section class="guavajam-metadata-locator-group"[^>]*>(.*?)</section>',html,re.S)
+        self.assertEqual(['Subjects','Tags'],[re.search(r'<h3[^>]*>(.*?)</h3>',group)[1] for group in groups])
+        self.assertEqual(53,html.count('<li class="guavajam-metadata-leaf">'))
+        for group, count, prefix in zip(groups,[35,18],['Field','Label']):
+            self.assertEqual(1,group.count('<ul class="guavajam-metadata-locators" role="list">'))
+            values=re.findall(r'<p class="guavajam-metadata-value">([^<]+)</p>',group)
+            self.assertEqual([f'{prefix}-{i:02d}' for i in range(count)],values)
+            self.assertNotRegex(group.split('<ul',1)[1],r'<h[1-6]\b')
+        self.assertEqual(35,groups[0].count('<dt>Value URI</dt>'))
+        self.assertNotIn('<dl',groups[1])
+
+    def test_publication_language_is_shared_context_and_subject_language_stays_local(self):
+        publication={'language':'en-GB','subjects':[
+            {'subject':'Côte & mer','language':'fr','subject_scheme':'Local taxonomy'}],
+            'keywords':['Shoreline <notes>','Tides']}
+        for supporting in (False,True):
+            for issued in (False,True):
+                with self.subTest(supporting=supporting,issued=issued):
+                    html=self.render({'title':'Evidence','author':'Author','language':'en-GB'},
+                                     publication=publication,supporting=supporting,issued=issued)
+                    introduction,context=html.split('<details class="guavajam-metadata-disclosure">')
+                    self.assertNotIn('Language',introduction)
+                    language=re.search(r'<section class="guavajam-metadata-branch" id="publication-language".*?</section>',context,re.S)[0]
+                    self.assertIn('>Language</h2>',language)
+                    self.assertIn('<p class="guavajam-metadata-value">en-GB</p>',language)
+                    self.assertNotIn('<dt>',language)
+                    subjects=re.search(r'<section class="guavajam-metadata-locator-group"[^>]*>.*?</section>',context,re.S)[0]
+                    self.assertIn('>Subjects</h3>',subjects)
+                    self.assertIn('Côte &amp; mer',subjects)
+                    self.assertIn('<dt>Language</dt><dd>fr</dd>',subjects)
+                    self.assertIn('<dt>Scheme</dt><dd>Local taxonomy</dd>',subjects)
+                    self.assertIn('Shoreline &lt;notes&gt;',context)
+                    self.assertEqual(1,context.count('>Subjects</h3>'))
+                    self.assertEqual(1,context.count('>Tags</h3>'))
 
     def test_empty_values_have_meaningful_text(self):
         html=self.render({'title':'Evidence'},supporting=True)

@@ -223,7 +223,7 @@ export async function publicationMetadataDisclosure(page, {leaveOpen = false} = 
   assert.equal(await label.textContent(), 'Publication metadata');
   assert.equal(await arrow.locator('svg.guavajam-icon-chevron-right[aria-hidden=true][focusable=false]').count(), 1);
   assert.equal(await disclosure.evaluate(n => n.open), false, 'publication context starts closed');
-  assert.deepEqual(await disclosure.locator(':scope > section > h2').allTextContents(), ['Provenance', 'Rights', 'Locators']);
+  assert.deepEqual(await disclosure.locator(':scope > section > h2').allTextContents(), ['Language', 'Provenance', 'Rights', 'Locators']);
   assert(await disclosure.evaluate(n => {
     const header = n.parentElement, declared = header.querySelector(':scope > .guavajam-declared-metadata');
     return n === header.lastElementChild && header.firstElementChild.matches('dl.guavajam-metadata-fields') &&
@@ -239,9 +239,19 @@ export async function publicationMetadataDisclosure(page, {leaveOpen = false} = 
   await page.keyboard.press('Tab');
   assert(await disclosure.evaluate(n => n.contains(document.activeElement) && document.activeElement.matches('a[href]')),
     'Tab leaves a pointer-activated summary for its first resource link');
-  for (const branch of ['Provenance', 'Rights', 'Locators'])
+  for (const branch of ['Language', 'Provenance', 'Rights', 'Locators'])
     assert.equal(await disclosure.getByRole('heading', {name: branch, exact: true}).count(), 1);
   await readerMetadataRails(page);
+  const introductoryLabels = await page.locator('.guavajam-reader-metadata > dl > .guavajam-metadata-field > dt').allTextContents();
+  assert(!introductoryLabels.includes('Language'), 'publication language belongs inside the shared reveal');
+  const groups = disclosure.locator('.guavajam-metadata-locator-group');
+  const groupNames = await groups.locator(':scope > h3').allTextContents();
+  assert.equal(new Set(groupNames).size, groupNames.length, 'each locator kind has one heading');
+  for (const group of await groups.all()) {
+    assert(['Tags', 'Subjects'].includes(await group.locator(':scope > h3').textContent()));
+    assert.equal(await group.locator(':scope > ul[role=list]').count(), 1);
+    assert.equal(await group.locator(':scope > ul > li').count(), await group.locator('.guavajam-metadata-value').count());
+  }
   assert.equal(await disclosure.locator('.guavajam-metadata-locators :is(h1,h2,h3,h4,h5,h6)').count(),0);
   for (const value of await disclosure.locator('.guavajam-metadata-value').all()) {
     assert(await value.evaluate(n => {
@@ -347,13 +357,15 @@ export async function readerMetadataRails(page) {
     for (const node of flat) {
       const css = getComputedStyle(node);
       const nested = node.matches('.guavajam-metadata-leaf > .guavajam-metadata-fields');
+      const list = node.closest('.guavajam-metadata-locators');
+      const expectedLeft = list ? list.getBoundingClientRect().left + parseFloat(getComputedStyle(list).paddingInlineStart) : left;
       const expectedBorder = nested ? 2 : 0;
       const expectedPadding = nested ? step : 0;
       if (parseFloat(css.borderInlineStartWidth) !== expectedBorder ||
           Math.abs(parseFloat(css.paddingInlineStart) - expectedPadding) > .1 ||
-          Math.abs(node.getBoundingClientRect().left - left) > 1)
+          Math.abs(node.getBoundingClientRect().left - expectedLeft) > 1)
         failures.push({class: node.className, nested, border: css.borderInlineStartWidth,
-          padding: css.paddingInlineStart, x: node.getBoundingClientRect().left, left});
+          padding: css.paddingInlineStart, x: node.getBoundingClientRect().left, left: expectedLeft});
     }
     return failures;
   });
