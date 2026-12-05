@@ -51,20 +51,16 @@ def contract_renderer(root):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from copy import deepcopy
     from dataclasses import replace
-    from importlib.metadata import version
-    from importlib.resources import files
-    from release_contract.cli import read_parser
+    from release_contract import installed
     from release_contract import schema, behavior, package
     from release_contract.readable import verify_projection
     from release_contract.scope import check_source
     from release_contract.native import reader
-    from guavajam.contracts.cli import asset_versions
-    from guavajam.contracts.catalog import OBLIGATIONS, STRUCTURE
+    from guavajam.contracts.catalog import STRUCTURE
     from guavajam.publication_commit import verify, citation
-    from a_guavajam_native_contract_gfm_renderer.common import INPUT_SCHEMA, canonical
+    from a_guavajam_native_contract_gfm_renderer.common import canonical
     scope = check_source(Path(__file__).resolve().parents[1])
-    parser = asset_versions(prog='guavajam asset-pin')
-    catalog_raw = files('guavajam.contracts').joinpath('schemas/catalog.schema.json').read_text()
+    parser, catalog_raw, original_obligations = installed.inputs()
     repo = root / 'publisher'
     key = root / 'fixture-signing-key'
     run('ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', str(key))
@@ -77,7 +73,7 @@ def contract_renderer(root):
     run('git', 'config', 'user.signingkey', str(key), cwd=repo)
     records, locations, native_ids, retained_contracts, native_packages = [], [], [], [], []
     for generation in (1, 2):
-        raw, obligations = catalog_raw, dict(OBLIGATIONS)
+        raw, obligations = catalog_raw, dict(original_obligations)
         if generation == 2:
             # Controlled fixture mutations exercise semantic changes and old
             # citations. They assert no product conformance or release authority.
@@ -87,19 +83,12 @@ def contract_renderer(root):
             raw = json.dumps(changed)
             item = obligations['catalog.message-bytes']
             obligations[item.identifier] = replace(item,parameters=(('maximum_bytes',65535),))
-        contracts = {
-            'cli':read_parser(parser,['guavajam','asset-pin']),
-            'json-schema':schema.read_resources({STRUCTURE['$id']:raw},STRUCTURE['$id']),
-            'behavior':behavior.read_obligations(obligations),
-        }
+        payload, contracts = installed.compile(parser,raw,obligations,scope=scope)
         if retained_contracts:
             assert schema.compare(retained_contracts[0]['json-schema'],contracts['json-schema'],
                                   direction='accepted-input')['status'] == 'review-required'
             assert behavior.compare(retained_contracts[0]['behavior'],contracts['behavior'])['status'] == 'review-required'
         retained_contracts.append(contracts)
-        payload = package.prepare([
-            {'schema':INPUT_SCHEMA,'component':'guavajam','version':version('guavajam'),'contract':contract}
-            for contract in contracts.values()],scope=scope)
         encoded = canonical(payload)
         payload_file = root / ('CONTRACT-' + str(generation) + '.json')
         payload_file.write_bytes(encoded)

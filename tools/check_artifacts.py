@@ -11,10 +11,10 @@ import tarfile
 import tempfile
 import zipfile
 import tomllib
-from native_test_evidence import write_bundle,require_execution,source_inputs,hash_inputs
+from native_test_evidence import write_bundle,require_execution,source_inputs
 from guavajam.contracts.encoding import PROFILE as ENCODING,canonical,decode,digest
 from release_contract.artifacts import read_artifact
-from release_contract.evidence import MATRIX_SCHEMA
+from release_contract.evidence import MATRIX_SCHEMA, artifact_inventory, tool_inputs as verifier_inputs
 from version import check
 from workspace import PROJECTS, PYTHON_PROJECTS, MODULES, TESTS, GENERATOR_NAME, EXTRACTOR_NAME, ARCHIVER_NAME
 
@@ -54,13 +54,9 @@ def main():
                                 artifacts / (stem + '-' + version + '.tar.gz')))
     inventory_paths.add(artifacts / ('guavajam-' + version + '-py3-none-any.whl'))
     def identities():
-        return {p.name:{'component':item.name,'version':item.version,'format':item.format,'sha256':item.sha256}
-                for p in sorted(inventory_paths) for item in [read_artifact(p)]}
+        return artifact_inventory(read_artifact(p) for p in sorted(inventory_paths))
     inventory = identities()
-    tracked = subprocess.check_output(['git','ls-files','-z','--cached'],cwd=ROOT).split(b'\0')
-    tool_paths = {name.decode('utf-8') for name in tracked if name and (
-        name.startswith((b'tools/',b'release/')) or name in (b'mise.toml',b'uv.lock',b'pyproject.toml'))}
-    tool_inputs = hash_inputs(ROOT,tool_paths)
+    tool_inputs = verifier_inputs(ROOT)
     executions,native_observations,native_payload = {},{},None
     with tempfile.TemporaryDirectory(prefix='guavajam-artifacts-') as directory:
         scratch = Path(directory)
@@ -138,7 +134,7 @@ def main():
         if args.package == 'all':
             project = PROJECTS[ARCHIVER_NAME]
             run(sys.executable, str(project / 'tools/build.py'), '--output', str(artifacts / (ARCHIVER_NAME + '-' + version + '.zip')))
-        if hash_inputs(ROOT,tool_paths) != tool_inputs:
+        if verifier_inputs(ROOT) != tool_inputs:
             raise ValueError('Artifact verification tools changed during conformance')
         if identities() != inventory:
             raise ValueError('Selected prepared artifacts changed during installed conformance')

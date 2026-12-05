@@ -136,8 +136,8 @@ def native_facts():
                        'max_total_bytes': asset_policy.MAX_TOTAL_BYTES}}
 
 
-def verified_tools():
-    pins = tomllib.loads((ROOT / 'mise.toml').read_text())['tools']
+def verified_tools(root=ROOT):
+    pins = tomllib.loads((Path(root) / 'mise.toml').read_text())['tools']
     actual = {'python': '.'.join(map(str, sys.version_info[:3])),
               'uv': run('uv', '--version').split()[1],
               'pandoc': run('pandoc', '--version').splitlines()[0].split()[1]}

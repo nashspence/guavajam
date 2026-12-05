@@ -115,3 +115,23 @@ def read_bundle(directory):
         if digest(raw)!=native["guavajam"].get("sha256"):
             raise ValueError("retained contract differs from the installed native observation")
     return matrix,contract
+
+
+def artifact_inventory(records):
+    """One file identity projection for installed and complete artifact inventories."""
+    result={}
+    for item in records:
+        if item.filename in result:
+            raise ValueError("duplicate prepared artifact filename")
+        result[item.filename]={"component":item.name,"version":item.version,
+                               "format":item.format,"sha256":item.sha256}
+    return dict(sorted(result.items()))
+
+
+def tool_inputs(root):
+    """Derive verifier inputs from tracked tools and build policy, never a candidate manifest."""
+    from .scope import tracked_paths
+    from native_test_evidence import hash_inputs
+    selected={name for name in tracked_paths(root) if name.startswith(("tools/","release/"))
+              or name in {"mise.toml","uv.lock","pyproject.toml"}}
+    return hash_inputs(root,selected)

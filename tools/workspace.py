@@ -13,5 +13,9 @@ PYTHON_PROJECTS = {component.name: PROJECTS[component.name]
                    for component in SCOPE.components if component.kind == 'python'}
 MODULES = {name: name.replace('-', '_') for name in PYTHON_PROJECTS}
 DEPENDENCIES = {component.name: set(component.allowed_dependencies) for component in SCOPE.components}
-TESTS = {name: project / ('tests/guavajam' if name == 'guavajam' else 'tests')
-         for name, project in PYTHON_PROJECTS.items()}
+def component_test_roots(root,scope):
+    return {component.name: Path(root) / component.root / ("tests/guavajam" if component.name == "guavajam" else "tests")
+            for component in scope.components if component.kind == "python"}
+
+
+TESTS = component_test_roots(ROOT,SCOPE)
