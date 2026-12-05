@@ -91,9 +91,31 @@ class ReadableProjectionTests(unittest.TestCase):
         self.assertGreater(result["native_facts"], 150)
         self.assertTrue(any(f["coordinate"][-1] == "aliases" for f in ledger["facts"]))
 
+    def test_positional_order_changes_the_actual_citable_passage_without_relocating_it(self):
+        def declaration(names):
+            parser = ArgumentParser()
+            for name in names:
+                parser.add_argument(name)
+            return native(parser)
+        before,after = declaration(["source","destination"]),declaration(["destination","source"])
+        old_output,new_output = self.root / "old-order",self.root / "new-order"
+        old,new = write_output(before,old_output),write_output(after,new_output)
+        verify_projection(before,old_output); verify_projection(after,new_output)
+        left = next(f for f in old["facts"] if f["coordinate"][-1] == "positional_order")
+        right = next(f for f in new["facts"] if f["coordinate"][-1] == "positional_order")
+        self.assertEqual((left["document"],left["anchor"]),(right["document"],right["anchor"]))
+        self.assertNotEqual(left["native_sha256"],right["native_sha256"])
+        self.assertNotEqual(left["passage_sha256"],right["passage_sha256"])
+        from guavajam.supporting_gfm import load_gfm_record
+        from guavajam.source_ast import walk
+        for output,fact,names in ((old_output,left,["source","destination"]),(new_output,right,["destination","source"])):
+            ast,anchors,_,_ = load_gfm_record(output / fact["document"],root=output)
+            block = ast["blocks"][anchors[fact["anchor"]]]
+            self.assertEqual(names,[node["c"][1] for node in walk(block) if node.get("t") == "Code"])
+
     def test_real_native_asset_pin_has_complete_independently_enumerated_readable_coverage(self):
         result = verify_projection(self.value, self.output)
-        self.assertEqual(53, result["native_facts"])
+        self.assertEqual(54, result["native_facts"])
         self.assertEqual(5, result["documents"])
         self.assertEqual("cli-readable-projection", result["qualification_scope"])
 

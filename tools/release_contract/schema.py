@@ -4,6 +4,8 @@ from a_guavajam_native_contract_gfm_renderer.schema_profile import (
     PRESENTATION, AUDIT, literal, pointer)
 from a_guavajam_native_contract_gfm_renderer.common import canonical, digest
 
+PROJECTION_PROFILE = "guavajam.json-schema.normative.v1"
+
 
 def read_resources(resources, root, *, format_policy="annotation"):
     """Retain exact JSON resource text; no source imports or network resolution."""
@@ -18,7 +20,7 @@ def reader_facts(record):
     """Enumerate native positions before a renderer selects readable passages."""
     graph = Graph(record)
     for name in ("dialect", "root", "format_policy", "coordinate_policy"):
-        yield ("json-schema", "profile", name), record[name]
+        yield ("json-schema", "profile", record["root"], name), record[name]
     for (uri, location), node in sorted(graph.nodes.items()):
         identity = ("json-schema", uri, location)
         yield (*identity, "schema"), {"kind":"boolean", "value":node} if type(node) is bool else {"kind":"object"}
@@ -61,7 +63,7 @@ def normative(record):
             else:
                 result[key] = literal(value)
         return {"object-schema":result}
-    return {key:record[key] for key in ("profile", "dialect", "root", "format_policy", "coordinate_policy")} | {
+    return {"projection":PROJECTION_PROFILE} | {key:record[key] for key in ("profile", "dialect", "root", "format_policy", "coordinate_policy")} | {
         "resources":{uri:visit(uri, "") for uri in sorted(graph.roots)}}
 
 
@@ -116,14 +118,14 @@ def compare(previous, current, *, direction):
 
 
 def reader_subjects(record):
-    return {coordinate:(("profile",) if coordinate[1] == "profile" else
+    return {coordinate:(("profile",record["root"]) if coordinate[1] == "profile" else
                         ("resource",coordinate[1],"pointer",coordinate[2]))
             for coordinate,_ in reader_facts(record)}
 
 
 def reader_links(record):
     graph = Graph(record)
-    result = {("json-schema","profile","root"):[("json-schema",record["root"],"","schema")]}
+    result = {("json-schema","profile",record["root"],"root"):[("json-schema",record["root"],"","schema")]}
     for (uri, location),node in graph.nodes.items():
         if type(node) is not dict:
             continue

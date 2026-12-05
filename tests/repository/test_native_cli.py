@@ -1,5 +1,6 @@
 """Typed CLI readouts retain meaningful distinctions and reject unqualified constructs."""
 import argparse
+import copy
 from pathlib import Path
 import sys
 import unittest
@@ -99,6 +100,41 @@ class NativeCliTests(unittest.TestCase):
         self.assertEqual("declared namespace member",
                          facts[("example", "setting", "namespace_defaults")]["items"]["extra"]["value"])
         self.assertNotEqual(before, after)
+
+    def test_positional_order_is_a_native_fact_and_reversing_it_changes_actual_parsing(self):
+        def parser(names):
+            result = ArgumentParser()
+            for name in names:
+                result.add_argument(name)
+            return result
+        left = parser(["source","destination"]); right = parser(["destination","source"])
+        first = read_parser(left,["example"]); second = read_parser(right,["example"])
+        self.assertEqual(first["parameters"],second["parameters"])
+        self.assertEqual({"source":"alpha","destination":"beta"},vars(left.parse_args(["alpha","beta"])))
+        self.assertEqual({"destination":"alpha","source":"beta"},vars(right.parse_args(["alpha","beta"])))
+        before, after = dict(reader_facts(first)),dict(reader_facts(second))
+        self.assertEqual({("example","command","positional_order")},
+                         {key for key in before if before[key] != after[key]})
+        from release_contract.cli import compare
+        self.assertEqual("review-required",compare(first,second)["status"])
+
+    def test_positional_order_owns_the_subcommand_slot_without_relying_on_parameter_sorting(self):
+        parser = ArgumentParser()
+        parser.add_argument("workspace")
+        commands = parser.add_subparsers(dest="command",required=True)
+        commands.add_parser("inspect").add_argument("document")
+        value = read_parser(parser,["example"])
+        self.assertEqual([{"kind":"parameter","identity":"workspace"},{"kind":"subcommand"}],value["positional_order"])
+        self.assertEqual([{"kind":"parameter","identity":"document"}],
+                         value["subcommands"][0]["parser"]["positional_order"])
+        self.assertEqual({"workspace":"local","command":"inspect","document":"manuscript"},
+                         vars(parser.parse_args(["local","inspect","manuscript"])))
+        for order in ([],[{"kind":"parameter","identity":"workspace"}],
+                      [{"kind":"subcommand"},{"kind":"subcommand"}],
+                      [{"kind":"parameter","identity":"unknown"},{"kind":"subcommand"}]):
+            changed = copy.deepcopy(value); changed["positional_order"] = order
+            with self.subTest(order=order),self.assertRaises(CliProfileError):
+                list(reader_facts(changed))
 
     def test_unsupported_readout_fields_cannot_be_silently_skipped(self):
         value = read_parser(ArgumentParser(), ["example"])

@@ -62,6 +62,18 @@ class SchemaBehaviorProjectionTests(unittest.TestCase):
                 self.assertTrue(all("/spec-"+kind+"-" in name for name in ledger["files"]))
                 self.assertTrue(all(b"spec-type: "+kind.encode() in (output/name).read_bytes() for name in ledger["files"]))
 
+    def test_separate_schema_roots_have_disjoint_real_citation_targets_in_one_component(self):
+        inventories,coordinates = set(),set()
+        for index,uri in enumerate(("urn:example:first:v1","urn:example:second:v1")):
+            value = envelope(read_resources({uri:'{"type":"string"}'},uri))
+            output,ledger = self.output(value,"schema-" + str(index))
+            verify_projection(value,output)
+            files = set(ledger["files"])
+            facts = {tuple(fact["coordinate"]) for fact in ledger["facts"]}
+            self.assertFalse(inventories & files)
+            self.assertFalse(coordinates & facts)
+            inventories.update(files); coordinates.update(facts)
+
     def test_composition_conditions_recursive_references_and_literal_json_data_are_readable(self):
         value=schema_input({"$defs":{"node":{"anyOf":[{"type":"null"},{"$ref":"#/$defs/node"}]}},
             "$ref":"#/$defs/node","allOf":[True],"if":{"type":"object"},"then":{"required":["x"]},"else":False,

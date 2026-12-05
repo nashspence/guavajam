@@ -54,12 +54,15 @@ def contract_renderer(root):
     from importlib.metadata import version
     from importlib.resources import files
     from release_contract.cli import read_parser
-    from release_contract import schema, behavior
+    from release_contract import schema, behavior, package
     from release_contract.readable import verify_projection
+    from release_contract.scope import check_source
+    from release_contract.native import reader
     from guavajam.contracts.cli import asset_versions
     from guavajam.contracts.catalog import OBLIGATIONS, STRUCTURE
     from guavajam.publication_commit import verify, citation
     from a_guavajam_native_contract_gfm_renderer.common import INPUT_SCHEMA, canonical
+    scope = check_source(Path(__file__).resolve().parents[1])
     parser = asset_versions(prog='guavajam asset-pin')
     catalog_raw = files('guavajam.contracts').joinpath('schemas/catalog.schema.json').read_text()
     repo = root / 'publisher'
@@ -72,7 +75,7 @@ def contract_renderer(root):
     run('git', 'config', 'user.email', 'fixture@example.org', cwd=repo)
     run('git', 'config', 'gpg.format', 'ssh', cwd=repo)
     run('git', 'config', 'user.signingkey', str(key), cwd=repo)
-    records, locations, native_ids, retained_contracts = [], [], [], []
+    records, locations, native_ids, retained_contracts, native_packages = [], [], [], [], []
     for generation in (1, 2):
         raw, obligations = catalog_raw, dict(OBLIGATIONS)
         if generation == 2:
@@ -94,9 +97,24 @@ def contract_renderer(root):
                                   direction='accepted-input')['status'] == 'review-required'
             assert behavior.compare(retained_contracts[0]['behavior'],contracts['behavior'])['status'] == 'review-required'
         retained_contracts.append(contracts)
+        payload = package.prepare([
+            {'schema':INPUT_SCHEMA,'component':'guavajam','version':version('guavajam'),'contract':contract}
+            for contract in contracts.values()],scope=scope)
+        encoded = canonical(payload)
+        payload_file = root / ('CONTRACT-' + str(generation) + '.json')
+        payload_file.write_bytes(encoded)
+        assert canonical(package.decode(payload_file.read_bytes(),scope=scope)) == encoded
+        if native_packages:
+            comparison = package.compare(native_packages[0],payload,scope=scope,direction='accepted-input')
+            assert comparison['status'] == 'review-required'
+            assert {change['kind'] for change in comparison['changes']} == {'cli','json-schema','behavior'}
+            assert all(comparison['before'][name] != comparison['after'][name]
+                       for name in ('native_payload','normative'))
+        native_packages.append(payload)
         all_files, facts = {}, []
-        for kind,contract in contracts.items():
-            value = {'schema':INPUT_SCHEMA,'component':'guavajam','version':version('guavajam'),'contract':contract}
+        for value in package.render_inputs(payload,scope=scope):
+            contract = value['contract']
+            kind,_ = reader(contract)
             source = root / ('input-' + str(generation) + '-' + kind + '.json')
             source.write_bytes(canonical(value))
             output = root / ('gfm-' + str(generation) + '-' + kind)
@@ -104,7 +122,7 @@ def contract_renderer(root):
                 '--input',str(source),'--output',str(output))
             projection = verify_projection(value,output)
             if kind == 'cli':
-                assert projection['native_facts'] == 53 and projection['documents'] == 5
+                assert projection['native_facts'] == 54 and projection['documents'] == 5
             if kind == 'behavior':
                 assert projection['native_facts'] == 31 and projection['documents'] == 9
             ledger = json.loads((output / 'RENDERING.json').read_text())
@@ -147,7 +165,7 @@ def contract_renderer(root):
     }
     for record in records:
         assert verify(repo,record['revision'],allowed_signers=signers,online_media=False) == record
-    print('Installed native CLI, catalog schema and behavior -> inert GFM -> two signed fixture editions: '
+    print('Installed native CLI, catalog schema and behavior -> canonical package -> inert GFM -> two signed fixture editions: '
           + str(len(native_ids[0])) + ' citable facts; stable locations and explicit review-required changes.')
 
 

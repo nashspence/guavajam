@@ -1,6 +1,8 @@
 """Read scoped native promises; source/test bindings and executions stay separate."""
 from guavajam.contracts.behavior import PROFILE, Obligation
-from .cli import literal
+from .cli import literal, validate_literal
+
+PROJECTION_PROFILE = "guavajam.behavior.normative.v1"
 from a_guavajam_native_contract_gfm_renderer.common import canonical, digest
 
 
@@ -20,18 +22,29 @@ def reader_facts(record):
     if (type(record) is not dict or record.keys() != {"profile", "obligations"}
             or record["profile"] != PROFILE):
         raise ValueError("unsupported native behavior readout")
+    if type(record["obligations"]) is not dict or not record["obligations"] or len(record["obligations"]) > 10_000:
+        raise ValueError("invalid native obligation collection")
     for identity, item in sorted(record["obligations"].items()):
-        if item.keys() != {"subject", "conditions", "outcome", "parameters"}:
+        if type(item) is not dict or item.keys() != {"subject", "conditions", "outcome", "parameters"}:
             raise ValueError("behavior bindings cannot replace normative promises")
+        if type(item["conditions"]) is not list or type(item["parameters"]) is not dict:
+            raise ValueError("invalid native obligation frame")
+        Obligation(identity,item["subject"],tuple(item["conditions"]),item["outcome"],tuple(item["parameters"].items()))
+        for value in item["parameters"].values():
+            validate_literal(value)
         for key in ("subject", "conditions", "outcome"):
             yield ("behavior", identity, key), item[key]
         for key,value in sorted(item["parameters"].items()):
             yield ("behavior", identity, "parameter", key), value
 
 
-def normative_digest(record):
+def normative(record):
     list(reader_facts(record))
-    return digest(canonical(record))
+    return {"projection":PROJECTION_PROFILE,"native":record}
+
+
+def normative_digest(record):
+    return digest(canonical(normative(record)))
 
 
 def compare(previous, current):

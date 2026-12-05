@@ -199,6 +199,32 @@ def selector(value):
             + ". Display label: " + literal(value["metavar"]) + ".")
 
 
+def positional_order(value):
+    order = value["positional_order"]
+    if type(order) is not list:
+        raise RenderError("invalid native positional argument order")
+    expected = {p["identity"] for p in value["parameters"] if not p["names"][0].startswith("-")}
+    actual, selectors, labels = [], 0, []
+    for item in order:
+        if type(item) is not dict:
+            raise RenderError("invalid native positional slot")
+        if item.get("kind") == "parameter":
+            exact_fields(item,{"kind","identity"})
+            actual.append(item["identity"])
+            labels.append(code(item["identity"]))
+        elif item.get("kind") == "subcommand":
+            exact_fields(item,{"kind"})
+            selectors += 1
+            labels.append("the subcommand selector")
+        else:
+            raise RenderError("unsupported native positional slot")
+    if (len(set(actual)) != len(actual) or set(actual) != expected
+            or selectors != (value["subcommand_selection"] is not None)):
+        raise RenderError("native positional order does not own every positional slot exactly once")
+    return ("This parser has no positional argument slots." if not labels else
+            "Consume positional slots in this order: " + " → ".join(labels) + ".")
+
+
 def command_fields(value):
     exact_fields(value["settings"], {"allow_abbrev", "exit_on_error", "prefix_chars",
                                      "argument_default", "namespace_defaults"})
@@ -211,6 +237,7 @@ def command_fields(value):
         "usage": "**Invocation display.** " + ("Use parser-derived usage." if value["usage"].get("kind") == "null"
                                                else literal(value["usage"]) + "."),
         "subcommand_selection": "**Subcommand selection.** " + selector(value["subcommand_selection"]),
+        "positional_order": "**Positional argument order.** " + positional_order(value),
     }
     for name in ("description", "context", "usage"):
         literal(value[name])
@@ -240,7 +267,7 @@ def render_cli(record, component, version):
 
     def visit(value):
         exact_fields(value, {"profile", "command", "description", "context", "usage", "settings",
-                             "parameters", "groups", "subcommand_selection", "subcommands"})
+                             "parameters", "groups", "subcommand_selection", "positional_order", "subcommands"})
         if value["profile"] != PROFILE:
             raise RenderError("unsupported native CLI profile")
         command = tuple(text_list(value["command"]))

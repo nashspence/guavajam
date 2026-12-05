@@ -57,8 +57,8 @@ def render_schema(record, component, version):
         "format_policy":"**Format policy.** Format names are annotations; this profile does not assert their validity.",
         "coordinate_policy":"**Citation coordinates.** Schema locations use JSON Pointers. Anonymous array positions are positional; reordering those positions can change citation identities.",
     }
-    emit(("profile",), "JSON Schema profile", [
-        Fact(("json-schema","profile",key),record[key],text) for key,text in profile_text.items()])
+    emit(("profile",record["root"]), "JSON Schema profile — " + record["root"], [
+        Fact(("json-schema","profile",record["root"],key),record[key],text) for key,text in profile_text.items()])
 
     for (uri, location), node in sorted(graph.nodes.items()):
         identity = ("json-schema", uri, location)

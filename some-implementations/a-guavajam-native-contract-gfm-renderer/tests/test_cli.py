@@ -30,7 +30,7 @@ def fixture():
                     {"kind": "integer", "value": 1}, {"kind": "integer", "value": 2}, {"kind": "integer", "value": 3}]},
                 "metavar": {"declared": False, "value": {"kind": "null"}},
                 "help": {"kind": "text", "value": "How many observations to include."},
-            }], "groups": [], "subcommand_selection": None, "subcommands": [],
+            }], "groups": [], "subcommand_selection": None, "positional_order": [], "subcommands": [],
         },
     }
 
@@ -40,7 +40,7 @@ class CliRenderingTests(unittest.TestCase):
         value = fixture()
         files, ledger = render_input(value)
         self.assertEqual(2, len(files))
-        self.assertEqual(20, len(ledger["facts"]))
+        self.assertEqual(21, len(ledger["facts"]))
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for name, raw in files.items():
@@ -81,6 +81,9 @@ class CliRenderingTests(unittest.TestCase):
         changes = [
             lambda v: v["contract"].update(profile="unknown"),
             lambda v: v["contract"].update(unowned=True),
+            lambda v: v["contract"].pop("positional_order"),
+            lambda v: v["contract"].update(positional_order=[{"kind":"parameter","identity":"unknown"}]),
+            lambda v: v["contract"].update(positional_order=[{"kind":"subcommand"}]),
             lambda v: v["contract"]["parameters"][0].update(action="custom-action"),
             lambda v: v["contract"]["parameters"][0]["converter"].update(identity="unknown"),
             lambda v: v["contract"]["parameters"][0]["help"].update(kind="mapping", items={}),

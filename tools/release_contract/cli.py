@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 
 PROFILE = "guavajam.argparse.v1"
+PROJECTION_PROFILE = "guavajam.argparse.normative.v1"
 
 
 class CliProfileError(ValueError):
@@ -143,9 +144,10 @@ def read_parser(parser, command, *, adapters=None):
     if (not isinstance(command, (list, tuple)) or not command
             or any(not isinstance(part, str) or not part for part in command)):
         raise CliProfileError("native command identity is required")
-    parameters, subcommands, selectors = [], [], []
+    parameters, subcommands, selectors, positional_order = [], [], [], []
     for action in parser._actions:
         if isinstance(action, argparse._SubParsersAction):
+            positional_order.append({"kind":"subcommand"})
             supplied(action)
             if type(action) is not argparse._SubParsersAction:
                 raise CliProfileError("unsupported argparse subcommand action")
@@ -162,6 +164,8 @@ def read_parser(parser, command, *, adapters=None):
                               "metavar": literal(action.metavar)})
         else:
             parameters.append(parameter(action, adapters))
+            if not action.option_strings:
+                positional_order.append({"kind":"parameter","identity":parameter_identity(action)})
     identities = [p["identity"] for p in parameters]
     if len(set(identities)) != len(identities) or len(selectors) > 1:
         raise CliProfileError("ambiguous native CLI identity")
@@ -184,18 +188,198 @@ def read_parser(parser, command, *, adapters=None):
         "parameters": sorted(parameters, key=lambda p: p["identity"]),
         "groups": sorted(groups, key=lambda g: g["members"]),
         "subcommand_selection": selectors[0] if selectors else None,
+        "positional_order":positional_order,
         "subcommands": sorted(subcommands, key=lambda c: c["name"]),
     }
 
 
+def _exact(value, keys):
+    if type(value) is not dict or value.keys() != keys:
+        raise CliProfileError("unsupported native CLI fields or missing fields")
+
+
+def validate_literal(value, depth=0):
+    """Check the inert Python-value codec without invoking a renderer."""
+    if depth > 64 or type(value) is not dict:
+        raise CliProfileError("unsupported native literal")
+    kind = value.get("kind")
+    if type(kind) is not str:
+        raise CliProfileError("unsupported native literal kind")
+    if kind in {"null", "suppressed"}:
+        _exact(value, {"kind"})
+    elif kind in {"text", "path", "boolean", "integer"}:
+        _exact(value, {"kind", "value"})
+        if type(value["value"]) is not {"text":str, "path":str, "boolean":bool, "integer":int}[kind]:
+            raise CliProfileError("invalid typed native literal")
+    elif kind == "float":
+        _exact(value, {"kind", "hex"})
+        try:
+            number = float.fromhex(value["hex"])
+        except (ValueError, TypeError) as exc:
+            raise CliProfileError("invalid native float") from exc
+        if not math.isfinite(number) or number.hex() != value["hex"]:
+            raise CliProfileError("noncanonical native float")
+    elif kind in {"list", "tuple", "mapping"}:
+        _exact(value, {"kind", "items"})
+        expected = dict if kind == "mapping" else list
+        if type(value["items"]) is not expected:
+            raise CliProfileError("invalid native container")
+        if kind == "mapping" and any(type(key) is not str for key in value["items"]):
+            raise CliProfileError("native mapping requires text keys")
+        for item in value["items"].values() if kind == "mapping" else value["items"]:
+            validate_literal(item, depth + 1)
+    else:
+        raise CliProfileError("unsupported native literal")
+
+
+def _arity(value):
+    if type(value) is not dict:
+        raise CliProfileError("invalid native arity")
+    if value.get("kind") == "fixed":
+        _exact(value, {"kind", "count"})
+        if type(value["count"]) is not int or value["count"] < 0:
+            raise CliProfileError("invalid native fixed arity")
+    else:
+        _exact(value, {"kind"})
+        if value["kind"] not in {"single", "optional", "zero-or-more", "one-or-more", "remainder", "parser"}:
+            raise CliProfileError("unsupported native arity")
+
+
+def _validate(record):
+    _exact(record, {"profile", "command", "description", "context", "usage", "settings", "parameters",
+                    "groups", "subcommand_selection", "positional_order", "subcommands"})
+    if (record["profile"] != PROFILE or type(record["command"]) is not list or not record["command"]
+            or len(record["command"]) > 16
+            or any(type(part) is not str or not part or len(part) > 256 for part in record["command"])):
+        raise CliProfileError("unsupported native command identity")
+    for key in ("description", "context", "usage"):
+        validate_literal(record[key])
+        if record[key]["kind"] not in {"null", "text", "suppressed"}:
+            raise CliProfileError("unsupported native help text")
+    settings = record["settings"]
+    _exact(settings, {"allow_abbrev", "exit_on_error", "prefix_chars", "argument_default", "namespace_defaults"})
+    if (any(type(settings[key]) is not bool for key in ("allow_abbrev", "exit_on_error"))
+            or settings["prefix_chars"] != "-"):
+        raise CliProfileError("unsupported native parser settings")
+    for key in ("argument_default", "namespace_defaults"):
+        validate_literal(settings[key])
+    if settings["namespace_defaults"]["kind"] != "mapping":
+        raise CliProfileError("native namespace defaults require a mapping")
+    if any(type(record[key]) is not list for key in ("parameters", "groups", "subcommands", "positional_order")):
+        raise CliProfileError("unsupported native CLI collections")
+    identities, positionals = set(), set()
+    for item in record["parameters"]:
+        keys = {"identity", "names", "destination", "required", "action", "arity", "converter", "default",
+                "constant", "choices", "metavar", "help"}
+        if type(item) is dict and item.get("action") == "version":
+            keys.add("version")
+        _exact(item, keys)
+        names = item["names"]
+        if (type(names) is not list or not names or any(type(n) is not str or not n for n in names)
+                or len(set(names)) != len(names) or type(item["identity"]) is not str
+                or item["identity"] not in names or item["identity"] in identities
+                or type(item["destination"]) is not str or type(item["required"]) is not bool
+                or item["action"] not in ACTIONS.values()):
+            raise CliProfileError("invalid native parameter identity or action")
+        identities.add(item["identity"])
+        if not names[0].startswith("-"):
+            if names != [item["destination"]]:
+                raise CliProfileError("invalid native positional identity")
+            positionals.add(item["identity"])
+        elif any(not name.startswith("-") for name in names):
+            raise CliProfileError("invalid native option spellings")
+        _arity(item["arity"])
+        converter = item["converter"]
+        if type(converter) is not dict:
+            raise CliProfileError("invalid native converter")
+        if converter.get("kind") in {"none", "implicit"}:
+            _exact(converter, {"kind"})
+        elif converter.get("kind") == "builtin":
+            _exact(converter, {"kind", "identity"})
+            if converter["identity"] not in CONVERTERS.values():
+                raise CliProfileError("unsupported native converter")
+        elif converter.get("kind") == "adapter":
+            _exact(converter, {"kind", "identity", "description", "obligation"})
+            ConverterAdapter(converter["identity"], converter["description"], converter["obligation"]).record()
+        else:
+            raise CliProfileError("unsupported native converter")
+        for key in ("default", "constant", "metavar"):
+            _exact(item[key], {"declared", "value"})
+            if type(item[key]["declared"]) is not bool:
+                raise CliProfileError("invalid native declared presence")
+            validate_literal(item[key]["value"])
+        validate_literal(item["help"])
+        if item["help"]["kind"] not in {"null", "text", "suppressed"}:
+            raise CliProfileError("unsupported native help text")
+        if "version" in item:
+            validate_literal(item["version"])
+        choice = item["choices"]
+        if type(choice) is not dict:
+            raise CliProfileError("invalid native choices")
+        if choice.get("kind") == "restricted":
+            _exact(choice, {"kind", "values"})
+            if type(choice["values"]) is not list or len(choice["values"]) > 4096:
+                raise CliProfileError("unsupported native choices")
+            for value in choice["values"]:
+                validate_literal(value)
+        elif choice.get("kind") in {"none", "absent"}:
+            _exact(choice, {"kind"})
+        else:
+            raise CliProfileError("unsupported native choices")
+    groups = set()
+    for group in record["groups"]:
+        _exact(group, {"members", "required"})
+        members = group["members"]
+        if (type(members) is not list or not members or any(type(m) is not str for m in members)
+                or len(set(members)) != len(members) or not set(members) <= identities
+                or tuple(sorted(members)) in groups or type(group["required"]) is not bool):
+            raise CliProfileError("invalid native argument alternatives")
+        groups.add(tuple(sorted(members)))
+    selector = record["subcommand_selection"]
+    if selector is not None:
+        _exact(selector, {"destination", "required", "arity", "help", "metavar"})
+        if type(selector["destination"]) is not str or type(selector["required"]) is not bool:
+            raise CliProfileError("invalid native subcommand selector")
+        _arity(selector["arity"])
+        validate_literal(selector["help"])
+        validate_literal(selector["metavar"])
+    actual, selectors = [], 0
+    for slot in record["positional_order"]:
+        if type(slot) is not dict:
+            raise CliProfileError("invalid native positional slot")
+        if slot.get("kind") == "parameter":
+            _exact(slot, {"kind", "identity"})
+            if type(slot["identity"]) is not str:
+                raise CliProfileError("invalid native positional slot identity")
+            actual.append(slot["identity"])
+        elif slot.get("kind") == "subcommand":
+            _exact(slot, {"kind"})
+            selectors += 1
+        else:
+            raise CliProfileError("unsupported native positional slot")
+    if len(actual) != len(set(actual)) or set(actual) != positionals or selectors != (selector is not None):
+        raise CliProfileError("native positional order must own each slot exactly once")
+    names = set()
+    for child in record["subcommands"]:
+        _exact(child, {"name", "aliases", "parser"})
+        aliases = child["aliases"]
+        if (type(child["name"]) is not str or not child["name"] or type(aliases) is not list
+                or any(type(alias) is not str or not alias for alias in aliases)
+                or len({child["name"], *aliases}) != len(aliases) + 1
+                or names & {child["name"], *aliases}
+                or type(child["parser"]) is not dict
+                or child["parser"].get("command") != [*record["command"], child["name"]]):
+            raise CliProfileError("invalid native subcommand identity")
+        names.update({child["name"], *aliases})
+    if record["subcommands"] and selector is None:
+        raise CliProfileError("native subcommands lack a selector")
+
+
 def _reader_facts(record):
     """Enumerate native readout fields before any renderer selects its passages."""
-    if (record.get("profile") != PROFILE or set(record) !=
-            {"profile", "command", "description", "context", "usage", "settings", "parameters",
-             "groups", "subcommand_selection", "subcommands"}):
-        raise CliProfileError("unsupported native CLI readout")
+    _validate(record)
     command = tuple(record["command"])
-    for key in ("description", "context", "usage", "subcommand_selection"):
+    for key in ("description", "context", "usage", "subcommand_selection", "positional_order"):
         yield (*command, "command", key), record[key], (*command, "command")
     for key, value in record["settings"].items():
         yield (*command, "setting", key), value, (*command, "command")
@@ -220,3 +404,30 @@ def reader_facts(record):
 
 def reader_subjects(record):
     return {coordinate:subject for coordinate, _, subject in _reader_facts(record)}
+
+
+def normative(record):
+    # CLI prose presently includes operating promises, so this conservative
+    # profile retains every native field. Source/test bindings are not fields.
+    list(reader_facts(record))
+    def ordered(value):
+        return value | {
+            "parameters": sorted(value["parameters"], key=lambda p:p["identity"]),
+            "groups": sorted(value["groups"], key=lambda g:sorted(g["members"])),
+            "subcommands": [child | {"parser":ordered(child["parser"])}
+                            for child in sorted(value["subcommands"], key=lambda c:c["name"])],
+        }
+    return {"projection":PROJECTION_PROFILE,"native":ordered(record)}
+
+
+def compare(previous, current):
+    from a_guavajam_native_contract_gfm_renderer.common import canonical,digest
+    left,right=dict(reader_facts(previous)),dict(reader_facts(current))
+    changes=[{"coordinate":list(key),"before":left.get(key),"after":right.get(key),
+              "status":"review-required"}
+             for key in sorted(left.keys()|right.keys()) if left.get(key)!=right.get(key)]
+    before, after = digest(canonical(normative(previous))), digest(canonical(normative(current)))
+    if before != after and not changes:
+        changes.append({"status":"review-required","reason":"unclassified native projection change"})
+    return {"status":"review-required" if changes else "unchanged",
+            "before":before,"after":after,"changes":changes}

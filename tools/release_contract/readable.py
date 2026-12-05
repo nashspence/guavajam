@@ -38,11 +38,9 @@ def verify_projection(native_input, output):
             raise ProjectionError("projection is not bound to these native inputs")
         if type(ledger["files"]) is not dict or type(ledger["facts"]) is not list:
             raise ProjectionError("unsupported projection ledger")
-        from . import cli, schema, behavior
-        readers = {"guavajam.argparse.v1":("cli",cli),
-                   "guavajam.json-schema.v1":("json-schema",schema),
-                   "guavajam.behavior.v1":("behavior",behavior)}
-        kind, reader = readers[native_input["contract"]["profile"]]
+        from . import schema
+        from .native import reader as native_reader
+        kind, reader = native_reader(native_input["contract"])
         subjects = reader.reader_subjects(native_input["contract"])
         expected_links = (schema.reader_links(native_input["contract"]) if kind == "json-schema" else {})
         native, values = {}, {}
