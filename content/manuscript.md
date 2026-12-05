@@ -12,19 +12,10 @@ keywords:
   - preservation
 ---
 
-GuavaJam is web publishing software that coding agents made for my use, based on the intent I encoded and communicated.
-
-I do not recommend that anyone other than me use it.
-
-I published it for examination. This documentation is part of that exercise.
-
-I do not recommend that anyone other than me examine it.
-
-The intent behind GuavaJam is to establish conventions for publishing works with identifiable histories, independent of their presentation or hosting arrangements. The software builds upon [Git](https://git-scm.com/) and includes tools for publication, verification, reading, discovery, preservation and the preparation of source material from conversation records.
+GuavaJam is web publishing software that coding agents made for my use, based on the intent I encoded and communicated. That intent is to establish conventions for publishing works with identifiable histories, independent of their presentation or hosting arrangements. The software builds primarily on [GitHub Flavored Markdown (GFM)](https://github.github.com/gfm/) and [Git](https://git-scm.com/) and includes tools for preparation, publication, verification, reading, discovery and preservation.
 
 The following workflows record uses of the software. The supporting specs describe its rules, formats and interfaces.
 
-- [Software and evidence](supporting/guide-software.md)
 - [Installation](supporting/guide-install.md)
 - [Session setup](supporting/guide-resume.md)
 - [Example publication](supporting/guide-compose.md)
@@ -35,5 +26,3 @@ The following workflows record uses of the software. The supporting specs descri
 - [Website generation and search](supporting/guide-read.md)
 - [Archiving and recovery](supporting/guide-preserve.md)
 - [Conversation records](supporting/guide-conversations.md)
-
-GuavaJam is available under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0).

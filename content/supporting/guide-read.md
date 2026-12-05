@@ -13,13 +13,21 @@ metadata:
 
 <a name="metadata"></a>
 
+<a name="workflow-introduction"></a>
+
+## Introduction
+
 <a name="start"></a>
 
-I used a coding agent to generate a reading site for the two editions from [Checking a publication](guide-publish.md). The exercise used its local source copy, external signer policy and retained catalog.
+I used a coding agent to generate a local reading site for the two editions from [Checking a publication](guide-publish.md), view both editions and search for a passage.
+
+<a name="workflow-site-generation"></a>
+
+## Site generation
 
 <a name="setup"></a>
 
-I used the local publication exercise’s `WORK`, `SIGNERS`, `CATALOG` and ref, `refs/remotes/origin/guavajam`. Its command environment was Ubuntu 24.04 with dash; the independently recorded browser was Firefox 157.0. This was separate from the minimal installation container. The [receipt](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json) retains command groups and browser observations. [Optional tools](guide-tools.md) and [Browser search setup](guide-search.md) describe their own setup recordings.
+I used the publication exercise's `WORK`, `SIGNERS`, `CATALOG` and ref, `refs/remotes/origin/guavajam`, with the installed website generator and browser search runtime. The [receipt](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json) retains the command groups and browser observations.
 
 <a name="site-example"></a>
 
@@ -108,14 +116,6 @@ A *web server* sends files to a browser over HTTP. The exercise used Python's [l
 
    > *[Two editions appeared in the history. The later edition contained “The tide was low.” and “The observation was made from the shore.” The earlier edition contained only the first sentence.]*
 
-<a name="collections"></a>
-
-## Collection formats
-
-<a name="index-detail"></a>
-
-The exercise contained one work. [Collections and feeds](contract-index.md), [index initialization](reference-generator-init.md), [index](reference-generator-index.md) and [Deployment](contract-deployment.md) describe collections and hosted sites.
-
 <a name="search"></a>
 
 ## Passage search
@@ -134,4 +134,12 @@ The exercise contained one work. [Collections and feeds](contract-index.md), [in
 
 <a name="preview-detail"></a>
 
-5. The agent interrupted the server with SIGINT, the signal sent by Ctrl+C. Its recorded completion and output are shown in the server entry. The catalog was retained with the source copy. [Native preview](reference-generator-preview.md) and [Docker preview](reference-generator-preview-docker.md) describe unpublished draft views.
+5. The agent interrupted the server with SIGINT, the signal sent by Ctrl+C. Its recorded completion and output are shown in the server entry. The catalog was retained with the source copy.
+
+<a name="workflow-conclusion"></a>
+
+## Conclusion
+
+<a name="result"></a>
+
+I generated a local site, viewed both editions and found the passage in the later edition by searching for `shore`. I stopped the local server and retained the source copy and catalog.

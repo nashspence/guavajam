@@ -12,13 +12,21 @@ metadata:
 
 <a name="metadata"></a>
 
+<a name="workflow-introduction"></a>
+
+## Introduction
+
 <a name="capture"></a>
 
-I used a coding agent to extract two branches from a retained conversation archive without changing the original. The conversation was *synthetic*, written for this example, rather than a live-service record.
+I used a coding agent to extract two branches from a retained synthetic conversation archive into separate private review files without changing the original.
+
+<a name="workflow-archive-input"></a>
+
+## Archive input
 
 <a name="capture-inputs"></a>
 
-The [native archive](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/conversations/captures/happy.zip) was produced by the built browser extension using supplied test responses. The [record](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/conversations/receipt.json) identifies its exact bytes. The [recording program](https://github.com/nashspence/guavajam/blob/e85a5703572120469f86bda6f99217dce0b68080/tests/repository/workflow_conversations.py) checked the input and extracted files. The [capture spec](contract-capture.md) and [distribution declarations](reference-distributions.md) describe the browser extension's limits and requirements.
+The [native archive](https://github.com/nashspence/guavajam/blob/81b7c4bddbb3d5c24ded8355a998098865c5e75c/review/workflows/conversations/captures/happy.zip) was produced by the built browser extension using supplied test responses. The [record](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/conversations/receipt.json) identifies its exact bytes.
 
 <a name="select"></a>
 
@@ -26,7 +34,7 @@ The [native archive](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aa
 
 <a name="environment"></a>
 
-The exercise used the conversation extractor described in [Optional tools](guide-tools.md). The archive's absolute path was supplied; `mktemp` created a private directory outside the source checkout.
+I used the installed conversation extractor. The archive's absolute path was supplied; `mktemp` created a private directory outside the source checkout.
 
 <a name="list"></a>
 
@@ -178,8 +186,8 @@ The file contained the original question and `Original answer.`, followed by its
 
 <a name="publish"></a>
 
-## Review files
+## Conclusion
 
 <a name="publish-detail"></a>
 
-The exercise ended with the original native archive and two private review files. No material was published. [Example publication](guide-compose.md) records source preparation and acceptance, and [Checking a publication](guide-publish.md) records independent verification.
+I extracted two selected branches to private review files and retained the original archive unchanged. No material was published.

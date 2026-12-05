@@ -14,13 +14,13 @@ metadata:
 
 <a name="metadata"></a>
 
+<a name="workflow-introduction"></a>
+
+## Introduction
+
 <a name="start"></a>
 
-I used a coding agent to add an image to a local work, stage it privately, accept a signed edition and release the image. An *asset* is a separate file referenced by the text. Git retains its identity and address; its bytes are stored separately.
-
-<a name="context"></a>
-
-The [receipt](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/assets/receipt.json) retains grouped commands, their output and their exit codes. I used a sample PNG and a disposable SeaweedFS 4.53 S3 service. The commands ran in Debian 12 with dash, on an Ubuntu 24.04 host. The separate HTTPS gateway used `https://assets.publisher.test` only inside the disposable network. Object Lock was not enabled. This was separate from the minimal Ubuntu installation recording.
+I used a coding agent to add an image to a local work, stage it privately, accept a signed edition and verify delivery of the released image.
 
 <a name="identity"></a>
 
@@ -28,11 +28,11 @@ The [receipt](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86
 
 <a name="inputs"></a>
 
-I used the [software-owned exercise](https://github.com/nashspence/guavajam/blob/e85a5703572120469f86bda6f99217dce0b68080/tests/repository/workflow_assets.py) with Docker, Compose and OpenSSL available. The fixture prepared the disposable service and recorded the command groups below; it removed its temporary containers and storage afterward. Its receipt distinguishes the Debian command container, Ubuntu host and SeaweedFS service.
+I used the [software-owned exercise](https://github.com/nashspence/guavajam/blob/e85a5703572120469f86bda6f99217dce0b68080/tests/repository/workflow_assets.py) to prepare a disposable S3 service and an HTTPS gateway reachable only within the exercise's network. Object Lock was not enabled.
 
 <a name="prepared-inputs"></a>
 
-The program supplied a signed initial edition, local Git remote, disposable signing key, sample PNG, and separate staging, private-read and release credential files outside the work. Its Debian *container* was a separate command environment managed by Docker on the Ubuntu host. [Storage and delivery](contract-asset-operations.md) describes the settings and permissions.
+The program supplied a signed initial edition, local Git remote, disposable signing key, sample PNG, and separate staging, private-read and release credential files outside the work. An *asset* is a separate file referenced by the text; Git retains its identity and address, while its bytes are stored separately. [Storage and delivery](contract-asset-operations.md) describes the settings and permissions.
 
 <a name="setup"></a>
 
@@ -173,7 +173,7 @@ The preparation result named the draft and one image, with `assets_verified: tru
 
 <a name="accepted"></a>
 
-The signing key belonged only to the local example. `REV` named the accepted edition and `TIP` named the remote publication tip. [Checking a publication](guide-publish.md) records independent checks on accepted history.
+The signing key belonged only to the local example. `REV` named the accepted edition and `TIP` named the remote publication tip.
 
 <a name="accept-example"></a>
 
@@ -292,8 +292,8 @@ The applied result reported `applied: true` and `public_delivery_verified: true`
 
 <a name="maintain"></a>
 
-## Retained record
+## Conclusion
 
 <a name="maintenance"></a>
 
-The recording retains the source identities, file hashes and command results. The temporary service was removed. [Archiving and recovery](guide-preserve.md), [Native collection](reference-command-assets.md#gc-usage), [workflow requests](reference-command-asset-workflow.md), [maintenance policy](reference-command-asset-policy.md) and [gateway configuration](reference-command-gateway.md) describe separate operations. A release record is not undone by a later failure or by removing an image from the latest text.
+I accepted a signed edition containing the image, released the image and verified that the gateway delivered the original bytes. The temporary service was removed after the exercise; the source identities, file hashes and command results were retained in the recording.

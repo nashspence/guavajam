@@ -12,17 +12,13 @@ metadata:
 
 <a name="metadata"></a>
 
+<a name="workflow-introduction"></a>
+
+## Introduction
+
 <a name="start"></a>
 
-I used a coding agent to prepare the browser search runtime for a generated site. A *runtime* is the code that runs search inside the browser. The generator can also produce static lists and downloadable search databases without it.
-
-<a name="inputs"></a>
-
-I recorded this setup separately on Ubuntu 24.04 with dash, an installed website generator and the exact reviewed checkout named by `SOFTWARE`. Internet access was available. This exercise did not run inside the minimal installation container or change the selected source. [Optional tools](guide-tools.md) records the separate package-installation exercise.
-
-<a name="observations"></a>
-
-The [workflow record](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/search/receipt.json) begins with Python, uv, Pandoc and mise available, no Node installation in its separate mise directory, and no JavaScript packages in the checkout. The numbered invocations and responses are from the linked recording. *stdout* is normal command output; *stderr* carries diagnostics and progress. An *exit code* reports the outcome of a completed command; `0` normally means success. Angle brackets replace varying values, `...` marks omissions, and bracketed prose describes effects rather than terminal text. The retained record normalizes paths, commit IDs and terminal formatting.
+I used a coding agent to install and select the browser search runtime for the website generator.
 
 <a name="node-tools"></a>
 
@@ -173,12 +169,8 @@ The [workflow record](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6a
 
 <a name="ready"></a>
 
-## Site generation
+## Conclusion
 
 <a name="continue"></a>
 
-The runtime is used in [Website generation and search](guide-read.md#site-example). The generator copies it into the site; the reader does not need the local Node installation. The [search spec](contract-search.md) describes search scopes and metadata fields.
-
-<a name="return"></a>
-
-The installed files persist after the shell closes, but the exported variables do not. [Session setup](guide-resume.md) records restoration of the tool environment; [runtime selection](#select-runtime) records the search-specific settings. The [configuration spec](contract-configuration.md) and [site command](reference-generator-site.md) describe the generator settings.
+I installed the pinned SQLite browser runtime, selected its directory and required search for subsequent site generation. The installed files remained available, but the exported settings applied only to that shell and its child processes.

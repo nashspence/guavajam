@@ -11,7 +11,7 @@ metadata:
 
 <a name="purpose"></a>
 
-*Provenance* describes where something came from. *Applicability* asks whether it still describes the software you selected. These are separate questions: the same documentation may remain useful after some software changes. Follow [Software and evidence](guide-software.md) to assess the relationship.
+*Provenance* describes where something came from. *Applicability* asks whether it still describes the software you selected. These are separate questions: the same documentation may remain useful after some software changes. The [recorded qualification checks](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json) preserve an example of that comparison.
 
 <a name="identities"></a>
 

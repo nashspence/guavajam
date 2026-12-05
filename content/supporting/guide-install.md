@@ -12,17 +12,13 @@ metadata:
 
 <a name="metadata"></a>
 
+<a name="workflow-introduction"></a>
+
+## Introduction
+
 <a name="start"></a>
 
-I used a coding agent to record installation of GuavaJam in a separate setup directory. The system `/bin/sh` resolved to dash. The installed tools were checked inside a recorder-created script; no work was created.
-
-<a name="limits"></a>
-
-I began from the pinned minimal image `ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391` on linux/amd64. Before the recorded commands, the fixture added only sudo and a disposable non-root user with sudo permission. Git, mise, curl, Minisign, uv, Pandoc, SSH key generation, Python and Node were initially absent. Bash remained a base package. Package repositories and internet access were available. The [receipt](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json) retains package inventories, the resolved shell and the exact selected software. These starting conditions do not describe the separate browser or external-file exercises.
-
-<a name="reading-turns"></a>
-
-The numbered command groups and their completed exit codes come from the linked fresh recording. *stdout* is normal output; *stderr* carries diagnostics, progress and prompts. The recorder supplied the input files and retained both streams, including empty ones. Angle brackets normalize varying paths or identities, `...` marks omitted lines or line endings, and terminal color codes are removed from excerpts; line-end whitespace is trimmed. The linked receipt retains the complete unnormalized streams. Script-backed shell transitions are completed script calls; no separate interactive prompt was observed.
+I used a coding agent to install GuavaJam and its required tools from a selected source revision in a separate setup directory.
 
 <a name="setup"></a>
 
@@ -30,7 +26,7 @@ The numbered command groups and their completed exit codes come from the linked 
 
 <a name="open-shell"></a>
 
-The [software-owned fixture](https://github.com/nashspence/guavajam/blob/e85a5703572120469f86bda6f99217dce0b68080/tests/repository/workflow_installation.py) launched a fresh noninteractive `/bin/sh` script with an explicitly supplied environment. This launch was recorder setup, not a numbered interactive command. The scripts under `/record/` were prepared by that fixture.
+I began with a minimal installation without the required tools. The fixture supplied a user with sudo access and launched a noninteractive script. The scripts under `/record/` were prepared by the [installation fixture](https://github.com/nashspence/guavajam/blob/e85a5703572120469f86bda6f99217dce0b68080/tests/repository/workflow_installation.py).
 
 <a name="preflight-1"></a>
 
@@ -227,7 +223,7 @@ APT, Ubuntu’s package manager, changed the disposable container. The selected 
 
 <a name="choose-code"></a>
 
-1. I supplied the selected 40-character commit ID using a prompt written to stderr and `read` from the recorder’s input file. The selected revision was `e85a5703572120469f86bda6f99217dce0b68080`. A commit ID identifies saved source; it does not establish trust.
+1. I supplied the selected 40-character commit ID using a prompt written to stderr and `read` from the recorder’s input file. The selected revision was `e85a5703572120469f86bda6f99217dce0b68080`. A commit ID identifies saved source; it does not establish trust. [Documentation provenance and applicability](contract-release.md) separates that source identity from evidence about the selected software.
 
    ```sh
    printf '%s' 'Exact reviewed software commit SHA: ' >&2
@@ -1307,18 +1303,10 @@ mise manages the selected tool versions. I used a particular [mise release](http
 
    - `--help` prints the entry point's supported commands rather than changing a work.
 
-<a name="scope"></a>
-
-The selected tools matched the configuration, and GuavaJam was located inside the reviewed checkout. `SETUP` and `CODE` identified this installation. The recorded shell calls used recorder-created scripts under `/record/`; they were not interactive shell launches. The receipt identifies dash and retains the base package inventory, including Bash.
-
 <a name="finish"></a>
 
-## Retained installation
+## Conclusion
 
-<a name="retained-setup"></a>
+<a name="scope"></a>
 
-The checkout and tools remained in the setup directory. Leaving the tool shell and the setup shell does not remove those files. Removing the directory removes its local tools and checkout, but not Ubuntu packages installed through APT. [Session setup](guide-resume.md) records reuse of the installation.
-
-<a name="continue"></a>
-
-Related workflows: [Example publication](guide-compose.md), [Checking a publication](guide-publish.md) and [Optional tools](guide-tools.md). The [configuration spec](contract-configuration.md) describes the settings and command wrappers.
+I installed GuavaJam and its required tools and checked their availability. The checkout and its local tools remained in the setup directory for subsequent sessions; system packages installed through APT were separate.
