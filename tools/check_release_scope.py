@@ -25,5 +25,9 @@ def check(root=ROOT, artifacts=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifacts", type=Path, help="Complete directory of prepared distribution files")
+    parser.add_argument("--python-matrix", action="store_true", help="Emit accounted Python component names for CI")
     args = parser.parse_args()
-    print(json.dumps(check(artifacts=args.artifacts), sort_keys=True))
+    result = check(artifacts=args.artifacts)
+    if args.python_matrix:
+        result = [c.name for c in load_scope(ROOT).components if c.kind == 'python']
+    print(json.dumps(result, sort_keys=True))

@@ -11,10 +11,94 @@ def run(*args, cwd=None):
     return subprocess.check_output(args, cwd=cwd, text=True, stderr=subprocess.PIPE).strip()
 
 
+def contract_renderer(root):
+    module_name = 'a_guavajam_native_contract_gfm_renderer'
+    for unrelated in ('a_guavajam_static_website_generator', 'a_chatgpt_conversation_archive_gfm_extractor',
+                      'guavajam_test_support'):
+        assert importlib.util.find_spec(unrelated) is None, 'An unrelated authority leaked into the environment'
+    import guavajam
+    renderer = __import__(module_name)
+    for module in (guavajam, renderer):
+        assert Path(module.__file__).is_relative_to(Path(sys.prefix)), 'Runtime came from the checkout'
+    # The qualification harness imports only developer codecs from this directory;
+    # every runtime/grammar/render/GFM/signature operation uses installed wheels.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from release_contract.cli import read_parser
+    from release_contract.readable import verify_cli_projection
+    from importlib.metadata import version
+    from guavajam.contracts.cli import asset_versions
+    from guavajam.publication_commit import verify, citation
+    from a_guavajam_native_contract_gfm_renderer.common import INPUT_SCHEMA, canonical
+    parser = asset_versions(prog='guavajam asset-pin')
+    repo = root / 'publisher'
+    key = root / 'fixture-signing-key'
+    run('ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', str(key))
+    signers = root / 'fixture-allowed-signers'
+    signers.write_text('fixture ' + key.with_suffix('.pub').read_text())
+    run('git', 'init', '-q', '-b', 'main', str(repo))
+    run('git', 'config', 'user.name', 'Contract Fixture', cwd=repo)
+    run('git', 'config', 'user.email', 'fixture@example.org', cwd=repo)
+    run('git', 'config', 'gpg.format', 'ssh', cwd=repo)
+    run('git', 'config', 'user.signingkey', str(key), cwd=repo)
+    records, locations, native_ids = [], [], []
+    for generation in (1, 2):
+        if generation == 2:
+            parser.description = 'The installed grammar with a changed display description.'
+        value = {'schema':INPUT_SCHEMA,'component':'guavajam','version':version('guavajam'),
+                 'contract':read_parser(parser,['guavajam','asset-pin'])}
+        source = root / ('input-' + str(generation) + '.json')
+        source.write_bytes(canonical(value))
+        output = root / ('gfm-' + str(generation))
+        run(str(Path(sys.executable).with_name('a-guavajam-native-contract-gfm-renderer')),
+            '--input', str(source), '--output', str(output))
+        projection = verify_cli_projection(value, output)
+        assert projection['native_facts'] == 53 and projection['documents'] == 5
+        ledger = json.loads((output / 'RENDERING.json').read_text())
+        for name in ledger['files']:
+            target = repo / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((output / name).read_bytes())
+        manuscript = repo / 'content/manuscript.md'
+        first_by_document = {fact['document']:fact['anchor'] for fact in ledger['facts']}
+        links = ''.join('- [Native CLI contract](' + name.removeprefix('content/') + '#' + anchor + ')\n'
+                        for name, anchor in sorted(first_by_document.items()))
+        manuscript.write_text('---\nschema: guavajam.work.v1\ntitle: Installed contracts\n'
+            'author: Example Author\nlanguage: en\nrights: Apache-2.0\n---\n\n'
+            '<a id="contracts"></a>\n## Installed CLI contracts\n\n' + links)
+        run('git', 'add', 'content', cwd=repo)
+        run('git', '-c', 'core.hooksPath=/dev/null', 'commit', '-S', '-m',
+            'Qualify installed contracts ' + str(generation), cwd=repo)
+        revision = run('git', 'rev-parse', 'HEAD', cwd=repo)
+        record = verify(repo, revision, allowed_signers=signers, online_media=False)
+        cited = {tuple(fact['coordinate']):citation(record, fact['anchor'], fact['document'])
+                 for fact in ledger['facts']}
+        for fact in ledger['facts']:
+            item = cited[tuple(fact['coordinate'])]
+            assert item['revision'] == revision
+            assert item['document'] == fact['document'] and item['anchor'] == fact['anchor']
+        for name in ledger['files']:
+            committed = subprocess.check_output(['git','show',revision+':'+name], cwd=repo)
+            assert committed == (output / name).read_bytes(), 'Publication changed a generated fact'
+        records.append(record)
+        locations.append({key:(item['document'],item['anchor']) for key,item in cited.items()})
+        native_ids.append({tuple(fact['coordinate']):fact['native_sha256'] for fact in ledger['facts']})
+    assert records[0]['revision'] != records[1]['revision']
+    assert native_ids[0] != native_ids[1] and locations[0] == locations[1]
+    # Both immutable editions and their exact anchors remain independently verifiable.
+    for record in records:
+        assert verify(repo, record['revision'], allowed_signers=signers, online_media=False) == record
+    print('Installed native CLI -> inert renderer -> independently parsed GFM -> two signed fixture editions: 53 citable facts; stable locations.')
+
+
 def main():
     root = Path.cwd()
     repo = root / 'publisher'
     package = sys.argv[1]
+    renderer = 'a_guavajam_native_contract_gfm_renderer'
+    if package == 'a-guavajam-native-contract-gfm-renderer':
+        contract_renderer(root)
+        return
+    assert importlib.util.find_spec(renderer) is None, 'An unrelated optional authority was installed'
     view = package == 'a-guavajam-static-website-generator'
     extractor = 'a_chatgpt_conversation_archive_gfm_extractor'
     if package == 'a-chatgpt-conversation-archive-gfm-extractor':

@@ -25,7 +25,7 @@ from guavajam.validate_sources import META_REQUIRED, META_OPTIONAL
 from guavajam.subject_metadata import SUBJECT_FIELDS
 from guavajam.media import REQUIRED as MEDIA_REQUIRED, VIDEO as MEDIA_VIDEO
 from guavajam.gateway_index import FIELDS as ASSET_FIELDS
-from workspace import PROJECTS, PYTHON_PROJECTS, MODULES, GENERATOR_NAME, EXTRACTOR_NAME, ARCHIVER_NAME
+from workspace import PROJECTS, PYTHON_PROJECTS, MODULES, GENERATOR_NAME, EXTRACTOR_NAME, CONTRACT_RENDERER_NAME, ARCHIVER_NAME
 from urllib.parse import urlsplit, unquote
 from guavajam import asset_policy, catalog
 import yaml
@@ -38,7 +38,7 @@ WORKFLOW_COMPATIBILITY_FIELDS = ('os', 'host', 'architecture', 'shell', 'browser
 
 def optional_facts():
     # Developer tooling reads each existing owner without changing installed dependencies.
-    for name in (GENERATOR_NAME, EXTRACTOR_NAME):
+    for name in (GENERATOR_NAME, EXTRACTOR_NAME, CONTRACT_RENDERER_NAME):
         sys.path.insert(0, str(PYTHON_PROJECTS[name] / 'src'))
     try:
         generator = importlib.import_module(MODULES[GENERATOR_NAME] + '.renderer')
@@ -47,9 +47,11 @@ def optional_facts():
                     for name, module in generator.COMMANDS.items()}
         extractor = parser_facts(importlib.import_module(MODULES[EXTRACTOR_NAME] + '.extractor')
                                  .argument_parser(prog=EXTRACTOR_NAME))
+        renderer = parser_facts(importlib.import_module(MODULES[CONTRACT_RENDERER_NAME] + '.contracts.cli')
+                                .render(prog=CONTRACT_RENDERER_NAME))
     finally:
-        del sys.path[:2]
-    return {'generator': commands, 'extractor': extractor}
+        del sys.path[:3]
+    return {'generator': commands, 'extractor': extractor, 'contract_renderer': renderer}
 
 
 def encoded(value):
@@ -233,6 +235,7 @@ def generated_files(facts):
     for name, command in facts['optional']['generator'].items():
         command_reference('reference-generator-', name, command, GENERATOR_NAME)
     command_reference('reference-extractor', '', facts['optional']['extractor'], EXTRACTOR_NAME)
+    command_reference('reference-contract-renderer', '', facts['optional']['contract_renderer'], CONTRACT_RENDERER_NAME)
     fields = facts['source']
     rows = ['| Declaration | Native values |', '| --- | --- |']
     for label, key in [('Work format', 'work_schema'), ('Publication ref', 'publication_ref'),

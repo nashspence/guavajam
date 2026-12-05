@@ -1,0 +1,25 @@
+[project]
+name = "a-guavajam-native-contract-gfm-renderer"
+version = "0.1.0"
+description = "Inert native release contracts as ordinary citable GuavaJam GFM"
+license = "Apache-2.0"
+license-files = ["LICENSES/Apache-2.0.txt", "REUSE.toml"]
+requires-python = ">=3.12,<3.13"
+dependencies = ["guavajam==0.1.0"]
+
+[project.scripts]
+a-guavajam-native-contract-gfm-renderer = "a_guavajam_native_contract_gfm_renderer.render:main"
+
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
+
+[tool.uv.sources]
+guavajam = { workspace = true }
+
+[dependency-groups]
+dev = []

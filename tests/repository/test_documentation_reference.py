@@ -55,7 +55,7 @@ class DocumentationReferenceTests(unittest.TestCase):
         self.assertEqual(len(generated), len(manifest['files']))
         self.assertEqual({'init','render','site','update','index','preview','preview-docker'},
                          set(manifest['facts']['optional']['generator']))
-        self.assertEqual(4, len(manifest['facts']['distributions']))
+        self.assertEqual(set(reference.PROJECTS), set(manifest['facts']['distributions']))
         for path in generated:
             self.assertIn('type: spec', path.read_text())
             self.assertIn('basis: generated', path.read_text())

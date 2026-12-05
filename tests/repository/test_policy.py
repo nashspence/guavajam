@@ -23,7 +23,8 @@ LICENSE_TEXT = {'some-implementations/a-guavajam-static-website-generator/LICENS
                 'some-implementations/a-guavajam-static-website-generator/LICENSES/Apache-2.0.txt',
                 'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/sqlite3-LICENSE.txt',
                 'some-implementations/a-chatgpt-conversation-archiver-browser-extension/LICENSES/Apache-2.0.txt',
-                'some-implementations/a-chatgpt-conversation-archive-gfm-extractor/LICENSES/Apache-2.0.txt'}
+                'some-implementations/a-chatgpt-conversation-archive-gfm-extractor/LICENSES/Apache-2.0.txt',
+                'some-implementations/a-guavajam-native-contract-gfm-renderer/LICENSES/Apache-2.0.txt'}
 PROSE_SUFFIXES = {'.md', '.markdown', '.mdown', '.mkd', '.rst', '.adoc', '.asciidoc', '.txt'}
 
 

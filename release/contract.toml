@@ -24,6 +24,12 @@ root = "some-implementations/a-chatgpt-conversation-archiver-browser-extension"
 kind = "webextension"
 allowed-dependencies = []
 
+[[components]]
+name = "a-guavajam-native-contract-gfm-renderer"
+root = "some-implementations/a-guavajam-native-contract-gfm-renderer"
+kind = "python"
+allowed-dependencies = ["guavajam"]
+
 [[tooling]]
 path = "package.json"
 owner = "a-guavajam-static-website-generator"

@@ -8,14 +8,29 @@ permissions:
   contents: read
 
 jobs:
+  scope:
+    name: Account release ownership
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      python-packages: ${{ steps.scope.outputs.python-packages }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: scope
+        run: |
+          python3 tools/check_release_scope.py
+          echo "python-packages=$(python3 tools/check_release_scope.py --python-matrix)" >> "$GITHUB_OUTPUT"
   packages:
+    needs: scope
     name: Verify ${{ matrix.package }} distribution
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        package: [guavajam, a-guavajam-static-website-generator, a-chatgpt-conversation-archive-gfm-extractor]
+        package: ${{ fromJSON(needs.scope.outputs.python-packages) }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

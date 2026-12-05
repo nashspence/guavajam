@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCOPE = load_scope(ROOT)
 GENERATOR_NAME = 'a-guavajam-static-website-generator'
 EXTRACTOR_NAME = 'a-chatgpt-conversation-archive-gfm-extractor'
+CONTRACT_RENDERER_NAME = 'a-guavajam-native-contract-gfm-renderer'
 ARCHIVER_NAME = 'a-chatgpt-conversation-archiver-browser-extension'
 PROJECTS = {component.name: ROOT / component.root for component in SCOPE.components}
 PYTHON_PROJECTS = {component.name: PROJECTS[component.name]

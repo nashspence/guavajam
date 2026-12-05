@@ -11,7 +11,7 @@ import tempfile
 import zipfile
 import tomllib
 from version import check
-from workspace import PROJECTS, PYTHON_PROJECTS, MODULES, GENERATOR_NAME, ARCHIVER_NAME
+from workspace import PROJECTS, PYTHON_PROJECTS, MODULES, GENERATOR_NAME, EXTRACTOR_NAME, ARCHIVER_NAME
 
 ROOT = Path(__file__).resolve().parents[1]
 DISTRIBUTIONS = MODULES
@@ -33,7 +33,9 @@ def run(*args, cwd=None, env=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--package', choices=[*PYTHON_PROJECTS, 'all'], default='all')
+    parser.add_argument('--artifacts-dir', type=Path, default=ROOT / 'dist', help='Directory containing the prepared artifacts')
     args = parser.parse_args()
+    artifacts = args.artifacts_dir
     version = check()
     packages = list(PYTHON_PROJECTS) if args.package == 'all' else [args.package]
     env = {key: value for key, value in os.environ.items() if key not in {'PYTHONPATH', 'VIRTUAL_ENV', 'UV_PROJECT_ENVIRONMENT'}}
@@ -42,7 +44,7 @@ def main():
         scratch = Path(directory)
         wheels = {}
         for package in PYTHON_PROJECTS:
-            wheel = ROOT / f'dist/{DISTRIBUTIONS[package]}-{version}-py3-none-any.whl'
+            wheel = artifacts / f'{DISTRIBUTIONS[package]}-{version}-py3-none-any.whl'
             if package in packages or package == 'guavajam':
                 assert wheel.is_file(), wheel
                 wheels[package] = wheel
@@ -61,11 +63,12 @@ def main():
                         assert not any(name.startswith('guavajam/') for name in names)
                         if package == GENERATOR_NAME:
                             assert any(name.endswith('styles/reading.css') for name in names)
-                        else:
+                        elif package == EXTRACTOR_NAME:
                             assert any(name.endswith('/extractor.py') for name in names)
+                        assert DISTRIBUTIONS[package] + '/__main__.py' in names
         for package in packages:
             # A standalone sdist must build without the workspace root or sibling sources.
-            sdist = ROOT / f'dist/{DISTRIBUTIONS[package]}-{version}.tar.gz'
+            sdist = artifacts / f'{DISTRIBUTIONS[package]}-{version}.tar.gz'
             with tarfile.open(sdist) as archive:
                 assert not any('/some-implementations/' in name or '/tests/' in name for name in archive.getnames()), 'sdist bundled another project or test support'
                 for name in license_files(package):
@@ -91,8 +94,8 @@ def main():
             run(str(python), '-I', str(ROOT / 'tools/run_tests.py'), package, cwd=work, env=env)
         if args.package == 'all':
             project = PROJECTS[ARCHIVER_NAME]
-            run(sys.executable, str(project / 'tools/build.py'), '--output', str(ROOT / 'dist' / (ARCHIVER_NAME + '-' + version + '.zip')))
-        for artifact in sorted((ROOT / 'dist').glob('*')):
+            run(sys.executable, str(project / 'tools/build.py'), '--output', str(artifacts / (ARCHIVER_NAME + '-' + version + '.zip')))
+        for artifact in sorted(artifacts.glob('*')):
             if artifact.is_file() and any(artifact.name.startswith(f'{DISTRIBUTIONS[package]}-{version}') for package in packages):
                 print(hashlib.sha256(artifact.read_bytes()).hexdigest(), artifact.name)
 

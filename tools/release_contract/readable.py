@@ -1,0 +1,117 @@
+"""Independently reconcile native CLI facts with actual parsed, citable GFM passages."""
+import json
+from pathlib import Path
+import re
+
+from guavajam.supporting_gfm import load_gfm_record
+from guavajam.supporting_metadata import split_frontmatter
+from .cli import reader_facts
+
+
+class ProjectionError(ValueError):
+    pass
+
+
+def verify_cli_projection(native_input, output):
+    # This is developer qualification tooling. The native enumerator above and
+    # the optional renderer's fact selection are independent. Only the explicit
+    # encoding/coordinate codec is shared.
+    from a_guavajam_native_contract_gfm_renderer.common import (
+        INPUT_SCHEMA, LEDGER_SCHEMA, ENCODING, canonical, digest, anchor, exact_fields)
+    from a_guavajam_native_contract_gfm_renderer.render import unique
+
+    output = Path(output).absolute()
+    if not output.is_dir() or output.resolve() != output:
+        raise ProjectionError("projection output must be a canonical directory")
+    ledger_path = output / "RENDERING.json"
+    if ledger_path.is_symlink() or not ledger_path.is_file() or ledger_path.stat().st_size > 16 * 1024 * 1024:
+        raise ProjectionError("projection ledger is missing or outside the finite profile")
+    try:
+        ledger = json.loads(ledger_path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+        exact_fields(native_input, {"schema", "component", "version", "contract"})
+        exact_fields(ledger, {"schema", "encoding", "component", "version", "input_sha256", "files", "facts"})
+        if (native_input["schema"] != INPUT_SCHEMA or ledger["schema"] != LEDGER_SCHEMA
+                or ledger["encoding"] != ENCODING
+                or any(ledger[key] != native_input[key] for key in ("component", "version"))
+                or ledger["input_sha256"] != digest(canonical(native_input))):
+            raise ProjectionError("projection is not bound to these native inputs")
+        if type(ledger["files"]) is not dict or type(ledger["facts"]) is not list:
+            raise ProjectionError("unsupported projection ledger")
+        native = {}
+        for coordinate, value in reader_facts(native_input["contract"]):
+            if coordinate in native:
+                raise ProjectionError("ambiguous native fact identity")
+            native[coordinate] = digest(canonical(value))
+        facts, per_document, targets = {}, {}, set()
+        for fact in ledger["facts"]:
+            exact_fields(fact, {"coordinate", "document", "anchor", "native_sha256", "passage_sha256"})
+            if (type(fact["coordinate"]) is not list or not fact["coordinate"]
+                    or any(type(part) is not str for part in fact["coordinate"])):
+                raise ProjectionError("invalid native fact coordinate")
+            coordinate = tuple(fact["coordinate"])
+            if coordinate in facts:
+                raise ProjectionError("duplicate projection fact ownership")
+            target = (fact["document"], fact["anchor"])
+            if target in targets:
+                raise ProjectionError("multiple native facts claim one passage")
+            targets.add(target)
+            if (coordinate not in native or native[coordinate] != fact["native_sha256"]
+                    or fact["anchor"] != anchor(native_input["component"], coordinate)):
+                raise ProjectionError("stale, unexpected or relocated native fact")
+            facts[coordinate] = fact
+            per_document.setdefault(fact["document"], []).append(fact)
+        if facts.keys() != native.keys():
+            raise ProjectionError("incomplete native fact coverage")
+        if ledger["files"].keys() != per_document.keys():
+            raise ProjectionError("unowned or missing projection document")
+
+        actual = set()
+        for path in output.rglob("*"):
+            if path.is_symlink() or not (path.is_file() or path.is_dir()):
+                raise ProjectionError("projection inventory contains a nonregular path")
+            if path.is_file():
+                actual.add(path.relative_to(output).as_posix())
+            elif path.relative_to(output).as_posix() not in {"content", "content/supporting"}:
+                raise ProjectionError("unowned projection directory")
+        if actual != ledger["files"].keys() | {"RENDERING.json"}:
+            raise ProjectionError("projection inventory differs from the complete owned set")
+
+        for name, expected_hash in ledger["files"].items():
+            if not re.fullmatch(r"content/supporting/spec-cli-[0-9a-f]{64}[.]md", name):
+                raise ProjectionError("invalid projection document path")
+            path = output / name
+            ast, anchors, source_hash, _ = load_gfm_record(path, root=output)
+            if source_hash != expected_hash:
+                raise ProjectionError("projection source changed")
+            raw = path.read_text(encoding="utf-8")
+            _, fields, body = split_frontmatter(raw)
+            if dict(fields) != {"type":"spec", "spec-type":"cli", "basis":"generated",
+                                "component":native_input["component"], "version":native_input["version"]}:
+                raise ProjectionError("projection spec classification differs")
+            owned = {fact["anchor"] for fact in per_document[name]}
+            if set(anchors) != owned | {"metadata"} or len(ast["blocks"]) != len(owned) + 2:
+                raise ProjectionError("actual GFM anchors differ from independent fact coverage")
+            if any(ast["blocks"][anchors[target]]["t"] != "Para" for target in owned):
+                raise ProjectionError("native CLI fact does not point to a readable paragraph")
+            metadata_prefix = '<a name="metadata"></a>\n\n'
+            if not body.startswith(metadata_prefix):
+                raise ProjectionError("unsupported projection source framing")
+            body = body[len(metadata_prefix):]
+            passages, cursor = {}, 0
+            pattern = re.compile(r'<a name="(contract-[0-9a-f]{64})"></a>\n\n([^\n]+)\n(?:\n|$)')
+            for match in pattern.finditer(body):
+                if match.start() != cursor or match[1] in passages:
+                    raise ProjectionError("ambiguous projection source passage")
+                cursor = match.end()
+                passages[match[1]] = digest((match[2] + "\n").encode("utf-8"))
+            if cursor != len(body) or passages.keys() != owned:
+                raise ProjectionError("unowned or malformed projection source passage")
+            if any(passages[f["anchor"]] != f["passage_sha256"] for f in per_document[name]):
+                raise ProjectionError("projection passage differs from the recorded bytes")
+        return {"qualification_scope":"cli-readable-projection", "native_facts":len(native),
+                "documents":len(ledger["files"]), "input_sha256":ledger["input_sha256"],
+                "ledger_sha256":digest(ledger_path.read_bytes())}
+    except ProjectionError:
+        raise
+    except (ValueError, TypeError, KeyError, OSError, UnicodeError) as exc:
+        raise ProjectionError("unsupported or invalid readable projection") from exc

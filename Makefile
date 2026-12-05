@@ -3,6 +3,7 @@
 PYTHON := mise exec -- uv run --locked --package guavajam --no-dev python
 GENERATOR_PYTHON := mise exec -- uv run --locked --package a-guavajam-static-website-generator --group dev python
 EXTRACTOR_PYTHON := mise exec -- uv run --locked --package a-chatgpt-conversation-archive-gfm-extractor python
+CONTRACT_RENDERER_PYTHON := mise exec -- uv run --locked --package a-guavajam-native-contract-gfm-renderer python
 export REPO REV OUTPUT TRUSTED_GPG_FINGERPRINT SSH_ALLOWED_SIGNERS PREVIEW PREVIOUS_CATALOG INDEX TRUST SOURCE_REF REMOTE NO_FETCH REBUILD SERVE PORT REQUIRE_RETENTION
 include src/guavajam/resources/commands.mk
 
@@ -11,7 +12,7 @@ help: ## Show commands.
 setup: ## Install pinned project tools and dependencies.
 	mise install
 	mise exec -- uv sync --locked --package guavajam --no-dev
-test: check-licenses check-boundaries test-guavajam test-a-guavajam-static-website-generator test-a-chatgpt-conversation-archive-gfm-extractor test-a-chatgpt-conversation-archiver-browser-extension test-deployment-config test-repository ## Run package, deployment configuration and repository contracts.
+test: check-licenses check-boundaries test-a-guavajam-native-contract-gfm-renderer test-guavajam test-a-guavajam-static-website-generator test-a-chatgpt-conversation-archive-gfm-extractor test-a-chatgpt-conversation-archiver-browser-extension test-deployment-config test-repository ## Run package, deployment configuration and repository contracts.
 test-guavajam: ## Run source, storage and preservation contracts.
 	@$(PYTHON) tools/run_tests.py guavajam
 	@mise exec -- node --test tests/guavajam/test_worker.mjs tests/guavajam/test_gateway_server.mjs tests/guavajam/test_private_preview.mjs
@@ -69,3 +70,7 @@ documentation-reference: ## SOFTWARE_REV=exact-clean-sha OUTPUT=new-external-dir
 	@$(PYTHON) tools/documentation_reference.py generate --source-revision "$${SOFTWARE_REV:?Set exact clean SOFTWARE_REV}" --output "$${OUTPUT:?Set new external OUTPUT}"
 documentation-check: ## DOCUMENTATION_SOURCE=external-worktree Check complete generated output and the assembled ordinary work.
 	@$(PYTHON) tools/documentation_reference.py check --source "$${DOCUMENTATION_SOURCE:?Set DOCUMENTATION_SOURCE}"
+
+.PHONY: test-a-guavajam-native-contract-gfm-renderer
+test-a-guavajam-native-contract-gfm-renderer: ## Verify inert contract input, semantic GFM and deterministic output custody.
+	@$(CONTRACT_RENDERER_PYTHON) tools/run_tests.py a-guavajam-native-contract-gfm-renderer
