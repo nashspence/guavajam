@@ -55,6 +55,6 @@ def verify(prepared,repo,edition,*,ref,allowed_signers,previous=None):
             raise ValueError("documentation differs from the complete prepared generated file set")
     proof = {"schema":PROOF_SCHEMA,"encoding":PROFILE,"qualification_scope":prepared["qualification_scope"],
         "preparation_sha256":expected["preparation_sha256"],"edition":edition,
-        "tree":catalog["editions"][-1]["tree"],"accepted_tip":catalog["tip"],"ref":ref,
+        "tree":catalog["editions"][-1]["tree"],"accepted_tip":catalog["tip"],
         "catalog_sha256":digest(canonical(catalog)),"source_files":source_files}
     return proof,catalog

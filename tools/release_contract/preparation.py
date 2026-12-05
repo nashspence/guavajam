@@ -9,10 +9,10 @@ from native_test_evidence import source_inputs
 from . import package
 from .artifacts import discover_artifact_directory, reconcile_artifacts
 from .authentication import regular, sha256
-from .evidence import artifact_inventory, read_bundle, tool_inputs, verify_matrix
+from .evidence import artifact_inventory, native_observation, read_bundle, tool_inputs, verify_matrix
 from .readable import verify_projection
 from .scope import check_source, discover_packaging
-from workspace import CONTRACT_RENDERER_NAME, component_test_roots
+from workspace import component_test_roots
 
 SCHEMA = "guavajam.contract-preparation.v1"
 MAX_BYTES = 16 * 1024 * 1024
@@ -105,12 +105,7 @@ def prepare(source, *, revision, artifacts, evidence, projections, observed_cont
     if canonical(package.validate(observed_contract,scope=scope)) != canonical(contract):
         raise ValueError("retained contract differs from a fresh installed native observation")
     observed_bytes = canonical(observed_contract)
-    wheels = {item["component"]:name for name,item in inventory.items() if item["format"] == "wheel"}
-    if not {"guavajam",CONTRACT_RENDERER_NAME} <= wheels.keys():
-        raise ValueError("preparation requires the core and native observer prepared wheels")
-    installed = [wheels["guavajam"],wheels[CONTRACT_RENDERER_NAME]]
-    observed = {"guavajam":{"sha256":identities["native_payload"],
-                           "observer":CONTRACT_RENDERER_NAME,"installed":installed}}
+    observed = native_observation(identities["native_payload"],inventory)
     roots = component_test_roots(source,scope)
     verify_matrix(matrix,inventory={name:item for name,item in inventory.items() if item["format"] != "zip"},
         required_components=set(roots),expected_sources={name:source_inputs(source,root,[]) for name,root in roots.items()},

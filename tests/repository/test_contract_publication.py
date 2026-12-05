@@ -44,6 +44,7 @@ class ContractPublicationTests(unittest.TestCase):
         self.assertEqual(self.prepared["generated_files"].keys(),
             {p for p in proof["source_files"] if p.startswith("content/supporting/")})
         self.assertNotIn(publication.BINDING,proof["source_files"])
+        self.assertNotIn("ref",proof)
 
     def test_another_artifact_or_source_binding_requires_a_fresh_documentation_edition(self):
         for field in ("artifacts","software"):

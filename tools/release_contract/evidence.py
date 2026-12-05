@@ -135,3 +135,19 @@ def tool_inputs(root):
     selected={name for name in tracked_paths(root) if name.startswith(("tools/","release/"))
               or name in {"mise.toml","uv.lock","pyproject.toml"}}
     return hash_inputs(root,selected)
+
+
+def native_observation(identity,inventory):
+    """The selected native observer has one exact core/renderer wheel environment."""
+    from workspace import CONTRACT_RENDERER_NAME
+    from .authentication import sha256
+    selected={}
+    for name,item in inventory.items():
+        if item["format"]=="wheel" and item["component"] in {"guavajam",CONTRACT_RENDERER_NAME}:
+            if item["component"] in selected:
+                raise ValueError("ambiguous native observation wheel owner")
+            selected[item["component"]]=name
+    if selected.keys()!={"guavajam",CONTRACT_RENDERER_NAME}:
+        raise ValueError("native observation requires the core and renderer prepared wheels")
+    return {"guavajam":{"sha256":sha256(identity),"observer":CONTRACT_RENDERER_NAME,
+                         "installed":[selected["guavajam"],selected[CONTRACT_RENDERER_NAME]]}}

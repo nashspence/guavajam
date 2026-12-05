@@ -15,6 +15,7 @@ def parser():
     value.add_argument("--artifacts",type=Path,required=True)
     value.add_argument("--evidence",type=Path,required=True)
     value.add_argument("--output",type=Path,required=True)
+    value.add_argument("--trust-output",type=Path,required=True,help="New independent directory retaining only fixture public signer policies")
     value.add_argument("--installed",action="store_true",help=argparse.SUPPRESS)
     return value
 
@@ -32,7 +33,8 @@ def installed(args):
     if importlib.util.find_spec("a_guavajam_static_website_generator") is not None:
         raise ValueError("this contract/publication qualification requires no generator authority")
     from guavajam.contracts.encoding import canonical,digest
-    from release_contract import package,preparation,publication,installed as native_installed
+    from release_contract import package,preparation,publication,record,installed as native_installed
+    from release_contract.custody import Custody
     from release_contract.evidence import read_bundle
     from release_contract.scope import check_source
     from native_test_evidence import write_new
@@ -47,6 +49,11 @@ def installed(args):
     output = args.output.expanduser().absolute()
     if output.resolve() != output or output.is_relative_to(ROOT) or not output.parent.is_dir():
         raise ValueError("qualification requires a new external canonical output")
+    trust = args.trust_output.expanduser().absolute()
+    if (trust.resolve()!=trust or not trust.parent.is_dir() or trust.is_relative_to(ROOT)
+            or any(trust.is_relative_to(path) for path in (output,args.artifacts.resolve(),args.evidence.resolve()))):
+        raise ValueError("fixture trust requires a new independent canonical directory")
+    trust.mkdir(mode=0o700)
     output.mkdir(mode=0o700)
     _,native = read_bundle(args.evidence)
     if native is None:
@@ -69,7 +76,7 @@ def installed(args):
         destination = output/"publication"
         publisher.repo.rename(destination)
         publisher.repo = destination
-        policy = output/"PUBLISHER_ALLOWED_SIGNERS"
+        policy = trust/"PUBLISHER_ALLOWED_SIGNERS"
         shutil.copyfile(publisher.allowed_signers,policy)
         policy.chmod(0o600)
         publisher.allowed_signers = policy
@@ -93,13 +100,30 @@ def installed(args):
                 raise ValueError("selected preparation changed during publication qualification")
             for name,value in (("PREPARATION.json",prepared),("PUBLICATION.json",proof),("CATALOG.json",catalog)):
                 write_new(output/name,value,source_root=ROOT)
+            release_key = Path(directory)/"release-key"
+            subprocess.run(["ssh-keygen","-q","-t","ed25519","-N","","-C","Original release fixture",
+                            "-f",str(release_key)],check=True,capture_output=True)
+            release_policy = trust/"RELEASE_ALLOWED_SIGNERS"
+            from release_contract.authentication import NAMESPACE
+            release_policy.write_text('release namespaces="'+NAMESPACE+'" '+release_key.with_suffix(".pub").read_text())
+            release_policy.chmod(0o600)
+            selected = Custody(output,ROOT,args.artifacts.resolve(),args.evidence.resolve(),publisher.repo)
+            baseline = record.Initial("Original disposable selected-native fixture; this is not a real release.")
+            final = record.assemble(selected,scope=scope,baseline=baseline,direction="accepted-input",reviews={},
+                release_signers=release_policy,principal="release",publisher_signers=policy)
+            write_new(output/"RECORD.json",final,source_root=ROOT)
+            subprocess.run(["ssh-keygen","-Y","sign","-f",str(release_key),"-n",NAMESPACE,
+                            str(output/"RECORD.json")],check=True,capture_output=True)
+            final_identity = digest(canonical(final))
+            record.verify(selected,expected_sha256=final_identity,scope=scope,baseline=baseline,
+                          release_signers=release_policy,principal="release",publisher_signers=policy)
             write_new(output/"QUALIFICATION.json",{"schema":"guavajam.contract-publication-qualification.v1",
-                "qualification_scope":package.SCOPE,"passed":True,"preparation_sha256":digest(canonical(prepared)),
-                "publication_sha256":digest(canonical(proof)),"edition":edition},source_root=ROOT)
+                    "qualification_scope":package.SCOPE,"passed":True,"preparation_sha256":digest(canonical(prepared)),
+                    "publication_sha256":digest(canonical(proof)),"record_sha256":final_identity,"edition":edition},source_root=ROOT)
         finally:
             # Retain signed objects and public trust, never the disposable signing key.
             publisher.key.unlink(missing_ok=True)
-    print("Prepared native contract and exact generated file set verified in an accepted signed fixture edition.")
+    print("Prepared native contract, accepted signed source and externally authenticated fixture record verified.")
 
 
 def main(argv=None):
@@ -126,7 +150,8 @@ def main(argv=None):
         subprocess.run(["uv","pip","install","--python",str(python),*map(str,selected)],env=environment,check=True)
         subprocess.run([str(python),"-I",str(Path(__file__).resolve()),
             "--software-revision",args.software_revision,"--artifacts",str(args.artifacts.resolve()),
-            "--evidence",str(args.evidence.resolve()),"--output",str(args.output.absolute()),"--installed"],
+            "--evidence",str(args.evidence.resolve()),"--output",str(args.output.absolute()),
+            "--trust-output",str(args.trust_output.absolute()),"--installed"],
             env=environment,check=True)
 
 
