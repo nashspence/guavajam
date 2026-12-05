@@ -49,10 +49,14 @@ def generator_footer():
 def page(title, body, *, search=False, ancestors=(), breadcrumb_current=None,
          citation_record=None, citation_href=None, citation_title=None, citation_authors=None,
          citation_published=None, citation_edition=None, citation_document_title='', site_origin=None,
-         feed_href=None, feed_title=None):
+         feed_href=None, feed_title=None, provisional=False):
     """Use the breadcrumb itself as the one page heading, above the citation."""
+    if provisional and (citation_published or citation_edition is not None):
+        raise CatalogError('provisional pages cannot contain issuance')
     styles = Path(__file__).parent / 'styles'
     css = (styles / 'reading.css').read_text('utf-8') + '\n' + (styles / 'catalog.css').read_text('utf-8') + '\n' + (styles / 'search-picker.css').read_text('utf-8')
+    if provisional:
+        css += '\n' + (styles / 'preview.css').read_text('utf-8')
     script = ("script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; "
               if search else "script-src 'none'; ")
     form_action = "form-action 'self'" if search else "form-action 'none'"
@@ -64,10 +68,11 @@ def page(title, body, *, search=False, ancestors=(), breadcrumb_current=None,
     citation_html = (citation_control(citation_record, citation_href, title=citation_title or title,
                                      authors=citation_authors or '', published=citation_published or '',
                                      edition_number=citation_edition,
-                                     document_title=citation_document_title) if citation_href else '')
-    return finish_html('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+                                     document_title=citation_document_title, provisional=provisional) if citation_href else '')
+    return finish_html('<!doctype html>\n<html' + (' class="guavajam-preview-new-page"' if provisional else '') + ' lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            '<meta name="robots" content="noindex, follow">'
+            '<meta name="robots" content="noindex, follow">' +
+            ('<meta name="guavajam:preview" content="unsigned">' if provisional else '') +
             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
             'style-src \'unsafe-inline\'; img-src data:; ' + script +
             'base-uri \'none\'; object-src \'none\'; ' + form_action + '">'
@@ -76,7 +81,8 @@ def page(title, body, *, search=False, ancestors=(), breadcrumb_current=None,
              '" href="' + escape(feed_href, quote=True) + '">' if feed_href else '') +
             '<style>' + css + '</style></head>'
             '<body class="guavajam-site"><a class="guavajam-skip" href="#main">Skip to content</a>'
-            + crumb + '<main id="main">' + citation_html + (search_icon_templates() if search else '') + body + '</main>'
+            + crumb + '<main id="main">' +
+            ('<span class="guavajam-preview-accessible">Unsigned proposed edition, not issued.</span>' if provisional else '') + citation_html + (search_icon_templates() if search else '') + body + '</main>'
             + generator_footer() + '</body></html>\n', site_origin=site_origin)
 
 
@@ -105,9 +111,51 @@ def committer_identity(repo, revision):
     return {'name': name, 'email': email}
 
 
+def complete_reader(repo, reader, view, revision, *, work_title, edition_number,
+                    published='', in_collection=False, site_origin=None, proof=None, issued=None):
+    """Compose the same site reader after the caller establishes its source status."""
+    from .work_search import publication_navigation
+    from .presentation_identity import draft_record, source_citation
+    from .navigation_manifest import file_hash
+    provisional = view['preview']
+    if type(provisional) is not bool or view['canonical']['revision'] != revision:
+        raise CatalogError('site reader source identity mismatch')
+    if provisional and (proof is not None or issued is not None or published or edition_number is not None):
+        raise CatalogError('proposed source cannot carry publication authority')
+    if not provisional and (proof is None or issued is None):
+        raise CatalogError('published site readers require independent verification')
+    record = draft_record(view) if provisional else proof
+    directory = reader.parent
+    (directory / 'BIBLIOGRAPHY.json').write_bytes(encoded({
+        'schema': 'guavajam.search-bibliography.v1', 'revision': revision,
+        'preview': provisional, 'facts': view['facts']}))
+    if provisional:
+        (directory / 'DRAFT.json').write_bytes(encoded(source_citation(record, provisional=True)))
+    else:
+        (directory / 'COMMITTER.json').write_bytes(encoded(issued['committer']))
+        (directory / 'SOURCE.json').write_bytes(encoded(proof))
+        (directory / 'CITATION.json').write_bytes(encoded(citation(proof)))
+    from guavajam.source_archive import bundle_revision
+    bundle_revision(repo, revision, directory / 'source.bundle')
+    for document, details in view['documents'].items():
+        destination = reader / source_download(details['view'])
+        if file_hash(destination) != details['source_sha256']:
+            raise CatalogError('site: rendered source download differs from source identity')
+        cited = source_citation(record, document=document, provisional=provisional)
+        target = destination.with_suffix('.citation.json')
+        target.write_bytes(encoded(cited))
+        for artifact in (destination, target):
+            view['files'][artifact.relative_to(reader).as_posix()] = hashlib.sha256(artifact.read_bytes()).hexdigest()
+    publication_navigation(reader, view, revision, work_title=work_title,
+                           edition_number=edition_number, published=published,
+                           in_collection=in_collection, site_origin=site_origin,
+                           proof=proof, issued=issued)
+    (reader / 'VIEW.json').write_bytes(encoded(view))
+
+
 def _build(repo, catalog, output, *, fingerprints, allowed_signers, view_cache,
            repository, search_assets, site_origin=None):
-    from .work_search import build_work_indexes, publication_navigation
+    from .work_search import build_work_indexes
     output.mkdir()
     latest_title = 'Unpublished work'
     edition_rows = []
@@ -126,30 +174,12 @@ def _build(repo, catalog, output, *, fingerprints, allowed_signers, view_cache,
             render(repo, sha, reader, fingerprints=fingerprints, allowed_signers=allowed_signers, site_origin=site_origin)
         view = json.loads((reader / 'VIEW.json').read_text('utf-8'))
         latest_title = view['facts']['title']
-        (directory / 'BIBLIOGRAPHY.json').write_bytes(encoded({'schema': 'guavajam.search-bibliography.v1',
-            'revision': sha, 'preview': False, 'facts': view['facts']}))
         metadata = committer_identity(repo, sha)
-        (directory / 'COMMITTER.json').write_bytes(encoded(metadata))
-        (directory / 'SOURCE.json').write_bytes(encoded(proof))
-        (directory / 'CITATION.json').write_bytes(encoded(citation(proof)))
-        from guavajam.source_archive import bundle_revision
-        bundle_revision(repo, sha, directory / 'source.bundle')
-        for document, details in view['documents'].items():
-            from .navigation_manifest import file_hash
-            destination = reader / source_download(details['view'])
-            if file_hash(destination) != details['source_sha256']:
-                raise CatalogError('site: rendered source download differs from verified document')
-            cited = citation(proof, document=document)
-            record = destination.with_suffix('.citation.json')
-            record.write_bytes(encoded(cited))
-            for artifact in (destination, record):
-                view['files'][artifact.relative_to(reader).as_posix()] = hashlib.sha256(artifact.read_bytes()).hexdigest()
-        publication_navigation(reader, view, sha, work_title=latest_title,
-                               edition_number=position, published=edition['published'],
-                               in_collection=in_collection, site_origin=site_origin, proof=proof,
-                               issued={'published': edition['published'], 'message': edition['message'],
-                                       'committer': metadata, 'repository': repository})
-        (reader / 'VIEW.json').write_bytes(encoded(view))
+        complete_reader(repo, reader, view, sha, work_title=latest_title,
+                        edition_number=position, published=edition['published'],
+                        in_collection=in_collection, site_origin=site_origin, proof=proof,
+                        issued={'published': edition['published'], 'message': edition['message'],
+                                'committer': metadata, 'repository': repository})
         ed_label = edition_label(position)
         edition_rows.append((sha, ed_label, edition['published'], edition['message']))
     from .feed import write_work_feed

@@ -4,6 +4,8 @@ if (form) (async () => {
   const {readMetadataURL, writeMetadataURL, serializeMetadata, createTypingGate} = await import(
     new URL('search-state.js', new URL(form.dataset.worker, document.baseURI)));
   const work = form.dataset.scope !== 'collection';
+  const provisional = form.dataset.preview === 'true';
+  const versionLabel = position => provisional ? 'Draft' : 'v' + (position + 1);
   let scope = form.dataset.scope, generation, workerEpoch = 0, routingController;
   const results = document.querySelector('#guavajam-search-results');
   const fallback = document.querySelector('#guavajam-static-section') || document.querySelector('#guavajam-static-list');
@@ -303,7 +305,7 @@ if (form) (async () => {
       caption.textContent = reason; label.append(caption);
     }
     const source = document.createElement('p'); source.className = 'guavajam-match-source';
-    source.textContent = [Number.isSafeInteger(row.match_position) ? `v${row.match_position + 1}` : '',
+    source.textContent = [Number.isSafeInteger(row.match_position) ? versionLabel(row.match_position) : '',
       row.match_document || ''].filter(Boolean).join(' · ');
     const quote = document.createElement(row.excerpt_context === 'metadata' ? 'p' : 'blockquote');
     if (start) quote.append(document.createTextNode('…'));
@@ -375,7 +377,8 @@ if (form) (async () => {
           meta.setAttribute('aria-label', 'Version date and source');
           const date = document.createElement('time'); date.dateTime = row.published; appendText(date, row.published);
           const revision = document.createElement('code'); revision.title = row.revision; appendText(revision, row.revision.slice(0, 12));
-          meta.append(date, document.createTextNode(' · '), revision);
+          if (row.published) meta.append(date, document.createTextNode(' · '));
+          meta.append(revision);
           article.append(meta);
         }
         if (resultKind === 'documents') {
@@ -388,7 +391,7 @@ if (form) (async () => {
         }
         if (resultKind === 'passages' && !row.excerpt) {
           const context = document.createElement('p'); context.className = 'guavajam-meta guavajam-scrollline'; context.tabIndex = 0;
-          context.textContent = [scope === 'history' ? `v${row.position + 1}` : '', row.document_title].filter(Boolean).join(' · ');
+          context.textContent = [scope === 'history' ? versionLabel(row.position) : '', row.document_title].filter(Boolean).join(' · ');
           article.append(context);
         }
         if (resultKind === 'editions' && row.message) {

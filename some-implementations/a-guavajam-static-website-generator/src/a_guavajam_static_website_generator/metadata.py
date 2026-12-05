@@ -62,12 +62,14 @@ def _links_field(links):
 
 
 def reader_metadata(*, facts, publication, source, revision, source_sha256, view,
-                    fields=(), metadata_anchor=None, used=(), issued=None):
+                    fields=(), metadata_anchor=None, used=(), issued=None, provisional=False, source_bundle=False):
     """Present only supplied verified facts; draft readers invent no issuance record.
 
     Generated section IDs avoid source IDs. The declared-metadata source anchor
     remains on its own group with exactly one source permalink for citation tools.
     """
+    if provisional and issued is not None:
+        raise ValueError('provisional metadata cannot contain issuance')
     used = set(used)
     if metadata_anchor:
         used.add(metadata_anchor)
@@ -117,7 +119,7 @@ def reader_metadata(*, facts, publication, source, revision, source_sha256, view
         cited = relative_href(view, '../CITATION.json')
     provenance += _field('Source path', source) + _field('Source SHA-256', source_sha256)
     links = [_metadata_link('Source document', download, download=True, format_name='GFM'),
-             _metadata_link('Canonical citation', cited, download=True, format_name='JSON')]
+             _metadata_link('Draft source identity' if provisional else 'Canonical citation', cited, download=True, format_name='JSON')]
     if issued:
         links.append(_metadata_link('Verification record', relative_href(view, '../SOURCE.json'),
                                     download=True, format_name='JSON'))
@@ -134,6 +136,9 @@ def reader_metadata(*, facts, publication, source, revision, source_sha256, view
             provenance += _field('Repository location', issued['repository'])
         if not manuscript:
             links.append(_metadata_link('Manuscript', relative_href(view, 'index.html')))
+    if provisional and source_bundle:
+        links.append(_metadata_link('Source repository', relative_href(view, '../source.bundle'),
+                                    download=True, format_name='Git bundle'))
     provenance += _links_field(links)
 
     rights = _field('Rights', publication.get('rights') or 'No rights statement declared')

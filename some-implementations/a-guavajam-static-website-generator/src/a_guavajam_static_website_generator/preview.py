@@ -21,7 +21,7 @@ from guavajam.publication_protocol import resolve
 from guavajam.qualify_assets import qualify
 from guavajam.resources import ROOT as RESOURCES
 from guavajam.source_snapshot import snapshot
-from .renderer import render, git_blob
+from .renderer import render
 
 
 def build_preview(repo, ref, output, *, store=None, require_retention=False, site_origin=None):
@@ -39,8 +39,25 @@ def build_preview(repo, ref, output, *, store=None, require_retention=False, sit
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.guavajam-preview-', dir=output.parent) as directory:
         stage = Path(directory) / 'site'
-        render(repo, revision, stage, preview=True, site_origin=site_origin)
-        (stage / 'source.gfm').write_bytes(git_blob(repo, revision, 'content/manuscript.md'))
+        from .proposed_version import ProposedVersion
+        from .site import complete_reader
+        from .work_search import build_work_indexes
+        from .directory_pages import build_directories
+        stage.mkdir()
+        reader = stage / 'editions' / revision / 'read'
+        reader.parent.mkdir(parents=True)
+        render(repo, revision, reader, preview=True, site_origin=site_origin)
+        view = json.loads((reader / 'VIEW.json').read_bytes())
+        tree = subprocess.check_output(['git', 'rev-parse', revision + '^{tree}'], cwd=repo, text=True).strip()
+        from guavajam.publication_protocol import commit
+        _, message = commit(repo, revision)
+        proposed = ProposedVersion(revision, tree, message.strip())
+        complete_reader(repo, reader, view, revision, work_title=view['facts']['title'],
+                        edition_number=None, site_origin=site_origin)
+        databases = build_work_indexes(stage, None, proposed=proposed)
+        build_directories(stage, [(revision, 'Draft', '', proposed.message)], collection=False,
+                          search_assets=None, databases=databases, site_origin=site_origin,
+                          proposed=proposed)
         files = {p.relative_to(stage).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                  for p in stage.rglob('*') if p.is_file()}
         manifest = {'schema': 'guavajam.preview.v1', 'revision': revision,

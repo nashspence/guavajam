@@ -41,7 +41,7 @@ for(const [engine,type] of Object.entries({chromium, firefox, webkit}).filter(([
     await publicationMetadataDisclosure(page, {leaveOpen: true});
     const metadataLinks=page.locator('.guavajam-metadata-links');
     assert.equal(await metadataLinks.count(),1);
-    assert.deepEqual(await metadataLinks.locator('a').allTextContents(),['Source document','Canonical citation']);
+    assert.deepEqual(await metadataLinks.locator('a').allTextContents(),['Source document','Draft source identity']);
     assert(await metadataLinks.evaluate(n=>{
       const style=getComputedStyle(n),row=n.closest('.guavajam-metadata-field');
       const box=n.getBoundingClientRect();

@@ -147,8 +147,11 @@ class WorkSearchTests(unittest.TestCase):
                 if not preview:
                     self.assertEqual(public, actual)
                 else:
+                    self.assertTrue(actual['provisional'])
+                    self.assertFalse(actual['publication'])
                     self.assertEqual({k:v for k,v in public.items() if k != 'recommended_string'},
-                                     {k:v for k,v in actual.items() if k != 'recommended_string'})
+                                     {k:v for k,v in actual.items()
+                                      if k not in {'recommended_string', 'provisional', 'publication'}})
                     self.assertIn('Unissued draft source.', actual['recommended_string'])
                     self.assertNotIn('2025-11-01', actual['recommended_string'])
             if not preview:

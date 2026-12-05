@@ -31,15 +31,20 @@ def publication_navigation(reader, view, revision, *, work_title, edition_number
     No source content or reusable render-cache copy is changed. Generated
     reading pages remain fully script-free.
     """
+    provisional = view.get('preview')
+    if type(provisional) is not bool or (provisional and (proof is not None or issued is not None or published or edition_number is not None)) or (not provisional and proof is None):
+        raise CatalogError('site navigation: source identity and issuance disagree')
+    from .presentation_identity import draft_record, source_citation
+    record = draft_record(view) if provisional else proof
     from .site import citation_control, edition_label
+    label = 'Draft' if provisional else edition_label(edition_number)
     from .icons import icon
     from .citation_downloads import add_passage_links
     from .citation_routes import relative_href, passage_json
-    from guavajam.publication_commit import citation
     from guavajam.bibliography import ordered_authors, author_text
     authors = author_text(ordered_authors(view["facts"]), identifiers=False)
     from .navigation_manifest import load_navigation
-    source_navigation = load_navigation(reader, view)
+    source_navigation = load_navigation(reader, view, allow_preview=provisional)
     paths = [details['view'] for details in view['documents'].values()]
     paths.append('documents.html')
     destinations = {details['view']: source for source, details in view['documents'].items()}
@@ -55,10 +60,10 @@ def publication_navigation(reader, view, revision, *, work_title, edition_number
         if relative == 'index.html':
             # The manuscript's bibliographic identity appears in its metadata.
             parts.append('<li><span aria-current="page">' +
-                         escape(edition_label(edition_number)) + '</span></li>')
+                         escape(label) + '</span></li>')
         else:
             parts.append('<li><a href="' + prefix + 'index.html">' +
-                         escape(edition_label(edition_number)) + '</a></li>')
+                         escape(label) + '</a></li>')
             current = ('Documents' if relative == 'documents.html' else
                        view['documents'][destinations[relative]]['title'])
             parts.append('<li>' + ('<h1 aria-current="page">' if relative == 'documents.html'
@@ -67,8 +72,8 @@ def publication_navigation(reader, view, revision, *, work_title, edition_number
         navigation = ('<nav class="guavajam-navigation" aria-label="Breadcrumb" tabindex="0"><ol>' +
                       ''.join(parts) + '</ol></nav>\n')
         if relative == 'documents.html':
-            cited = json.loads((reader.parent / 'CITATION.json').read_text('utf-8'))
-            cited_href = prefix + '../CITATION.json'
+            cited = json.loads((reader.parent / ('DRAFT.json' if provisional else 'CITATION.json')).read_text('utf-8'))
+            cited_href = prefix + ('../DRAFT.json' if provisional else '../CITATION.json')
             document_title = ''
         else:
             source = destinations[relative]
@@ -108,7 +113,8 @@ def publication_navigation(reader, view, revision, *, work_title, edition_number
             metadata_html = reader_metadata(facts=facts, publication=view['facts'], source=source,
                 revision=revision, source_sha256=details['source_sha256'], view=relative,
                 fields=fields, metadata_anchor=details.get('metadata_anchor'),
-                used=set(element_ids(without_metadata)) | set(details['anchors']), issued=issued)
+                used=set(element_ids(without_metadata)) | set(details['anchors']), issued=issued,
+                provisional=provisional, source_bundle=provisional)
             text = re.sub(pattern, lambda _: metadata_html, text, count=1, flags=re.S)
         if relative != 'documents.html':
             # The native TOC moves to Contents on the site-owned reader only.
@@ -118,7 +124,7 @@ def publication_navigation(reader, view, revision, *, work_title, edition_number
         citation_html = citation_control(
             cited, cited_href, title=work_title, authors=authors, published=published,
             edition_number=edition_number, document_title=document_title,
-            heading=relative != 'documents.html')
+            heading=relative != 'documents.html', provisional=provisional)
         menu = ''
         if relative != 'documents.html':
             # The renderer's utility directory is useful standalone but
@@ -136,7 +142,7 @@ def publication_navigation(reader, view, revision, *, work_title, edition_number
                 anchor = entry['anchor']
                 target = reader / passage_json(relative, anchor)
                 target.parent.mkdir(parents=True, exist_ok=True)
-                raw = encoded(citation(proof, anchor=anchor, document=source))
+                raw = encoded(source_citation(record, anchor=anchor, document=source, provisional=provisional))
                 target.write_bytes(raw)
                 view['files'][target.relative_to(reader).as_posix()] = hashlib.sha256(raw).hexdigest()
             text = add_passage_links(text, relative, anchors)
@@ -154,18 +160,25 @@ def publication_navigation(reader, view, revision, *, work_title, edition_number
     (reader / 'VIEW.json').write_bytes(encoded(view))
 
 
-def build_work_indexes(output, catalog, *, repository='', search_assets=None):
+def build_work_indexes(output, catalog, *, repository='', search_assets=None, proposed=None):
     """Share one builder/runtime, while keeping every logical corpus physical."""
     output = Path(output)
-    entry = {'repository': repository, 'path': '', 'tip': catalog['tip']}
-    databases = {'versions': create_index(output, [entry], filename='versions.sqlite', scope='versions'),
+    if proposed is not None:
+        from .proposed_version import ProposedVersion
+        if not isinstance(proposed, ProposedVersion) or catalog is not None or repository:
+            raise CatalogError('draft search requires one explicit proposed source')
+        tip, editions = proposed.revision, [proposed.source()]
+    else:
+        tip, editions = catalog['tip'], catalog['editions']
+    entry = {'repository': repository, 'path': '', 'tip': tip}
+    databases = {'versions': create_index(output, [entry], filename='versions.sqlite', scope='versions', proposed=proposed),
                  'documents': {}, 'passages': {}}
-    for edition in catalog['editions']:
+    for edition in editions:
         sha = edition['revision']
         for scope in ['documents', 'passages']:
             databases[scope][sha] = create_index(output, [entry],
-                filename='editions/' + sha + '/search/' + scope + '.sqlite', scope=scope, revision=sha)
-    databases['history'] = create_index(output, [entry], filename='history.sqlite', scope='history')
+                filename='editions/' + sha + '/search/' + scope + '.sqlite', scope=scope, revision=sha, proposed=proposed)
+    databases['history'] = create_index(output, [entry], filename='history.sqlite', scope='history', proposed=proposed)
     if search_assets is None:
         emit_browser_assets(output)
     elif search_assets and search_assets != '../../':

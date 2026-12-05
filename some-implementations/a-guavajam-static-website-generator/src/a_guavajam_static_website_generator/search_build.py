@@ -115,14 +115,14 @@ def _insert(connection, table, values):
                               ','.join('?' for _ in values) + ')', values).lastrowid
 
 
-def _facts(root, edition):
+def _facts(root, edition, *, provisional=False):
     from .search_index import _json
     sha = edition['revision']
     if not re.fullmatch(r'[a-f0-9]{40}', sha):
         raise CatalogError('search: invalid edition revision')
     bibliography = _json(root, 'editions/' + sha + '/BIBLIOGRAPHY.json', maximum=1024 * 1024)
     if (bibliography.get('schema') != 'guavajam.search-bibliography.v1'
-            or bibliography.get('revision') != sha or bibliography.get('preview') is not False
+            or bibliography.get('revision') != sha or bibliography.get('preview') is not provisional
             or not isinstance(bibliography.get('facts'), dict)):
         raise CatalogError('search: bibliography source identity mismatch')
     return bibliography['facts']
@@ -176,10 +176,17 @@ def _document(connection, edition_id, work_id, source, detail, prefix, sha):
     return identifier
 
 
-def build(site, entries, *, filename, scope, revision=None):
+def build(site, entries, *, filename, scope, revision=None, proposed=None):
     from .search_index import _json, _owned, _navigation, _authors, _labels
     site = Path(site).absolute()
     entries = list(entries)
+    if proposed is not None:
+        from .proposed_version import ProposedVersion
+        if (not isinstance(proposed, ProposedVersion) or scope == 'collection'
+                or len(entries) != 1 or entries[0]['tip'] != proposed.revision
+                or entries[0]['path'] != '' or entries[0]['repository']):
+            raise CatalogError('search: invalid proposed source context')
+    provisional = proposed is not None
     if scope not in SCOPES:
         raise CatalogError('search: invalid index scope')
     if scope != 'collection' and (len(entries) != 1 or entries[0]['path'] != ''):
@@ -204,14 +211,20 @@ def build(site, entries, *, filename, scope, revision=None):
         with connection:
             generation = generation_identity()
             for key, value in [('schema', SCHEMA), ('scope', scope), ('generation', generation),
-                               ('sqlite', sqlite3.sqlite_version), ('revision', revision or '')]:
+                               ('sqlite', sqlite3.sqlite_version), ('revision', revision or ''),
+                               ('preview', 'true' if provisional else 'false')]:
                 _insert(connection, 'metadata', (key, value))
             for number, entry in enumerate(entries, 1):
                 root = site if scope != 'collection' else _owned(site, entry['path'])
-                catalog = _json(root, 'CATALOG.json', maximum=MAX_CATALOG_BYTES)
-                if catalog['tip'] != entry['tip']:
-                    raise CatalogError('search: generated source verification mismatch')
-                editions = catalog['editions']
+                if provisional:
+                    if (root / 'CATALOG.json').exists():
+                        raise CatalogError('search: proposed source cannot supply accepted history')
+                    editions = [proposed.source()]
+                else:
+                    catalog = _json(root, 'CATALOG.json', maximum=MAX_CATALOG_BYTES)
+                    if catalog['tip'] != entry['tip']:
+                        raise CatalogError('search: generated source verification mismatch')
+                    editions = catalog['editions']
                 selected = ([(position, item) for position, item in enumerate(editions)
                              if item['revision'] == revision] if revision else
                             list(enumerate(editions[-1:], max(0, len(editions) - 1))) if scope == 'collection'
@@ -219,9 +232,9 @@ def build(site, entries, *, filename, scope, revision=None):
                 if revision and len(selected) != 1:
                     raise CatalogError('search: selected edition is not accepted')
                 latest = selected[-1][1] if selected else None
-                latest_facts = _facts(root, latest) if latest else {}
+                latest_facts = _facts(root, latest, provisional=provisional) if latest else {}
                 # Edition-local descriptors do not change when later editions append.
-                count = selected[-1][0] + 1 if revision else len(editions)
+                count = 0 if provisional else selected[-1][0] + 1 if revision else len(editions)
                 _work(connection, number, {**entry, 'tip': revision or entry['tip']},
                       latest_facts, latest, count, 'Unpublished work')
                 if scope == 'collection':
@@ -231,23 +244,24 @@ def build(site, entries, *, filename, scope, revision=None):
                     continue
                 for position, edition in selected:
                     sha = edition['revision']
-                    facts = _facts(root, edition)
+                    facts = _facts(root, edition, provisional=provisional)
                     edition_id = _insert(connection, 'editions', (
                         None, number, position, sha, edition['tree'], edition['published'],
-                        'v' + str(position + 1), facts['title'], edition['message'],
+                        'Draft' if provisional else 'v' + str(position + 1), facts['title'], edition['message'],
                         encoded(facts).decode('utf-8')))
                     if scope == 'versions':
                         _insert(connection, 'version_fts', (
-                            edition_id, 'v' + str(position + 1), facts['title'], edition['message']))
+                            edition_id, 'Draft' if provisional else 'v' + str(position + 1), facts['title'], edition['message']))
                         continue
                     if scope in {'passages', 'history'}:
-                        passage_storage.add_edition(connection, edition_id, entry, edition, position, facts)
+                        passage_storage.add_edition(connection, edition_id, entry, edition, position, facts,
+                                                    label='Draft' if provisional else None)
                     read = _owned(root, 'editions/' + sha + '/read')
                     view = _json(read, 'VIEW.json', maximum=64 * 1024 * 1024)
-                    if (view.get('preview') is not False or view['canonical']['revision'] != sha
+                    if (view.get('preview') is not provisional or view['canonical']['revision'] != sha
                             or view['facts'] != facts):
                         raise CatalogError('search: non-public or mismatched verified view')
-                    navigation, _ = _navigation(read, view)
+                    navigation, _ = _navigation(read, view, allow_preview=provisional)
                     prefix = entry['path'] + '/' if entry['path'] else ''
                     for source in sorted(navigation['documents']):
                         detail = navigation['documents'][source]

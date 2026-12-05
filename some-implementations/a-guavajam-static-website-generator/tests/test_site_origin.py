@@ -119,4 +119,5 @@ class SiteOriginTests(unittest.TestCase):
                 with redirect_stdout(StringIO()):
                     self.assertEqual(0, main([command, '--repo', str(publisher.repo), '--output', str(output),
                                               *selection, *trust, '--site-origin', 'https://publication.example']))
-                self.assertFalse(link_icons((output / 'index.html').read_text())['https://publication.example/work'])
+                read = output if command == 'render' else output / 'editions' / revision / 'read'
+                self.assertFalse(link_icons((read / 'index.html').read_text())['https://publication.example/work'])

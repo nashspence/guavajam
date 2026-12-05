@@ -73,11 +73,11 @@ SCHEMA = """
 """
 
 
-def add_edition(connection, identifier, entry, edition, position, facts):
+def add_edition(connection, identifier, entry, edition, position, facts, *, label=None):
     from .search_index import _authors, _labels
     before = ' '.join([entry['repository'], edition['revision'], edition['tree'],
                        edition['published'], edition['message']])
-    after = ' '.join(['v' + str(position + 1), facts.get('rights', ''), facts.get('schema_type', ''),
+    after = ' '.join([label if label is not None else 'v' + str(position + 1), facts.get('rights', ''), facts.get('schema_type', ''),
                      json.dumps(facts.get('identifiers', {}), ensure_ascii=False),
                      json.dumps(ordered_authors(facts), ensure_ascii=False)])
     connection.execute('INSERT INTO edition_contexts VALUES (?,?,?,?,?,?,?)',

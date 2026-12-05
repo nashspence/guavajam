@@ -105,7 +105,7 @@ def search_listing_close(*, interactive):
     return body + '</section>'
 
 
-def _sqlite_controls(*, kind, edition, root, runtime, download):
+def _sqlite_controls(*, kind, edition, root, runtime, download, provisional=False):
     """Use the same optional search panel as the works index.
 
     JavaScript reveals the heading toggle, then initializes the worker
@@ -126,6 +126,7 @@ def _sqlite_controls(*, kind, edition, root, runtime, download):
     return ('<div class="guavajam-index-search guavajam-directory-enhancement" '
             'id="guavajam-index-search" hidden>' +
             '<form id="guavajam-search" role="search" '
+            + ('data-preview="true" ' if provisional else '') +
             'data-scope="' + ('versions' if history else 'passages' if passages else 'documents') + '" data-directory="' + escape(kind, quote=True) + '" '
             'data-root="' + escape(root, quote=True) + '" ' +
             download_attributes(download, prefix=root) +
@@ -145,10 +146,11 @@ def _sqlite_controls(*, kind, edition, root, runtime, download):
 def _history_row(edition, *, links_prefix):
     revision, label, date, message = edition
     subject, _, details = message.partition('\n')
+    date_html = ('<time datetime="' + escape(date, quote=True) + '">' + escape(date) + '</time> · ') if date else ''
+
     html = ('<li><article><h3><a href="' + escape(links_prefix + revision + '/read/index.html', quote=True) +
             '">' + escape(label) + '</a>' +
-            '</h3><p class="guavajam-meta guavajam-scrollline" tabindex="0" aria-label="Version date and source"><time datetime="' + escape(date, quote=True) +
-            '">' + escape(date) + '</time> · <code title="' + escape(revision, quote=True) +
+            '</h3><p class="guavajam-meta guavajam-scrollline" tabindex="0" aria-label="Version date and source">' + date_html + '<code title="' + escape(revision, quote=True) +
             '">' + escape(revision[:12]) + '</code></p>' +
             '<p class="guavajam-message">' + escape(subject) + '</p>')
     if details.strip():
@@ -157,7 +159,7 @@ def _history_row(edition, *, links_prefix):
     return html + '</article></li>'
 
 
-def _write_work(output, entries, title, *, collection, runtime, download, database_href=None, site_origin=None):
+def _write_work(output, entries, title, *, collection, runtime, download, database_href=None, site_origin=None, provisional=False):
     chunks = _slices(reversed(entries))  # full verified history, newest first
     for number, chunk in enumerate(chunks, 1):
         first = number == 1
@@ -170,9 +172,9 @@ def _write_work(output, entries, title, *, collection, runtime, download, databa
         controls = ''
         if download is not None:
             controls = _sqlite_controls(kind='editions', edition='all', root=root,
-                                     runtime=runtime, download=download)
+                                     runtime=runtime, download=download, provisional=provisional)
         body = search_listing_open('Versions', len(entries), controls=controls,
-                                   feed_href=root + 'feed.atom', feed_title='Subscribe to work editions',
+                                   feed_href=None if provisional else root + 'feed.atom', feed_title='Subscribe to work editions',
                                     database_href=root + database_href if database_href else None)
         body += ('<section id="guavajam-static-section" class="guavajam-directory">'
                  '<ol class="guavajam-editions guavajam-record-list">' +
@@ -186,17 +188,18 @@ def _write_work(output, entries, title, *, collection, runtime, download, databa
         destination.write_text(page(title if first else f'{title} — page {number}',
                                     body, search=download is not None, ancestors=crumbs,
                                      breadcrumb_current=title if first else f'Page {number}', site_origin=site_origin,
-                                     feed_href=root + 'feed.atom', feed_title=title + ' — Editions'), encoding='utf-8')
+                                     feed_href=None if provisional else root + 'feed.atom', feed_title=title + ' — Editions', provisional=provisional), encoding='utf-8')
 
 
-def _write_documents(output, entries, *, collection, runtime, downloads, native=False, site_origin=None):
+def _write_documents(output, entries, *, collection, runtime, downloads, native=False, site_origin=None, provisional=False):
     for position, (revision, _, date, _) in enumerate(entries, 1):
+        version_label = 'Draft' if provisional else 'v' + str(position)
         read = output / 'editions' / revision / 'read'
         download = downloads.get(revision)
         view_path = read / 'VIEW.json'
         view = json.loads(view_path.read_text('utf-8'))
         from .navigation_manifest import load_navigation
-        navigation = load_navigation(read, view)
+        navigation = load_navigation(read, view, allow_preview=provisional)
         documents = [(path, doc) for path, doc in view['documents'].items()
                      if path != 'content/manuscript.md']
         chunks = _slices(documents)
@@ -208,11 +211,11 @@ def _write_documents(output, entries, *, collection, runtime, downloads, native=
             target = read / 'documents.html' if first else read / 'documents' / 'page' / f'{number}.html'
             target.parent.mkdir(parents=True, exist_ok=True)
             crumbs = (((root + '../../index.html', 'GuavaJam'),) if collection else ()) + (
-                (root + 'index.html', title), (read_root + 'index.html', 'v' + str(position)))
+                (root + 'index.html', title), (read_root + 'index.html', version_label))
             controls = ''
             if download is not None:
                 controls = _sqlite_controls(kind='documents', edition=revision, root=root,
-                                         runtime=runtime, download=download)
+                                         runtime=runtime, download=download, provisional=provisional)
             body = search_listing_open('Documents', len(documents), controls=controls,
                 database_href=root + 'editions/' + revision + '/search/documents.sqlite' if native else None)
             body += ('<section id="guavajam-static-section" class="guavajam-directory">' +
@@ -224,7 +227,7 @@ def _write_documents(output, entries, *, collection, runtime, downloads, native=
                                   page_prefix='documents/page/' if first else '')
             body += '</section>' + search_listing_close(interactive=download is not None)
             html = page('Documents' if first else f'Documents — page {number}', body,
-                        search=download is not None, ancestors=crumbs, breadcrumb_current='Documents', site_origin=site_origin)
+                        search=download is not None, ancestors=crumbs, breadcrumb_current='Documents', site_origin=site_origin, provisional=provisional)
             target.write_text(html, encoding='utf-8')
             relative = target.relative_to(read).as_posix()
             view['files'][relative] = hashlib.sha256(html.encode('utf-8')).hexdigest()
@@ -232,16 +235,17 @@ def _write_documents(output, entries, *, collection, runtime, downloads, native=
 
 
 
-def _write_contents(output, entries, *, collection, site_origin=None):
+def _write_contents(output, entries, *, collection, site_origin=None, provisional=False):
     """Give every source document the same script-free author-outline view."""
     from .citation_routes import document_contents, relative_href
     from .navigation import section_outline
     for position, (revision, _, _, _) in enumerate(entries, 1):
+        version_label = 'Draft' if provisional else 'v' + str(position)
         read = output / 'editions' / revision / 'read'
         view_path = read / 'VIEW.json'
         view = json.loads(view_path.read_text('utf-8'))
         from .navigation_manifest import load_navigation
-        navigation = load_navigation(read, view)
+        navigation = load_navigation(read, view, allow_preview=provisional)
         manuscript = navigation['canonical']['manuscript']
         for source, doc in navigation['documents'].items():
             relative = document_contents(doc['view'])
@@ -258,7 +262,7 @@ def _write_contents(output, entries, *, collection, site_origin=None):
                     for node in nodes) + '</ol>'
 
             ancestors = ((( '../../../../../index.html', 'GuavaJam'),) if collection else ()) + (
-                ('../../../index.html', view['facts']['title']), ('index.html', 'v' + str(position)))
+                ('../../../index.html', view['facts']['title']), ('index.html', version_label))
             if source != manuscript:
                 ancestors += ((doc['view'], doc['title']),)
             ancestors = tuple((relative_href(relative, href), label) for href, label in ancestors)
@@ -267,7 +271,7 @@ def _write_contents(output, entries, *, collection, site_origin=None):
                     '<div class="guavajam-contents-list">' + contents(roots) + '</div></nav>' if roots
                     else '<p>No individually titled sections were declared in this ' + kind.lower() + '.</p>')
             html = page(doc['title'] + ' — Contents', body,
-                        ancestors=ancestors, breadcrumb_current='Contents', site_origin=site_origin)
+                        ancestors=ancestors, breadcrumb_current='Contents', site_origin=site_origin, provisional=provisional)
             target = read / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(html, encoding='utf-8')
@@ -275,35 +279,41 @@ def _write_contents(output, entries, *, collection, site_origin=None):
         view_path.write_bytes(encoded(view))
 
 
-def _write_search(output, entries, *, collection, runtime, downloads, native, site_origin=None):
+def _write_search(output, entries, *, collection, runtime, downloads, native, site_origin=None, provisional=False):
     """An edition search surface has no independently generated passage listing."""
     for position, (revision, _, _, _) in enumerate(entries, 1):
+        version_label = 'Draft' if provisional else 'v' + str(position)
         read = output / 'editions' / revision / 'read'
         view_path = read / 'VIEW.json'
         view = json.loads(view_path.read_text('utf-8'))
         title = view['facts']['title']
         root = '../../../'
         crumbs = (((root + '../../index.html', 'GuavaJam'),) if collection else ()) + (
-            (root + 'index.html', title), ('index.html', 'v' + str(position)))
+            (root + 'index.html', title), ('index.html', version_label))
         descriptor = downloads.get(revision)
         controls = (_sqlite_controls(kind='passages', edition=revision, root=root,
-                     runtime=runtime, download=descriptor) if descriptor else '')
+                     runtime=runtime, download=descriptor, provisional=provisional) if descriptor else '')
         total = sum(len(doc['anchors']) for doc in view['documents'].values())
         body = search_listing_open('Passages', total, controls=controls,
             result_class='guavajam-passages', dedicated=True,
             database_href=root + 'editions/' + revision + '/search/passages.sqlite' if native else None)
         body += search_listing_close(interactive=descriptor is not None)
         html = page(title + ' — Search', body, search=descriptor is not None,
-                    ancestors=crumbs, breadcrumb_current='Search', site_origin=site_origin)
+                    ancestors=crumbs, breadcrumb_current='Search', site_origin=site_origin, provisional=provisional)
         raw = html.encode('utf-8')
         (read / 'search.html').write_bytes(raw)
         view['files']['search.html'] = hashlib.sha256(raw).hexdigest()
         view_path.write_bytes(encoded(view))
 
 
-def build_directories(output, editions, *, collection, search_assets, databases, site_origin=None):
+def build_directories(output, editions, *, collection, search_assets, databases, site_origin=None, proposed=None):
     """Select the physical artifact for each directory, never all-history SQL filtering."""
     output = Path(output)
+    provisional = proposed is not None
+    if provisional:
+        from .proposed_version import ProposedVersion
+        if not isinstance(proposed, ProposedVersion) or len(editions) != 1 or editions[0][:3] != (proposed.revision, 'Draft', ''):
+            raise ValueError('draft directories require one exact proposed source')
     interactive = databases is not None and (bool(search_assets) or (output / 'search.js').is_file())
     runtime = '../../' if search_assets else ''
 
@@ -331,11 +341,11 @@ def build_directories(output, editions, *, collection, search_assets, databases,
              if editions else 'Unpublished work')
     _write_work(output, editions, title, collection=collection, runtime=runtime,
                 download=downloads['versions'] if interactive else None,
-                database_href='versions.sqlite' if databases is not None else None, site_origin=site_origin)
+                database_href='versions.sqlite' if databases is not None else None, site_origin=site_origin, provisional=provisional)
     _write_documents(output, editions, collection=collection, runtime=runtime,
                      downloads=downloads['documents'] if interactive else {}, native=databases is not None,
-                     site_origin=site_origin)
-    _write_contents(output, editions, collection=collection, site_origin=site_origin)
+                     site_origin=site_origin, provisional=provisional)
+    _write_contents(output, editions, collection=collection, site_origin=site_origin, provisional=provisional)
     _write_search(output, editions, collection=collection, runtime=runtime,
                   downloads=downloads['passages'] if interactive else {}, native=databases is not None,
-                  site_origin=site_origin)
+                  site_origin=site_origin, provisional=provisional)
