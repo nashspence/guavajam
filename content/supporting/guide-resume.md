@@ -5,24 +5,24 @@ metadata:
   type: workflow
   component: guavajam
   basis: authored
-  os: ubuntu 24.04
-  architecture: x86-64
-  shell: bash
+  architecture: "x86-64"
+  os: "ubuntu 24.04"
+  shell: "dash"
 ---
 
 <a name="metadata"></a>
 
 <a name="start"></a>
 
-I used a coding agent to reopen the installation recorded in [Installation](guide-install.md). The setup directory and selected software commit ID were retained. Checking the commit ID alone did not establish that local files remained unchanged.
+I used a coding agent to reopen the installation recorded in [Installation](guide-install.md). The setup directory and selected software commit ID were retained. A fresh system-sh script began with a clean explicit environment; its input files supplied those retained values.
 
 <a name="goal"></a>
 
-The session restored the dedicated *shell*, the program that reads terminal commands, and its installed tools. It did not restore another workflow's work paths, signing policy or catalog.
+The session restored the selected tool environment in a recorder-created script. It did not restore another workflow’s work paths, signing policy or catalog. The system shell was dash.
 
 <a name="reading-turns"></a>
 
-The numbered invocations and responses are from the linked recording. *stdout* is normal command output; *stderr* carries diagnostics and progress. An *exit code* reports the outcome of a completed command; `0` normally means success. Angle brackets replace varying values, `...` marks omissions, and bracketed prose describes effects rather than terminal text. The retained record normalizes paths, commit IDs and terminal formatting.
+The numbered command groups and their completed exit codes come from the linked fresh recording. *stdout* is normal output; *stderr* carries diagnostics, progress and prompts. The recorder supplied the input files and retained both streams, including empty ones. Angle brackets normalize varying paths or identities, `...` marks omitted lines or line endings, and terminal color codes are removed from excerpts; line-end whitespace is trimmed. The linked receipt retains the complete unnormalized streams. Script-backed shell transitions are completed script calls; no separate interactive prompt was observed.
 
 <a name="resume"></a>
 
@@ -30,63 +30,61 @@ The numbered invocations and responses are from the linked recording. *stdout* i
 
 <a name="resume-shell"></a>
 
-1. I began a fresh [Bash](https://www.gnu.org/software/bash/manual/html_node/Invoking-Bash.html) session.
-
-   ```sh
-   bash --noprofile --norc
-   ```
-
-   Observed a new Bash prompt (interactive transition; the invocation has not exited):
-
-   > *[A new interactive Bash session begins.]*
-
-   Notes:
-
-   - `--noprofile --norc` avoids startup files.
+The installation fixture launched a separate noninteractive `/bin/sh` script after the installation script completed, with no retained tool paths in its initial environment. This was recorder setup rather than an observed interactive prompt.
 
 <a name="resume-input-1"></a>
 
-2. I supplied the absolute path of the retained setup with [read](https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html).
+1. I supplied the retained absolute setup path from the recorder’s input file, after writing the prompt to stderr.
 
    ```sh
-   read -r -p 'Existing setup directory (absolute path): ' SETUP
+   printf '%s' 'Existing setup directory (absolute path): ' >&2
+   IFS= read -r SETUP
    ```
 
-   Observed this interactive prompt, then exit code `0` after the selected value was entered ([recorded status](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[Prompt: Existing setup directory (absolute path): The selected value was entered.]*
+   Standard error excerpt:
+
+   > ```text
+   > Existing setup directory (absolute path):
+   > ```
 
    Notes:
 
-   - `-r` preserves backslashes; `-p` shows the prompt; `SETUP` stores the path.
+   - `printf` writes the prompt to stderr; `IFS= read -r SETUP` reads the supplied absolute path unchanged.
 
 <a name="resume-input-2"></a>
 
-3. I supplied the retained software commit ID, also called its SHA.
+2. I supplied the same full reviewed software commit ID from the recorder’s input file.
 
    ```sh
-   read -r -p 'Exact reviewed software commit SHA: ' CODE
+   printf '%s' 'Exact reviewed software commit SHA: ' >&2
+   IFS= read -r CODE
    ```
 
-   Observed this interactive prompt, then exit code `0` after the selected value was entered ([recorded status](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[Prompt: Exact reviewed software commit SHA: The selected value was entered.]*
+   Standard error excerpt:
+
+   > ```text
+   > Exact reviewed software commit SHA:
+   > ```
 
    Notes:
 
-   - `CODE` stores the full SHA.
+   - `CODE` receives the same full SHA used for installation, rather than a moving branch name.
 
 <a name="resume-input-3"></a>
 
-4. I recovered the checkout path.
+3. I recovered the checkout path.
 
    ```sh
    SOFTWARE="$SETUP/guavajam"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -94,25 +92,27 @@ The numbered invocations and responses are from the linked recording. *stdout* i
 
 <a name="resume-input-4"></a>
 
-5. I used [cd](https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html) to enter the retained checkout.
+4. I used [cd](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html) to enter the retained checkout.
 
    ```sh
    cd "$SOFTWARE"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
 <a name="resume-input-5"></a>
 
-6. I used [git rev-parse](https://git-scm.com/docs/git-rev-parse) to check the selected commit ID before using the retained installation.
+5. I used [git rev-parse](https://git-scm.com/docs/git-rev-parse) to check the selected commit ID before using the retained installation.
 
    ```sh
    git rev-parse HEAD
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > <CODE>
@@ -124,15 +124,15 @@ The numbered invocations and responses are from the linked recording. *stdout* i
 
 <a name="resume-env-1"></a>
 
-7. I restored the isolated [mise directories](https://mise.jdx.dev/directories.html) with Bash [export](https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html).
+6. I restored the isolated [mise directories](https://mise.jdx.dev/directories.html) with shell [export](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html).
 
    ```sh
    export MISE_DATA_DIR="$SETUP/mise/data"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -140,15 +140,15 @@ The numbered invocations and responses are from the linked recording. *stdout* i
 
 <a name="resume-env-2"></a>
 
-8. I restored the configuration path.
+7. I restored the configuration path.
 
    ```sh
    export MISE_CONFIG_DIR="$SETUP/mise/config"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -156,15 +156,15 @@ The numbered invocations and responses are from the linked recording. *stdout* i
 
 <a name="resume-env-3"></a>
 
-9. I restored the cache path.
+8. I restored the cache path.
 
    ```sh
    export MISE_CACHE_DIR="$SETUP/mise/cache"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -172,31 +172,31 @@ The numbered invocations and responses are from the linked recording. *stdout* i
 
 <a name="resume-env-4"></a>
 
-10. I restored the trust and state path.
+9. I restored the trust and state path.
 
-    ```sh
-    export MISE_STATE_DIR="$SETUP/mise/state"
-    ```
+   ```sh
+   export MISE_STATE_DIR="$SETUP/mise/state"
+   ```
 
-    Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-    > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
-    Notes:
+   Notes:
 
-    - `MISE_STATE_DIR` selects local state.
+   - `MISE_STATE_DIR` selects local state.
 
 <a name="resume-env-5"></a>
 
-11. I kept Node excluded for the core Python tools.
+10. I kept Node excluded for the core Python tools.
 
     ```sh
     export MISE_DISABLE_TOOLS=node
     ```
 
-    Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-    > *[No terminal output.]*
+    > *[No stdout or stderr.]*
 
     Notes:
 
@@ -204,27 +204,27 @@ The numbered invocations and responses are from the linked recording. *stdout* i
 
 <a name="resume-env-6"></a>
 
-12. I passed the recovered software and setup identities to the next shell.
+11. I passed the recovered software and setup identities to the next shell.
 
     ```sh
     export CODE SOFTWARE SETUP
     ```
 
-    Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-    > *[No terminal output.]*
+    > *[No stdout or stderr.]*
 
 <a name="resume-env-7"></a>
 
-13. I restored the command search path.
+12. I restored the command search path.
 
     ```sh
     export PATH="$SETUP/bin:$SOFTWARE/.venv/bin:$PATH"
     ```
 
-    Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-    > *[No terminal output.]*
+    > *[No stdout or stderr.]*
 
     Notes:
 
@@ -232,19 +232,19 @@ The numbered invocations and responses are from the linked recording. *stdout* i
 
 <a name="resume-env-8"></a>
 
-14. I used [mise exec](https://mise.jdx.dev/cli/exec.html) to enter the pinned shell.
+13. I ran the recorder-created optional-tool script through mise and waited for it to complete.
 
     ```sh
-    mise exec -- bash --noprofile --norc
+    mise exec -- /bin/sh /record/optional/session.sh
     ```
 
-    Observed a new Bash prompt (interactive transition; the invocation has not exited):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-    > *[A new interactive Bash session begins.]*
+    > *[No stdout or stderr.]*
 
     Notes:
 
-    - `--` introduces the child Bash command. The [tool checks](guide-install.md#check-tools) record the versions and executable path.
+    - `--` introduces the prepared system-sh script. The optional-tool commands execute in that script; no interactive prompt was observed.
 
 <a name="ready"></a>
 
@@ -252,7 +252,7 @@ The numbered invocations and responses are from the linked recording. *stdout* i
 
 <a name="result"></a>
 
-`SETUP` named the retained installation, `SOFTWARE` its checkout and `CODE` its selected revision. The recorded session entered the pinned shell. No publication or example directory was opened or changed.
+The fresh script restored the retained setup and exact software identity, then completed the optional-tool script through mise. The recording checked that installation and resumption retained the same `SETUP`, `SOFTWARE` and `CODE`. No interactive shell transition was recorded.
 
 <a name="continue"></a>
 

@@ -5,9 +5,9 @@ metadata:
   type: workflow
   component: "guavajam"
   basis: authored
-  os: ubuntu 24.04
-  architecture: x86-64
-  shell: bash
+  architecture: "x86-64"
+  os: "ubuntu 24.04"
+  shell: "dash"
 ---
 
 <a name="metadata"></a>
@@ -18,27 +18,36 @@ I used a coding agent to export the second edition from [Checking a publication]
 
 <a name="materials"></a>
 
-The exercise used the environment described in [Installation](guide-install.md#scope) and [Session setup](guide-resume.md#ready) and the reader's `WORK`, `REV` and `SIGNERS`. The source was a Git *worktree*, a checkout containing files and signed history. The edition had no external files. The [record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json) contains both command groups and the recovery check.
+I continued the separate Ubuntu 24.04/dash publication exercise with the reader’s `WORK`, `REV` and `SIGNERS`. The source was a Git *worktree*, a checkout containing files and signed history. The edition had no external files. The [receipt](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json) retains both command groups and the independent recovery check.
 
 <a name="export"></a>
 
 1. I exported the checked edition to a separate archive directory.
 
-   ```bash
-   read -r -p 'Source repository: ' WORK
-   read -r -p 'Full accepted edition SHA: ' REV
-   read -r -p 'External allowed-signers file: ' SIGNERS
+   ```sh
+   printf '%s' 'Source repository: ' >&2
+   IFS= read -r WORK
+   printf '%s' 'Full accepted edition SHA: ' >&2
+   IFS= read -r REV
+   printf '%s' 'External allowed-signers file: ' >&2
+   IFS= read -r SIGNERS
    ARCHIVE=$(mktemp -d)/edition-archive
    (cd "$WORK" && guavajam archive export --revision "$REV" \
      --directory "$ARCHIVE" --ssh-allowed-signers "$SIGNERS")
    ```
 
-   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   Standard output:
+   Standard output excerpt:
 
    > ```text
    > Verified source archive dependencies: 0
+   > ```
+
+   Standard error excerpt:
+
+   > ```text
+   > Source repository: Full accepted edition SHA: External allowed-signers file:
    > ```
 
 <a name="meaning"></a>
@@ -55,17 +64,17 @@ The next command group used the archive and independently retained revision and 
 
 <a name="check-code"></a>
 
-2. I checked the archive from outside the source repository.
+1. I checked the archive from outside the source repository.
 
-   ```bash
+   ```sh
    cd "$(dirname "$ARCHIVE")"
    guavajam archive check --revision "$REV" --directory "$ARCHIVE" \
      --ssh-allowed-signers "$SIGNERS"
    ```
 
-   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   Standard output:
+   Standard output excerpt:
 
    > ```text
    > Verified source archive dependencies: 0

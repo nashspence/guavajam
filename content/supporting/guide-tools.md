@@ -5,20 +5,20 @@ metadata:
   type: workflow
   component: ["guavajam", "a-guavajam-static-website-generator", "a-chatgpt-conversation-archive-gfm-extractor", "a-chatgpt-conversation-archiver-browser-extension"]
   basis: authored
-  os: ubuntu 24.04
-  architecture: x86-64
-  shell: bash
+  architecture: "x86-64"
+  os: "ubuntu 24.04"
+  shell: "dash"
 ---
 
 <a name="metadata"></a>
 
 <a name="start"></a>
 
-I used a coding agent to add optional packages to the installation from [Installation](guide-install.md#scope) and [Session setup](guide-resume.md#ready). `SOFTWARE` named the reviewed checkout. No work was published and no conversation was uploaded.
+I used a coding agent to add optional packages in the retained minimal-container installation from [Installation](guide-install.md#scope) and [Session setup](guide-resume.md#ready). The resumed dash script invoked a recorder-created optional-tool script. `SOFTWARE` named the same exact reviewed checkout. No work was published and no conversation was uploaded.
 
 <a name="reading-turns"></a>
 
-The numbered invocations and responses are from the linked recording. *stdout* is normal command output; *stderr* carries diagnostics and progress. An *exit code* reports the outcome of a completed command; `0` normally means success. Angle brackets replace varying values, `...` marks omissions, and bracketed prose describes effects rather than terminal text. The retained record normalizes paths, commit IDs and terminal formatting.
+The numbered command groups and their completed exit codes come from the linked fresh recording. *stdout* is normal output; *stderr* carries diagnostics, progress and prompts. The recorder supplied the input files and retained both streams, including empty ones. Angle brackets normalize varying paths or identities, `...` marks omitted lines or line endings, and terminal color codes are removed from excerpts; line-end whitespace is trimmed. The linked receipt retains the complete unnormalized streams. Script-backed shell transitions are completed script calls; no separate interactive prompt was observed.
 
 <a name="optional-components"></a>
 
@@ -36,9 +36,9 @@ A *package* is an installable piece of software. The recorded run selected the g
    cd "$SOFTWARE"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
 <a name="install-generator"></a>
 
@@ -53,10 +53,16 @@ A *package* is an installable piece of software. The recorded run selected the g
      --package a-guavajam-static-website-generator --no-dev
    ```
 
-   Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
-   > ...
+   > Resolved 17 packages in 0.93ms
+   >    Building a-guavajam-static-website-generator @ file://<SOFTWARE>/some-implementations/a-guavajam-static-website-generator
+   >       Built a-guavajam-static-website-generator @ file://<SOFTWARE>/some-implementations/a-guavajam-static-website-generator
+   > Prepared 1 package in 422ms
+   > Installed 1 package in 2ms
    >  + a-guavajam-static-website-generator==0.1.0 (from file://<SOFTWARE>/some-implementations/a-guavajam-static-website-generator)
    > ```
 
@@ -67,13 +73,15 @@ A *package* is an installable piece of software. The recorded run selected the g
 
 <a name="generator-check-1"></a>
 
-2. I used Bash [command](https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html) to locate the installed generator.
+2. I used shell [command](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html) to locate the installed generator.
 
    ```sh
    command -v a-guavajam-static-website-generator
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > <SOFTWARE>/.venv/bin/a-guavajam-static-website-generator
@@ -91,11 +99,25 @@ A *package* is an installable piece of software. The recorded run selected the g
    a-guavajam-static-website-generator site --help
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > usage: a-guavajam-static-website-generator [-h] --repo REPO [--ref REF]
+   >                                            --output OUTPUT
+   >                                            [--site-origin SITE_ORIGIN]
+   >                                            [--previous-catalog PREVIOUS_CATALOG]
+   >                                            (--trusted-gpg-fingerprint TRUSTED_GPG_FINGERPRINT | --ssh-allowed-signers SSH_ALLOWED_SIGNERS)
+   >
+   > Derive a script-free edition directory from one independently verified work.
+   >
+   > options:
    > ...
+   > publication history. Supply Git, pinned Pandoc and external signer policy. The
+   > build verifies source history; public asset delivery is checked separately.
+   > Output is a new directory; use a separately retained catalog to establish
+   > continuity.
    > ```
 
    Notes:
@@ -115,10 +137,17 @@ A *package* is an installable piece of software. The recorded run selected the g
      --package a-chatgpt-conversation-archive-gfm-extractor --no-dev
    ```
 
-   Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
-   > ...
+   > Resolved 17 packages in 0.84ms
+   >    Building a-chatgpt-conversation-archive-gfm-extractor @ file://<SOFTWARE>/some-implementations/a-chatgpt-conversation-archive-gfm-extractor
+   >       Built a-chatgpt-conversation-archive-gfm-extractor @ file://<SOFTWARE>/some-implementations/a-chatgpt-conversation-archive-gfm-extractor
+   > Prepared 1 package in 422ms
+   > Uninstalled 1 package in 1ms
+   > Installed 1 package in 2ms
    >  + a-chatgpt-conversation-archive-gfm-extractor==0.1.0 (from file://<SOFTWARE>/some-implementations/a-chatgpt-conversation-archive-gfm-extractor)
    >  - a-guavajam-static-website-generator==0.1.0 (from file://<SOFTWARE>/some-implementations/a-guavajam-static-website-generator)
    > ```
@@ -135,7 +164,9 @@ A *package* is an installable piece of software. The recorded run selected the g
    command -v a-chatgpt-conversation-archive-gfm-extractor
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > <SOFTWARE>/.venv/bin/a-chatgpt-conversation-archive-gfm-extractor
@@ -149,11 +180,25 @@ A *package* is an installable piece of software. The recorded run selected the g
    a-chatgpt-conversation-archive-gfm-extractor --help
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > usage: a-chatgpt-conversation-archive-gfm-extractor [-h]
+   >                                                     (--list | --conversation CONVERSATION)
+   >                                                     [--tip TIP]
+   >                                                     [--output OUTPUT]
+   >                                                     [--metadata METADATA]
+   >                                                     source
+   >
+   > Convert one selected ChatGPT export branch to private GFM for review and
+   > redaction.
    > ...
+   > native archive or conversations JSON; --list reports available IDs. Extraction
+   > needs a selected ID and a new .md file in an existing directory outside Git
+   > worktrees. Optional --tip selects an actual node and --metadata supplies a
+   > local literal YAML map. Review/redact before publication.
    > ```
 
    Notes:
@@ -174,10 +219,13 @@ A *package* is an installable piece of software. The recorded run selected the g
      --package a-chatgpt-conversation-archive-gfm-extractor --no-dev
    ```
 
-   Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
-   > ...
+   > Resolved 17 packages in 0.87ms
+   > Installed 1 package in 2ms
    >  + a-guavajam-static-website-generator==0.1.0 (from file://<SOFTWARE>/some-implementations/a-guavajam-static-website-generator)
    > ```
 
@@ -193,7 +241,9 @@ A *package* is an installable piece of software. The recorded run selected the g
    command -v a-guavajam-static-website-generator
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > <SOFTWARE>/.venv/bin/a-guavajam-static-website-generator
@@ -207,7 +257,9 @@ A *package* is an installable piece of software. The recorded run selected the g
    command -v a-chatgpt-conversation-archive-gfm-extractor
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > <SOFTWARE>/.venv/bin/a-chatgpt-conversation-archive-gfm-extractor

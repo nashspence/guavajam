@@ -5,11 +5,11 @@ metadata:
   type: workflow
   component: guavajam
   basis: authored
-  os: debian 12
-  architecture: x86-64
-  shell: bash
-  storage: seaweedfs 4.53
-  host: ubuntu 24.04
+  architecture: "x86-64"
+  host: "ubuntu 24.04"
+  os: "debian 12"
+  shell: "dash"
+  storage: "seaweedfs 4.53"
 ---
 
 <a name="metadata"></a>
@@ -20,7 +20,7 @@ I used a coding agent to add an image to a local work, stage it privately, accep
 
 <a name="context"></a>
 
-The [record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/assets/receipt.json) contains grouped commands, their output and their *exit codes*, the numbers reporting completion. The exercise used a sample PNG and a disposable local S3 service. *S3* is an interface for storing files. The separate *gateway*, the server that delivers released files, used `https://assets.publisher.test` inside the private network. Object Lock was not enabled.
+The [receipt](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/assets/receipt.json) retains grouped commands, their output and their exit codes. I used a sample PNG and a disposable SeaweedFS 4.53 S3 service. The commands ran in Debian 12 with dash, on an Ubuntu 24.04 host. The separate HTTPS gateway used `https://assets.publisher.test` only inside the disposable network. Object Lock was not enabled. This was separate from the minimal Ubuntu installation recording.
 
 <a name="identity"></a>
 
@@ -28,7 +28,7 @@ The [record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d
 
 <a name="inputs"></a>
 
-The agent ran the [example program](https://github.com/nashspence/guavajam/blob/2ba6730bc64a1bea2b0a9a628f614a6ad6303610/tests/repository/workflow_assets.py) from the selected checkout, with Docker, Compose and OpenSSL available. The program prepared the service and recorded the command groups below; afterward it removed its temporary containers and storage. [Installation](guide-install.md#scope) and [Session setup](guide-resume.md#ready) describe the base tools.
+I used the [software-owned exercise](https://github.com/nashspence/guavajam/blob/e85a5703572120469f86bda6f99217dce0b68080/tests/repository/workflow_assets.py) with Docker, Compose and OpenSSL available. The fixture prepared the disposable service and recorded the command groups below; it removed its temporary containers and storage afterward. Its receipt distinguishes the Debian command container, Ubuntu host and SeaweedFS service.
 
 <a name="prepared-inputs"></a>
 
@@ -38,10 +38,13 @@ The program supplied a signed initial edition, local Git remote, disposable sign
 
 1. I supplied the image path, staging credential file and HTTPS origin, and checked the asset policy.
 
-   ```bash
-   read -r -p 'Original PNG path: ' FIGURE
-   read -r -p 'Staging credential file: ' STAGING
-   read -r -p 'Approved HTTPS asset origin: ' ASSET_ORIGIN
+   ```sh
+   printf '%s' 'Original PNG path: ' >&2
+   IFS= read -r FIGURE
+   printf '%s' 'Staging credential file: ' >&2
+   IFS= read -r STAGING
+   printf '%s' 'Approved HTTPS asset origin: ' >&2
+   IFS= read -r ASSET_ORIGIN
    python - "$ASSET_ORIGIN" <<'PY'
    import json, sys
    from pathlib import Path
@@ -54,9 +57,13 @@ The program supplied a signed initial edition, local Git remote, disposable sign
    PY
    ```
 
-   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/assets/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/assets/receipt.json)).
 
-   > *[No terminal output.]*
+   Standard error excerpt:
+
+   > ```text
+   > Original PNG path: Staging credential file: Approved HTTPS asset origin:
+   > ```
 
 <a name="policy"></a>
 
@@ -66,14 +73,14 @@ The supplied image path, staging credential file and local HTTPS origin were ent
 
 2. I identified the image and uploaded it to private storage.
 
-   ```bash
+   ```sh
    guavajam prepare-asset "$FIGURE"
    S3_ENV="$STAGING" guavajam assets upload "$FIGURE"
    ```
 
-   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/assets/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/assets/receipt.json)).
 
-   Standard output:
+   Standard output excerpt:
 
    > ```text
    > Object: sha256/159e247545db0924ecc0f45ddf012a07e9669277d3d977218e31033a45bca253.png
@@ -93,14 +100,19 @@ The first command reported the SHA-256 identity and *canonical URL*, the address
 
 3. I added the reviewed image link to the manuscript.
 
-   ```bash
-   read -r -p 'Reviewed image Markdown: ' IMAGE_LINK
+   ```sh
+   printf '%s' 'Reviewed image Markdown: ' >&2
+   IFS= read -r IMAGE_LINK
    printf '\n%s\n' "$IMAGE_LINK" >> content/manuscript.md
    ```
 
-   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/assets/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/assets/receipt.json)).
 
-   > *[No terminal output.]*
+   Standard error excerpt:
+
+   > ```text
+   > Reviewed image Markdown:
+   > ```
 
 <a name="pin"></a>
 
@@ -112,10 +124,11 @@ The image link used `Blue sample image` as alternative text. The separate read-o
 
 <a name="qualify"></a>
 
-4. I saved and checked the draft using separate private-read credentials.
+1. I saved and checked the draft using separate private-read credentials.
 
-   ```bash
-   read -r -p 'Private read credential file: ' PRIVATE_READ
+   ```sh
+   printf '%s' 'Private read credential file: ' >&2
+   IFS= read -r PRIVATE_READ
    git add content
    guavajam validate-sources
    git commit --no-gpg-sign -m 'Add reviewed image'
@@ -123,13 +136,13 @@ The image link used `Blue sample image` as alternative text. The separate read-o
    S3_ENV="$PRIVATE_READ" guavajam publication-prepare --revision "$DRAFT"
    ```
 
-   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/assets/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/assets/receipt.json)).
 
    Standard output excerpt:
 
    > ```text
    > Source policy passed: 2 tracked paths checked
-   > [draft c5a809b] Add reviewed image
+   > [draft e5ed2f7] Add reviewed image
    >  2 files changed, 3 insertions(+)
    >  create mode 100644 content/asset-policy.json
    > {
@@ -137,21 +150,17 @@ The image link used `Blue sample image` as alternative text. The separate read-o
    >   "assets": [
    >     {
    >       "byte_count": 82,
-   >       "content_type": "image/png",
-   >       "etag": "\"a66c6361fb27b8a3bde13b50a23ea6a5\"",
-   >       "extension": "png",
-   >       "key": "sha256/159e247545db0924ecc0f45ddf012a07e9669277d3d977218e31033a45bca253.png",
    > ...
-   >   ],
-   >   "assets_verified": true,
-   >   "content_tree": "541bf3a895f45bce403c70771bb7bd475a8eb8bc",
-   >   "manuscript": "content/manuscript.md",
-   >   "public_delivery_verified": false,
-   >   "retention_verified": false,
-   >   "revision": "c5a809b25e17faa23dbab2cbeb384b17cdcf6a26",
+   >   "revision": "e5ed2f726cd2aa0b6dce4a943e2351d4df397026",
    >   "schema": "guavajam.publication-preparation.v1",
    >   "source_tree": "57fc7da68a3b2f5797942afa26b528b0af7d6387"
    > }
+   > ```
+
+   Standard error excerpt:
+
+   > ```text
+   > Private read credential file:
    > ```
 
 <a name="observations"></a>
@@ -168,25 +177,26 @@ The signing key belonged only to the local example. `REV` named the accepted edi
 
 <a name="accept-example"></a>
 
-5. I signed and accepted the example edition and compared its revision with the local remote tip.
+1. I signed and accepted the example edition and compared its revision with the local remote tip.
 
-   ```bash
+   ```sh
    git commit --amend -S -m 'Publish example image'
    git switch guavajam
    git merge --no-ff -S draft -m 'Accept example image'
    git push origin guavajam
    REV=$(git rev-parse HEAD)
-   TIP=$(git ls-remote origin refs/heads/guavajam | cut -f1)
+   REMOTE_LINE=$(git ls-remote origin refs/heads/guavajam)
+   TIP=$(printf '%s\n' "$REMOTE_LINE" | cut -f1)
    printf '%s\n' "$REV" "$TIP"
    ```
 
-   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/assets/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/assets/receipt.json)).
 
-   Standard output:
+   Standard output excerpt:
 
    > ```text
-   > [draft c9042b7] Publish example image
-   >  Date: Fri Dec 4 05:44:44 2026 +0000
+   > [draft 33301d8] Publish example image
+   >  Date: Sat Dec 5 02:02:11 2026 +0000
    >  2 files changed, 3 insertions(+)
    >  create mode 100644 content/asset-policy.json
    > Merge made by the 'ort' strategy.
@@ -194,36 +204,44 @@ The signing key belonged only to the local example. `REV` named the accepted edi
    >  content/manuscript.md     | 2 ++
    >  2 files changed, 3 insertions(+)
    >  create mode 100644 content/asset-policy.json
-   > 98c7c094fca04b5c19c57bc8805b838a7e5ec598
-   > 98c7c094fca04b5c19c57bc8805b838a7e5ec598
+   > af26221fa9503e85ed688ee271196e3b13aba622
+   > af26221fa9503e85ed688ee271196e3b13aba622
    > ```
 
-   Standard error:
+   Standard error excerpt:
 
    > ```text
    > Switched to branch 'guavajam'
-   > To /tmp/guavajam-assets-workflow-e27agkb8/publication.git
-   >    44d0a6d..98c7c09  guavajam -> guavajam
+   > To /tmp/guavajam-assets-workflow-k70zac9z/publication.git
+   >    d8a31c4..af26221  guavajam -> guavajam
    > ```
 
 <a name="release-example"></a>
 
-6. I produced a release plan without applying it.
+2. I produced a release plan without applying it.
 
-   ```bash
-   read -r -p 'External allowed-signers file: ' SIGNERS
-   read -r -p 'Separate release credential file: ' RELEASE_ENV
+   ```sh
+   printf '%s' 'External allowed-signers file: ' >&2
+   IFS= read -r SIGNERS
+   printf '%s' 'Separate release credential file: ' >&2
+   IFS= read -r RELEASE_ENV
    S3_ENV="$PRIVATE_READ" guavajam assets-release --revision "$REV" \
      --expected-tip "$TIP" --release-env "$RELEASE_ENV" \
      --ssh-allowed-signers "$SIGNERS"
    ```
 
-   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/assets/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/assets/receipt.json)).
 
-   Standard output:
+   Standard output excerpt:
 
    > ```text
-   > {"applied": false, "assets": 1, "public_delivery_verified": false, "publication_tip": "98c7c094fca04b5c19c57bc8805b838a7e5ec598", "revision": "98c7c094fca04b5c19c57bc8805b838a7e5ec598", "schema": "guavajam.asset-release-result.v1"}
+   > {"applied": false, "assets": 1, "public_delivery_verified": false, "publication_tip": "af26221fa9503e85ed688ee271196e3b13aba622", "revision": "af26221fa9503e85ed688ee271196e3b13aba622", "schema": "guavajam.asset-release-result.v1"}
+   > ```
+
+   Standard error excerpt:
+
+   > ```text
+   > External allowed-signers file: Separate release credential file:
    > ```
 
 <a name="release-detail"></a>
@@ -236,20 +254,20 @@ The plan reported `applied: false` and named the reviewed tip, revision and one 
 
 <a name="apply-example"></a>
 
-7. I applied the release to the local gateway.
+1. I applied the release to the local gateway.
 
-   ```bash
+   ```sh
    S3_ENV="$PRIVATE_READ" guavajam assets-release --revision "$REV" \
      --expected-tip "$TIP" --release-env "$RELEASE_ENV" \
      --ssh-allowed-signers "$SIGNERS" --apply
    ```
 
-   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/assets/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/assets/receipt.json)).
 
-   Standard output:
+   Standard output excerpt:
 
    > ```text
-   > {"applied": true, "assets": 1, "public_delivery_verified": true, "publication_tip": "98c7c094fca04b5c19c57bc8805b838a7e5ec598", "revision": "98c7c094fca04b5c19c57bc8805b838a7e5ec598", "schema": "guavajam.asset-release-result.v1"}
+   > {"applied": true, "assets": 1, "public_delivery_verified": true, "publication_tip": "af26221fa9503e85ed688ee271196e3b13aba622", "revision": "af26221fa9503e85ed688ee271196e3b13aba622", "schema": "guavajam.asset-release-result.v1"}
    > ```
 
 <a name="delivery"></a>
@@ -258,15 +276,15 @@ The applied result reported `applied: true` and `public_delivery_verified: true`
 
 <a name="delivery-check"></a>
 
-8. I checked the delivered image against its source reference.
+2. I checked the delivered image against its source reference.
 
-   ```bash
+   ```sh
    guavajam verify-assets
    ```
 
-   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/assets/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/assets/receipt.json)).
 
-   Standard output:
+   Standard output excerpt:
 
    > ```text
    > Verified source assets: 1 content-addressed HTTPS objects

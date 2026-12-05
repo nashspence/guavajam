@@ -5,9 +5,9 @@ metadata:
   type: workflow
   component: a-guavajam-static-website-generator
   basis: authored
-  os: ubuntu 24.04
-  architecture: x86-64
-  shell: bash
+  architecture: "x86-64"
+  os: "ubuntu 24.04"
+  shell: "dash"
 ---
 
 <a name="metadata"></a>
@@ -18,11 +18,11 @@ I used a coding agent to prepare the browser search runtime for a generated site
 
 <a name="inputs"></a>
 
-The exercise used an installed website generator and a reviewed checkout named by `SOFTWARE`. It had internet access and did not change the selected source. The corresponding environment is described in [Optional tools](guide-tools.md) and [Session setup](guide-resume.md).
+I recorded this setup separately on Ubuntu 24.04 with dash, an installed website generator and the exact reviewed checkout named by `SOFTWARE`. Internet access was available. This exercise did not run inside the minimal installation container or change the selected source. [Optional tools](guide-tools.md) records the separate package-installation exercise.
 
 <a name="observations"></a>
 
-The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json) begins with Python, uv, Pandoc and mise available, no Node installation in its separate mise directory, and no JavaScript packages in the checkout. The numbered invocations and responses are from the linked recording. *stdout* is normal command output; *stderr* carries diagnostics and progress. An *exit code* reports the outcome of a completed command; `0` normally means success. Angle brackets replace varying values, `...` marks omissions, and bracketed prose describes effects rather than terminal text. The retained record normalizes paths, commit IDs and terminal formatting.
+The [workflow record](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/search/receipt.json) begins with Python, uv, Pandoc and mise available, no Node installation in its separate mise directory, and no JavaScript packages in the checkout. The numbered invocations and responses are from the linked recording. *stdout* is normal command output; *stderr* carries diagnostics and progress. An *exit code* reports the outcome of a completed command; `0` normally means success. Angle brackets replace varying values, `...` marks omissions, and bracketed prose describes effects rather than terminal text. The retained record normalizes paths, commit IDs and terminal formatting.
 
 <a name="node-tools"></a>
 
@@ -36,9 +36,9 @@ The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671
    cd "$SOFTWARE"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/search/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
 <a name="install-node"></a>
 
@@ -48,12 +48,16 @@ The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671
    MISE_DISABLE_TOOLS= mise install node
    ```
 
-   Observed exit code `0` with a stderr excerpt like this ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/search/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
-   > ...
+   > mise by @jdx – installing 1 tool
    > mise node@24.10.0 v24.10.0
-   > ...
+   > mise node@24.10.0 11.6.1
+   > mise ✓ node@24.10.0  1.1s  node-v24.10.0-linux-x64.tar.gz
+   > mise ████████████████ 1/1 · installed 1 tool in 1.1s
    > ```
 
    Notes:
@@ -70,7 +74,9 @@ The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671
    MISE_DISABLE_TOOLS= mise exec -- node --version
    ```
 
-   Observed exit code `0` with this stdout ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/search/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > v24.10.0
@@ -89,10 +95,13 @@ The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671
    MISE_DISABLE_TOOLS= mise exec -- npm ci --omit=dev --ignore-scripts --no-audit --no-fund
    ```
 
-   Observed exit code `0` with stdout like this ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/search/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > added 2 packages in <elapsed time>
+   >
+   > added 2 packages in 296ms
    > ```
 
    Notes:
@@ -108,15 +117,15 @@ The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671
 
 <a name="runtime-directory"></a>
 
-5. I set the location of the installed SQLite browser files. *SQLite* is the database system used for search records; *WebAssembly* is a format for code that a browser can run.
+1. I set the location of the installed SQLite browser files. *SQLite* is the database system used for search records; *WebAssembly* is a format for code that a browser can run.
 
    ```sh
    export GUAVAJAM_SQLITE_WASM_DIR="$SOFTWARE/node_modules/@sqlite.org/sqlite-wasm/dist"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/search/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -125,17 +134,19 @@ The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671
 
 <a name="runtime-files"></a>
 
-6. I checked that both files are present in the selected directory.
+2. I checked that both files are present in the selected directory.
 
    ```sh
    ls "$GUAVAJAM_SQLITE_WASM_DIR/index.mjs" "$GUAVAJAM_SQLITE_WASM_DIR/sqlite3.wasm"
    ```
 
-   Observed exit code `0` with stdout like this ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/search/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > <SOFTWARE>/node_modules/@sqlite.org/sqlite-wasm/dist/index.mjs
-   > <SOFTWARE>/node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm
+   > /home/runner/work/guavajam/guavajam/node_modules/@sqlite.org/sqlite-wasm/dist/index.mjs
+   > /home/runner/work/guavajam/guavajam/node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm
    > ```
 
    Notes:
@@ -145,15 +156,15 @@ The [workflow record](https://github.com/nashspence/guavajam/blob/2967eeeb613671
 
 <a name="require-search"></a>
 
-7. I required search to be available when generating the next site.
+3. I required search to be available when generating the next site.
 
    ```sh
    export GUAVAJAM_REQUIRE_SEARCH=1
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded setup](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/search/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/search/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 

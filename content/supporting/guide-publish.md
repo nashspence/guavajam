@@ -5,9 +5,9 @@ metadata:
   type: workflow
   component: "guavajam"
   basis: authored
-  os: ubuntu 24.04
-  architecture: x86-64
-  shell: bash
+  architecture: "x86-64"
+  os: "ubuntu 24.04"
+  shell: "dash"
 ---
 
 <a name="metadata"></a>
@@ -22,31 +22,33 @@ I used a coding agent to check the two editions made in [Example publication](gu
 
 <a name="inputs"></a>
 
-The exercise used the tool environment described by [Installation](guide-install.md#scope) and [Session setup](guide-resume.md#ready), the local `field-notes` repository and its external `allowed-signers` file. A *signer policy* names the public keys selected for trust. [Publisher trust and citations](contract-trust.md) describes the distinction between independent trust and a key supplied by the work.
+I continued the separate Ubuntu 24.04/dash publication exercise with its local `field-notes` repository and external `allowed-signers` file. A *signer policy* names the public keys selected for trust. [Publisher trust and citations](contract-trust.md) distinguishes independent trust from a key supplied by the work.
 
 <a name="setup"></a>
 
-The [record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json) retains the grouped commands, input identities, responses and selected source. The prompts received the example's repository and signer-policy paths. The groups were recorded separately; their exit codes describe each completed group.
+The [record](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json) retains the grouped commands, input identities, responses and selected source. The prompts received the example's repository and signer-policy paths. The groups were recorded separately; their exit codes describe each completed group.
 
 <a name="clone"></a>
 
 1. I made a separate reader copy.
 
-   ```bash
-   read -r -p 'Publication repository or URL: ' URL
-   read -r -p 'Absolute allowed-signers file: ' SIGNERS
+   ```sh
+   printf '%s' 'Publication repository or URL: ' >&2
+   IFS= read -r URL
+   printf '%s' 'Absolute allowed-signers file: ' >&2
+   IFS= read -r SIGNERS
    LAB=$(mktemp -d)
    WORK="$LAB/source"
    CATALOG="$LAB/accepted.json"
    git clone --single-branch --branch guavajam --no-tags "$URL" "$WORK"
    ```
 
-   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   Standard error:
+   Standard error excerpt:
 
    > ```text
-   > Cloning into '/tmp/tmp.h8GwVTrdNs/source'...
+   > Publication repository or URL: Absolute allowed-signers file: Cloning into '/tmp/tmp.E0gHeQZ4ol/source'...
    > done.
    > ```
 
@@ -56,19 +58,19 @@ The [record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d
 
 <a name="export"></a>
 
-2. I exported the accepted catalog.
+1. I exported the accepted catalog.
 
-   ```bash
+   ```sh
    guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \
      --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
    ```
 
-   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   Standard output:
+   Standard output excerpt:
 
    > ```text
-   > Wrote /tmp/tmp.h8GwVTrdNs/accepted.json for 2 publication(s) at 574ebff17b58e34819fffe9f7158d56be6b9b578
+   > Wrote /tmp/tmp.E0gHeQZ4ol/accepted.json for 2 publication(s) at 57a13b9931941dc02c3ee6e4f381082726c3fcd0
    > ```
 
 <a name="interpret"></a>
@@ -85,21 +87,21 @@ The same catalog path was used for a second fetch and export. The source history
 
 <a name="refresh-example"></a>
 
-3. I fetched and exported again against the same catalog.
+1. I fetched and exported again against the same catalog.
 
-   ```bash
+   ```sh
    git -C "$WORK" fetch --no-tags origin \
       +refs/heads/guavajam:refs/remotes/origin/guavajam &&
    guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \
      --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
    ```
 
-   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   Standard output:
+   Standard output excerpt:
 
    > ```text
-   > Unchanged /tmp/tmp.h8GwVTrdNs/accepted.json for 2 publication(s) at 574ebff17b58e34819fffe9f7158d56be6b9b578
+   > Unchanged /tmp/tmp.E0gHeQZ4ol/accepted.json for 2 publication(s) at 57a13b9931941dc02c3ee6e4f381082726c3fcd0
    > ```
 
 <a name="continuity"></a>
@@ -116,15 +118,15 @@ The selected revision was the second accepted edition in the retained catalog.
 
 <a name="verify-example"></a>
 
-4. I checked the selected edition and signature.
+1. I checked the selected edition and signature.
 
-   ```bash
+   ```sh
    REV=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["editions"][-1]["revision"])' "$CATALOG")
    guavajam publication-check --repo "$WORK" --revision "$REV" \
      --ssh-allowed-signers "$SIGNERS" --offline
    ```
 
-   Observed exit code `0` ([recorded run](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
    Standard output excerpt:
 
@@ -137,18 +139,8 @@ The selected revision was the second accepted edition in the retained catalog.
    >   "citation": {
    >     "hash_algorithm": "sha1",
    >     "manuscript": "content/manuscript.md",
-   >     "recommended_string": "Example Author. Field Notes. 2026-12-04.\nGit commit 574ebff17b58e34819fffe9f7158d56be6b9b578 · content/manuscript.md",
-   >     "revision": "574ebff17b58e34819fffe9f7158d56be6b9b578",
-   >     "schema": "guavajam.source-citation.v1"
-   >   },
-   >   "citation_facts": {
+   >     "recommended_string": "Example Author. Field Notes. 2026-12-05.\nGit commit 57a13b9931941dc02c3ee6e4f381082726c3fcd0 · content/manuscript.md",
    > ...
-   >   "manuscript": "content/manuscript.md",
-   >   "media": [],
-   >   "media_verified": true,
-   >   "message": "Clarify the observation\n",
-   >   "published": "2026-12-04",
-   >   "revision": "574ebff17b58e34819fffe9f7158d56be6b9b578",
    >   "schema": "guavajam.source-citation.v1",
    >   "signer": "external-ssh-allowed-signers",
    >   "tree": "c252da7a7deae8588a51360533be503df0f91ae6"
