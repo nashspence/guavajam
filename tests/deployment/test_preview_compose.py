@@ -40,7 +40,10 @@ class PrivateComposeTests(unittest.TestCase):
                 if auth:headers['Cookie']='guavajam_preview='+token
                 return urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:'+selected+path,headers=headers),timeout=3)
             def content():
-                with get('/') as response:
+                # The complete preview's landing page is its Versions list.
+                # Qualify refreshed source bytes on the current reader route.
+                revision = p.git('rev-parse', 'HEAD')
+                with get('/editions/' + revision + '/read/index.html') as response:
                     return response.read()
 
             try:
