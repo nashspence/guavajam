@@ -117,9 +117,7 @@ class WorkflowQualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'software differs'):
             self.check()
 
-    def test_manual_review_requires_concrete_checks_and_receipt_bytes_cannot_change(self):
-        self.write_guide(self.name, reference.block('review', 'Compare the selected source and retained evidence.'))
-        self.receipt['workflows'][self.name]['steps'] = []
+    def test_named_checks_and_receipt_bytes_remain_required(self):
         original = deepcopy(self.receipt)
         for checks in ([], [{'name': 'review', 'passed': True}],
                        [{'name': 'review', 'passed': True, 'observation': ' '}],
@@ -132,10 +130,24 @@ class WorkflowQualificationTests(unittest.TestCase):
                     self.check()
         self.receipt = deepcopy(original)
         self.save()
-        self.assertEqual(0, self.check()['workflows'][self.name]['steps'])
+        self.assertEqual(1, self.check()['workflows'][self.name]['steps'])
         with (self.root / 'exercise.json').open('ab') as stream:
             stream.write(b'\n')
         with self.assertRaisesRegex(ValueError, 'SHA-256 differs'):
+            self.check()
+
+    def test_independent_qualification_does_not_supply_workflow_command_evidence(self):
+        self.receipt['qualification'] = {'source-selection': {'checks': [
+            {'name': 'source reviewed', 'passed': True, 'observation': {'tree': self.software['tree']}}]}}
+        self.save()
+        self.assertEqual(1, self.check()['workflows'][self.name]['steps'])
+        self.receipt['workflows'][self.name]['steps'] = []
+        self.save()
+        with self.assertRaisesRegex(ValueError, 'recorded command steps'):
+            self.check()
+        self.receipt['workflows'] = {}
+        self.save()
+        with self.assertRaisesRegex(ValueError, 'no selected workflow'):
             self.check()
 
     def test_commands_are_sh_and_quoted_output_is_not_a_command(self):
