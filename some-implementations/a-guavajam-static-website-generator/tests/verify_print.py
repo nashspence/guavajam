@@ -14,7 +14,7 @@ def verify(directory,fixture):
                 source_bytes=(Path(fixture['root']).parent/'source'/source).read_bytes()
                 compact=''.join(text.split())
                 for expected in ('Git commit',fixture['revision'],'Source path',source,
-                                 'Source SHA-256',hashlib.sha256(source_bytes).hexdigest(),'Canonical citation'):
+                                 'Source SHA-256',hashlib.sha256(source_bytes).hexdigest(),'Draft source identity'):
                     assert ''.join(expected.split()) in compact,(path.name,expected)
                 if name=='index':
                     raster_sizes={(image[2],image[3]) for page in document for image in page.get_images(full=True)}
