@@ -12,7 +12,7 @@ metadata:
 
 <a name="metadata"></a>
 
-<a name="introduction"></a>
+<a name="workflow-introduction"></a>
 
 ## Introduction
 
@@ -989,7 +989,7 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
    - The first operand is the current checkpoint; the second is its saved copy. Exit 0 means byte-for-byte equality.
 
-<a name="conclusion"></a>
+<a name="workflow-conclusion"></a>
 
 ## Conclusion
 

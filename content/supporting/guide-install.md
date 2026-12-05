@@ -12,7 +12,7 @@ metadata:
 
 <a name="metadata"></a>
 
-<a name="introduction"></a>
+<a name="workflow-introduction"></a>
 
 ## Introduction
 
@@ -223,7 +223,7 @@ APT, Ubuntu’s package manager, changed the disposable container. The selected 
 
 <a name="choose-code"></a>
 
-1. I supplied the selected 40-character commit ID using a prompt written to stderr and `read` from the recorder’s input file. The selected revision was `e85a5703572120469f86bda6f99217dce0b68080`. A commit ID identifies saved source; it does not establish trust.
+1. I supplied the selected 40-character commit ID using a prompt written to stderr and `read` from the recorder’s input file. The selected revision was `e85a5703572120469f86bda6f99217dce0b68080`. A commit ID identifies saved source; it does not establish trust. [Documentation provenance and applicability](contract-release.md) separates that source identity from evidence about the selected software.
 
    ```sh
    printf '%s' 'Exact reviewed software commit SHA: ' >&2

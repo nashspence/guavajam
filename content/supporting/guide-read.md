@@ -13,7 +13,7 @@ metadata:
 
 <a name="metadata"></a>
 
-<a name="introduction"></a>
+<a name="workflow-introduction"></a>
 
 ## Introduction
 
@@ -21,7 +21,7 @@ metadata:
 
 I used a coding agent to generate a local reading site for the two editions from [Checking a publication](guide-publish.md), view both editions and search for a passage.
 
-<a name="site-generation"></a>
+<a name="workflow-site-generation"></a>
 
 ## Site generation
 
@@ -136,7 +136,7 @@ A *web server* sends files to a browser over HTTP. The exercise used Python's [l
 
 5. The agent interrupted the server with SIGINT, the signal sent by Ctrl+C. Its recorded completion and output are shown in the server entry. The catalog was retained with the source copy.
 
-<a name="conclusion"></a>
+<a name="workflow-conclusion"></a>
 
 ## Conclusion
 

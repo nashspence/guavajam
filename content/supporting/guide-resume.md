@@ -12,13 +12,13 @@ metadata:
 
 <a name="metadata"></a>
 
-<a name="introduction"></a>
+<a name="workflow-introduction"></a>
 
 ## Introduction
 
 <a name="start"></a>
 
-I used a coding agent to reopen the installation recorded in [Installation](guide-install.md) and restore the tool environment in a new shell.
+I used a coding agent to reopen the installation recorded in [Installation](guide-install.md) and restore the tool environment in a new shell. [Configuration and command recipes](contract-configuration.md) identifies the settings and wrappers used with that environment.
 
 <a name="resume"></a>
 

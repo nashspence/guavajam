@@ -12,7 +12,7 @@ metadata:
 
 <a name="metadata"></a>
 
-<a name="introduction"></a>
+<a name="workflow-introduction"></a>
 
 ## Introduction
 
@@ -20,7 +20,7 @@ metadata:
 
 I used a coding agent to export the second edition from [Checking a publication](guide-publish.md) and check its recovery outside the original source repository.
 
-<a name="archive-export"></a>
+<a name="workflow-archive-export"></a>
 
 ## Archive export
 
@@ -92,6 +92,6 @@ The next command group used the archive and independently retained revision and 
 
 ## Conclusion
 
-<a name="conclusion"></a>
+<a name="workflow-conclusion"></a>
 
 I exported the edition and successfully checked the archive again with the original source repository unavailable. The archive contained the text source and its history, with no external file dependencies.

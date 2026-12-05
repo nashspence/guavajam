@@ -12,7 +12,7 @@ metadata:
 
 <a name="metadata"></a>
 
-<a name="introduction"></a>
+<a name="workflow-introduction"></a>
 
 ## Introduction
 
@@ -20,13 +20,13 @@ metadata:
 
 I used a coding agent to extract two branches from a retained synthetic conversation archive into separate private review files without changing the original.
 
-<a name="archive-input"></a>
+<a name="workflow-archive-input"></a>
 
 ## Archive input
 
 <a name="capture-inputs"></a>
 
-The [native archive](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/conversations/captures/happy.zip) was produced by the built browser extension using supplied test responses. The [record](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/conversations/receipt.json) identifies its exact bytes.
+The [native archive](https://github.com/nashspence/guavajam/blob/81b7c4bddbb3d5c24ded8355a998098865c5e75c/review/workflows/conversations/captures/happy.zip) was produced by the built browser extension using supplied test responses. The [record](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/conversations/receipt.json) identifies its exact bytes.
 
 <a name="select"></a>
 
