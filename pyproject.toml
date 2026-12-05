@@ -19,7 +19,7 @@ where = ["src"]
 namespaces = false
 
 [tool.setuptools.package-data]
-guavajam = ["resources/*", "resources/**/*"]
+guavajam = ["resources/*", "resources/**/*", "contracts/schemas/*.json"]
 
 [tool.uv.workspace]
 members = ["some-implementations/a-guavajam-static-website-generator",
@@ -27,7 +27,9 @@ members = ["some-implementations/a-guavajam-static-website-generator",
            "some-implementations/a-guavajam-native-contract-gfm-renderer"]
 
 [dependency-groups]
-dev = []
+dev = [
+    "jsonschema==4.26.0",
+]
 licensing = [
     "reuse==6.3.0",
 ]

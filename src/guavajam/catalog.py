@@ -11,11 +11,12 @@ from pathlib import Path
 import re
 import unicodedata
 from urllib.parse import urlsplit
+from .contracts.catalog import STRUCTURE, OBLIGATIONS, FORMAT_POLICY
+from .structural_schema import StructuralValidator, StructureError
 
-SCHEMA = 'guavajam.catalog.v1'
-MAX_BYTES = 16 * 1024 * 1024
-MAX_EDITIONS = 10000
-REVISION = re.compile(r'[0-9a-f]{40}\Z')
+SCHEMA = STRUCTURE['properties']['schema']['const']
+MAX_BYTES = OBLIGATIONS['catalog.size'].parameter('maximum_bytes')
+_STRUCTURAL = StructuralValidator(STRUCTURE, format_policy=FORMAT_POLICY)
 
 
 class CatalogError(ValueError):
@@ -80,7 +81,7 @@ def read_catalog(path):
     with Path(path).open('rb') as stream:
         raw = stream.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
-        fail('file exceeds 16 MiB')
+        fail('file exceeds its declared byte bound')
     try:
         result = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique,
                             parse_constant=lambda _: fail('non-finite JSON number'))
@@ -91,27 +92,24 @@ def read_catalog(path):
 
 
 def validate(catalog):
-    fields(catalog, {'schema', 'hash_algorithm', 'tip', 'editions'}, set(), 'catalog')
-    if catalog['schema'] != SCHEMA or catalog['hash_algorithm'] != 'sha1':
-        fail('unsupported catalog schema or Git object format')
-    if not isinstance(catalog['tip'], str) or not REVISION.fullmatch(catalog['tip']):
-        fail('tip requires an exact commit identity')
-    if not isinstance(catalog['editions'], list) or len(catalog['editions']) > MAX_EDITIONS:
-        fail('editions must be a bounded list')
+    try:
+        _STRUCTURAL.validate(catalog)
+    except StructureError as exc:
+        fail(str(exc))
     revisions = set()
     for edition in catalog['editions']:
-        fields(edition, {'revision', 'tree', 'published', 'message'}, set(), 'edition')
-        for field in ('revision', 'tree'):
-            if not isinstance(edition[field], str) or not REVISION.fullmatch(edition[field]):
-                fail(field + ' requires an exact Git object identity')
         if edition['revision'] in revisions:
             fail('edition revisions must be unique')
         revisions.add(edition['revision'])
         day(edition['published'], 'published')
-        if not isinstance(edition['message'], str) or len(edition['message'].encode('utf-8')) > 65536:
-            fail('message must be bounded UTF-8 text')
+        try:
+            message_size = len(edition['message'].encode('utf-8'))
+        except UnicodeError as exc:
+            raise CatalogError('catalog: message must be valid UTF-8 text') from exc
+        if message_size > OBLIGATIONS['catalog.message-bytes'].parameter('maximum_bytes'):
+            fail('message exceeds its UTF-8 byte bound')
     if len(encoded(catalog)) > MAX_BYTES:
-        fail('catalog exceeds 16 MiB')
+        fail('catalog exceeds its canonical byte bound')
     return catalog
 
 
@@ -126,4 +124,6 @@ def compare(previous, current):
 
 
 def encoded(value):
-    return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode('utf-8')
+    declaration = OBLIGATIONS['catalog.encoding']
+    options = dict(declaration.parameter('json_options'))
+    return (json.dumps(value, **options) + declaration.parameter('suffix')).encode('utf-8')

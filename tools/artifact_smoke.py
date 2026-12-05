@@ -11,6 +11,32 @@ def run(*args, cwd=None):
     return subprocess.check_output(args, cwd=cwd, text=True, stderr=subprocess.PIPE).strip()
 
 
+def catalog_contract():
+    from importlib.resources import files
+    from guavajam import catalog
+    from guavajam.contracts.catalog import STRUCTURE, OBLIGATIONS, FORMAT_POLICY
+    from guavajam.structural_schema import StructuralValidator
+    resource = files('guavajam.contracts').joinpath('schemas/catalog.schema.json')
+    assert Path(str(resource)).is_relative_to(Path(sys.prefix)), 'Schema came from the checkout'
+    assert json.loads(resource.read_text(encoding='utf-8')) == STRUCTURE
+    assert FORMAT_POLICY == 'annotation'
+    assert len(OBLIGATIONS) == 9
+    value = {'schema':'guavajam.catalog.v1', 'hash_algorithm':'sha1', 'tip':'a' * 40,
+             'editions':[{'revision':'a' * 40, 'tree':'b' * 40,
+                          'published':'2026-02-30', 'message':'Installed declaration.'}]}
+    # Calendar validity is a separate native behavior, not a format assertion.
+    StructuralValidator(STRUCTURE, format_policy=FORMAT_POLICY).validate(value)
+    try:
+        catalog.validate(value)
+    except catalog.CatalogError:
+        pass
+    else:
+        raise AssertionError('Installed catalog lost its calendar obligation')
+    value['editions'][0]['published'] = '2026-12-05'
+    assert catalog.validate(value) is value
+    assert catalog.encoded(value).endswith(OBLIGATIONS['catalog.encoding'].parameter('suffix').encode())
+
+
 def contract_renderer(root):
     module_name = 'a_guavajam_native_contract_gfm_renderer'
     for unrelated in ('a_guavajam_static_website_generator', 'a_chatgpt_conversation_archive_gfm_extractor',
@@ -94,6 +120,8 @@ def main():
     root = Path.cwd()
     repo = root / 'publisher'
     package = sys.argv[1]
+    assert importlib.util.find_spec('jsonschema') is None, 'Development-only conformance tooling leaked into the runtime'
+    catalog_contract()
     renderer = 'a_guavajam_native_contract_gfm_renderer'
     if package == 'a-guavajam-native-contract-gfm-renderer':
         contract_renderer(root)

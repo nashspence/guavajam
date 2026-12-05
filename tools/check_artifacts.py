@@ -58,6 +58,8 @@ def main():
                         assert archive.read(info + 'licenses/' + name) == legal_source(package, name).read_bytes(), 'wheel lost legal artifact: ' + name
                     assert all(name.startswith((DISTRIBUTIONS[package] + '/', info)) for name in names), 'wheel crossed a package boundary'
                     if package == 'guavajam':
+                        schema_name = 'guavajam/contracts/schemas/catalog.schema.json'
+                        assert archive.read(schema_name) == (ROOT / 'src' / schema_name).read_bytes(), 'wheel lost native catalog authority'
                         assert not any(name.startswith('a_guavajam_static_website_generator/') for name in names)
                     else:
                         assert not any(name.startswith('guavajam/') for name in names)
