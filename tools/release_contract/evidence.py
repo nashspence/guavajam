@@ -1,0 +1,64 @@
+"""Reviewed evidence associations; never a replacement for normative declarations."""
+from guavajam.contracts.catalog import OBLIGATIONS
+from native_test_evidence import require_execution
+
+CATALOG_BINDINGS = {
+    "catalog.size":("test_catalog_contracts.NativeCatalogTests.test_byte_limit_covers_both_input_and_canonical_representation",),
+    "catalog.message-bytes":("test_catalog_contracts.NativeCatalogTests.test_utf8_message_bound_is_measured_in_bytes_and_unencodable_text_is_rejected",),
+    "catalog.calendar":("test_catalog_contracts.NativeCatalogTests.test_calendar_assertion_is_separate_from_the_schema_format_annotation",),
+    "catalog.revision-uniqueness":("test_catalog_data.CatalogDataTests.test_duplicate_revisions_are_rejected_but_reused_trees_are_valid",),
+    "catalog.json-members":("test_catalog_contracts.NativeCatalogTests.test_decoder_rejects_duplicate_members_and_nonfinite_tokens_before_validation",),
+    "catalog.finite-json":("test_catalog_contracts.NativeCatalogTests.test_decoder_rejects_duplicate_members_and_nonfinite_tokens_before_validation",),
+    "catalog.encoding":("test_catalog_contracts.NativeCatalogTests.test_serializer_consumes_its_native_encoding_declaration_without_mutating_input",),
+    "catalog.accepted-prefix":("test_catalog_data.CatalogDataTests.test_retained_editions_are_an_immutable_ordered_prefix",),
+    "catalog.parsing-authority":(
+        "test_discovery.DiscoveryTests.test_unsigned_content_is_rejected_not_skipped_before_a_later_signed_change",
+        "test_discovery.DiscoveryTests.test_first_content_can_be_the_signed_root_commit"),
+}
+
+
+def catalog_observations(execution,*,version):
+    if CATALOG_BINDINGS.keys() != OBLIGATIONS.keys():
+        raise ValueError("catalog behavior evidence associations are missing or stale")
+    required = {name for tests in CATALOG_BINDINGS.values() for name in tests}
+    require_execution(execution,required=required,package="guavajam",version=version)
+    return {"qualification_scope":"catalog-behavior-observations",
+            "obligations":{identity:{"tests":list(tests),"status":"passed"} for identity,tests in sorted(CATALOG_BINDINGS.items())}}
+
+
+
+def verify_matrix(matrix,*,inventory,required_components,expected_sources,expected_tools):
+    """Check retained observations against independently selected artifacts and source."""
+    from guavajam.contracts.encoding import PROFILE,canonical,digest
+    if (type(matrix) is not dict or matrix.keys() != {"schema","encoding","qualification_scope","artifacts",
+            "artifact_set_sha256","tool_inputs","executions"}
+            or matrix["schema"] != "guavajam.artifact-matrix-evidence.v1"
+            or matrix["encoding"] != PROFILE or matrix["qualification_scope"] != "isolated-distributions"
+            or matrix["artifacts"] != inventory
+            or matrix["artifact_set_sha256"] != digest(canonical(inventory))):
+        raise ValueError("artifact evidence is not bound to the exact selected inventory")
+    if (not required_components or type(matrix["executions"]) is not dict
+            or matrix["executions"].keys() != set(required_components)
+            or expected_sources.keys() != set(required_components)
+            or type(matrix["tool_inputs"]) is not dict or not matrix["tool_inputs"] or matrix["tool_inputs"] != expected_tools):
+        raise ValueError("artifact matrix has missing or unowned required executions")
+    for component,execution in matrix["executions"].items():
+        fields={"installed","sdist_content_parity","installed_smoke","test_execution"}
+        if component == "guavajam":
+            fields.add("catalog_observations")
+        if (type(execution) is not dict or execution.keys() != fields
+                or execution["sdist_content_parity"] != "passed" or execution["installed_smoke"] != "passed"):
+            raise ValueError("selected artifact checks were not executed successfully")
+        selected={name:item for name,item in inventory.items() if item["component"] in {"guavajam",component}
+                  and item["format"] == "wheel"}
+        own=[item for item in selected.values() if item["component"] == component]
+        core=[item for item in selected.values() if item["component"] == "guavajam"]
+        if len(own) != 1 or len(core) != 1 or sorted(execution["installed"]) != sorted(selected):
+            raise ValueError("runtime evidence selected a different installed artifact matrix")
+        observed=execution["test_execution"]
+        require_execution(observed,required=set(observed["tests"]),package=component,version=own[0]["version"])
+        if observed["source_inputs"] != expected_sources[component]:
+            raise ValueError("test source identity differs from independently selected evidence inputs")
+        if component == "guavajam" and execution["catalog_observations"] != catalog_observations(observed,version=own[0]["version"]):
+            raise ValueError("catalog observation bindings are stale or changed")
+    return matrix

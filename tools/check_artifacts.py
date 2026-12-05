@@ -3,6 +3,7 @@ from pathlib import Path
 import argparse
 from email.parser import BytesParser
 import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -10,8 +11,11 @@ import tarfile
 import tempfile
 import zipfile
 import tomllib
+from native_test_evidence import write_new,require_execution,source_inputs,hash_inputs
+from guavajam.contracts.encoding import PROFILE as ENCODING,canonical,digest
+from release_contract.artifacts import read_artifact
 from version import check
-from workspace import PROJECTS, PYTHON_PROJECTS, MODULES, GENERATOR_NAME, EXTRACTOR_NAME, ARCHIVER_NAME
+from workspace import PROJECTS, PYTHON_PROJECTS, MODULES, TESTS, GENERATOR_NAME, EXTRACTOR_NAME, ARCHIVER_NAME
 
 ROOT = Path(__file__).resolve().parents[1]
 DISTRIBUTIONS = MODULES
@@ -34,12 +38,28 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--package', choices=[*PYTHON_PROJECTS, 'all'], default='all')
     parser.add_argument('--artifacts-dir', type=Path, default=ROOT / 'dist', help='Directory containing the prepared artifacts')
+    parser.add_argument('--evidence-output',type=Path,help='New external artifact matrix execution record')
     args = parser.parse_args()
     artifacts = args.artifacts_dir
     version = check()
     packages = list(PYTHON_PROJECTS) if args.package == 'all' else [args.package]
     env = {key: value for key, value in os.environ.items() if key not in {'PYTHONPATH', 'VIRTUAL_ENV', 'UV_PROJECT_ENVIRONMENT'}}
     env['UV_NO_PROGRESS'] = '1'
+    inventory_paths = set()
+    for name in packages:
+        stem = DISTRIBUTIONS[name]
+        inventory_paths.update((artifacts / (stem + '-' + version + '-py3-none-any.whl'),
+                                artifacts / (stem + '-' + version + '.tar.gz')))
+    inventory_paths.add(artifacts / ('guavajam-' + version + '-py3-none-any.whl'))
+    def identities():
+        return {p.name:{'component':item.name,'version':item.version,'format':item.format,'sha256':item.sha256}
+                for p in sorted(inventory_paths) for item in [read_artifact(p)]}
+    inventory = identities()
+    tracked = subprocess.check_output(['git','ls-files','-z','--cached'],cwd=ROOT).split(b'\0')
+    tool_paths = {name.decode('utf-8') for name in tracked if name and (
+        name.startswith((b'tools/',b'release/')) or name in (b'mise.toml',b'uv.lock',b'pyproject.toml'))}
+    tool_inputs = hash_inputs(ROOT,tool_paths)
+    executions = {}
     with tempfile.TemporaryDirectory(prefix='guavajam-artifacts-') as directory:
         scratch = Path(directory)
         wheels = {}
@@ -89,14 +109,38 @@ def main():
             virtual = work / 'environment'
             run('uv', 'venv', '--python', sys.executable, str(virtual), env=env)
             python = virtual / 'bin/python'
-            requirements = [str(rebuilt)] if package == 'guavajam' else [str(wheels['guavajam']), str(rebuilt)]
+            requirements = [str(wheels['guavajam'])] if package == 'guavajam' else [str(wheels['guavajam']), str(wheels[package])]
             run('uv', 'pip', 'install', '--python', str(python), *requirements, env=env)
             # -I removes the checkout and inherited import paths from module resolution.
             run(str(python), '-I', str(ROOT / 'tools/artifact_smoke.py'), package, cwd=work, env=env)
-            run(str(python), '-I', str(ROOT / 'tools/run_tests.py'), package, cwd=work, env=env)
+            execution_path = work / 'TEST-EXECUTION.json'
+            run(str(python), '-I', str(ROOT / 'tools/run_tests.py'), package,
+                '--evidence-output',str(execution_path),cwd=work,env=env)
+            execution = json.loads(execution_path.read_bytes())
+            # This generic matrix requires every discovered test to have run.
+            # Reviewed obligation-to-test associations are checked separately.
+            require_execution(execution,required=set(execution['tests']),package=package,version=version)
+            installed = [wheels['guavajam'].name] if package == 'guavajam' else [wheels['guavajam'].name,wheels[package].name]
+            executions[package] = {'installed':installed,'sdist_content_parity':'passed','installed_smoke':'passed',
+                                   'test_execution':execution}
+            if package == 'guavajam':
+                from release_contract.evidence import catalog_observations
+                executions[package]['catalog_observations'] = catalog_observations(execution,version=version)
         if args.package == 'all':
             project = PROJECTS[ARCHIVER_NAME]
             run(sys.executable, str(project / 'tools/build.py'), '--output', str(artifacts / (ARCHIVER_NAME + '-' + version + '.zip')))
+        if hash_inputs(ROOT,tool_paths) != tool_inputs:
+            raise ValueError('Artifact verification tools changed during conformance')
+        if identities() != inventory:
+            raise ValueError('Selected prepared artifacts changed during installed conformance')
+        matrix = {'schema':'guavajam.artifact-matrix-evidence.v1','encoding':ENCODING,
+                  'qualification_scope':'isolated-distributions','artifacts':inventory,
+                  'artifact_set_sha256':digest(canonical(inventory)),'tool_inputs':tool_inputs,'executions':executions}
+        from release_contract.evidence import verify_matrix
+        verify_matrix(matrix,inventory=inventory,required_components=set(packages),
+                      expected_sources={name:source_inputs(ROOT,TESTS[name],[]) for name in packages},expected_tools=tool_inputs)
+        if args.evidence_output:
+            write_new(args.evidence_output,matrix,source_root=ROOT)
         for artifact in sorted(artifacts.glob('*')):
             if artifact.is_file() and any(artifact.name.startswith(f'{DISTRIBUTIONS[package]}-{version}') for package in packages):
                 print(hashlib.sha256(artifact.read_bytes()).hexdigest(), artifact.name)

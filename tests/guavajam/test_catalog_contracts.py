@@ -65,6 +65,15 @@ class NativeCatalogTests(unittest.TestCase):
                 path=Path(directory)/"catalog.json";path.write_bytes(b" "*33)
                 with self.assertRaises(catalog.CatalogError):catalog.read_catalog(path)
 
+    def test_decoder_rejects_duplicate_members_and_nonfinite_tokens_before_validation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"catalog.json"
+            for raw in ('{"value":1,"value":2}', '{"value":NaN}', '{"value":Infinity}', '{"value":-Infinity}'):
+                path.write_text(raw)
+                with self.subTest(raw=raw),patch.object(catalog,"validate",side_effect=AssertionError("decoder must reject first")):
+                    with self.assertRaises(catalog.CatalogError):
+                        catalog.read_catalog(path)
+
     def test_declarations_require_scoped_nonempty_unique_semantic_identities(self):
         existing=OBLIGATIONS["catalog.encoding"]
         with self.assertRaises(ValueError):obligation_map(existing,existing)

@@ -1,18 +1,16 @@
 """Bounded inert values, stable native coordinates and ordinary GFM output custody."""
 from dataclasses import dataclass
-import hashlib
-import json
 import re
 
+from guavajam.contracts.encoding import (PROFILE as ENCODING, MAX_DEPTH,
+    EncodingError, canonical as encode, digest)
 from guavajam.supporting_gfm import MAX_RECORD_BYTES
 from guavajam.supporting_metadata import document_frontmatter
 
 INPUT_SCHEMA = "guavajam.contract-render-input.v1"
 LEDGER_SCHEMA = "guavajam.contract-gfm.v1"
-ENCODING = "guavajam.contract-json.v1"
 MAX_INPUT_BYTES = 16 * 1024 * 1024
 MAX_LEDGER_BYTES = 16 * 1024 * 1024
-MAX_DEPTH = 64
 
 
 class RenderError(ValueError):
@@ -20,28 +18,10 @@ class RenderError(ValueError):
 
 
 def canonical(value):
-    """Profile: UTF-8, sorted string keys, exact integers, no floating JSON numbers."""
-    def check(item, depth=0):
-        if depth > MAX_DEPTH:
-            raise RenderError("inert record nesting exceeds the supported profile")
-        if item is None or type(item) in {str, bool, int}:
-            return
-        if type(item) is list:
-            for child in item:
-                check(child, depth + 1)
-            return
-        if type(item) is dict and all(type(key) is str for key in item):
-            for child in item.values():
-                check(child, depth + 1)
-            return
-        raise RenderError("unsupported inert JSON value")
-    check(value)
-    return (json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False,
-                       separators=(",", ":")) + "\n").encode("utf-8")
-
-
-def digest(raw):
-    return hashlib.sha256(raw).hexdigest()
+    try:
+        return encode(value)
+    except EncodingError as exc:
+        raise RenderError(str(exc)) from exc
 
 
 def exact_fields(value, fields):
