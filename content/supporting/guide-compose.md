@@ -5,9 +5,9 @@ metadata:
   type: workflow
   component: guavajam
   basis: authored
-  os: ubuntu 24.04
-  architecture: x86-64
-  shell: bash
+  architecture: "x86-64"
+  os: "ubuntu 24.04"
+  shell: "dash"
 ---
 
 <a name="metadata"></a>
@@ -22,7 +22,7 @@ The exercise produced two signed editions, a citation to the first observation a
 
 <a name="limits"></a>
 
-The exercise used the tool environment described in [Installation](guide-install.md#scope) and [Session setup](guide-resume.md#ready), with `SETUP`, `SOFTWARE` and `CODE` available. The work and key were disposable and local; no hosting account, cloud store or existing signing key was used.
+I recorded this exercise separately on Ubuntu 24.04 with the pinned tools installed and `/bin/sh` resolved to dash. It did not continue the minimal installation container. The fixture supplied `SETUP`, `SOFTWARE` and the exact `CODE`; the work and publisher key were disposable and local. No hosting account, cloud store or existing signing key was used. [Installation](guide-install.md#scope) describes the separately recorded setup exercise.
 
 <a name="reading-turns"></a>
 
@@ -40,25 +40,25 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 1. I kept the example work and key private.
 
-   ```bash
+   ```sh
    umask 077
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
 <a name="workspace-2"></a>
 
 2. I created a workspace separate from the setup directory.
 
-   ```bash
+   ```sh
    LAB=$(mktemp -d)
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -68,27 +68,29 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 3. I displayed the workspace path.
 
-   ```bash
+   ```sh
    printf '%s\n' "$LAB"
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > <LAB>
+   > /tmp/tmp.XR0jxCFsC9
    > ```
 
 <a name="identity-1"></a>
 
 4. I ignored regular Git configuration within this disposable shell.
 
-   ```bash
+   ```sh
    export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -98,13 +100,13 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 5. I gave example commits an author identity.
 
-   ```bash
+   ```sh
    export GIT_AUTHOR_NAME="Example Author" GIT_AUTHOR_EMAIL=author@example.invalid
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -114,13 +116,13 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 6. I gave example commits a committer identity.
 
-   ```bash
+   ```sh
    export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -134,13 +136,13 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 1. I chose the destination for the publisher's new repository.
 
-   ```bash
+   ```sh
    WORK="$LAB/field-notes"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -150,7 +152,7 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 2. I wrote the initializer's settings outside the new work. A literal external settings file is required even in local mode.
 
-   ```bash
+   ```sh
    cat > "$LAB/work.env" <<EOF
    GUAVAJAM_REPO=example/field-notes
    GUAVAJAM_TITLE=Field Notes
@@ -161,27 +163,29 @@ The agent kept the author and reader copies in separate directories. A *draft* i
    EOF
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
-   - `>` writes the file; the [heredoc](https://www.gnu.org/software/bash/manual/html_node/Redirections.html) ends at EOF and expands `$CODE`.
+   - `>` writes the file; the [heredoc](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html) ends at EOF and expands `$CODE`.
    - Repository, title, author, language and rights describe the example; `GUAVAJAM_TOOL_REF` names the selected software commit.
 
 <a name="initialize"></a>
 
 3. I used [guavajam init](reference-command-init.md#usage) to create the work. A *repository* holds the source files and their saved Git history. The example already has an author identity and a new destination.
 
-   ```bash
+   ```sh
    guavajam init work --env "$LAB/work.env" --output "$WORK" --local
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > Initialized repository: <LAB>/field-notes
+   > Initialized repository: /tmp/tmp.XR0jxCFsC9/field-notes
    > Local-only bootstrap: no GitHub repository or secrets were created.
    > ```
 
@@ -195,23 +199,25 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 4. I entered the new publisher repository.
 
-   ```bash
+   ```sh
    cd "$WORK"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
 <a name="enter-2"></a>
 
 5. I used [git branch](https://git-scm.com/docs/git-branch) to inspect the current *branch*, a named line of Git history.
 
-   ```bash
+   ```sh
    git branch --show-current
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > guavajam
@@ -229,7 +235,7 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 1. I wrote the field note. The *front matter*, the settings block at the beginning, describes the work. The explicit *anchor*, a named place in the text, identifies the observation. See [source declarations](reference-source-contract.md#facts) and [work source](contract-work-source.md).
 
-   ```bash
+   ```sh
    cat > content/manuscript.md <<'EOF'
    ---
    schema: guavajam.work.v1
@@ -246,9 +252,9 @@ The agent kept the author and reader copies in separate directories. A *draft* i
    EOF
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -258,13 +264,13 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 2. I used [git add](https://git-scm.com/docs/git-add) to *stage* the source, selecting the changes for the next saved revision.
 
-   ```bash
+   ```sh
    git add content
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -274,11 +280,13 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 3. I used [git ls-files](https://git-scm.com/docs/git-ls-files) to see tracked paths.
 
-   ```bash
+   ```sh
    git ls-files content
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > content/manuscript.md
@@ -292,11 +300,13 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 4. I used [guavajam validate-sources](reference-command-validate-sources.md#usage) to check the tracked source's working-tree files.
 
-   ```bash
+   ```sh
    guavajam validate-sources
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > Source policy passed: 1 tracked paths checked
@@ -306,11 +316,13 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 5. I used [git switch](https://git-scm.com/docs/git-switch) to create a draft branch before accepting any edition.
 
-   ```bash
+   ```sh
    git switch -c draft
    ```
 
-   Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
    > Switched to a new branch 'draft'
@@ -324,14 +336,16 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 6. I used [git commit](https://git-scm.com/docs/git-commit) to save an unsigned draft. A *commit* records the selected files and their place in Git history.
 
-   ```bash
+   ```sh
    git commit --no-gpg-sign -m "Record the observation"
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > [draft (root-commit) <draft short SHA>] Record the observation
+   > [draft (root-commit) e91468f] Record the observation
    >  1 file changed, 12 insertions(+)
    >  create mode 100644 content/manuscript.md
    > ```
@@ -344,13 +358,13 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 7. I saved the exact identity of the draft commit.
 
-   ```bash
+   ```sh
    DRAFT=$(git rev-parse HEAD)
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -360,35 +374,43 @@ The agent kept the author and reader copies in separate directories. A *draft* i
 
 8. I displayed the draft identity.
 
-   ```bash
+   ```sh
    printf '%s\n' "$DRAFT"
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > <DRAFT>
+   > e91468f115919510ecef1df45cdea155c45c3189
    > ```
 
 <a name="prepare"></a>
 
 9. I used [guavajam publication-prepare](reference-command-publication-prepare.md#usage) to qualify the committed draft. Preparation includes private asset qualification; a text-only work needs no storage credentials.
 
-   ```bash
+   ```sh
    guavajam publication-prepare --revision "$DRAFT"
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > ...
+   > {
+   >   "asset_origin": null,
    >   "assets": [],
    >   "assets_verified": true,
-   > ...
+   >   "content_tree": "79fa67dc88433cb111bd533b51e69dfda56a08c6",
+   >   "manuscript": "content/manuscript.md",
    >   "public_delivery_verified": false,
-   > ...
-   >   "revision": "<DRAFT>",
-   > ...
+   >   "retention_verified": false,
+   >   "revision": "e91468f115919510ecef1df45cdea155c45c3189",
+   >   "schema": "guavajam.publication-preparation.v1",
+   >   "source_tree": "ab1483a0f7e9c61e0746a2d8fa5c7daf1c2414eb"
+   > }
    > ```
 
    Notes:
@@ -408,13 +430,13 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 1. I created a disposable publisher key outside the work with [ssh-keygen](https://man.openbsd.org/ssh-keygen). Its private part makes a *digital signature*, a mark verifiable with the public part. This key had no passphrase.
 
-   ```bash
+   ```sh
    ssh-keygen -q -t ed25519 -N '' -f "$LAB/publisher"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -425,13 +447,13 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 2. I used [git config](https://git-scm.com/docs/git-config) to select SSH signatures for this repository.
 
-   ```bash
+   ```sh
    git config --local gpg.format ssh
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -441,13 +463,13 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 3. I selected the disposable signing key.
 
-   ```bash
+   ```sh
    git config --local user.signingkey "$LAB/publisher"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -457,15 +479,19 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 4. I signed the unpublished draft.
 
-   ```bash
+   ```sh
    git commit --amend -S -m "Publish the observation"
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > [draft <first short SHA>] Publish the observation
-   > ...
+   > [draft 86c076a] Publish the observation
+   >  Date: Sat Dec 5 02:01:17 2026 +0000
+   >  1 file changed, 12 insertions(+)
+   >  create mode 100644 content/manuscript.md
    > ```
 
    Notes:
@@ -476,13 +502,13 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 5. I saved the exact signed commit as the first edition's identity.
 
-   ```bash
+   ```sh
    REV=$(git rev-parse HEAD)
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -492,27 +518,29 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 6. I displayed the signed identity.
 
-   ```bash
+   ```sh
    printf '%s\n' "$REV"
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > <REV>
+   > 86c076a7ee50955d76c2caf645a73a3625184901
    > ```
 
 <a name="accept-1"></a>
 
 7. I selected the signed commit as the first local edition.
 
-   ```bash
+   ```sh
    git branch guavajam "$REV"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -522,11 +550,13 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 8. I switched to the accepted local history. Nothing has been uploaded.
 
-   ```bash
+   ```sh
    git switch guavajam
    ```
 
-   Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
    > Switched to branch 'guavajam'
@@ -540,13 +570,13 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 1. I chose a separate directory for the reader's copy.
 
-   ```bash
+   ```sh
    READER="$LAB/reader"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -556,14 +586,16 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 2. I gave the reader a separate *clone*, a copy of the selected publication history.
 
-   ```bash
+   ```sh
    git clone --no-local --single-branch --branch guavajam --no-tags "$WORK" "$READER"
    ```
 
-   Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
-   > Cloning into '<LAB>/reader'...
+   > Cloning into '/tmp/tmp.XR0jxCFsC9/reader'...
    > ```
 
    Notes:
@@ -576,13 +608,13 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 3. I selected an external location for the reader's allowed-signers policy.
 
-   ```bash
+   ```sh
    SIGNERS="$LAB/allowed-signers"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -592,13 +624,13 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 4. I explicitly authorized the disposable example key for this rehearsal.
 
-   ```bash
+   ```sh
    printf 'publisher namespaces="git" %s\n' "$(cat "$LAB/publisher.pub")" > "$SIGNERS"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -609,14 +641,14 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 5. I used [guavajam publication-check](reference-command-publication-check.md#usage) to check the first signed revision and cite the observation.
 
-   ```bash
+   ```sh
    guavajam publication-check --repo "$READER" --revision "$REV" \
      --ssh-allowed-signers "$SIGNERS" --anchor observation --offline > "$LAB/citation.json"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -628,22 +660,29 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 6. I read the saved verification and citation record.
 
-   ```bash
+   ```sh
    cat "$LAB/citation.json"
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > ...
+   > {
+   >   "anchors": [
+   >     "observation"
+   >   ],
    >   "assets_verified": false,
-   > ...
+   >   "citation": {
    >     "anchor": "observation",
+   >     "hash_algorithm": "sha1",
+   >     "manuscript": "content/manuscript.md",
    > ...
-   >     "revision": "<REV>",
-   > ...
-   >   "revision": "<REV>",
-   > ...
+   >   "schema": "guavajam.source-citation.v1",
+   >   "signer": "external-ssh-allowed-signers",
+   >   "tree": "79fa67dc88433cb111bd533b51e69dfda56a08c6"
+   > }
    > ```
 
    Notes:
@@ -654,13 +693,13 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 7. I chose a retained catalog location outside the reader's repository.
 
-   ```bash
+   ```sh
    CATALOG="$LAB/accepted.json"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -670,15 +709,17 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 8. I used [guavajam catalog-export](reference-command-catalog-export.md#usage) to establish the accepted history.
 
-   ```bash
+   ```sh
    guavajam catalog-export --repo "$READER" --ref refs/remotes/origin/guavajam \
      --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > Wrote <LAB>/accepted.json for 1 publication(s) at <REV>
+   > Wrote /tmp/tmp.XR0jxCFsC9/accepted.json for 1 publication(s) at 86c076a7ee50955d76c2caf645a73a3625184901
    > ```
 
    Notes:
@@ -690,22 +731,28 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 9. I read the saved catalog. See [catalog format](contract-catalog.md) and [publisher trust](contract-trust.md).
 
-   ```bash
+   ```sh
    cat "$CATALOG"
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > ...
+   > {
    >   "editions": [
-   > ...
+   >     {
    >       "message": "Publish the observation\n",
-   > ...
-   >       "revision": "<REV>",
-   > ...
-   >   "tip": "<REV>"
-   > ...
+   >       "published": "2026-12-05",
+   >       "revision": "86c076a7ee50955d76c2caf645a73a3625184901",
+   >       "tree": "79fa67dc88433cb111bd533b51e69dfda56a08c6"
+   >     }
+   >   ],
+   >   "hash_algorithm": "sha1",
+   >   "schema": "guavajam.catalog.v1",
+   >   "tip": "86c076a7ee50955d76c2caf645a73a3625184901"
+   > }
    > ```
 
    Notes:
@@ -720,25 +767,25 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 1. I returned to the publisher to correct the note.
 
-   ```bash
+   ```sh
    cd "$WORK"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
 <a name="edit-2"></a>
 
 2. I appended a clarification to the field note.
 
-   ```bash
+   ```sh
    printf '\nThe observation was made from the shore.\n' >> content/manuscript.md
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -748,23 +795,25 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 3. I staged the changed source.
 
-   ```bash
+   ```sh
    git add content
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
 <a name="revalidate-2"></a>
 
 4. I validated the tracked source again.
 
-   ```bash
+   ```sh
    guavajam validate-sources
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > Source policy passed: 1 tracked paths checked
@@ -774,14 +823,16 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 5. I signed a new commit on the publication branch, leaving the first edition intact.
 
-   ```bash
+   ```sh
    git commit -S -m "Clarify the observation"
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > [guavajam <next short SHA>] Clarify the observation
+   > [guavajam 57a13b9] Clarify the observation
    >  1 file changed, 2 insertions(+)
    > ```
 
@@ -789,13 +840,13 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 6. I saved the correction's exact commit identity.
 
-   ```bash
+   ```sh
    NEXT=$(git rev-parse HEAD)
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -805,29 +856,33 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 7. I displayed the correction's identity.
 
-   ```bash
+   ```sh
    printf '%s\n' "$NEXT"
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > <NEXT>
+   > 57a13b9931941dc02c3ee6e4f381082726c3fcd0
    > ```
 
 <a name="fetch"></a>
 
 8. I used [git fetch](https://git-scm.com/docs/git-fetch) to acquire the correction in the reader's repository.
 
-   ```bash
+   ```sh
    git -C "$READER" fetch origin refs/heads/guavajam:refs/remotes/origin/guavajam
    ```
 
-   Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
-   > From <LAB>/field-notes
-   >    <first short SHA>..<next short SHA>  guavajam   -> origin/guavajam
+   > From /tmp/tmp.XR0jxCFsC9/field-notes
+   >    86c076a..57a13b9  guavajam   -> origin/guavajam
    > ```
 
    Notes:
@@ -839,41 +894,46 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 9. I repeated catalog export. The existing output file is the *checkpoint*: the reader’s saved record of previously accepted history.
 
-   ```bash
+   ```sh
    guavajam catalog-export --repo "$READER" --ref refs/remotes/origin/guavajam \
      --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > Wrote <LAB>/accepted.json for 2 publication(s) at <NEXT>
+   > Wrote /tmp/tmp.XR0jxCFsC9/accepted.json for 2 publication(s) at 57a13b9931941dc02c3ee6e4f381082726c3fcd0
    > ```
 
 <a name="updated-catalog"></a>
 
 10. I read the updated catalog.
 
-    ```bash
+    ```sh
     cat "$CATALOG"
     ```
 
-    Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+    Standard output excerpt:
 
     > ```text
-    > ...
+    > {
     >   "editions": [
-    > ...
+    >     {
     >       "message": "Publish the observation\n",
+    >       "published": "2026-12-05",
+    >       "revision": "86c076a7ee50955d76c2caf645a73a3625184901",
+    >       "tree": "79fa67dc88433cb111bd533b51e69dfda56a08c6"
+    >     },
+    >     {
     > ...
-    >       "revision": "<REV>",
-    > ...
-    >       "message": "Clarify the observation\n",
-    > ...
-    >       "revision": "<NEXT>",
-    > ...
-    >   "tip": "<NEXT>"
-    > ...
+    >   "hash_algorithm": "sha1",
+    >   "schema": "guavajam.catalog.v1",
+    >   "tip": "57a13b9931941dc02c3ee6e4f381082726c3fcd0"
+    > }
     > ```
 
     Notes:
@@ -888,13 +948,13 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 1. I used [cp](https://www.gnu.org/software/coreutils/manual/html_node/cp-invocation.html) to save the retained catalog before attempting a *rollback*, a return to older history.
 
-   ```bash
+   ```sh
    cp "$CATALOG" "$LAB/retained-copy.json"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -904,12 +964,14 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 2. I selected the first edition as the history tip to check rejection of a rollback.
 
-   ```bash
+   ```sh
    guavajam catalog-export --repo "$READER" --ref "$REV" \
      --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
    ```
 
-   Observed exit code `1` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `1` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
    > Catalog export failed: discovery: accepted revision must remain on the first-parent history
@@ -923,13 +985,13 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
 3. I used [cmp](https://www.gnu.org/software/diffutils/manual/html_node/Invoking-cmp.html) to compare the retained catalog with the saved copy.
 
-   ```bash
+   ```sh
    cmp "$CATALOG" "$LAB/retained-copy.json"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 

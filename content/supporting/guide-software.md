@@ -5,16 +5,16 @@ metadata:
   type: workflow
   component: ["guavajam", "a-guavajam-static-website-generator", "a-chatgpt-conversation-archiver-browser-extension", "a-chatgpt-conversation-archive-gfm-extractor"]
   basis: authored
-  os: ubuntu 24.04
-  architecture: x86-64
-  shell: bash
+  architecture: "x86-64"
+  os: "ubuntu 24.04"
+  shell: "dash"
 ---
 
 <a name="metadata"></a>
 
 <a name="start"></a>
 
-I used a coding agent to compare a selected source revision with an earlier documentation edition and its generated specs. The [record](https://github.com/nashspence/guavajam/blob/2967eeeb613671234b16c9d7c74fd2392085ab65/review/workflows/publication/receipt.json) retains the selected identities, file checks and conclusions. These identities describe that exercise, not the edition containing this account.
+I used a coding agent to compare a selected source revision with an earlier documentation edition and its generated specs. The [record](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json) retains the selected identities, file checks and conclusions. These identities describe that exercise, not the edition containing this account.
 
 <a name="choose"></a>
 
@@ -26,7 +26,7 @@ I used a coding agent to compare a selected source revision with an earlier docu
 
 <a name="select-revision"></a>
 
-2. The [selected software revision](https://github.com/nashspence/guavajam/tree/2ba6730bc64a1bea2b0a9a628f614a6ad6303610) was `2ba6730bc64a1bea2b0a9a628f614a6ad6303610`. A *commit ID* identifies one saved Git revision. This identity does not establish trust.
+2. I selected software revision [`e85a5703572120469f86bda6f99217dce0b68080`](https://github.com/nashspence/guavajam/tree/e85a5703572120469f86bda6f99217dce0b68080). The fresh receipts identify its exact tree. A commit ID identifies one saved revision; it does not establish trust.
 
 <a name="files"></a>
 
@@ -38,11 +38,11 @@ I used a coding agent to compare a selected source revision with an earlier docu
 
 <a name="edition"></a>
 
-4. I compared the [reference manifest](https://github.com/nashspence/guavajam/blob/ade7db498d365e3a21fff2ad3d59c22a1b190994/content/guavajam-reference.json) with the selected software. The agent checked all 27 generated documents against the retained file hashes and compared the native declarations. The selected revision differed in workflow checks and the container installation path; its program sources, package definitions and dependency locks were unchanged.
+4. I compared the earlier edition’s [reference manifest](https://github.com/nashspence/guavajam/blob/ade7db498d365e3a21fff2ad3d59c22a1b190994/content/guavajam-reference.json) with the selected GuavaJam component. The receipt retains the earlier origin and all 27 owned-file checks. Its explicit review covers workflow qualification and optional-generator presentation changes; core runtime source, package definitions, dependency locks and generated native facts were unchanged. The generated specs in this new edition were independently regenerated from `e85a5703572120469f86bda6f99217dce0b68080`.
 
 <a name="applicability"></a>
 
-5. The record distinguished *origin*, the source of generated declarations, from *applicability*, the basis for describing a selected revision. The [earlier verification run](https://github.com/nashspence/guavajam/actions/runs/47222778475) covered the retained runtime; the new workflow records covered the selected revision. The [release spec](contract-release.md#origin) describes the applicability rules.
+5. I distinguished the earlier generated origin from applicability to the selected component. The [fresh workflow run](https://github.com/nashspence/guavajam/actions/runs/47464835927) records the observed tasks at `e85a5703572120469f86bda6f99217dce0b68080`; the [main package qualification](https://github.com/nashspence/guavajam/actions/runs/47464835847) qualifies that same software. The [release spec](contract-release.md#origin) describes origin and applicability. The earlier documentation comparison and this new edition’s origin are separate records.
 
 <a name="basis"></a>
 

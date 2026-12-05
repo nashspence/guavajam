@@ -1,0 +1,133 @@
+{
+  "schema": "guavajam.workflow-custody.v1",
+  "software": {
+    "revision": "e85a5703572120469f86bda6f99217dce0b68080",
+    "tree": "40417dc7c279ba7d5abc92537c73eb700d53416c"
+  },
+  "workflows": {
+    "guide-assets.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "host": "ubuntu 24.04",
+        "os": "debian 12",
+        "shell": "dash",
+        "storage": "seaweedfs 4.53"
+      },
+      "kind": "exercise",
+      "receipt": "assets/receipt.json",
+      "receipt_sha256": "f66d79ba48eaf1e2feb86e95f7240b86ef8eb381905372c2f1d1e0408b557870",
+      "workflow": "guide-assets.md"
+    },
+    "guide-compose.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "dash"
+      },
+      "kind": "exercise",
+      "receipt": "publication/receipt.json",
+      "receipt_sha256": "124b632c4956068d97a0c7d2af33dd2bcf08cb68bdd996a90969773ed4ec7569",
+      "workflow": "guide-compose.md"
+    },
+    "guide-conversations.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "dash"
+      },
+      "kind": "exercise",
+      "receipt": "conversations/receipt.json",
+      "receipt_sha256": "dd2f2962feb312859b5769e201c5bd36b3e42fb38fd518d11c2bdb9c3ed34adb",
+      "workflow": "guide-conversations.md"
+    },
+    "guide-install.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "dash"
+      },
+      "kind": "exercise",
+      "receipt": "installation/receipt.json",
+      "receipt_sha256": "70ee56ad79363410a9fcd2aa0fdf1c009e9a892e16d0f1cd980942e27535db4b",
+      "workflow": "guide-install.md"
+    },
+    "guide-preserve.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "dash"
+      },
+      "kind": "exercise",
+      "receipt": "publication/receipt.json",
+      "receipt_sha256": "124b632c4956068d97a0c7d2af33dd2bcf08cb68bdd996a90969773ed4ec7569",
+      "workflow": "guide-preserve.md"
+    },
+    "guide-publish.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "dash"
+      },
+      "kind": "exercise",
+      "receipt": "publication/receipt.json",
+      "receipt_sha256": "124b632c4956068d97a0c7d2af33dd2bcf08cb68bdd996a90969773ed4ec7569",
+      "workflow": "guide-publish.md"
+    },
+    "guide-read.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "browser": "firefox 157.0",
+        "os": "ubuntu 24.04",
+        "shell": "dash"
+      },
+      "kind": "exercise",
+      "receipt": "publication/receipt.json",
+      "receipt_sha256": "124b632c4956068d97a0c7d2af33dd2bcf08cb68bdd996a90969773ed4ec7569",
+      "workflow": "guide-read.md"
+    },
+    "guide-resume.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "dash"
+      },
+      "kind": "exercise",
+      "receipt": "installation/receipt.json",
+      "receipt_sha256": "70ee56ad79363410a9fcd2aa0fdf1c009e9a892e16d0f1cd980942e27535db4b",
+      "workflow": "guide-resume.md"
+    },
+    "guide-search.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "dash"
+      },
+      "kind": "exercise",
+      "receipt": "search/receipt.json",
+      "receipt_sha256": "2199e05238391bdcbe42391b5e989e55098f3ab0247b36d4b6737dc8653d359f",
+      "workflow": "guide-search.md"
+    },
+    "guide-software.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "dash"
+      },
+      "kind": "exercise",
+      "receipt": "publication/receipt.json",
+      "receipt_sha256": "124b632c4956068d97a0c7d2af33dd2bcf08cb68bdd996a90969773ed4ec7569",
+      "workflow": "guide-software.md"
+    },
+    "guide-tools.md": {
+      "environment": {
+        "architecture": "x86-64",
+        "os": "ubuntu 24.04",
+        "shell": "dash"
+      },
+      "kind": "exercise",
+      "receipt": "installation/receipt.json",
+      "receipt_sha256": "70ee56ad79363410a9fcd2aa0fdf1c009e9a892e16d0f1cd980942e27535db4b",
+      "workflow": "guide-tools.md"
+    }
+  }
+}

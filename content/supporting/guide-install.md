@@ -5,24 +5,24 @@ metadata:
   type: workflow
   component: guavajam
   basis: authored
-  os: ubuntu 24.04
-  architecture: x86-64
-  shell: bash
+  architecture: "x86-64"
+  os: "ubuntu 24.04"
+  shell: "dash"
 ---
 
 <a name="metadata"></a>
 
 <a name="start"></a>
 
-I used a coding agent to establish an installation of GuavaJam in a separate setup directory. The session ended with the core command available in a dedicated *shell*, the program that reads terminal commands. No work was created.
+I used a coding agent to record installation of GuavaJam in a separate setup directory. The system `/bin/sh` resolved to dash. The installed tools were checked inside a recorder-created script; no work was created.
 
 <a name="limits"></a>
 
-The installation record begins with a normal user allowed to use sudo, working package repositories including Universe, and internet access. It did not assume development tools, a hosting account, cloud storage or a signing key. [Software and evidence](guide-software.md) records a later software selection; this record retains the original installation's software identity.
+I began from the pinned minimal image `ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391` on linux/amd64. Before the recorded commands, the fixture added only sudo and a disposable non-root user with sudo permission. Git, mise, curl, Minisign, uv, Pandoc, SSH key generation, Python and Node were initially absent. Bash remained a base package. Package repositories and internet access were available. The [receipt](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json) retains package inventories, the resolved shell and the exact selected software. These starting conditions do not describe the separate browser or external-file exercises.
 
 <a name="reading-turns"></a>
 
-The numbered invocations and responses are from the linked recording. *stdout* is normal command output; *stderr* carries diagnostics and progress. An *exit code* reports the outcome of a completed command; `0` normally means success. Angle brackets replace varying values, `...` marks omissions, and bracketed prose describes effects rather than terminal text. The retained record normalizes paths, commit IDs and terminal formatting. The [generated specs](guide-software.md#basis) state the command declarations.
+The numbered command groups and their completed exit codes come from the linked fresh recording. *stdout* is normal output; *stderr* carries diagnostics, progress and prompts. The recorder supplied the input files and retained both streams, including empty ones. Angle brackets normalize varying paths or identities, `...` marks omitted lines or line endings, and terminal color codes are removed from excerpts; line-end whitespace is trimmed. The linked receipt retains the complete unnormalized streams. Script-backed shell transitions are completed script calls; no separate interactive prompt was observed.
 
 <a name="setup"></a>
 
@@ -30,35 +30,34 @@ The numbered invocations and responses are from the linked recording. *stdout* i
 
 <a name="open-shell"></a>
 
-1. I began a [Bash](https://www.gnu.org/software/bash/manual/html_node/Invoking-Bash.html) session.
-
-   ```sh
-   bash --noprofile --norc
-   ```
-
-   Observed a new Bash prompt (interactive transition; the invocation has not exited):
-
-   > *[A new interactive Bash session begins.]*
-
-   Notes:
-
-   - `--noprofile --norc` avoids Bash's usual startup files.
+The [software-owned fixture](https://github.com/nashspence/guavajam/blob/e85a5703572120469f86bda6f99217dce0b68080/tests/repository/workflow_installation.py) launched a fresh noninteractive `/bin/sh` script with an explicitly supplied environment. This launch was recorder setup, not a numbered interactive command. The scripts under `/record/` were prepared by that fixture.
 
 <a name="preflight-1"></a>
 
-2. I read the [operating-system identification file](https://www.freedesktop.org/software/systemd/man/latest/os-release.html) with [cat](https://www.gnu.org/software/coreutils/manual/html_node/cat-invocation.html).
+1. I read the [operating-system identification file](https://www.freedesktop.org/software/systemd/man/latest/os-release.html) with [cat](https://www.gnu.org/software/coreutils/manual/html_node/cat-invocation.html).
 
    ```sh
    cat /etc/os-release
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > PRETTY_NAME="Ubuntu 24.04.5 LTS"
-   > ...
+   > NAME="Ubuntu"
    > VERSION_ID="24.04"
-   > ...
+   > VERSION="24.04.5 LTS (Noble Numbat)"
+   > VERSION_CODENAME=noble
+   > ID=ubuntu
+   > ID_LIKE=debian
+   > HOME_URL="https://www.ubuntu.com/"
+   > SUPPORT_URL="https://help.ubuntu.com/"
+   > BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+   > PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+   > UBUNTU_CODENAME=noble
+   > LOGO=ubuntu-logo
    > ```
 
    Notes:
@@ -67,13 +66,15 @@ The numbered invocations and responses are from the linked recording. *stdout* i
 
 <a name="preflight-2"></a>
 
-3. I used [uname](https://www.gnu.org/software/coreutils/manual/html_node/uname-invocation.html) to identify the architecture.
+2. I used [uname](https://www.gnu.org/software/coreutils/manual/html_node/uname-invocation.html) to identify the architecture.
 
    ```sh
    uname -m
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > x86_64
@@ -85,20 +86,25 @@ The numbered invocations and responses are from the linked recording. *stdout* i
 
 <a name="system-changes"></a>
 
-APT, Ubuntu’s package manager, changed the temporary system. The selected tools had their own setup directory. The recording includes an apt-utils warning during package installation.
+APT, Ubuntu’s package manager, changed the disposable container. The selected tools had their own setup directory. The linked streams retain the actual package-manager diagnostics.
 
 <a name="apt-update"></a>
 
-4. I refreshed Ubuntu's package indexes with [apt-get](https://manpages.ubuntu.com/manpages/noble/en/man8/apt-get.8.html). [sudo](https://www.sudo.ws/docs/man/sudo.man/) requested administrator permission.
+3. I refreshed Ubuntu's package indexes with [apt-get](https://manpages.ubuntu.com/manpages/noble/en/man8/apt-get.8.html). [sudo](https://www.sudo.ws/docs/man/sudo.man/) requested administrator permission.
 
    ```sh
    sudo apt-get update
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
-   > ...
+   > Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease
+   > Hit:2 http://security.ubuntu.com/ubuntu noble-security InRelease
+   > Hit:3 http://archive.ubuntu.com/ubuntu noble-updates InRelease
+   > Hit:4 http://archive.ubuntu.com/ubuntu noble-backports InRelease
    > Reading package lists...
    > ```
 
@@ -118,12 +124,25 @@ APT, Ubuntu’s package manager, changed the temporary system. The selected tool
    sudo apt-get install --yes --no-install-recommends ca-certificates
    ```
 
-   Observed exit code `0` with stdout like this (stderr follows) ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
+   > Reading package lists...
+   > Building dependency tree...
+   > Reading state information...
+   > The following additional packages will be installed:
+   >   libssl3t64 openssl
+   > The following NEW packages will be installed:
+   >   ca-certificates openssl
+   > The following packages will be upgraded:
+   >   libssl3t64
    > ...
-   > Setting up ca-certificates (20261130ubuntu0.24.04.1) ...
-   > ...
+   > 112 added, 0 removed; done.
+   > Running hooks in /etc/ca-certificates/update.d...
+   > done.
+   > Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
    > ```
 
    Standard error excerpt:
@@ -151,12 +170,25 @@ APT, Ubuntu’s package manager, changed the temporary system. The selected tool
    sudo apt-get install --yes --no-install-recommends git
    ```
 
-   Observed exit code `0` with stdout like this (stderr follows) ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
+   > Reading package lists...
+   > Building dependency tree...
+   > Reading state information...
+   > The following additional packages will be installed:
+   >   git-man libbrotli1 libcurl3t64-gnutls liberror-perl libexpat1
+   >   libgdbm-compat4t64 libgdbm6t64 libgssapi-krb5-2 libk5crypto3 libkeyutils1
+   >   libkrb5-3 libkrb5support0 libldap2 libnghttp2-14 libperl5.38t64 libpsl5t64
+   >   librtmp1 libsasl2-2 libsasl2-modules-db libssh-4 perl perl-modules-5.38
+   > Suggested packages:
    > ...
+   > Setting up libcurl3t64-gnutls:amd64 (8.5.0-2ubuntu10.16) ...
+   > Setting up liberror-perl (0.17029-2) ...
    > Setting up git (1:2.43.0-1ubuntu7.5) ...
-   > ...
+   > Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
    > ```
 
    Standard error excerpt:
@@ -177,7 +209,9 @@ APT, Ubuntu’s package manager, changed the temporary system. The selected tool
    git --version
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > git version 2.43.0
@@ -193,32 +227,36 @@ APT, Ubuntu’s package manager, changed the temporary system. The selected tool
 
 <a name="choose-code"></a>
 
-1. I supplied the selected 40-character *commit ID*, the identifier of a saved Git revision, using Bash [read](https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html). The earlier installation record retains its selection, distinct from the later [Software and evidence](guide-software.md) exercise and the [reference manifest](https://github.com/nashspence/guavajam/blob/530222981b600c7a7894acc335b8e75ddc4d2cfa/content/guavajam-reference.json).
+1. I supplied the selected 40-character commit ID using a prompt written to stderr and `read` from the recorder’s input file. The selected revision was `e85a5703572120469f86bda6f99217dce0b68080`. A commit ID identifies saved source; it does not establish trust.
 
    ```sh
-   read -r -p 'Exact reviewed software commit SHA: ' CODE
+   printf '%s' 'Exact reviewed software commit SHA: ' >&2
+   IFS= read -r CODE
    ```
 
-   Observed this interactive prompt, then exit code `0` after the selected value was entered ([recorded status](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[Prompt: Exact reviewed software commit SHA: The selected value was entered.]*
+   Standard error excerpt:
+
+   > ```text
+   > Exact reviewed software commit SHA:
+   > ```
 
    Notes:
 
-   - `-r` preserves backslashes; `-p` introduces the prompt.
-   - `CODE` stores the selected commit, not a tree or documentation identity.
+   - `printf` writes the prompt to stderr. `IFS= read -r CODE` reads the supplied line without trimming whitespace or treating backslashes as escapes.
 
 <a name="setup-directory-1"></a>
 
-2. I used [umask](https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html) to keep newly created setup files private.
+2. I used [umask](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html) to keep newly created setup files private.
 
    ```sh
    umask 077
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -232,24 +270,26 @@ APT, Ubuntu’s package manager, changed the temporary system. The selected tool
    SETUP=$(mktemp -d "$HOME/guavajam-setup.XXXXXX")
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
    - `-d` creates a directory; the six X characters are replaced with a random suffix.
-   - `SETUP=$(...)` saves the path returned by [command substitution](https://www.gnu.org/software/bash/manual/html_node/Command-Substitution.html); `$HOME` is the home directory.
+   - `SETUP=$(...)` saves the path returned by [command substitution](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html); `$HOME` is the home directory.
 
 <a name="setup-directory-3"></a>
 
-4. I displayed the setup directory with [printf](https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html#index-printf).
+4. I displayed the setup directory with [printf](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html).
 
    ```sh
    printf '%s\n' "$SETUP"
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > <SETUP>
@@ -267,9 +307,9 @@ APT, Ubuntu’s package manager, changed the temporary system. The selected tool
    SOFTWARE="$SETUP/guavajam"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -283,7 +323,9 @@ APT, Ubuntu’s package manager, changed the temporary system. The selected tool
    git clone https://github.com/nashspence/guavajam.git "$SOFTWARE"
    ```
 
-   Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
    > Cloning into '<SOFTWARE>'...
@@ -295,15 +337,15 @@ APT, Ubuntu’s package manager, changed the temporary system. The selected tool
 
 <a name="checkout-code-1"></a>
 
-7. I used [cd](https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html) to enter the new checkout.
+7. I used [cd](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html) to enter the new checkout.
 
    ```sh
    cd "$SOFTWARE"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -311,22 +353,26 @@ APT, Ubuntu’s package manager, changed the temporary system. The selected tool
 
 <a name="checkout-code-2"></a>
 
-8. I used [git checkout](https://git-scm.com/docs/git-checkout) to select the reviewed source.
+8. I fetched the exact selected source and checked it out detached from a moving branch.
 
    ```sh
+   git fetch --no-tags origin "$CODE"
    git checkout --detach "$CODE"
    ```
 
-   Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
-   > HEAD is now at <software short SHA> Qualify numbered passages against ordinary native list controls in reader engines
+   > From https://github.com/nashspence/guavajam
+   >  * branch            <CODE> -> FETCH_HEAD
+   > HEAD is now at e85a570 Record current POSIX installation and workflow evidence (#181)
    > ```
 
    Notes:
 
-   - `--detach` selects a commit rather than a moving branch.
-   - `"$CODE"` is the exact commit selected above.
+   - `git fetch --no-tags origin "$CODE"` obtains that exact revision; `git checkout --detach` selects it without updating a branch.
 
 <a name="check-code"></a>
 
@@ -336,7 +382,9 @@ APT, Ubuntu’s package manager, changed the temporary system. The selected tool
    git rev-parse HEAD
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > <CODE>
@@ -358,7 +406,9 @@ APT, Ubuntu’s package manager, changed the temporary system. The selected tool
    cat mise.toml
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > [tools]
@@ -384,12 +434,25 @@ APT, Ubuntu’s package manager, changed the temporary system. The selected tool
    sudo apt-get install --yes --no-install-recommends curl
    ```
 
-   Observed exit code `0` with stdout like this (stderr follows) ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
+   > Reading package lists...
+   > Building dependency tree...
+   > Reading state information...
+   > The following additional packages will be installed:
+   >   libcurl4t64
+   > The following NEW packages will be installed:
+   >   curl libcurl4t64
+   > 0 upgraded, 2 newly installed, 0 to remove and 7 not upgraded.
+   > Need to get 571 kB of archives.
    > ...
+   > Unpacking curl (8.5.0-2ubuntu10.16) ...
+   > Setting up libcurl4t64:amd64 (8.5.0-2ubuntu10.16) ...
    > Setting up curl (8.5.0-2ubuntu10.16) ...
-   > ...
+   > Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
    > ```
 
    Standard error excerpt:
@@ -410,11 +473,15 @@ APT, Ubuntu’s package manager, changed the temporary system. The selected tool
    curl --version
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > curl 8.5.0 (x86_64-pc-linux-gnu) libcurl/8.5.0 OpenSSL/3.0.13 zlib/1.3 brotli/1.1.0 zstd/1.5.5 libidn2/2.3.7 libpsl/0.21.2 (+libidn2/2.3.7) libssh/0.10.6/openssl/zlib nghttp2/1.59.0 librtmp/2.3 OpenLDAP/2.6.10
-   > ...
+   > Release-Date: 2023-12-06, security patched: 8.5.0-2ubuntu10.16
+   > Protocols: dict file ftp ftps gopher gophers http https imap imaps ldap ldaps mqtt pop3 pop3s rtmp rtsp scp sftp smb smbs smtp smtps telnet tftp
+   > Features: alt-svc AsynchDNS brotli GSS-API HSTS HTTP2 HTTPS-proxy IDN IPv6 Kerberos Largefile libz NTLM PSL SPNEGO SSL threadsafe TLS-SRP UnixSockets zstd
    > ```
 
 <a name="minisign-install"></a>
@@ -425,12 +492,25 @@ APT, Ubuntu’s package manager, changed the temporary system. The selected tool
    sudo apt-get install --yes --no-install-recommends minisign
    ```
 
-   Observed exit code `0` with stdout like this (stderr follows) ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
+   > Reading package lists...
+   > Building dependency tree...
+   > Reading state information...
+   > The following additional packages will be installed:
+   >   libsodium23
+   > The following NEW packages will be installed:
+   >   libsodium23 minisign
+   > 0 upgraded, 2 newly installed, 0 to remove and 7 not upgraded.
+   > Need to get 179 kB of archives.
    > ...
+   > Unpacking minisign (0.11-1) ...
+   > Setting up libsodium23:amd64 (1.0.18-1ubuntu0.24.04.1) ...
    > Setting up minisign (0.11-1) ...
-   > ...
+   > Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
    > ```
 
    Standard error excerpt:
@@ -451,7 +531,9 @@ APT, Ubuntu’s package manager, changed the temporary system. The selected tool
    minisign -v
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > minisign 0.11
@@ -473,9 +555,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
    mkdir "$SETUP/download" "$SETUP/bin"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -489,9 +571,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
    cd "$SETUP/download"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
 <a name="mise-location-3"></a>
 
@@ -501,9 +583,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
    MISE_RELEASE=https://github.com/jdx/mise/releases/download/v2026.11.0
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -517,9 +599,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
    MISE_ASSET=mise-v2026.11.0-linux-x64
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -533,11 +615,20 @@ mise manages the selected tool versions. I used a particular [mise release](http
    curl --fail --location --remote-name "$MISE_RELEASE/$MISE_ASSET"
    ```
 
-   Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
-   > ...
-   > 100  167M  100  167M    0     0   244M      0 --:--:-- --:--:-- --:--:--  244M
+   >   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+   >                                  Dload  Upload   Total   Spent    Left  Speed
+   >
+   >   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+   >   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+   >
+   >  25  167M   25 43.5M    0     0  87.2M      0  0:00:01 --:--:--  0:00:01 87.2M
+   >  95  167M   95  160M    0     0   107M      0  0:00:01  0:00:01 --:--:--  117M
+   > 100  167M  100  167M    0     0  94.6M      0  0:00:01  0:00:01 --:--:-- 97.5M
    > ```
 
    Notes:
@@ -553,11 +644,18 @@ mise manages the selected tool versions. I used a particular [mise release](http
     curl --fail --location --remote-name "$MISE_RELEASE/SHASUMS256.txt"
     ```
 
-    Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+    Standard error excerpt:
 
     > ```text
-    > ...
-    > 100  3688  100  3688    0     0  90135      0 --:--:-- --:--:-- --:--:-- 90135
+    >   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+    >                                  Dload  Upload   Total   Spent    Left  Speed
+    >
+    >   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+    >   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+    >
+    > 100  3688  100  3688    0     0  45681      0 --:--:-- --:--:-- --:--:-- 45681
     > ```
 
     Notes:
@@ -572,11 +670,18 @@ mise manages the selected tool versions. I used a particular [mise release](http
     curl --fail --location --remote-name "$MISE_RELEASE/SHASUMS256.txt.minisig"
     ```
 
-    Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+    Standard error excerpt:
 
     > ```text
-    > ...
-    > 100   309  100   309    0     0   8206      0 --:--:-- --:--:-- --:--:--  8206
+    >   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+    >                                  Dload  Upload   Total   Spent    Left  Speed
+    >
+    >   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+    >   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+    >
+    > 100   309  100   309    0     0   3985      0 --:--:-- --:--:-- --:--:--  3985
     > ```
 
     Notes:
@@ -592,11 +697,13 @@ mise manages the selected tool versions. I used a particular [mise release](http
       -P RWTC3g8W3z4RZK3V3qv7fa1QY4JEWyBtqIHW+85QlJpZc5yG+uNYNBSZ
     ```
 
-    Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+    Standard output excerpt:
 
     > ```text
     > Signature and comment signature verified
-    > ...
+    > Trusted comment: timestamp:1793719086	file:SHASUMS256.txt	hashed
     > ```
 
     Notes:
@@ -612,7 +719,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
     sha256sum --check --ignore-missing SHASUMS256.txt
     ```
 
-    Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+    Standard output excerpt:
 
     > ```text
     > ./mise-v2026.11.0-linux-x64: OK
@@ -631,9 +740,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
     install -m 0755 "$MISE_ASSET" "$SETUP/bin/mise"
     ```
 
-    Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-    > *[No terminal output.]*
+    > *[No stdout or stderr.]*
 
     Notes:
 
@@ -642,15 +751,15 @@ mise manages the selected tool versions. I used a particular [mise release](http
 
 <a name="mise-install-2"></a>
 
-15. I used Bash [export](https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html) to put the private bin directory first on the command search path.
+15. I used shell [export](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html) to put the private bin directory first on the command search path.
 
     ```sh
     export PATH="$SETUP/bin:$PATH"
     ```
 
-    Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-    > *[No terminal output.]*
+    > *[No stdout or stderr.]*
 
     Notes:
 
@@ -658,13 +767,15 @@ mise manages the selected tool versions. I used a particular [mise release](http
 
 <a name="mise-version-1"></a>
 
-16. I used Bash [command](https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html) to check the executable selected by the shell.
+16. I used shell [command](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html) to check the executable selected by the shell.
 
     ```sh
     command -v mise
     ```
 
-    Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+    Standard output excerpt:
 
     > ```text
     > <SETUP>/bin/mise
@@ -682,7 +793,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
     mise --version
     ```
 
-    Observed exit code `0` with stdout like this (stderr follows) ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+    Standard output excerpt:
 
     > ```text
     > 2026.11.0 linux-x64 (2026-11-03)
@@ -691,7 +804,7 @@ mise manages the selected tool versions. I used a particular [mise release](http
     Standard error excerpt:
 
     > ```text
-    > mise WARN  mise version 2026.12.1 available
+    > mise WARN  mise version 2026.12.2 available
     > mise WARN  To update, run mise self-update
     > ```
 
@@ -703,9 +816,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
     export MISE_DATA_DIR="$SETUP/mise/data"
     ```
 
-    Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-    > *[No terminal output.]*
+    > *[No stdout or stderr.]*
 
     Notes:
 
@@ -719,9 +832,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
     export MISE_CONFIG_DIR="$SETUP/mise/config"
     ```
 
-    Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-    > *[No terminal output.]*
+    > *[No stdout or stderr.]*
 
     Notes:
 
@@ -735,9 +848,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
     export MISE_CACHE_DIR="$SETUP/mise/cache"
     ```
 
-    Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-    > *[No terminal output.]*
+    > *[No stdout or stderr.]*
 
     Notes:
 
@@ -751,9 +864,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
     export MISE_STATE_DIR="$SETUP/mise/state"
     ```
 
-    Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-    > *[No terminal output.]*
+    > *[No stdout or stderr.]*
 
     Notes:
 
@@ -767,9 +880,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
     cd "$SOFTWARE"
     ```
 
-    Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-    > *[No terminal output.]*
+    > *[No stdout or stderr.]*
 
 <a name="trust-config-2"></a>
 
@@ -779,10 +892,12 @@ mise manages the selected tool versions. I used a particular [mise release](http
     mise trust
     ```
 
-    Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+    Standard error excerpt:
 
     > ```text
-    > mise trusted <SETUP>/guavajam
+    > mise trusted ~/guavajam-setup.cLGLEf/guavajam
     > ```
 
     Notes:
@@ -797,9 +912,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
     export MISE_DISABLE_TOOLS=node
     ```
 
-    Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+    Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-    > *[No terminal output.]*
+    > *[No stdout or stderr.]*
 
     Notes:
 
@@ -817,12 +932,15 @@ mise manages the selected tool versions. I used a particular [mise release](http
    mise install python
    ```
 
-   Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
-   > ...
-   > mise ✓ python@3.12.12  1.3s  cpython-3.12.12+20260211-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
-   > ...
+   > mise by @jdx – installing 1 tool
+   > mise python@3.12.12 Python 3.12.12
+   > mise ✓ python@3.12.12  3.0s  cpython-3.12.12+20260211-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
+   > mise ████████████████ 1/1 · installed 1 tool in 3.0s
    > ```
 
    Notes:
@@ -837,7 +955,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
    mise where python
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > <SETUP>/mise/data/installs/python/3.12.12
@@ -859,12 +979,14 @@ mise manages the selected tool versions. I used a particular [mise release](http
    mise install uv
    ```
 
-   Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
-   > ...
-   > mise ✓ uv@0.11.24  806ms  uv-x86_64-unknown-linux-gnu.tar.gz
-   > ...
+   > mise by @jdx – installing 1 tool
+   > mise ✓ uv@0.11.24  2.3s  uv-x86_64-unknown-linux-gnu.tar.gz
+   > mise ████████████████ 1/1 · installed 1 tool in 2.3s
    > ```
 
    Notes:
@@ -879,7 +1001,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
    mise where uv
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > <SETUP>/mise/data/installs/uv/0.11.24
@@ -897,12 +1021,14 @@ mise manages the selected tool versions. I used a particular [mise release](http
    mise install pandoc
    ```
 
-   Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
-   > ...
-   > mise ✓ pandoc@3.12.1  1.1s  pandoc-3.12.1-linux-amd64.tar.gz
-   > ...
+   > mise by @jdx – installing 1 tool
+   > mise ✓ pandoc@3.12.1  1.7s  pandoc-3.12.1-linux-amd64.tar.gz
+   > mise ████████████████ 1/1 · installed 1 tool in 1.7s
    > ```
 
    Notes:
@@ -917,7 +1043,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
    mise where pandoc
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > <SETUP>/mise/data/installs/pandoc/3.12.1
@@ -935,14 +1063,25 @@ mise manages the selected tool versions. I used a particular [mise release](http
    mise exec -- uv sync --locked --package guavajam --no-dev
    ```
 
-   Observed exit code `0` with stderr like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard error excerpt:
 
    > ```text
    > Using CPython 3.12.12 interpreter at: <SETUP>/mise/data/installs/python/3.12.12/bin/python3
    > Creating virtual environment at: .venv
+   > Resolved 17 packages in 0.86ms
+   >    Building guavajam @ file://<SOFTWARE>
+   > Downloading pillow (6.8MiB)
+   > Downloading av (33.4MiB)
+   >  Downloaded pillow
+   >  Downloaded av
+   >       Built guavajam @ file://<SOFTWARE>
    > ...
+   >  + av==19.0.2
    >  + guavajam==0.1.0 (from file://<SOFTWARE>)
-   > ...
+   >  + pillow==13.0.0
+   >  + pyyaml==6.0.3
    > ```
 
    Notes:
@@ -963,12 +1102,25 @@ mise manages the selected tool versions. I used a particular [mise release](http
    sudo apt-get install --yes --no-install-recommends openssh-client
    ```
 
-   Observed exit code `0` with stdout like this (stderr follows) ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
+   > Reading package lists...
+   > Building dependency tree...
+   > Reading state information...
+   > The following additional packages will be installed:
+   >   adduser libbsd0 libcbor0.10 libedit2 libfido2-1
+   > Suggested packages:
+   >   liblocale-gettext-perl cron quota ecryptfs-utils keychain libpam-ssh
+   >   monkeysphere ssh-askpass
+   > Recommended packages:
    > ...
+   > Setting up libbsd0:amd64 (0.12.1-1build1.1) ...
+   > Setting up libedit2:amd64 (3.1-20230828-1build1) ...
    > Setting up openssh-client (1:9.6p1-3ubuntu13.20) ...
-   > ...
+   > Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
    > ```
 
    Standard error excerpt:
@@ -989,7 +1141,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
    command -v ssh-keygen
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > /usr/bin/ssh-keygen
@@ -1007,9 +1161,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
    export CODE SOFTWARE SETUP
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -1023,9 +1177,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
    export PATH="$SOFTWARE/.venv/bin:$PATH"
    ```
 
-   Observed exit code `0` with no stdout or stderr ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[No terminal output.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
@@ -1033,19 +1187,19 @@ mise manages the selected tool versions. I used a particular [mise release](http
 
 <a name="environment-3"></a>
 
-3. I entered the dedicated shell with the selected tools.
+3. I ran the recorder-created installed-tool script through mise and waited for it to complete.
 
    ```sh
-   mise exec -- bash --noprofile --norc
+   mise exec -- /bin/sh /record/installed/session.sh
    ```
 
-   Observed a new Bash prompt (interactive transition; the invocation has not exited):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
 
-   > *[A new interactive Bash session begins.]*
+   > *[No stdout or stderr.]*
 
    Notes:
 
-   - `mise exec --` starts Bash with the configured environment.
+   - `mise exec --` starts the prepared `/bin/sh` script in the selected tool environment. The script checks the installed commands and completes before the recording continues.
 
 <a name="check-tools"></a>
 
@@ -1059,7 +1213,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
    python --version
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > Python 3.12.12
@@ -1073,7 +1229,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
    uv --version
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > uv 0.11.24 (x86_64-unknown-linux-gnu)
@@ -1087,11 +1245,18 @@ mise manages the selected tool versions. I used a particular [mise release](http
    pandoc --version
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > pandoc 3.12.1
-   > ...
+   > Features: +server +lua
+   > Scripting engine: Lua 5.4
+   > User data directory: /home/reader/.local/share/pandoc
+   > Copyright (C) 2006-2025 John MacFarlane. Web:  https://pandoc.org
+   > This is free software; see the source for copying conditions. There is no
+   > warranty, not even for merchantability or fitness for a particular purpose.
    > ```
 
 <a name="check-guavajam-4"></a>
@@ -1102,7 +1267,9 @@ mise manages the selected tool versions. I used a particular [mise release](http
    command -v guavajam
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > <SOFTWARE>/.venv/bin/guavajam
@@ -1120,11 +1287,20 @@ mise manages the selected tool versions. I used a particular [mise release](http
    guavajam --help
    ```
 
-   Observed exit code `0` with stdout like this ([recorded run](https://github.com/nashspence/guavajam/actions/runs/47118847940)):
+   Observed exit code `0` ([recorded command and streams](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/installation/receipt.json)).
+
+   Standard output excerpt:
 
    > ```text
    > usage: guavajam COMMAND [arguments]
-   > ...
+   >
+   > Installed entry point; repository commands use the caller's Git root.
+   >
+   > positional arguments:
+   >   {validate-sources,verify-assets,check-publications,publication-check,publication-prepare,prepare-asset,assets,asset-workflow,assets-qualify,assets-release,asset-policy,asset-pin,gateway,archive,catalog-export,init,resources}
+   >
+   > options:
+   >   -h, --help            show this help message and exit
    > ```
 
    Notes:
@@ -1133,7 +1309,7 @@ mise manages the selected tool versions. I used a particular [mise release](http
 
 <a name="scope"></a>
 
-The selected versions matched the configuration, and the GuavaJam command was located inside the reviewed checkout. `SETUP` and `CODE` identified the installation.
+The selected tools matched the configuration, and GuavaJam was located inside the reviewed checkout. `SETUP` and `CODE` identified this installation. The recorded shell calls used recorder-created scripts under `/record/`; they were not interactive shell launches. The receipt identifies dash and retains the base package inventory, including Bash.
 
 <a name="finish"></a>
 
