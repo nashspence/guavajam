@@ -46,16 +46,22 @@ def contract_renderer(root):
     renderer = __import__(module_name)
     for module in (guavajam, renderer):
         assert Path(module.__file__).is_relative_to(Path(sys.prefix)), 'Runtime came from the checkout'
-    # The qualification harness imports only developer codecs from this directory;
-    # every runtime/grammar/render/GFM/signature operation uses installed wheels.
+    # Runtime/grammar/render/GFM/signature operations use installed wheels.
+    # Only the independently owned developer readout and verifier come from tools.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from release_contract.cli import read_parser
-    from release_contract.readable import verify_cli_projection
+    from copy import deepcopy
+    from dataclasses import replace
     from importlib.metadata import version
+    from importlib.resources import files
+    from release_contract.cli import read_parser
+    from release_contract import schema, behavior
+    from release_contract.readable import verify_projection
     from guavajam.contracts.cli import asset_versions
+    from guavajam.contracts.catalog import OBLIGATIONS, STRUCTURE
     from guavajam.publication_commit import verify, citation
     from a_guavajam_native_contract_gfm_renderer.common import INPUT_SCHEMA, canonical
     parser = asset_versions(prog='guavajam asset-pin')
+    catalog_raw = files('guavajam.contracts').joinpath('schemas/catalog.schema.json').read_text()
     repo = root / 'publisher'
     key = root / 'fixture-signing-key'
     run('ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', str(key))
@@ -66,54 +72,83 @@ def contract_renderer(root):
     run('git', 'config', 'user.email', 'fixture@example.org', cwd=repo)
     run('git', 'config', 'gpg.format', 'ssh', cwd=repo)
     run('git', 'config', 'user.signingkey', str(key), cwd=repo)
-    records, locations, native_ids = [], [], []
+    records, locations, native_ids, retained_contracts = [], [], [], []
     for generation in (1, 2):
+        raw, obligations = catalog_raw, dict(OBLIGATIONS)
         if generation == 2:
-            parser.description = 'The installed grammar with a changed display description.'
-        value = {'schema':INPUT_SCHEMA,'component':'guavajam','version':version('guavajam'),
-                 'contract':read_parser(parser,['guavajam','asset-pin'])}
-        source = root / ('input-' + str(generation) + '.json')
-        source.write_bytes(canonical(value))
-        output = root / ('gfm-' + str(generation))
-        run(str(Path(sys.executable).with_name('a-guavajam-native-contract-gfm-renderer')),
-            '--input', str(source), '--output', str(output))
-        projection = verify_cli_projection(value, output)
-        assert projection['native_facts'] == 53 and projection['documents'] == 5
-        ledger = json.loads((output / 'RENDERING.json').read_text())
-        for name in ledger['files']:
-            target = repo / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes((output / name).read_bytes())
+            # Controlled fixture mutations exercise semantic changes and old
+            # citations. They assert no product conformance or release authority.
+            next(action for action in parser._actions if '--retain-until' in action.option_strings).type = float
+            changed = deepcopy(STRUCTURE)
+            changed['properties']['editions']['maxItems'] += 1
+            raw = json.dumps(changed)
+            item = obligations['catalog.message-bytes']
+            obligations[item.identifier] = replace(item,parameters=(('maximum_bytes',65535),))
+        contracts = {
+            'cli':read_parser(parser,['guavajam','asset-pin']),
+            'json-schema':schema.read_resources({STRUCTURE['$id']:raw},STRUCTURE['$id']),
+            'behavior':behavior.read_obligations(obligations),
+        }
+        if retained_contracts:
+            assert schema.compare(retained_contracts[0]['json-schema'],contracts['json-schema'],
+                                  direction='accepted-input')['status'] == 'review-required'
+            assert behavior.compare(retained_contracts[0]['behavior'],contracts['behavior'])['status'] == 'review-required'
+        retained_contracts.append(contracts)
+        all_files, facts = {}, []
+        for kind,contract in contracts.items():
+            value = {'schema':INPUT_SCHEMA,'component':'guavajam','version':version('guavajam'),'contract':contract}
+            source = root / ('input-' + str(generation) + '-' + kind + '.json')
+            source.write_bytes(canonical(value))
+            output = root / ('gfm-' + str(generation) + '-' + kind)
+            run(str(Path(sys.executable).with_name('a-guavajam-native-contract-gfm-renderer')),
+                '--input',str(source),'--output',str(output))
+            projection = verify_projection(value,output)
+            if kind == 'cli':
+                assert projection['native_facts'] == 53 and projection['documents'] == 5
+            if kind == 'behavior':
+                assert projection['native_facts'] == 31 and projection['documents'] == 9
+            ledger = json.loads((output / 'RENDERING.json').read_text())
+            assert not (all_files.keys() & ledger['files'].keys()), 'Native profiles collided'
+            for name in ledger['files']:
+                all_files[name] = (output / name).read_bytes()
+                target = repo / name
+                target.parent.mkdir(parents=True,exist_ok=True)
+                target.write_bytes(all_files[name])
+            facts.extend(ledger['facts'])
+        assert len({tuple(f['coordinate']) for f in facts}) == len(facts)
+        first_by_document = {fact['document']:fact['anchor'] for fact in facts}
+        links = ''.join('- [Native contract](' + name.removeprefix('content/') + '#' + anchor + ')\n'
+                        for name,anchor in sorted(first_by_document.items()))
         manuscript = repo / 'content/manuscript.md'
-        first_by_document = {fact['document']:fact['anchor'] for fact in ledger['facts']}
-        links = ''.join('- [Native CLI contract](' + name.removeprefix('content/') + '#' + anchor + ')\n'
-                        for name, anchor in sorted(first_by_document.items()))
         manuscript.write_text('---\nschema: guavajam.work.v1\ntitle: Installed contracts\n'
             'author: Example Author\nlanguage: en\nrights: Apache-2.0\n---\n\n'
-            '<a id="contracts"></a>\n## Installed CLI contracts\n\n' + links)
-        run('git', 'add', 'content', cwd=repo)
-        run('git', '-c', 'core.hooksPath=/dev/null', 'commit', '-S', '-m',
-            'Qualify installed contracts ' + str(generation), cwd=repo)
-        revision = run('git', 'rev-parse', 'HEAD', cwd=repo)
-        record = verify(repo, revision, allowed_signers=signers, online_media=False)
-        cited = {tuple(fact['coordinate']):citation(record, fact['anchor'], fact['document'])
-                 for fact in ledger['facts']}
-        for fact in ledger['facts']:
+            '<a id="contracts"></a>\n## Installed native contracts\n\n' + links)
+        run('git','add','content',cwd=repo)
+        run('git','-c','core.hooksPath=/dev/null','commit','-S','-m',
+            'Qualify installed contracts ' + str(generation),cwd=repo)
+        revision = run('git','rev-parse','HEAD',cwd=repo)
+        record = verify(repo,revision,allowed_signers=signers,online_media=False)
+        cited = {tuple(fact['coordinate']):citation(record,fact['anchor'],fact['document']) for fact in facts}
+        for fact in facts:
             item = cited[tuple(fact['coordinate'])]
             assert item['revision'] == revision
             assert item['document'] == fact['document'] and item['anchor'] == fact['anchor']
-        for name in ledger['files']:
-            committed = subprocess.check_output(['git','show',revision+':'+name], cwd=repo)
-            assert committed == (output / name).read_bytes(), 'Publication changed a generated fact'
+        for name,raw in all_files.items():
+            assert subprocess.check_output(['git','show',revision+':'+name],cwd=repo) == raw
         records.append(record)
         locations.append({key:(item['document'],item['anchor']) for key,item in cited.items()})
-        native_ids.append({tuple(fact['coordinate']):fact['native_sha256'] for fact in ledger['facts']})
-    assert records[0]['revision'] != records[1]['revision']
-    assert native_ids[0] != native_ids[1] and locations[0] == locations[1]
-    # Both immutable editions and their exact anchors remain independently verifiable.
+        native_ids.append({tuple(fact['coordinate']):fact['native_sha256'] for fact in facts})
+    assert records[0]['revision'] != records[1]['revision'] and locations[0] == locations[1]
+    changed = {key for key in native_ids[0] if native_ids[0][key] != native_ids[1][key]}
+    assert changed == {
+        ('guavajam','asset-pin','parameter','--retain-until','converter'),
+        ('json-schema',STRUCTURE['$id'],'/properties/editions','maxItems'),
+        ('behavior','catalog.message-bytes','parameter','maximum_bytes'),
+    }
     for record in records:
-        assert verify(repo, record['revision'], allowed_signers=signers, online_media=False) == record
-    print('Installed native CLI -> inert renderer -> independently parsed GFM -> two signed fixture editions: 53 citable facts; stable locations.')
+        assert verify(repo,record['revision'],allowed_signers=signers,online_media=False) == record
+    print('Installed native CLI, catalog schema and behavior -> inert GFM -> two signed fixture editions: '
+          + str(len(native_ids[0])) + ' citable facts; stable locations and explicit review-required changes.')
 
 
 def main():

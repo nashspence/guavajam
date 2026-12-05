@@ -188,7 +188,7 @@ def read_parser(parser, command, *, adapters=None):
     }
 
 
-def reader_facts(record):
+def _reader_facts(record):
     """Enumerate native readout fields before any renderer selects its passages."""
     if (record.get("profile") != PROFILE or set(record) !=
             {"profile", "command", "description", "context", "usage", "settings", "parameters",
@@ -196,18 +196,27 @@ def reader_facts(record):
         raise CliProfileError("unsupported native CLI readout")
     command = tuple(record["command"])
     for key in ("description", "context", "usage", "subcommand_selection"):
-        yield (*command, "command", key), record[key]
+        yield (*command, "command", key), record[key], (*command, "command")
     for key, value in record["settings"].items():
-        yield (*command, "setting", key), value
+        yield (*command, "setting", key), value, (*command, "command")
     for item in record["parameters"]:
         for key, value in item.items():
             if key != "identity":
-                yield (*command, "parameter", item["identity"], key), value
+                yield (*command, "parameter", item["identity"], key), value, (*command, "parameter", item["identity"])
     for group in record["groups"]:
         # Membership, rather than group number/title/source position, identifies this relationship.
-        coordinate = (*command, "alternatives", *group["members"])
-        yield (*coordinate, "members"), group["members"]
-        yield (*coordinate, "required"), group["required"]
+        coordinate = (*command, "alternatives", *sorted(group["members"]))
+        yield (*coordinate, "members"), group["members"], coordinate
+        yield (*coordinate, "required"), group["required"], coordinate
     for child in record["subcommands"]:
-        yield (*command, "subcommand", child["name"], "aliases"), child["aliases"]
-        yield from reader_facts(child["parser"])
+        yield (*command, "subcommand", child["name"], "aliases"), child["aliases"], (*command, "command")
+        yield from _reader_facts(child["parser"])
+
+
+def reader_facts(record):
+    for coordinate, value, _ in _reader_facts(record):
+        yield coordinate, value
+
+
+def reader_subjects(record):
+    return {coordinate:subject for coordinate, _, subject in _reader_facts(record)}

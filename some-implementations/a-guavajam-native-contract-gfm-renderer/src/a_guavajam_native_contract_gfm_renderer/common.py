@@ -11,6 +11,7 @@ INPUT_SCHEMA = "guavajam.contract-render-input.v1"
 LEDGER_SCHEMA = "guavajam.contract-gfm.v1"
 ENCODING = "guavajam.contract-json.v1"
 MAX_INPUT_BYTES = 16 * 1024 * 1024
+MAX_LEDGER_BYTES = 16 * 1024 * 1024
 MAX_DEPTH = 64
 
 
@@ -75,9 +76,13 @@ class Fact:
     text: str
 
 
-def document(component, version, kind, subject, title, facts):
+def document_path(component, kind, subject):
     identity = {"component": component, "kind": kind, "subject": list(subject)}
-    path = "content/supporting/spec-" + kind + "-" + digest(canonical(identity)) + ".md"
+    return "content/supporting/spec-" + kind + "-" + digest(canonical(identity)) + ".md"
+
+
+def document(component, version, kind, subject, title, facts):
+    path = document_path(component, kind, subject)
     body, entries, seen = [], [], set()
     for fact in facts:
         target = anchor(component, fact.coordinate)

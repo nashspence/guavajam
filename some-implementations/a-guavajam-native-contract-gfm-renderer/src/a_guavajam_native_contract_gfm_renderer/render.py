@@ -7,8 +7,11 @@ import tempfile
 
 from .contracts.cli import render as argument_parser
 from .cli import PROFILE as CLI_PROFILE, render_cli
+from .schema_profile import PROFILE as SCHEMA_PROFILE
+from .schema import render_schema
+from .behavior import PROFILE as BEHAVIOR_PROFILE, render_behavior
 from .common import (RenderError, INPUT_SCHEMA, LEDGER_SCHEMA, ENCODING,
-                     MAX_INPUT_BYTES, canonical, digest, exact_fields)
+                     MAX_INPUT_BYTES, MAX_LEDGER_BYTES, canonical, digest, exact_fields)
 
 MAX_OUTPUT_BYTES = 128 * 1024 * 1024
 MAX_DOCUMENTS = 10_000
@@ -27,10 +30,12 @@ def render_input(value):
             or not re.fullmatch(r"(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)", value["version"])):
         raise RenderError("invalid component identity or coordinated version")
     contract = value["contract"]
-    if type(contract) is not dict or contract.get("profile") != CLI_PROFILE:
+    renderers = {CLI_PROFILE:render_cli, SCHEMA_PROFILE:render_schema, BEHAVIOR_PROFILE:render_behavior}
+    if (type(contract) is not dict or type(contract.get("profile")) is not str
+            or contract["profile"] not in renderers):
         raise RenderError("unsupported native rendering profile")
     try:
-        files, facts = render_cli(contract, value["component"], value["version"])
+        files, facts = renderers[contract["profile"]](contract, value["component"], value["version"])
     except RenderError:
         raise
     except (TypeError, KeyError, AttributeError, UnicodeError, RecursionError) as exc:
@@ -45,6 +50,8 @@ def render_input(value):
               "input_sha256": digest(raw),
               "files": {name: digest(data) for name, data in sorted(files.items())},
               "facts": sorted(facts, key=lambda f: f["coordinate"])}
+    if len(canonical(ledger)) > MAX_LEDGER_BYTES:
+        raise RenderError("projection ledger exceeds the supported profile; no truncation is permitted")
     return files, ledger
 
 

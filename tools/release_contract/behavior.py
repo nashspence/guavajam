@@ -1,0 +1,48 @@
+"""Read scoped native promises; source/test bindings and executions stay separate."""
+from guavajam.contracts.behavior import PROFILE, Obligation
+from .cli import literal
+from a_guavajam_native_contract_gfm_renderer.common import canonical, digest
+
+
+def read_obligations(obligations):
+    if type(obligations) is not dict or not obligations or len(obligations) > 10_000:
+        raise ValueError("behavior readout requires a bounded native obligation map")
+    records = {}
+    for identity, item in sorted(obligations.items()):
+        if not isinstance(item, Obligation) or identity != item.identifier:
+            raise ValueError("native obligation identity differs from its owner")
+        records[identity] = {"subject":item.subject, "conditions":list(item.conditions),
+            "outcome":item.outcome, "parameters":{key:literal(value) for key,value in item.parameters}}
+    return {"profile":PROFILE, "obligations":records}
+
+
+def reader_facts(record):
+    if (type(record) is not dict or record.keys() != {"profile", "obligations"}
+            or record["profile"] != PROFILE):
+        raise ValueError("unsupported native behavior readout")
+    for identity, item in sorted(record["obligations"].items()):
+        if item.keys() != {"subject", "conditions", "outcome", "parameters"}:
+            raise ValueError("behavior bindings cannot replace normative promises")
+        for key in ("subject", "conditions", "outcome"):
+            yield ("behavior", identity, key), item[key]
+        for key,value in sorted(item["parameters"].items()):
+            yield ("behavior", identity, "parameter", key), value
+
+
+def normative_digest(record):
+    list(reader_facts(record))
+    return digest(canonical(record))
+
+
+def compare(previous, current):
+    left, right = dict(reader_facts(previous)), dict(reader_facts(current))
+    before, after = normative_digest(previous), normative_digest(current)
+    changes = [{"coordinate":list(key), "before":left.get(key), "after":right.get(key),
+                "status":"review-required"}
+               for key in sorted(left.keys() | right.keys()) if left.get(key) != right.get(key)]
+    return {"status":"review-required" if changes else "unchanged",
+            "before":before, "after":after, "changes":changes}
+
+
+def reader_subjects(record):
+    return {coordinate:("obligation",coordinate[1]) for coordinate,_ in reader_facts(record)}
