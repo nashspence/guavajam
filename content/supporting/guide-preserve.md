@@ -12,13 +12,21 @@ metadata:
 
 <a name="metadata"></a>
 
+<a name="introduction"></a>
+
+## Introduction
+
 <a name="start"></a>
 
-I used a coding agent to export the second edition from [Checking a publication](guide-publish.md) and check its recovery outside the original source repository. The exercise kept its commit ID and external signer policy separate from the archive.
+I used a coding agent to export the second edition from [Checking a publication](guide-publish.md) and check its recovery outside the original source repository.
+
+<a name="archive-export"></a>
+
+## Archive export
 
 <a name="materials"></a>
 
-I continued the separate Ubuntu 24.04/dash publication exercise with the reader’s `WORK`, `REV` and `SIGNERS`. The source was a Git *worktree*, a checkout containing files and signed history. The edition had no external files. The [receipt](https://github.com/nashspence/guavajam/blob/d7ed13419fcc6aae9c2c86a4433b41c003c5b240/review/workflows/publication/receipt.json) retains both command groups and the independent recovery check.
+I used the reader's `WORK`, `REV` and `SIGNERS`. The edition had no external files. I retained its commit ID and external signer policy separately from the archive.
 
 <a name="export"></a>
 
@@ -80,6 +88,10 @@ The next command group used the archive and independently retained revision and 
    > Verified source archive dependencies: 0
    > ```
 
+<a name="finish"></a>
+
+## Conclusion
+
 <a name="conclusion"></a>
 
-The agent repeated the check with the original source checkout unavailable. It again returned exit code `0` and verified zero dependencies. These observations concern this text-only archive. [Catalog format](contract-catalog.md) describes the separate history record; recovery does not establish whether newer editions exist.
+I exported the edition and successfully checked the archive again with the original source repository unavailable. The archive contained the text source and its history, with no external file dependencies.

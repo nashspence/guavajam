@@ -12,21 +12,13 @@ metadata:
 
 <a name="metadata"></a>
 
+<a name="introduction"></a>
+
+## Introduction
+
 <a name="start"></a>
 
-I used a coding agent to publish a field note locally, make a separate reader copy and publish a correction.
-
-<a name="goal"></a>
-
-The exercise produced two signed editions, a citation to the first observation and a retained *catalog*, a record of the accepted editions. The catalog rejected a return to older history.
-
-<a name="limits"></a>
-
-I recorded this exercise separately on Ubuntu 24.04 with the pinned tools installed and `/bin/sh` resolved to dash. It did not continue the minimal installation container. The fixture supplied `SETUP`, `SOFTWARE` and the exact `CODE`; the work and publisher key were disposable and local. No hosting account, cloud store or existing signing key was used. [Installation](guide-install.md#scope) describes the separately recorded setup exercise.
-
-<a name="reading-turns"></a>
-
-The numbered invocations and responses are from the linked recording. *stdout* is normal command output; *stderr* carries diagnostics and progress. An *exit code* reports the outcome of a completed command; `0` normally means success. Angle brackets replace varying values, `...` marks omissions, and bracketed prose describes effects rather than terminal text. The retained record normalizes paths, commit IDs and terminal formatting. The [generated specs](guide-software.md#basis) state the command declarations.
+I used a coding agent to publish a local field note, make a separate reader copy, publish a correction and test whether the reader would accept a return to older history.
 
 <a name="lab"></a>
 
@@ -34,7 +26,7 @@ The numbered invocations and responses are from the linked recording. *stdout* i
 
 <a name="isolated-work"></a>
 
-The agent kept the author and reader copies in separate directories. A *draft* is work still being reviewed; an *edition* is a version accepted into publication history.
+I kept the author and reader copies in separate directories and used a disposable local signing key. The fixture supplied the selected software checkout and tool environment. A *draft* is work still being reviewed; an *edition* is a version accepted into publication history.
 
 <a name="workspace-1"></a>
 
@@ -997,14 +989,10 @@ Related specs: [supporting documents](contract-supporting.md), [media](contract-
 
    - The first operand is the current checkpoint; the second is its saved copy. Exit 0 means byte-for-byte equality.
 
+<a name="conclusion"></a>
+
+## Conclusion
+
 <a name="interpretation"></a>
 
-The reader retained two editions and rejected a rollback without changing the checkpoint. The first citation still identified the first edition. Neither signature nor continuity establishes the truth of the observation.
-
-<a name="end"></a>
-
-The example used its own Git identity, configuration overrides, directory and signing key. Those settings are distinct from the retained installation. The files remain outside the installation after the shell closes. [Session setup](guide-resume.md) records restoration of the installation, not restoration of these example variables.
-
-<a name="continue"></a>
-
-Related workflows: [Checking a publication](guide-publish.md), [Publishing with external files](guide-assets.md) and [Archiving and recovery](guide-preserve.md). Related specs and selection record: [Publication history](contract-publication.md) and [Software and evidence](guide-software.md).
+I published two signed editions, retained a citation to the first edition and checked both in a separate reader copy. The retained catalog rejected a return to the older history without changing its checkpoint.

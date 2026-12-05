@@ -12,9 +12,13 @@ metadata:
 
 <a name="metadata"></a>
 
+<a name="introduction"></a>
+
+## Introduction
+
 <a name="start"></a>
 
-I used a coding agent to check the two editions made in [Example publication](guide-compose.md) from a separate reader copy. The local exercise retained a *catalog*, a record of accepted editions that later updates must preserve.
+I used a coding agent to check the two editions made in [Example publication](guide-compose.md) from a separate reader copy using an independently supplied signer policy.
 
 <a name="trust"></a>
 
@@ -22,7 +26,7 @@ I used a coding agent to check the two editions made in [Example publication](gu
 
 <a name="inputs"></a>
 
-I continued the separate Ubuntu 24.04/dash publication exercise with its local `field-notes` repository and external `allowed-signers` file. A *signer policy* names the public keys selected for trust. [Publisher trust and citations](contract-trust.md) distinguishes independent trust from a key supplied by the work.
+I used the local `field-notes` repository and an external `allowed-signers` file. A *signer policy* names the public keys selected for trust. [Publisher trust and citations](contract-trust.md) distinguishes independent trust from a key supplied by the work.
 
 <a name="setup"></a>
 
@@ -153,16 +157,8 @@ The result identified the second edition, the `observation` anchor and the messa
 
 <a name="accept"></a>
 
-## Publication authority
+## Conclusion
 
 <a name="principle"></a>
 
-The reader copy did not authorize publication. [Publication preparation](reference-command-publication-prepare.md), [incoming history checks](reference-command-check-publications.md) and [Publication history](contract-publication.md) describe the publisher's separate operations.
-
-<a name="delivery"></a>
-
-This record concerns text source and accepted history. Related workflows: [Publishing with external files](guide-assets.md), [Website generation and search](guide-read.md) and [Archiving and recovery](guide-preserve.md).
-
-<a name="limits"></a>
-
-`WORK`, `SIGNERS`, `CATALOG` and `REV` named the source copy, external signer policy, retained history and checked edition used in the recorded reading and archive exercises.
+I verified the second edition and its accepted history in a separate reader copy. I retained the catalog, source copy and external signer policy for later reading and recovery; this check did not authorize publication.

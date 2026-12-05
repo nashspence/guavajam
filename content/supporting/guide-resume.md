@@ -12,17 +12,13 @@ metadata:
 
 <a name="metadata"></a>
 
+<a name="introduction"></a>
+
+## Introduction
+
 <a name="start"></a>
 
-I used a coding agent to reopen the installation recorded in [Installation](guide-install.md). The setup directory and selected software commit ID were retained. A fresh system-sh script began with a clean explicit environment; its input files supplied those retained values.
-
-<a name="goal"></a>
-
-The session restored the selected tool environment in a recorder-created script. It did not restore another workflow’s work paths, signing policy or catalog. The system shell was dash.
-
-<a name="reading-turns"></a>
-
-The numbered command groups and their completed exit codes come from the linked fresh recording. *stdout* is normal output; *stderr* carries diagnostics, progress and prompts. The recorder supplied the input files and retained both streams, including empty ones. Angle brackets normalize varying paths or identities, `...` marks omitted lines or line endings, and terminal color codes are removed from excerpts; line-end whitespace is trimmed. The linked receipt retains the complete unnormalized streams. Script-backed shell transitions are completed script calls; no separate interactive prompt was observed.
+I used a coding agent to reopen the installation recorded in [Installation](guide-install.md) and restore the tool environment in a new shell.
 
 <a name="resume"></a>
 
@@ -248,12 +244,8 @@ The installation fixture launched a separate noninteractive `/bin/sh` script aft
 
 <a name="ready"></a>
 
-## Restored environment
+## Conclusion
 
 <a name="result"></a>
 
-The fresh script restored the retained setup and exact software identity, then completed the optional-tool script through mise. The recording checked that installation and resumption retained the same `SETUP`, `SOFTWARE` and `CODE`. No interactive shell transition was recorded.
-
-<a name="continue"></a>
-
-Related workflows: [Example publication](guide-compose.md), [Checking a publication](guide-publish.md), [Optional tools](guide-tools.md), [Publishing with external files](guide-assets.md) and [Archiving and recovery](guide-preserve.md). The [configuration spec](contract-configuration.md) describes the settings.
+I restored the original `SETUP`, `SOFTWARE` and `CODE` values and command path, then ran the optional-tool script through mise. The session restored the installation, not the work-specific paths or signing policy of another exercise.

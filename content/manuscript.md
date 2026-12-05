@@ -16,7 +16,6 @@ GuavaJam is web publishing software that coding agents made for my use, based on
 
 The following workflows record uses of the software. The supporting specs describe its rules, formats and interfaces.
 
-- [Software and evidence](supporting/guide-software.md)
 - [Installation](supporting/guide-install.md)
 - [Session setup](supporting/guide-resume.md)
 - [Example publication](supporting/guide-compose.md)

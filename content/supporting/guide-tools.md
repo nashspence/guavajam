@@ -12,13 +12,13 @@ metadata:
 
 <a name="metadata"></a>
 
+<a name="introduction"></a>
+
+## Introduction
+
 <a name="start"></a>
 
-I used a coding agent to add optional packages in the retained minimal-container installation from [Installation](guide-install.md#scope) and [Session setup](guide-resume.md#ready). The resumed dash script invoked a recorder-created optional-tool script. `SOFTWARE` named the same exact reviewed checkout. No work was published and no conversation was uploaded.
-
-<a name="reading-turns"></a>
-
-The numbered command groups and their completed exit codes come from the linked fresh recording. *stdout* is normal output; *stderr* carries diagnostics, progress and prompts. The recorder supplied the input files and retained both streams, including empty ones. Angle brackets normalize varying paths or identities, `...` marks omitted lines or line endings, and terminal color codes are removed from excerpts; line-end whitespace is trimmed. The linked receipt retains the complete unnormalized streams. Script-backed shell transitions are completed script calls; no separate interactive prompt was observed.
+I used a coding agent to add the optional website generator and conversation extractor to the installation restored in [Session setup](guide-resume.md#ready).
 
 <a name="optional-components"></a>
 
@@ -122,7 +122,7 @@ A *package* is an installable piece of software. The recorded run selected the g
 
    Notes:
 
-   - `site` selects history-to-site; `--help` displays usage. [Website generation and search](guide-read.md) records use of the generator.
+   - `site` selects history-to-site; `--help` displays usage.
 
 <a name="install-extractor"></a>
 
@@ -203,7 +203,7 @@ A *package* is an installable piece of software. The recorded run selected the g
 
    Notes:
 
-   - `--help` describes accepted inputs and output. [Conversation records](guide-conversations.md) records use of the extractor.
+   - `--help` describes accepted inputs and output.
 
 <a name="both-consumers"></a>
 
@@ -271,8 +271,8 @@ The browser archiver is independent of these Python installations. [Native captu
 
 <a name="ready"></a>
 
-## Installed commands
+## Conclusion
 
 <a name="result"></a>
 
-The final selection retained both optional Python commands. [Website generation and search](guide-read.md) uses the generator; [Conversation records](guide-conversations.md) uses the extractor. The [distribution declarations](reference-distributions.md) state the version and runtime requirements.
+I installed the website generator and conversation extractor and checked both commands. The final package selection retained both optional Python tools alongside GuavaJam.
