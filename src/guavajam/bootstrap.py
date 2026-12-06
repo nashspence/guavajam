@@ -157,7 +157,7 @@ def bootstrap(settings, output, *, local=False, initialize=make_work,
     if env_file.is_relative_to(repo):
         raise BootstrapError('environment file must be outside the new repository')
     repo.mkdir(parents=True, exist_ok=False)
-    git(repo, 'init', '-b', 'main')
+    git(repo, 'init', '-b', PUBLICATION_BRANCH)
     state = initialize(repo, env, env_file, ref)
     if not local:
         gh_env = {**os.environ, **{k: v for k, v in env.items() if k == 'GH_TOKEN'}}
@@ -165,7 +165,7 @@ def bootstrap(settings, output, *, local=False, initialize=make_work,
                 env=gh_env)
         if configure_remote is not None:
             configure_remote(repo, name, gh_env, state)
-        push(repo, ('-u', 'origin', 'main'), gh_env)
+        push(repo, ('-u', 'origin', PUBLICATION_BRANCH), gh_env)
     if finish is not None:
         finish(repo, name, None if local else gh_env, state)
     print('Initialized repository:', repo)

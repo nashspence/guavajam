@@ -6,6 +6,7 @@ from guavajam.contracts import cli
 from guavajam.contracts.catalog import OBLIGATIONS as CATALOG_OBLIGATIONS,STRUCTURE as CATALOG_STRUCTURE
 from guavajam.contracts.s3 import OBLIGATIONS as S3_OBLIGATIONS,STRUCTURE as S3_STRUCTURE
 from guavajam.contracts.behavior import obligation_map
+from guavajam.contracts.publication import OBLIGATIONS as PUBLICATION_OBLIGATIONS
 from .cli import read_parser
 from . import behavior,schema,package
 from a_guavajam_native_contract_gfm_renderer.common import INPUT_SCHEMA
@@ -24,7 +25,7 @@ def inputs():
     parsers={command:factory(prog=" ".join(command)) for command,factory in cli_factories().items()}
     resources={structure["$id"]:files("guavajam.contracts").joinpath("schemas/"+name+".schema.json").read_text()
                for name,structure in (("catalog",CATALOG_STRUCTURE),("s3-configuration",S3_STRUCTURE))}
-    return parsers,resources,obligation_map(*CATALOG_OBLIGATIONS.values(),*S3_OBLIGATIONS.values())
+    return parsers,resources,obligation_map(*CATALOG_OBLIGATIONS.values(),*S3_OBLIGATIONS.values(),*PUBLICATION_OBLIGATIONS.values())
 
 
 def compile(parsers,resources,obligations,*,scope):

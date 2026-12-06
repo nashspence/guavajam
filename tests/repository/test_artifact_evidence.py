@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools"))
 from guavajam.contracts.encoding import PROFILE,canonical,digest
 from native_test_evidence import execute,write_bundle
-from release_contract.evidence import CATALOG_BINDINGS,catalog_observations,verify_matrix,read_bundle,ORIGIN_BINDINGS,origin_observations,native_observation,DISPATCH_BINDINGS,dispatch_observations,S3_BINDINGS,s3_configuration_observations
+from release_contract.evidence import CATALOG_BINDINGS,catalog_observations,verify_matrix,read_bundle,ORIGIN_BINDINGS,origin_observations,native_observation,DISPATCH_BINDINGS,dispatch_observations,S3_BINDINGS,s3_configuration_observations,PUBLICATION_BINDINGS,publication_observations
 
 
 def fixture():
@@ -24,7 +24,7 @@ def fixture():
     tools={"tools/check_artifacts.py":"f"*64}
     executions={}
     for name in sources:
-        ids=sorted({test for tests in (CATALOG_BINDINGS|S3_BINDINGS).values() for test in tests}) if name=="guavajam" else ["original.consumer.test_value"]
+        ids=sorted({test for tests in (CATALOG_BINDINGS|S3_BINDINGS|PUBLICATION_BINDINGS).values() for test in tests}) if name=="guavajam" else ["original.consumer.test_value"]
         cases=[]
         for identity in ids:
             case=unittest.FunctionTestCase(lambda:None);case.id=lambda identity=identity:identity
@@ -35,6 +35,7 @@ def fixture():
         if name=="guavajam":
             item["catalog_observations"]=catalog_observations(record,version="0.1.0")
             item["s3_configuration_observations"]=s3_configuration_observations(record,version="0.1.0")
+            item["publication_observations"]=publication_observations(record,version="0.1.0")
         executions[name]=item
     return {"schema":"guavajam.artifact-matrix-evidence.v1","encoding":PROFILE,
             "qualification_scope":"isolated-distributions","artifacts":inventory,
@@ -113,6 +114,22 @@ class ArtifactEvidenceTests(unittest.TestCase):
         self.sources[name]=copy.deepcopy(item["test_execution"]["source_inputs"])
         self.observations=copy.deepcopy(self.value["native_observations"])
         return name
+
+    def test_publication_requires_exact_owned_bindings_and_executed_history_evidence(self):
+        from guavajam.contracts.publication import OBLIGATIONS
+        self.assertEqual(OBLIGATIONS.keys(),PUBLICATION_BINDINGS.keys())
+        observed=publication_observations(self.value["executions"]["guavajam"]["test_execution"],version="0.1.0")
+        self.assertEqual(set(OBLIGATIONS),set(observed["obligations"]))
+        selected=PUBLICATION_BINDINGS["publication.public-locator"][0]
+        for fault in ("missing-test","not-executed","missing-record","stale-record"):
+            changed=copy.deepcopy(self.value);execution=changed["executions"]["guavajam"]
+            if fault=="missing-test":
+                execution["test_execution"]["tests"].pop(selected)
+                execution["test_execution"]["tests"]["original.unrelated.test_pass"]="passed"
+            elif fault=="not-executed":execution["test_execution"]["tests"][selected]="not-executed"
+            elif fault=="missing-record":del execution["publication_observations"]
+            else:execution["publication_observations"]["obligations"].clear()
+            with self.subTest(fault=fault),self.assertRaises(ValueError):self.verify(changed)
 
     def test_s3_configuration_requires_every_reviewed_test_and_exact_matrix_observations(self):
         from guavajam.contracts.s3 import OBLIGATIONS

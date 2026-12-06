@@ -58,6 +58,50 @@ def s3_configuration_observations(execution,*,version):
         bindings=S3_BINDINGS,scope="s3-configuration-behavior-observations")
 
 
+PUBLICATION_BINDINGS={
+    "publication.public-locator":(
+        "test_publication_contracts.NativePublicationTests.test_locator_parameter_drives_shared_ref_branch_and_local_initialization",
+        "test_publication_authority.PublicationAuthorityTests.test_default_authority_ignores_software_checkout_and_signed_drafts",
+        "test_selected_publication_history.PublicationRefTests.test_exact_ref_relocation_preserves_checkpoint_and_edition_identity",
+    ),
+    "publication.candidate-editions":(
+        "test_discovery.DiscoveryTests.test_unsigned_content_is_rejected_not_skipped_before_a_later_signed_change",
+        "test_discovery.DiscoveryTests.test_content_mode_supplement_and_asset_policy_changes_are_editions",
+        "test_discovery.DiscoveryTests.test_content_deletion_is_rejected",
+        "test_discovery.DiscoveryTests.test_invalid_manuscript_is_not_discoverable_even_with_a_trusted_signature",
+    ),
+    "publication.first-parent-acceptance":(
+        "test_discovery.DiscoveryTests.test_side_branch_drafts_are_not_published_by_being_reachable",
+        "test_discovery.DiscoveryTests.test_unsigned_merge_of_signed_content_is_rejected",
+        "test_discovery.DiscoveryTests.test_fast_forward_preserves_individual_signed_editions",
+        "test_discovery.DiscoveryTests.test_fast_forward_of_unsigned_drafts_is_not_a_publication_shortcut",
+    ),
+    "publication.chronology":(
+        "test_discovery.DiscoveryTests.test_messages_are_opaque_even_when_they_look_like_old_protocol_trailers",
+        "test_discovery.DiscoveryTests.test_commit_date_is_utc_and_never_controls_chronology",
+    ),
+    "publication.checkpoint-continuity":(
+        "test_discovery.DiscoveryTests.test_independently_retained_tip_and_exact_editions_are_preserved",
+        "test_discovery.DiscoveryTests.test_accepted_tip_cannot_be_demoted_into_second_parent_ancestry",
+        "test_selected_publication_history.PublicationRefTests.test_missing_selected_ref_preserves_export_without_falling_back",
+        "test_selected_publication_history.PublicationRefTests.test_non_content_tip_advances_checkpoint_without_creating_an_edition",
+    ),
+    "publication.independent-trust":(
+        "test_discovery.DiscoveryTests.test_trust_cannot_be_asserted_by_the_source_repository",
+        "test_discovery.DiscoveryTests.test_one_work_needs_no_registry_declared_version_or_view",
+        "test_discovery.DiscoveryTests.test_side_branch_drafts_are_not_published_by_being_reachable",
+    ),
+}
+
+
+def publication_observations(execution,*,version):
+    from guavajam.contracts.publication import OBLIGATIONS
+    if PUBLICATION_BINDINGS.keys()!=OBLIGATIONS.keys():
+        raise ValueError("publication evidence associations are missing or stale")
+    return _behavior_observations(execution,component="guavajam",version=version,
+        bindings=PUBLICATION_BINDINGS,scope="publication-history-behavior-observations")
+
+
 ORIGIN_BINDINGS={
     "presentation.site-origin":(
         "test_origin_contract.OriginContractTests.test_runtime_normalization_consumes_the_declared_default_ports_and_origin_paths",
@@ -124,7 +168,7 @@ def verify_matrix(matrix,*,inventory,required_components,expected_sources,expect
     for component,execution in matrix["executions"].items():
         fields={"installed","sdist_content_parity","installed_smoke","test_execution"}
         if component == "guavajam":
-            fields.update(("catalog_observations","s3_configuration_observations"))
+            fields.update(("catalog_observations","s3_configuration_observations","publication_observations"))
         from workspace import GENERATOR_NAME
         if component == GENERATOR_NAME:fields.update(("origin_observations","dispatch_observations"))
         if (type(execution) is not dict or execution.keys() != fields
@@ -144,6 +188,8 @@ def verify_matrix(matrix,*,inventory,required_components,expected_sources,expect
             raise ValueError("catalog observation bindings are stale or changed")
         if component == "guavajam" and execution["s3_configuration_observations"] != s3_configuration_observations(observed,version=own[0]["version"]):
             raise ValueError("S3 configuration observation bindings are stale or changed")
+        if component == "guavajam" and execution["publication_observations"] != publication_observations(observed,version=own[0]["version"]):
+            raise ValueError("publication observation bindings are stale or changed")
         if component == GENERATOR_NAME and execution["origin_observations"] != origin_observations(observed,version=own[0]["version"]):
             raise ValueError("origin converter observation bindings are stale or changed")
         if component == GENERATOR_NAME and execution["dispatch_observations"] != dispatch_observations(observed,version=own[0]["version"]):

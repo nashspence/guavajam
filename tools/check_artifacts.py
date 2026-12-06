@@ -123,9 +123,10 @@ def main():
             executions[package] = {'installed':installed,'sdist_content_parity':'passed','installed_smoke':'passed',
                                    'test_execution':execution}
             if package == 'guavajam':
-                from release_contract.evidence import catalog_observations,s3_configuration_observations
+                from release_contract.evidence import catalog_observations,s3_configuration_observations,publication_observations
                 executions[package]['catalog_observations'] = catalog_observations(execution,version=version)
                 executions[package]['s3_configuration_observations'] = s3_configuration_observations(execution,version=version)
+                executions[package]['publication_observations'] = publication_observations(execution,version=version)
             if package == GENERATOR_NAME:
                 from release_contract.evidence import origin_observations,dispatch_observations
                 executions[package]['origin_observations'] = origin_observations(execution,version=version)
