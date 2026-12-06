@@ -41,6 +41,9 @@ try {
   assert.equal(new URL(page.url()).pathname, '/editions/' + latest + '/read/search.html');
   check('history links and the reader search control open their selected views',
         {history_links:['v2','v1','v2'], reader_control:'Search', search_url:page.url()});
+  // The passages enhancement restores its open state before exposing the toggle.
+  // Inspect only after initialization, so a delayed module cannot turn this into a close.
+  await page.locator('#guavajam-search-toggle').waitFor({state:'visible'});
   const hidden = await page.locator('#guavajam-index-search').evaluate(node=>node.hidden);
   if (hidden) await page.locator('#guavajam-search-toggle').click();
   await page.locator('input[name=q]').fill('shore');
