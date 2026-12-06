@@ -1,8 +1,15 @@
 """Readable passages for the finite native argparse profile, without importing supplied code."""
+import json
 import math
 from .common import RenderError, Fact, code, plain, exact_fields, document
 
 PROFILE = "guavajam.argparse.v1"
+
+
+def text_code(value):
+    # JSON quotes keep empty text, whitespace and literal escape sequences
+    # distinguishable in the parsed inline Code node.
+    return code(json.dumps(value, ensure_ascii=False))
 
 
 def text_list(value):
@@ -34,7 +41,7 @@ def literal(value):
         if kind == "integer":
             return code(str(value["value"]))
         raw = value["value"]
-        rendered = code(raw) if "\n" not in raw and "\r" not in raw else code(repr(raw))
+        rendered = text_code(raw)
         return ("the path " if kind == "path" else "the text ") + rendered
     if kind == "float":
         exact_fields(value, {"kind", "hex"})
@@ -57,7 +64,7 @@ def literal(value):
         exact_fields(value, {"kind", "items"})
         if type(value["items"]) is not dict:
             raise RenderError("invalid native mapping")
-        values = [code(key) + " → " + literal(item) for key, item in sorted(value["items"].items())]
+        values = [text_code(key) + " → " + literal(item) for key, item in sorted(value["items"].items())]
         return "an empty mapping" if not values else "the mapping {" + "; ".join(values) + "}"
     raise RenderError("unsupported native literal kind")
 
@@ -103,8 +110,8 @@ def conversion(value):
         if any(type(value[k]) is not str or not value[k].strip()
                for k in ("identity", "description", "obligation")):
             raise RenderError("adapter lacks declared semantics")
-        return (plain(value["description"]) + " Adapter identity: " + code(value["identity"])
-                + ". Behavioral obligation: " + code(value["obligation"]) + ".")
+        return (plain(value["description"]) + " Adapter identity: " + text_code(value["identity"])
+                + ". Behavioral obligation: " + text_code(value["obligation"]) + ".")
     raise RenderError("unsupported native converter")
 
 
@@ -151,7 +158,7 @@ ACTIONS = {"store": "Store the parsed value in the namespace destination.",
 def prose(value, empty):
     literal(value)
     if value["kind"] == "text":
-        return plain(value["value"])
+        return "The declared text is " + text_code(value["value"]) + "."
     if value["kind"] == "null":
         return empty
     if value["kind"] == "suppressed":
@@ -171,8 +178,8 @@ def parameter_fields(value):
     if type(value["destination"]) is not str or value["action"] not in ACTIONS:
         raise RenderError("unsupported native parameter")
     fields = {
-        "names": "**Spelling.** " + ", ".join(code(n) for n in names) + ".",
-        "destination": "**Parsed destination.** Store this action's value under " + code(value["destination"]) + ".",
+        "names": "**Spelling.** " + ", ".join(text_code(n) for n in names) + ".",
+        "destination": "**Parsed destination.** Store this action's value under " + text_code(value["destination"]) + ".",
         "required": "**Requirement.** " + ("This argument is required." if boolean(value["required"]) else
                                          "This argument is not individually required; alternative-group constraints still apply."),
         "action": "**Action.** " + ACTIONS[value["action"]],
@@ -194,7 +201,7 @@ def selector(value):
         return "This grammar has no subcommand selector."
     exact_fields(value, {"destination", "required", "arity", "help", "metavar"})
     return ("Select a subcommand " + ("as required" if boolean(value["required"]) else "optionally")
-            + "; store its name under " + code(value["destination"]) + ". "
+            + "; store its name under " + text_code(value["destination"]) + ". "
             + arity(value["arity"]) + " Help description: " + literal(value["help"])
             + ". Display label: " + literal(value["metavar"]) + ".")
 
@@ -211,7 +218,7 @@ def positional_order(value):
         if item.get("kind") == "parameter":
             exact_fields(item,{"kind","identity"})
             actual.append(item["identity"])
-            labels.append(code(item["identity"]))
+            labels.append(text_code(item["identity"]))
         elif item.get("kind") == "subcommand":
             exact_fields(item,{"kind"})
             selectors += 1
@@ -247,7 +254,7 @@ def command_fields(value):
                                                             else "Require a complete declared spelling."),
         "exit_on_error": "**Parse-error handling.** " + ("Use argparse's ordinary exit-on-error handling." if boolean(settings["exit_on_error"])
                                                          else "Disable argparse's exit-on-error handling for argument conversion errors."),
-        "prefix_chars": "**Option prefix characters.** " + code(settings["prefix_chars"]) + ".",
+        "prefix_chars": "**Option prefix characters.** " + text_code(settings["prefix_chars"]) + ".",
         "argument_default": "**Parser-wide argument default.** " + literal(settings["argument_default"]) + ".",
         "namespace_defaults": "**Namespace defaults.** " + literal(settings["namespace_defaults"]) + ".",
     }
@@ -297,7 +304,7 @@ def render_cli(record, component, version):
             groups.add(members)
             coordinate = (*command, "alternatives", *members)
             emit(coordinate, title + " — argument alternatives", [
-                Fact((*coordinate, "members"), group["members"], "**Members.** " + ", ".join(code(m) for m in group["members"]) + "."),
+                Fact((*coordinate, "members"), group["members"], "**Members.** " + ", ".join(text_code(m) for m in group["members"]) + "."),
                 Fact((*coordinate, "required"), group["required"], "**Selection.** " +
                      ("Choose exactly one member." if boolean(group["required"]) else "Choose at most one member."))])
         names = set()
@@ -310,7 +317,7 @@ def render_cli(record, component, version):
             aliases = text_list(child["aliases"])
             facts.append(Fact((*command, "subcommand", name, "aliases"), aliases,
                               "**Subcommand aliases for " + plain(name) + ".** " +
-                              (", ".join(code(a) for a in aliases) + "." if aliases else "No aliases are declared.")))
+                              (", ".join(text_code(a) for a in aliases) + "." if aliases else "No aliases are declared.")))
             visit(child["parser"])
         emit((*command, "command"), title, facts)
 

@@ -5,8 +5,8 @@ import re
 
 from guavajam.supporting_gfm import load_gfm_record
 from guavajam.supporting_metadata import split_frontmatter
-from guavajam.source_ast import walk, plain_text
-from decimal import Decimal
+from guavajam.source_ast import walk
+from .readable_semantics import cli_roles, verify_semantics
 
 
 class ProjectionError(ValueError):
@@ -41,6 +41,7 @@ def verify_projection(native_input, output):
         from . import schema
         from .native import reader as native_reader
         kind, reader = native_reader(native_input["contract"])
+        roles = cli_roles(native_input["contract"]) if kind == "cli" else {}
         subjects = reader.reader_subjects(native_input["contract"])
         expected_links = (schema.reader_links(native_input["contract"]) if kind == "json-schema" else {})
         native, values = {}, {}
@@ -113,17 +114,7 @@ def verify_projection(native_input, output):
                     expected.append(Path(target_fact["document"]).name + "#" + target_fact["anchor"])
                 if links != expected:
                     raise ProjectionError("readable native relationships link to the wrong passages")
-                if kind == "json-schema" and coordinate[1] != "profile":
-                    payload = values[coordinate]
-                    if payload.get("kind") in {"text","number","boolean","null","array","object"} and coordinate[-1] != "schema":
-                        verify_json_literals(payload, block)
-                if kind == "behavior" and len(coordinate) == 3 and coordinate[-1] in {"subject","conditions","outcome"}:
-                    expected_text = values[coordinate]
-                    if coordinate[-1] == "conditions":
-                        expected_text = " ".join(expected_text)
-                    label = {"subject":"Subject.", "conditions":"Applies when.", "outcome":"Expected outcome."}[coordinate[-1]]
-                    if " ".join(plain_text(block).split()) != " ".join((label + " " + expected_text).split()):
-                        raise ProjectionError("readable behavioral prose differs from its native promise")
+                verify_semantics(kind, coordinate, values[coordinate], block, roles)
             metadata_prefix = '<a name="metadata"></a>\n\n'
             if not body.startswith(metadata_prefix):
                 raise ProjectionError("unsupported projection source framing")
@@ -146,13 +137,3 @@ def verify_projection(native_input, output):
         raise
     except (ValueError, TypeError, KeyError, OSError, UnicodeError) as exc:
         raise ProjectionError("unsupported or invalid readable projection") from exc
-
-def verify_json_literals(payload, block):
-    """Decode the actual GFM code span, including empty and nested JSON containers."""
-    from a_guavajam_native_contract_gfm_renderer.schema_profile import literal
-    codes = [node["c"][1] for node in walk(block) if node.get("t") == "Code"]
-    if len(codes) != 1:
-        raise ProjectionError("readable native literal requires one exact inline JSON value")
-    decoded = json.loads(codes[0],parse_float=Decimal)
-    if literal(decoded) != payload:
-        raise ProjectionError("readable literal value differs from its typed native value")

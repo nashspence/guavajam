@@ -111,7 +111,7 @@ class ReadableProjectionTests(unittest.TestCase):
         for output,fact,names in ((old_output,left,["source","destination"]),(new_output,right,["destination","source"])):
             ast,anchors,_,_ = load_gfm_record(output / fact["document"],root=output)
             block = ast["blocks"][anchors[fact["anchor"]]]
-            self.assertEqual(names,[node["c"][1] for node in walk(block) if node.get("t") == "Code"])
+            self.assertEqual(names,[json.loads(node["c"][1]) for node in walk(block) if node.get("t") == "Code"])
 
     def test_real_native_asset_pin_has_complete_independently_enumerated_readable_coverage(self):
         result = verify_projection(self.value, self.output)

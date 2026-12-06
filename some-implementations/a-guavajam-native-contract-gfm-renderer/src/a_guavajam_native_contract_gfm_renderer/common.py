@@ -37,7 +37,7 @@ def plain(value):
 
 
 def code(value):
-    if not isinstance(value, str) or "\n" in value or "\r" in value:
+    if not isinstance(value, str) or not value or "\n" in value or "\r" in value:
         raise RenderError("inline literal must be one line")
     tick = chr(96)
     length = max((len(v) for v in re.findall(tick + "+", value)), default=0) + 1
