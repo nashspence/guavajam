@@ -350,13 +350,8 @@ def check_current_origin(origin):
     if origin['tools'] != tools:
         raise ValueError('origin tool evidence differs from verified native tools')
     if clean:
-        try:
-            recorded_tree = run('git', 'rev-parse', '--verify', origin['revision'] + '^{tree}')
-        except subprocess.SubprocessError as exc:
-            raise ValueError('origin software revision is unavailable') from exc
-        # Identical complete software trees permit a merge commit to retain its reviewed origin.
-        if recorded_tree != origin['tree'] or selected['tree'] != origin['tree']:
-            raise ValueError('origin differs from the selected clean software tree')
+        if any(origin[key] != selected[key] for key in ('kind', 'revision', 'tree')):
+            raise ValueError('native references require the exact selected software revision and tree')
     elif {k: v for k, v in origin.items() if k != 'tools'} != selected:
         raise ValueError('working-copy origin differs from the actual source snapshot')
 

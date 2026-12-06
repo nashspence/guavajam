@@ -12,12 +12,8 @@ on:
         required: true
         type: string
       documentation_edition:
-        description: Exact accepted public-surface documentation edition
+        description: Exact accepted documentation edition generated for the selected software commit
         required: true
-        type: string
-      documentation_review:
-        description: Applicability rationale if the documentation origin has a different software tree
-        required: false
         type: string
       version:
         description: Exact coordinated version already committed in project metadata
@@ -81,14 +77,13 @@ jobs:
           EXPECTED_VERSION: ${{ inputs.version }}
           SOFTWARE: ${{ inputs.software_revision }}
           EDITION: ${{ inputs.documentation_edition }}
-          REVIEW: ${{ inputs.documentation_review }}
           ALLOWED_SIGNERS: ${{ vars.GUAVAJAM_DOCUMENTATION_ALLOWED_SIGNERS }}
         run: |
           args=(--package "$PACKAGE" --version "$EXPECTED_VERSION" --software-revision "$SOFTWARE" --output "$RUNNER_TEMP/prepared")
           test -n "$ALLOWED_SIGNERS"
           umask 077
           printf '%s\n' "$ALLOWED_SIGNERS" > "$RUNNER_TEMP/documentation-allowed-signers"
-          args+=(--documentation-repo "$RUNNER_TEMP/documentation-source" --documentation-edition "$EDITION" --documentation-allowed-signers "$RUNNER_TEMP/documentation-allowed-signers" --documentation-review "$REVIEW")
+          args+=(--documentation-repo "$RUNNER_TEMP/documentation-source" --documentation-edition "$EDITION" --documentation-allowed-signers "$RUNNER_TEMP/documentation-allowed-signers")
           mise exec -- .venv/bin/python tools/prepare_artifacts.py "${args[@]}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
