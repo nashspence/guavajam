@@ -8,11 +8,12 @@ from pathlib import Path
 from datetime import date, datetime
 
 from .asset_policy import AssetError
+from .contracts.source import OBLIGATIONS
 from .identifiers import SLUG
 from .source_ast import plain_text, walk
 from .supporting_metadata import split_frontmatter, metadata_block
 
-MAX_RECORD_BYTES = 8 * 1024 * 1024
+MAX_RECORD_BYTES = OBLIGATIONS["source.markdown-bytes"].parameter("maximum_bytes")
 
 TIMESTAMP = re.compile(
     r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
@@ -48,7 +49,9 @@ def valid_timestamp(value) -> bool:
             # Real-world offsets run from −12 to +14; RFC 3339's −00:00
             # denotes an unknown offset, which must not be presented as known.
             seconds = instant.utcoffset().total_seconds()
-            if value.endswith("-00:00") or seconds < -12 * 3600 or seconds > 14 * 3600:
+            if (value.endswith("-00:00") or
+                    seconds < OBLIGATIONS["supporting.semantic-time"].parameter("minimum_offset_seconds") or
+                    seconds > OBLIGATIONS["supporting.semantic-time"].parameter("maximum_offset_seconds")):
                 return False
         return True
     except ValueError:
@@ -57,15 +60,19 @@ def valid_timestamp(value) -> bool:
 def document_link(target: str) -> bool:
     """Canonical relative document address; resolve in the complete work."""
     path, marker, fragment = target.partition('#')
-    return ((path == '../manuscript.md' or
-             (path.endswith('.md') and bool(SLUG.fullmatch(path[:-3]))))
+    declaration = OBLIGATIONS["supporting.paths"]
+    suffix = declaration.parameter("suffix")
+    return ((path == declaration.parameter("manuscript_reference") or
+             (path.endswith(suffix) and bool(SLUG.fullmatch(path[:-len(suffix)]))))
             and (not marker or bool(SLUG.fullmatch(fragment))))
 
 
 def record_path(relative: Path) -> bool:
     parts = relative.parts
-    return (len(parts) == 3 and parts[:2] == ("content", "supporting")
-            and relative.suffix == ".md" and bool(SLUG.fullmatch(relative.stem)))
+    declaration = OBLIGATIONS["supporting.paths"]
+    directory = declaration.parameter("directory")
+    return (len(parts) == len(directory) + 1 and parts[:-1] == directory
+            and relative.suffix == declaration.parameter("suffix") and bool(SLUG.fullmatch(relative.stem)))
 
 
 
@@ -114,7 +121,7 @@ def _tooltip_spans(value):
         match = TOOLTIP.fullmatch(raw[1]) if raw and raw[0] == 'html' else None
         if match:
             title = html.unescape(match[1] if match[1] is not None else match[2])
-            if (not title.strip() or len(title) > 4096 or title.splitlines() != [title] or
+            if (not title.strip() or len(title) > OBLIGATIONS["supporting.raw-forms"].parameter("maximum_tooltip_characters") or title.splitlines() != [title] or
                     any(ord(char) < 32 for char in title)):
                 raise AssetError('supporting tooltip requires a nonempty single-line title')
             span = {'t': 'Span', 'c': [['', [], [['title', title]]], []]}
@@ -165,10 +172,10 @@ def _turn_caption(block):
     if block.get('t') != 'Para' or any(n.get('t') not in {'Str', 'Space'} for n in block['c']):
         return None
     value = plain_text(block)
-    if not value.startswith('— ') or len(value) > 320:
+    if not value.startswith('— ') or len(value) > OBLIGATIONS["supporting.quoted-responders"].parameter("maximum_caption_characters"):
         return None
     label = value[2:]
-    if (not label or label != label.strip() or len(label) > 310
+    if (not label or label != label.strip() or len(label) > OBLIGATIONS["supporting.quoted-responders"].parameter("maximum_label_characters")
             or any(ord(char) < 32 for char in label)
             or label.casefold() in {'assistant', 'author', 'user'}
             or ' · ' in label or 'Model:' in label or 'Thinking effort:' in label):
@@ -258,7 +265,9 @@ def parse_gfm_record(source, *, policy=None):
         raise AssetError('unexpected supporting parser metadata')
     blocks, anchors, pending = [], {}, None
     headers = []
-    document_level, quotation_level, quotation = 1, 1, None
+    outline = OBLIGATIONS["supporting.outline"]
+    minimum_level, maximum_level = outline.parameter("minimum_level"), outline.parameter("maximum_level")
+    document_level, quotation_level, quotation = minimum_level - 1, minimum_level - 1, None
     for block in ast['blocks']:
         if block is title_block:
             blocks.append(block)
@@ -270,7 +279,7 @@ def parse_gfm_record(source, *, policy=None):
             # An explicitly attributed quotation has its own heading sequence
             # beneath the document title. It neither continues nor changes the
             # author's outline; a new reply may legitimately begin again at H2.
-            quotation, quotation_level = identifier, 1
+            quotation, quotation_level = identifier, minimum_level - 1
             anchors[identifier] = len(blocks)
             blocks.append(block)
             continue
@@ -293,7 +302,7 @@ def parse_gfm_record(source, *, policy=None):
             raise AssetError('supporting GFM permits only standalone anchors, exact semantic times and title-only spans as HTML; footnotes are unsupported')
         nested = [n for n in walk(block) if n.get('t') == 'Header']
         if nested:
-            if block.get('t') != 'Header' or len(nested) != 1 or not pending or not 2 <= block['c'][0] <= 5:
+            if block.get('t') != 'Header' or len(nested) != 1 or not pending or not minimum_level <= block['c'][0] <= maximum_level:
                 raise AssetError('supporting body headings require top-level explicit anchors and levels H2–H5')
             level = block['c'][0]
             previous = quotation_level if quotation is not None else document_level

@@ -7,6 +7,7 @@ Git tracks the allowed source set; a public branch must be protected separately.
 
 from __future__ import annotations
 from .contracts.cli import validate_sources as argument_parser
+from .contracts.source import OBLIGATIONS
 
 from .repository import repository_root
 import json
@@ -49,8 +50,8 @@ def read_text(path: Path, relative: Path, *, raw: bytes | None = None) -> tuple[
     try:
         if raw is None:
             with path.open('rb') as stream:
-                raw = stream.read(8 * 1024 * 1024 + 1)
-        if len(raw) > 8 * 1024 * 1024:
+                raw = stream.read(OBLIGATIONS["source.markdown-bytes"].parameter("maximum_bytes") + 1)
+        if len(raw) > OBLIGATIONS["source.markdown-bytes"].parameter("maximum_bytes"):
             return None, [issue(relative, 'Markdown source exceeds the 8-MiB individual limit')]
         text = raw.decode("utf-8", "strict")
     except (UnicodeDecodeError, OSError) as exc:
@@ -65,10 +66,11 @@ def read_text(path: Path, relative: Path, *, raw: bytes | None = None) -> tuple[
         errors.append(issue(relative, "use exactly one terminal newline (no extra blank line at EOF)"))
     if unicodedata.normalize("NFC", text) != text:
         errors.append(issue(relative, "non-NFC Unicode text"))
+    prohibited_codepoints = frozenset(OBLIGATIONS["source.text-encoding"].parameter("prohibited_codepoints"))
     for number, line in enumerate(text.splitlines(), 1):
         if any((ord(c) < 32 and c != "\t") or ord(c) == 127 for c in line):
             errors.append(issue(relative, "non-printable control character", number))
-        if any(c in "\u200b\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069" for c in line):
+        if any(ord(c) in prohibited_codepoints for c in line):
             errors.append(issue(relative, "bidirectional override or zero-width space prohibited", number))
         if line.rstrip(" \t") != line:
             errors.append(issue(relative, "trailing whitespace", number))

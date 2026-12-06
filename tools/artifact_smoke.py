@@ -144,7 +144,7 @@ def contract_renderer(root):
             if kind == 'cli' and contract['command']==['guavajam','asset-pin']:
                 assert projection['native_facts'] == 54 and projection['documents'] == 5
             if kind == 'behavior':
-                assert projection['native_facts'] == 67 and projection['documents'] == 18
+                assert projection['native_facts'] == 120 and projection['documents'] == 30
             ledger = json.loads((output / 'RENDERING.json').read_text())
             assert not (all_files.keys() & ledger['files'].keys()), 'Native profiles collided'
             for name in ledger['files']:

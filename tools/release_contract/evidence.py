@@ -102,6 +102,78 @@ def publication_observations(execution,*,version):
         bindings=PUBLICATION_BINDINGS,scope="publication-history-behavior-observations")
 
 
+SOURCE_BINDINGS={
+    'source.abstract':(
+        'test_source_contracts.NativeSourceContractTests.test_shared_abstract_byte_bound_is_consumed_without_character_count_substitution',
+        'test_bibliography.SourceBibliographyTests.test_optional_values_have_narrow_types_and_explicit_bounds',
+        'test_supporting_metadata.MetadataSourceTests.test_reviewed_title_and_optional_abstract_are_bounded_and_unambiguous',
+    ),
+    'source.markdown-bytes':(
+        'test_source_contracts.NativeSourceContractTests.test_shared_markdown_byte_bound_is_used_by_source_and_supporting_reads',
+        'test_supporting_gfm.GFMSourceTests.test_narrow_source_rejects_unsafe_dangling_duplicate_and_implicit_anchors',
+    ),
+    'source.text-encoding':(
+        'test_source_contracts.NativeSourceContractTests.test_source_encoding_rejects_noncanonical_text_and_consumes_prohibited_codepoints',
+    ),
+    'supporting.frontmatter':(
+        'test_source_contracts.NativeSourceContractTests.test_frontmatter_consumes_permitted_fields_and_utf8_title_bound',
+        'test_supporting_metadata.MetadataSourceTests.test_document_identity_is_plain_metadata_separate_from_submitter_labels',
+        'test_supporting_metadata.MetadataSourceTests.test_reviewed_title_and_optional_abstract_are_bounded_and_unambiguous',
+        'test_supporting_metadata.MetadataSourceTests.test_free_form_metadata_is_optional_with_a_reviewed_document_title',
+    ),
+    'supporting.literal-metadata':(
+        'test_source_contracts.NativeSourceContractTests.test_literal_metadata_consumes_cardinality_and_input_byte_bounds',
+        'test_supporting_metadata.MetadataSourceTests.test_free_form_labels_order_scalar_spellings_and_lists_survive_without_pandoc_semantics',
+        'test_supporting_metadata.MetadataSourceTests.test_dense_metadata_retains_64_ordered_fields_and_no_implicit_semantics',
+        'test_supporting_metadata.MetadataSourceTests.test_unsafe_ambiguous_or_complex_yaml_is_rejected_without_dumping_values',
+    ),
+    'supporting.paths':(
+        'test_source_contracts.NativeSourceContractTests.test_flat_addresses_and_same_edition_references_consume_their_native_parameters',
+    ),
+    'supporting.passages':(
+        'test_gfm_source_contract.SourceContractTests.test_every_top_level_content_block_requires_its_own_explicit_anchor',
+        'test_gfm_source_contract.SourceContractTests.test_lists_and_quotes_are_cited_as_whole_composites',
+        'test_supporting_metadata.MetadataSourceTests.test_metadata_has_its_own_explicit_composite_anchor',
+        'test_supporting_gfm.GFMSourceTests.test_narrow_source_rejects_unsafe_dangling_duplicate_and_implicit_anchors',
+    ),
+    'supporting.outline':(
+        'test_source_contracts.NativeSourceContractTests.test_outline_bound_is_consumed_and_headingless_body_remains_valid',
+        'test_gfm_source_contract.SourceContractTests.test_supporting_heading_skips_name_the_anchor_and_expected_level',
+        'test_gfm_source_contract.SourceContractTests.test_quotation_heading_scopes_reset_without_changing_the_author_outline',
+    ),
+    'supporting.links':(
+        'test_source_contracts.NativeSourceContractTests.test_link_targets_preserve_empty_self_links_and_reject_missing_or_implicit_fragments',
+        'test_validate_sources.StrictSourceTests.test_supporting_links_resolve_only_to_tracked_documents_and_explicit_anchors',
+        'test_supporting_gfm.GFMSourceTests.test_narrow_source_rejects_unsafe_dangling_duplicate_and_implicit_anchors',
+        'test_assets.SourceAssetTests.test_remote_inline_and_reference_images_offline',
+    ),
+    'supporting.raw-forms':(
+        'test_source_contracts.NativeSourceContractTests.test_tooltip_character_bound_is_consumed_without_allowing_extra_markup',
+        'test_supporting_gfm.GFMSourceTests.test_tooltips_are_balanced_title_only_literal_data',
+        'test_supporting_metadata.MetadataSourceTests.test_metadata_markers_cannot_be_forged_in_authored_html_and_later_yaml_is_not_silently_consumed',
+    ),
+    'supporting.semantic-time':(
+        'test_source_contracts.NativeSourceContractTests.test_semantic_time_offset_bounds_are_consumed_while_unknown_zones_remain_invalid',
+        'test_gfm_source_contract.SourceContractTests.test_semantic_time_is_exact_bounded_and_has_no_extra_attributes',
+        'test_gfm_source_contract.SourceContractTests.test_timestamp_precision_and_explicit_timezones_remain_authoritative',
+    ),
+    'supporting.quoted-responders':(
+        'test_source_contracts.NativeSourceContractTests.test_external_credit_line_and_label_bounds_are_both_consumed',
+        'test_gfm_source_contract.SourceContractTests.test_author_is_plain_and_only_external_quotations_are_credited',
+        'test_gfm_source_contract.SourceContractTests.test_responder_quote_preserves_nested_quotation_and_source_ids',
+        'test_gfm_source_contract.SourceContractTests.test_external_credit_is_one_reviewed_entity_not_a_field_list',
+    ),
+}
+
+
+def source_observations(execution,*,version):
+    from guavajam.contracts.source import OBLIGATIONS
+    if SOURCE_BINDINGS.keys()!=OBLIGATIONS.keys():
+        raise ValueError("source contract evidence associations are missing or stale")
+    return _behavior_observations(execution,component="guavajam",version=version,
+        bindings=SOURCE_BINDINGS,scope="source-format-behavior-observations")
+
+
 ORIGIN_BINDINGS={
     "presentation.site-origin":(
         "test_origin_contract.OriginContractTests.test_runtime_normalization_consumes_the_declared_default_ports_and_origin_paths",
@@ -168,7 +240,7 @@ def verify_matrix(matrix,*,inventory,required_components,expected_sources,expect
     for component,execution in matrix["executions"].items():
         fields={"installed","sdist_content_parity","installed_smoke","test_execution"}
         if component == "guavajam":
-            fields.update(("catalog_observations","s3_configuration_observations","publication_observations"))
+            fields.update(("catalog_observations","s3_configuration_observations","publication_observations","source_observations"))
         from workspace import GENERATOR_NAME
         if component == GENERATOR_NAME:fields.update(("origin_observations","dispatch_observations"))
         if (type(execution) is not dict or execution.keys() != fields
@@ -190,6 +262,8 @@ def verify_matrix(matrix,*,inventory,required_components,expected_sources,expect
             raise ValueError("S3 configuration observation bindings are stale or changed")
         if component == "guavajam" and execution["publication_observations"] != publication_observations(observed,version=own[0]["version"]):
             raise ValueError("publication observation bindings are stale or changed")
+        if component == "guavajam" and execution["source_observations"] != source_observations(observed,version=own[0]["version"]):
+            raise ValueError("source format observation bindings are stale or changed")
         if component == GENERATOR_NAME and execution["origin_observations"] != origin_observations(observed,version=own[0]["version"]):
             raise ValueError("origin converter observation bindings are stale or changed")
         if component == GENERATOR_NAME and execution["dispatch_observations"] != dispatch_observations(observed,version=own[0]["version"]):

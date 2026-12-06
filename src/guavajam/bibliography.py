@@ -2,10 +2,11 @@
 import unicodedata
 
 from .asset_policy import AssetError
+from .contracts.source import OBLIGATIONS
 from .identifiers import LANGUAGE, identifier_error
 
 MAX_AUTHORS = 32
-MAX_ABSTRACT_BYTES = 4096
+MAX_ABSTRACT_BYTES = OBLIGATIONS["source.abstract"].parameter("maximum_bytes")
 SCHEMA_TYPES = frozenset({"CreativeWork", "ScholarlyArticle"})
 
 
