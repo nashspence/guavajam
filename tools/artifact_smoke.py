@@ -58,6 +58,9 @@ def optional_cli(root,component):
     records=read_component(component,installed=True)
     commands=[tuple(item["contract"]["command"]) for item in records
               if item["contract"]["profile"]=="guavajam.argparse.v1"]
+    from workspace import MODULES,GENERATOR_NAME
+    commands.append(("python","-m",MODULES[component]))
+    if component==GENERATOR_NAME:commands.append((component,))
     qualify_cli_paths(commands)
     (root/"NATIVE-CLI.json").write_bytes(canonical(records))
 

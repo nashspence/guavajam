@@ -52,7 +52,7 @@ class ConsumerCliContractsTests(unittest.TestCase):
         self.assertIn(("python","-m","a_guavajam_static_website_generator.preview_service"),commands)
         self.assertIn(("python","-m","a_guavajam_static_website_generator.service"),commands)
         behavior=next(item["contract"] for item in inputs if item["contract"]["profile"]=="guavajam.behavior.v1")
-        self.assertEqual({"presentation.site-origin"},set(behavior["obligations"]))
+        self.assertEqual({"presentation.site-origin","presentation.cli-dispatch"},set(behavior["obligations"]))
         with tempfile.TemporaryDirectory() as directory:
             for item in package.render_inputs(value,scope=scope):
                 output=Path(directory)/digest(canonical(item))
@@ -86,6 +86,21 @@ class ConsumerCliContractsTests(unittest.TestCase):
         from a_guavajam_static_website_generator.contracts.cli import CONVERTERS
         from release_contract.evidence import ORIGIN_BINDINGS
         self.assertEqual({item.identifier for item in CONVERTERS.values()},set(ORIGIN_BINDINGS))
+
+    def test_every_selected_generator_behavior_has_reviewed_execution_associations(self):
+        from release_contract.evidence import ORIGIN_BINDINGS,DISPATCH_BINDINGS
+        inputs=read_component(GENERATOR_NAME)
+        behavior=next(item["contract"] for item in inputs if item["contract"]["profile"]=="guavajam.behavior.v1")
+        self.assertFalse(ORIGIN_BINDINGS.keys() & DISPATCH_BINDINGS.keys())
+        self.assertEqual(ORIGIN_BINDINGS.keys()|DISPATCH_BINDINGS.keys(),behavior["obligations"].keys())
+
+    def test_duplicate_misowned_and_untyped_behavior_declarations_cannot_claim_native_ownership(self):
+        from a_guavajam_static_website_generator.contracts import cli
+        origin=next(iter(cli.CONVERTERS.values()))
+        for values in (dict(cli.OBLIGATIONS)|{origin.identifier:origin},
+                       {"foreign.identity":cli.DISPATCH},{"presentation.cli-dispatch":"untyped"}):
+            with self.subTest(values=list(values)),patch.object(cli,"OBLIGATIONS",values):
+                with self.assertRaises(ValueError):read_component(GENERATOR_NAME)
 
     def test_source_grammar_objects_cannot_claim_installed_artifact_observation(self):
         with tempfile.TemporaryDirectory() as directory,patch.object(sys,"prefix",directory):

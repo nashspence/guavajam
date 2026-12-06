@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools"))
 from guavajam.contracts.encoding import PROFILE,canonical,digest
 from native_test_evidence import execute,write_bundle
-from release_contract.evidence import CATALOG_BINDINGS,catalog_observations,verify_matrix,read_bundle,ORIGIN_BINDINGS,origin_observations,native_observation
+from release_contract.evidence import CATALOG_BINDINGS,catalog_observations,verify_matrix,read_bundle,ORIGIN_BINDINGS,origin_observations,native_observation,DISPATCH_BINDINGS,dispatch_observations
 
 
 def fixture():
@@ -133,17 +133,35 @@ class ArtifactEvidenceTests(unittest.TestCase):
             else:changed[fault]="another-runtime"
             with self.subTest(fault=fault),self.assertRaises(ValueError):origin_observations(changed,version="0.1.0")
 
+    def test_dispatch_observation_requires_all_actual_routes_and_default_boundary_tests(self):
+        from workspace import GENERATOR_NAME
+        cases=[]
+        for identity in sorted({test for tests in DISPATCH_BINDINGS.values() for test in tests}):
+            case=unittest.FunctionTestCase(lambda:None);case.id=lambda identity=identity:identity;cases.append(case)
+        record=execute(unittest.TestSuite(cases),package=GENERATOR_NAME,version="0.1.0",
+            inputs={"tests/original.py":"a"*64},stream=io.StringIO())
+        observed=dispatch_observations(record,version="0.1.0")
+        self.assertEqual(set(DISPATCH_BINDINGS),set(observed["obligations"]))
+        for fault in ("missing","not-executed","failed"):
+            changed=copy.deepcopy(record);first=next(iter(changed["tests"]))
+            if fault=="missing":
+                changed["tests"].pop(first);changed["tests"]["irrelevant.original.test_pass"]="passed"
+            else:changed["tests"][first]=fault
+            with self.subTest(fault=fault),self.assertRaises(ValueError):
+                dispatch_observations(changed,version="0.1.0")
+
     def test_generator_matrix_requires_the_bound_origin_observations(self):
         from workspace import GENERATOR_NAME
         value=copy.deepcopy(self.value)
         old=value["executions"].pop("consumer")
-        ids=sorted({test for tests in ORIGIN_BINDINGS.values() for test in tests})
+        ids=sorted({test for tests in (ORIGIN_BINDINGS|DISPATCH_BINDINGS).values() for test in tests})
         cases=[]
         for identity in ids:
             case=unittest.FunctionTestCase(lambda:None);case.id=lambda identity=identity:identity;cases.append(case)
         old["test_execution"]=execute(unittest.TestSuite(cases),package=GENERATOR_NAME,version="0.1.0",
             inputs={"tests/original.py":"e"*64},stream=io.StringIO())
         old["origin_observations"]=origin_observations(old["test_execution"],version="0.1.0")
+        old["dispatch_observations"]=dispatch_observations(old["test_execution"],version="0.1.0")
         value["executions"][GENERATOR_NAME]=old
         for item in value["artifacts"].values():
             if item["component"]=="consumer":item["component"]=GENERATOR_NAME
@@ -158,6 +176,11 @@ class ArtifactEvidenceTests(unittest.TestCase):
         changed=copy.deepcopy(value)
         changed["executions"][GENERATOR_NAME]["origin_observations"]["obligations"].clear()
         with self.assertRaises(ValueError):verify(changed)
+        for fault in ("missing","stale"):
+            changed=copy.deepcopy(value)
+            if fault=="missing":del changed["executions"][GENERATOR_NAME]["dispatch_observations"]
+            else:changed["executions"][GENERATOR_NAME]["dispatch_observations"]["obligations"].clear()
+            with self.subTest(fault=fault),self.assertRaises(ValueError):verify(changed)
 
     def test_native_payload_observation_requires_its_exact_executed_runtime_matrix(self):
         name=self.renderer_observation()

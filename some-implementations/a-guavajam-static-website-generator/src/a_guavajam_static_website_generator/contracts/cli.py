@@ -1,5 +1,6 @@
 """Pure command grammar; execution remains in the command implementation modules."""
 from guavajam.contracts.argparse import ArgumentParser
+from guavajam.contracts.behavior import Obligation,obligation_map
 from pathlib import Path
 from guavajam.publication_ref import PUBLICATION_REF
 from .origin import normalize_site_origin,SITE_ORIGIN
@@ -9,6 +10,18 @@ CONVERTERS={normalize_site_origin:SITE_ORIGIN}
 
 COMMANDS = {'init': 'bootstrap', 'preview-docker': 'preview_docker', 'index': 'index',
             'preview': 'preview', 'update': 'update', 'site': 'site', 'render': 'renderer'}
+
+DISPATCH=Obligation(
+    "presentation.cli-dispatch","The generator's console and module entry points",
+    ("The caller invokes the console script or package module.",
+     "A leading declared command is selected before its own arguments are parsed."),
+    "Both entry points use the same dispatcher. A declared command token is removed and its remaining arguments "
+    "are forwarded unchanged to the native command module. The default command and a bare invocation use the "
+    "same rendering parser and operation. For these default rendering invocations, help exits zero and invalid "
+    "arguments exit two through argparse before rendering or importing another command.",
+    (("default_command","render"),))
+OBLIGATIONS=obligation_map(DISPATCH)
+
 
 def bootstrap(prog=None):
     parser = ArgumentParser(prog=prog, description='Initialize an optional static website index using GuavaJam repository primitives.', epilog='Supply a literal external env file with GUAVAJAM_REPO and GUAVAJAM_TOOL_REF (exact reviewed SHA), even for --local. Git needs a commit identity; output must be new. Remote initialization also needs gh authentication, repository creation, Actions and Pages configuration authority. The index starts without publisher trust.')

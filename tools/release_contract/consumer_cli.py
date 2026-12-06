@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import sys
 
-from guavajam.contracts.behavior import Obligation
+from guavajam.contracts.behavior import Obligation,obligation_map
 from .cli import ConverterAdapter,read_parser
 from .behavior import read_obligations
 
@@ -69,8 +69,11 @@ def read_component(component,*,installed=False):
             if action.type in adapters:used.add(action.type)
         contracts.append(read_parser(parser,command,adapters=adapters))
     if used!=declarations.keys():raise ValueError("unused native converter declarations cannot establish coverage")
-    obligations={item.identifier:item for item in declarations.values()}
-    if len(obligations)!=len(declarations):raise ValueError("ambiguous native converter obligation")
+    behavior=getattr(owner,"OBLIGATIONS",{})
+    if (type(behavior) is not dict or any(not isinstance(item,Obligation) or name!=item.identifier
+                                        for name,item in behavior.items())):
+        raise ValueError("native behavioral obligation differs from its owner")
+    obligations=obligation_map(*behavior.values(),*declarations.values())
     if obligations:contracts.append(read_obligations(obligations))
     return [{"schema":INPUT_SCHEMA,"component":component,"version":dist.version,"contract":contract}
             for contract in contracts]

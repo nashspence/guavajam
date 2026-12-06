@@ -5,7 +5,7 @@ release identity is required. Callers explicitly supply an independently
 trusted revision/signature policy, or request an unmistakable draft preview.
 """
 from __future__ import annotations
-from .contracts.cli import renderer as argument_parser, COMMANDS
+from .contracts.cli import renderer as argument_parser, COMMANDS, DISPATCH
 import base64
 import hashlib
 from html import escape
@@ -437,7 +437,7 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] in COMMANDS:
         command = argv.pop(0)
-        if command != 'render':
+        if command != DISPATCH.parameter('default_command'):
             return importlib.import_module('.' + COMMANDS[command], __package__).main(argv)
     p = argument_parser()
     args=p.parse_args(argv)

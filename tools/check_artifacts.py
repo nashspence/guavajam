@@ -125,8 +125,9 @@ def main():
                 from release_contract.evidence import catalog_observations
                 executions[package]['catalog_observations'] = catalog_observations(execution,version=version)
             if package == GENERATOR_NAME:
-                from release_contract.evidence import origin_observations
+                from release_contract.evidence import origin_observations,dispatch_observations
                 executions[package]['origin_observations'] = origin_observations(execution,version=version)
+                executions[package]['dispatch_observations'] = dispatch_observations(execution,version=version)
         if CONTRACT_RENDERER_NAME in packages:
             # The core readout comes from the renderer pair; every optional
             # readout comes from its own isolated core/consumer smoke.

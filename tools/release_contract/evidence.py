@@ -19,13 +19,18 @@ CATALOG_BINDINGS = {
 }
 
 
+def _behavior_observations(execution,*,component,version,bindings,scope):
+    required={name for tests in bindings.values() for name in tests}
+    require_execution(execution,required=required,package=component,version=version)
+    return {"qualification_scope":scope,"obligations":{
+        identity:{"tests":list(tests),"status":"passed"} for identity,tests in sorted(bindings.items())}}
+
+
 def catalog_observations(execution,*,version):
     if CATALOG_BINDINGS.keys() != OBLIGATIONS.keys():
         raise ValueError("catalog behavior evidence associations are missing or stale")
-    required = {name for tests in CATALOG_BINDINGS.values() for name in tests}
-    require_execution(execution,required=required,package="guavajam",version=version)
-    return {"qualification_scope":"catalog-behavior-observations",
-            "obligations":{identity:{"tests":list(tests),"status":"passed"} for identity,tests in sorted(CATALOG_BINDINGS.items())}}
+    return _behavior_observations(execution,component="guavajam",version=version,
+        bindings=CATALOG_BINDINGS,scope="catalog-behavior-observations")
 
 
 ORIGIN_BINDINGS={
@@ -39,11 +44,24 @@ ORIGIN_BINDINGS={
 
 def origin_observations(execution,*,version):
     from workspace import GENERATOR_NAME
-    required={name for tests in ORIGIN_BINDINGS.values() for name in tests}
-    require_execution(execution,required=required,package=GENERATOR_NAME,version=version)
-    return {"qualification_scope":"presentation-origin-behavior-observations",
-            "obligations":{identity:{"tests":list(tests),"status":"passed"}
-                           for identity,tests in sorted(ORIGIN_BINDINGS.items())}}
+    return _behavior_observations(execution,component=GENERATOR_NAME,version=version,
+        bindings=ORIGIN_BINDINGS,scope="presentation-origin-behavior-observations")
+
+
+DISPATCH_BINDINGS={
+    "presentation.cli-dispatch":(
+        "test_cli_dispatch.CliDispatchTests.test_named_routes_consume_the_native_command_table_and_forward_remaining_arguments",
+        "test_cli_dispatch.CliDispatchTests.test_implicit_and_explicit_default_reach_the_same_native_parser_and_renderer",
+        "test_cli_dispatch.CliDispatchTests.test_default_selection_consumes_the_native_parameter_instead_of_a_hard_coded_command",
+        "test_cli_dispatch.CliDispatchTests.test_invalid_and_help_invocations_exit_before_rendering_or_importing_commands",
+    ),
+}
+
+
+def dispatch_observations(execution,*,version):
+    from workspace import GENERATOR_NAME
+    return _behavior_observations(execution,component=GENERATOR_NAME,version=version,
+        bindings=DISPATCH_BINDINGS,scope="presentation-dispatch-behavior-observations")
 
 
 
@@ -83,7 +101,7 @@ def verify_matrix(matrix,*,inventory,required_components,expected_sources,expect
         if component == "guavajam":
             fields.add("catalog_observations")
         from workspace import GENERATOR_NAME
-        if component == GENERATOR_NAME:fields.add("origin_observations")
+        if component == GENERATOR_NAME:fields.update(("origin_observations","dispatch_observations"))
         if (type(execution) is not dict or execution.keys() != fields
                 or execution["sdist_content_parity"] != "passed" or execution["installed_smoke"] != "passed"):
             raise ValueError("selected artifact checks were not executed successfully")
@@ -101,6 +119,8 @@ def verify_matrix(matrix,*,inventory,required_components,expected_sources,expect
             raise ValueError("catalog observation bindings are stale or changed")
         if component == GENERATOR_NAME and execution["origin_observations"] != origin_observations(observed,version=own[0]["version"]):
             raise ValueError("origin converter observation bindings are stale or changed")
+        if component == GENERATOR_NAME and execution["dispatch_observations"] != dispatch_observations(observed,version=own[0]["version"]):
+            raise ValueError("generator dispatch observation bindings are stale or changed")
     return matrix
 
 
