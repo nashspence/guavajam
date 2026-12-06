@@ -48,7 +48,7 @@ class ArtifactDocumentationTests(unittest.TestCase):
         shutil.copytree(generated / 'content', cls.publisher.repo / 'content')
         facts = {'schema': 'guavajam.work.v1', 'title': 'Artifact qualification documentation',
                  'author': 'Example Author', 'language': 'en', 'rights': 'Apache-2.0'}
-        links = '\n'.join('- [Reference](' + p.name + ')' for p in sorted((generated / 'content/supporting').glob('reference-*.md')))
+        links = '[Verify the source contract](reference-source-contract.md#metadata).'
         guide = ('---\ntitle: Follow the software\nmetadata:\n  type: workflow\n'
                  '  component: guavajam\n  basis: authored\n---\n\n'
                  '<a id="metadata"></a>\n\n<a id="references"></a>\n\n' + links + '\n')

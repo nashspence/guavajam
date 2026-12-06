@@ -2,13 +2,15 @@
 from html.parser import HTMLParser
 import hashlib
 import json
+import sqlite3
 from pathlib import Path
 import tempfile
-from urllib.parse import unquote,urlsplit
+from urllib.parse import quote,unquote,urlsplit
 
 from guavajam.contracts.encoding import canonical,digest
 from guavajam.publication_commit import citation,verify
 from guavajam.publication_protocol import blob,discover,run
+from guavajam.supporting_metadata import split_frontmatter
 from .authentication import regular
 from .scope import safe_path
 
@@ -55,6 +57,9 @@ class Page(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.ids=set()
         self.links=[]
+        self.text=[]
+        self.regions={}
+        self.stack=[]
         self.feed(raw.decode("utf-8"))
         self.close()
 
@@ -66,8 +71,29 @@ class Page(HTMLParser):
             self.ids.add(identity)
         if tag=="a" and "href" in attrs:
             self.links.append(attrs)
+        if tag not in {"area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"}:
+            self.stack.append((tag,attrs.get("id"),len(self.text)))
 
-    handle_startendtag=handle_starttag
+    def handle_endtag(self,tag):
+        for index in range(len(self.stack)-1,-1,-1):
+            if self.stack[index][0]==tag:
+                for _,identity,start in self.stack[index:]:
+                    if identity:self.regions[identity]=(start,len(self.text))
+                del self.stack[index:]
+                break
+
+    def handle_startendtag(self,tag,attrs):
+        self.handle_starttag(tag,attrs)
+        self.handle_endtag(tag)
+
+    def handle_data(self,data):
+        self.text.append(data)
+
+    def text_within(self,identity):
+        if identity not in self.regions:
+            raise ValueError("reader lost declared metadata presentation")
+        start,end=self.regions[identity]
+        return " ".join(" ".join(self.text[start:end]).split())
 
 
 def local_links(site,path,cache):
@@ -107,6 +133,93 @@ def restored_source(repo,edition,bundle,policy,expected):
             raise ValueError("reader bundle omitted source ancestry or retained unrelated objects")
 
 
+def supporting_source(raw):
+    """Derive title, literal fields and heading targets from signed bytes, never NAV.json."""
+    from guavajam.supporting_gfm import anchor_details
+    from guavajam.validate_sources import FORMAT,parse_pandoc
+    facts,fields,body=split_frontmatter(raw.decode("utf-8"))
+    ast=parse_pandoc(body,reader=FORMAT.replace("+yaml_metadata_block","-yaml_metadata_block"))
+    headings=set()
+    def visit(blocks):
+        pending=None
+        for block in blocks:
+            if details:=anchor_details(block):
+                pending=details[0]
+                continue
+            if block["t"]=="Header" and pending:
+                headings.add(pending)
+            if block["t"]=="BlockQuote":visit(block["c"])
+            pending=None
+    visit(ast["blocks"])
+    metadata=anchor_details(ast["blocks"][0])[0] if fields else None
+    return {"facts":facts,"fields":[[key,value] for key,value in fields],
+            "headings":headings,"metadata_anchor":metadata,"sha256":digest(raw)}
+
+
+def verify_document_search(site,directory,edition,sources):
+    """Read the physical title/abstract corpus and categorical facets independently."""
+    database=owned(site,(directory/"search/documents.sqlite").relative_to(site).as_posix())
+    regular(database,MAX_FILE_BYTES)
+    connection=sqlite3.connect(database.as_uri()+"?mode=ro&immutable=1",uri=True)
+    try:
+        connection.execute("PRAGMA trusted_schema=OFF")
+        connection.execute("PRAGMA query_only=ON")
+        remaining=100000
+        def budget():
+            nonlocal remaining
+            remaining-=1
+            return remaining<0
+        connection.set_progress_handler(budget,1000)
+        def rows(sql,parameters=()):
+            found=connection.execute(sql,parameters).fetchmany(MAX_FILES+1)
+            if len(found)>MAX_FILES:raise ValueError("reader search corpus exceeds its qualification row budget")
+            return found
+        metadata=dict(rows("SELECT key,value FROM metadata"))
+        if any(metadata.get(key)!=value for key,value in
+               (("schema","guavajam.search.v1"),("scope","documents"),("revision",edition),("preview","false"))):
+            raise ValueError("reader document search selected another source scope")
+        selected=rows("SELECT revision FROM editions")
+        if selected!=[(edition,)]:
+            raise ValueError("reader document search lost its exact edition scope")
+        documents=rows("SELECT id,title,path,url,source_sha256,abstract,fields_json FROM documents")
+        if len(documents)!=len(sources) or {row[2] for row in documents}!=set(sources):
+            raise ValueError("reader document search cannot discover every supporting document")
+        known={row[0] for row in documents}
+        for table in ("document_fields","document_facets"):
+            if any(row[0] not in known for row in rows("SELECT DISTINCT document_id FROM "+table)):
+                raise ValueError("reader document search contains unowned metadata")
+        for identifier,title,name,url,identity,abstract,fields_json in documents:
+            source=sources[name]
+            facts=source["facts"];fields=source["fields"]
+            expected=quote("editions/"+edition+"/read/supporting/"+Path(name).stem+".html",safe="/")
+            if (title!=facts["title"] or abstract!=facts.get("abstract","") or identity!=source["sha256"]
+                    or url!=expected or json.loads(fields_json)!=fields):
+                raise ValueError("reader document search differs from signed source fields")
+            expected_fields=[(key,"list" if isinstance(value,list) else "text",position)
+                             for position,(key,value) in enumerate(fields)]
+            if rows("SELECT key,kind,position FROM document_fields WHERE document_id=? ORDER BY position",
+                    (identifier,))!=expected_fields:
+                raise ValueError("reader document search lost literal metadata field identities")
+            facets={}
+            for key,value in fields:
+                for position,literal in enumerate(value if isinstance(value,list) else [value]):
+                    facets.setdefault((key,literal),position)
+            expected_facets=sorted((key,value,position) for (key,value),position in facets.items())
+            if sorted(rows("SELECT key,value,position FROM document_facets WHERE document_id=?",
+                           (identifier,)))!=expected_facets:
+                raise ValueError("reader document search lost categorical metadata values")
+            if any(char.isalnum() for char in title):
+                phrase='title: "'+title.replace('"','""')+'"'
+                if rows("SELECT rowid FROM document_fts WHERE document_fts MATCH ? AND rowid=?",
+                        (phrase,identifier))!=[(identifier,)]:
+                    raise ValueError("reader document title is absent from full-text search")
+        return len(documents)
+    except (sqlite3.Error,UnicodeError,json.JSONDecodeError) as exc:
+        raise ValueError("reader document search corpus cannot be qualified") from exc
+    finally:
+        connection.close()
+
+
 def verify_site(repo,site,*,catalog,generated_files,allowed_signers):
     """A website supplies no trust; Git, external policy and exact source define expectations."""
     repo=Path(repo).expanduser().resolve(strict=True)
@@ -132,7 +245,7 @@ def verify_site(repo,site,*,catalog,generated_files,allowed_signers):
     if type(generated_files) is not dict or not generated_files:
         raise ValueError("reader requires an exact generated source selection")
     cache={}
-    totals={"editions":0,"source_documents":0,"passages":0,"restored_bundles":0}
+    totals={"editions":0,"source_documents":0,"passages":0,"restored_bundles":0,"search_documents":0,"metadata_documents":0,"contents_headings":0}
     for edition in revisions:
         proof=verify(repo,edition,allowed_signers=policy,online_media=False)
         directory=site/"editions"/edition
@@ -154,6 +267,7 @@ def verify_site(repo,site,*,catalog,generated_files,allowed_signers):
                 safe_path(name)
                 if name not in documents or digest(blob(repo,edition,name,maximum=8*1024*1024))!=identity:
                     raise ValueError("reader selection differs from exact prepared generated source")
+        sources={}
         for name,anchors in documents.items():
             manuscript=name==proof["manuscript"]
             stem=Path(name).stem
@@ -172,7 +286,23 @@ def verify_site(repo,site,*,catalog,generated_files,allowed_signers):
             contents=reader/("contents.html" if manuscript else "supporting/"+stem+".contents.html")
             if not any(target==contents for target,_,_ in links):
                 raise ValueError("reader lost document-local contents navigation")
-            local_links(site,contents,cache)
+            contents_links=local_links(site,contents,cache)
+            if not manuscript:
+                source=supporting_source(raw)
+                sources[name]=source
+                if details.get("title")!=source["facts"]["title"]:
+                    raise ValueError("reader document title differs from signed source")
+                expected={(html,anchor) for anchor in source["headings"]}
+                if not expected<={(target,fragment) for target,fragment,_ in contents_links}:
+                    raise ValueError("reader contents cannot discover every signed document heading")
+                totals["contents_headings"]+=len(expected)
+                if source["fields"]:
+                    shown=cache[html].text_within(source["metadata_anchor"])
+                    for label,value in source["fields"]:
+                        literals=[label,*(value if isinstance(value,list) else [value])]
+                        if any(" ".join(literal.split()) not in shown for literal in literals if literal.strip()):
+                            raise ValueError("reader declared metadata differs from signed source fields")
+                    totals["metadata_documents"]+=1
             for artifact in ("SOURCE.json","source.bundle"):
                 if not any(target==directory/artifact and "download" in attrs for target,_,attrs in links):
                     raise ValueError("reader lost a usable verification or source repository download")
@@ -192,6 +322,7 @@ def verify_site(repo,site,*,catalog,generated_files,allowed_signers):
         expected={reader/"supporting"/(Path(name).stem+".html") for name in documents if name!=proof["manuscript"]}
         if not expected<=listed:
             raise ValueError("reader static listing cannot discover every supporting document")
+        totals["search_documents"]+=verify_document_search(site,directory,edition,sources)
         restored_source(repo,edition,directory/"source.bundle",policy,proof)
         totals["editions"]+=1
         totals["restored_bundles"]+=1

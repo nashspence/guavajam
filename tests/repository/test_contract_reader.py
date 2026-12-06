@@ -1,5 +1,6 @@
 """Real signed histories and physical reader corruption, independent of its inventories."""
 import json
+import sqlite3
 from pathlib import Path
 import sys
 import tempfile
@@ -24,9 +25,11 @@ class ContractReaderTests(unittest.TestCase):
         self.name="content/supporting/spec-behavior-"+("a"*64)+".md"
         self.document=self.publisher.repo/self.name
         self.document.parent.mkdir()
-        self.document.write_text("---\ntitle: Original native obligation\nmetadata:\n  type: spec\n"
-            "  spec-type: behavior\n  basis: generated\n  component: guavajam\n---\n\n"
-            '<a id="metadata"></a>\n\n<a id="claim"></a>\n\nAn original observable promise.\n')
+        self.document.write_text("---\ntitle: Original native obligation\nabstract: A supporting abstract.\nmetadata:\n  type: spec\n"
+            "  spec-type: behavior\n  basis: generated\n  component: guavajam\n  software version: [1.0.0, 1.1.0, 1.0.0]\n---\n\n"
+            '<a id="metadata"></a>\n\n<a id="overview"></a>\n\n## A supporting heading\n\n'
+            '<a id="claim"></a>\n\nAn original observable promise.\n\n'
+            '<a id="example"></a>\n\n```markdown\n<a id="fictional"></a>\n## A code example\n```\n')
         self.first=self.publisher.publish("Review the original native output")
         self.original=citation(verify(self.publisher.repo,self.first,**self.publisher.trust,online_media=False),"claim",self.name)
         self.document.write_text(self.document.read_text().replace("An original observable promise.","A deliberately changed observable promise."))
@@ -66,6 +69,9 @@ class ContractReaderTests(unittest.TestCase):
         self.assertEqual(3,result["editions"])
         self.assertEqual(3,result["restored_bundles"])
         self.assertEqual(5,result["source_documents"])
+        self.assertEqual(2,result["search_documents"])
+        self.assertEqual(2,result["metadata_documents"])
+        self.assertEqual(2,result["contents_headings"])
         old=self.site/"editions"/self.first/"read"/self.cited.relative_to(self.reader)
         self.assertEqual(self.original,read_json(old))
         self.assertEqual(self.refs,self.publisher.git("show-ref"))
@@ -105,6 +111,61 @@ class ContractReaderTests(unittest.TestCase):
         target=("supporting/"+Path(self.name).stem+".html").encode()
         directory.write_bytes(raw.replace(target,b"index.html"));self.rehash()
         with self.assertRaisesRegex(ValueError,"discover every supporting document"):self.check()
+
+    def change_search(self,sql):
+        with sqlite3.connect(self.reader.parent/"search/documents.sqlite") as connection:
+            connection.executescript(sql)
+        self.rehash()
+
+    def test_rehashed_missing_document_search_and_wrong_edition_scope_fail(self):
+        database=self.reader.parent/"search/documents.sqlite";saved=database.read_bytes()
+        for sql,diagnostic in [
+                ("DELETE FROM documents", "discover every supporting document"),
+                ("UPDATE metadata SET value='versions' WHERE key='scope'", "another source scope"),
+                ("UPDATE editions SET revision='"+self.first+"'", "exact edition scope")]:
+            with self.subTest(sql=sql):
+                self.change_search(sql)
+                with self.assertRaisesRegex(ValueError,diagnostic):self.check()
+                database.write_bytes(saved);self.rehash()
+
+    def test_rehashed_title_and_abstract_search_fields_must_match_signed_source(self):
+        database=self.reader.parent/"search/documents.sqlite";saved=database.read_bytes()
+        for sql in ("UPDATE documents SET title='Invented title'",
+                    "UPDATE documents SET abstract='Invented abstract'",
+                    "UPDATE documents SET fields_json='[]'",
+                    "UPDATE documents SET url='index.html'"):
+            with self.subTest(sql=sql):
+                self.change_search(sql)
+                with self.assertRaisesRegex(ValueError,"signed source fields"):self.check()
+                database.write_bytes(saved);self.rehash()
+
+    def test_rehashed_missing_metadata_field_or_categorical_value_fails(self):
+        database=self.reader.parent/"search/documents.sqlite";saved=database.read_bytes()
+        for sql,diagnostic in [
+                ("DELETE FROM document_fields WHERE key='spec-type'","metadata field identities"),
+                ("DELETE FROM document_facets WHERE key='software version' AND value='1.1.0'","categorical metadata values"),
+                ("UPDATE document_facets SET value='invented' WHERE key='component'","categorical metadata values")]:
+            with self.subTest(sql=sql):
+                self.change_search(sql)
+                with self.assertRaisesRegex(ValueError,diagnostic):self.check()
+                database.write_bytes(saved);self.rehash()
+
+    def test_rehashed_empty_full_text_index_cannot_be_hidden_by_unchanged_document_rows(self):
+        self.change_search("INSERT INTO document_fts(document_fts,rowid,title,abstract) "
+                           "SELECT 'delete',id,title,abstract FROM documents;")
+        with self.assertRaisesRegex(ValueError,"absent from full-text search"):self.check()
+
+    def test_rehashed_missing_contents_target_and_declared_metadata_presentation_fail(self):
+        contents=self.html.with_suffix(".contents.html");saved=contents.read_bytes()
+        target=(self.html.name+"#overview").encode()
+        self.assertIn(target,saved)
+        contents.write_bytes(saved.replace(target,(self.html.name+"#claim").encode()));self.rehash()
+        with self.assertRaisesRegex(ValueError,"every signed document heading"):self.check()
+        contents.write_bytes(saved)
+        saved=self.html.read_bytes()
+        self.assertIn(b">component</dt>",saved)
+        self.html.write_bytes(saved.replace(b">component</dt>",b">invented-field</dt>"));self.rehash()
+        with self.assertRaisesRegex(ValueError,"declared metadata differs"):self.check()
 
     def test_unrecorded_files_symlinks_self_supplied_trust_and_wrong_generated_selection_fail(self):
         extra=self.site/"extra.txt";extra.write_text("Unrecorded output.\n")

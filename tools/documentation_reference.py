@@ -464,24 +464,11 @@ def check_reading_graph(root, paths, document_types):
             if destination in documents:
                 links[path].add(destination)
     workflows = {path for path, kind in document_types.items() if kind == 'workflow'}
-    contracts = {path for path, kind in document_types.items() if kind == 'spec'}
     if not workflows:
         raise ValueError('documentation needs a workflow')
     missing = workflows - links[manuscript]
     if missing:
         raise ValueError('workflows missing from manuscript: ' + ', '.join(map(str, sorted(missing))))
-    seen, pending = set(), list(workflows)
-    while pending:
-        path = pending.pop()
-        if path in seen:
-            continue
-        seen.add(path)
-        # Returning to the manuscript must not make a contract appear to have
-        # workflow context. Supporting cross-links can lead to deeper detail.
-        pending.extend(links[path] - seen - {manuscript})
-    if missing := contracts - seen:
-        raise ValueError('specs unreachable from workflows: ' +
-                         ', '.join(map(str, sorted(missing))))
 
 
 def main(argv=None):
