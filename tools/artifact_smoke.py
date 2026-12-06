@@ -58,9 +58,19 @@ def contract_renderer(root):
     from release_contract.native import reader
     from guavajam.contracts.catalog import STRUCTURE
     from guavajam.publication_commit import verify, citation
-    from a_guavajam_native_contract_gfm_renderer.common import canonical
+    from a_guavajam_native_contract_gfm_renderer.common import canonical,digest
     scope = check_source(Path(__file__).resolve().parents[1])
-    parser, catalog_raw, original_obligations = installed.inputs()
+    parsers, catalog_raw, original_obligations = installed.inputs()
+    # Each installed help path must reach its real parser without repository,
+    # provider, signer or optional-view prerequisites.
+    for command in parsers:
+        arguments=[sys.executable,'-I','-m',*(['guavajam',*command[1:]] if command[0]=='guavajam' else [command[2]])]
+        help_text=run(*arguments,'--help')
+        assert 'usage:' in help_text
+        assert 'options:' in help_text
+        invalid=subprocess.run([*arguments,'--guavajam-invalid-option'],capture_output=True,text=True)
+        assert invalid.returncode==2 and 'error:' in invalid.stderr and not invalid.stdout
+
     repo = root / 'publisher'
     key = root / 'fixture-signing-key'
     run('ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', str(key))
@@ -77,13 +87,13 @@ def contract_renderer(root):
         if generation == 2:
             # Controlled fixture mutations exercise semantic changes and old
             # citations. They assert no product conformance or release authority.
-            next(action for action in parser._actions if '--retain-until' in action.option_strings).type = float
+            next(action for action in parsers[('guavajam','asset-pin')]._actions if '--retain-until' in action.option_strings).type = float
             changed = deepcopy(STRUCTURE)
             changed['properties']['editions']['maxItems'] += 1
             raw = json.dumps(changed)
             item = obligations['catalog.message-bytes']
             obligations[item.identifier] = replace(item,parameters=(('maximum_bytes',65535),))
-        payload, contracts = installed.compile(parser,raw,obligations,scope=scope)
+        payload, contracts = installed.compile(parsers,raw,obligations,scope=scope)
         if retained_contracts:
             assert schema.compare(retained_contracts[0]['json-schema'],contracts['json-schema'],
                                   direction='accepted-input')['status'] == 'review-required'
@@ -104,13 +114,14 @@ def contract_renderer(root):
         for value in package.render_inputs(payload,scope=scope):
             contract = value['contract']
             kind,_ = reader(contract)
-            source = root / ('input-' + str(generation) + '-' + kind + '.json')
+            identity = digest(canonical(value))
+            source = root / ('input-' + str(generation) + '-' + identity + '.json')
             source.write_bytes(canonical(value))
-            output = root / ('gfm-' + str(generation) + '-' + kind)
+            output = root / ('gfm-' + str(generation) + '-' + identity)
             run(str(Path(sys.executable).with_name('a-guavajam-native-contract-gfm-renderer')),
                 '--input',str(source),'--output',str(output))
             projection = verify_projection(value,output)
-            if kind == 'cli':
+            if kind == 'cli' and contract['command']==['guavajam','asset-pin']:
                 assert projection['native_facts'] == 54 and projection['documents'] == 5
             if kind == 'behavior':
                 assert projection['native_facts'] == 31 and projection['documents'] == 9
