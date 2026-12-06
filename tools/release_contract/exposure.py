@@ -118,10 +118,94 @@ class Collector(ast.NodeVisitor):
                 self.aliases[name]=module+"."+item.name
                 self.import_member(node,module,item.name)
 
+    @staticmethod
+    def sensitive_symbol(symbol):
+        return (symbol in {"os","os.getenv","os.putenv","os.unsetenv","os.environ",
+                           "argparse","argparse.ArgumentParser","importlib","importlib.import_module",
+                           "__import__","exec","eval","compile","globals","locals","vars"}
+                or bool(symbol and symbol.startswith("os.environ.")))
+
+    def sensitive_reference(self,node):
+        """Recognize retained boundary objects, not ordinary results of calls.
+
+        This is an explicit conservative transfer boundary, not Python value
+        inference. Calls are observed separately; passing/returning a boundary
+        object or hiding it in a larger expression remains unresolved.
+        """
+        if node is None:return False
+        if isinstance(node,ast.Call):
+            if self.sensitive_symbol(self.symbol(node)):return True
+            arguments=[*node.args,*[value.value for value in node.keywords]]
+            if self.symbol(node.func) is None:arguments.append(node.func)
+            return any(self.sensitive_reference(item) for item in arguments)
+        if isinstance(node,ast.Subscript) and self.symbol(node.value)=="os.environ":
+            return False  # A direct value read, already observed by visit_Subscript.
+        if isinstance(node,(ast.Name,ast.Attribute)):
+            symbol=self.symbol(node)
+            if symbol is not None:return self.sensitive_symbol(symbol)
+        return any(self.sensitive_reference(child) for child in ast.iter_child_nodes(node))
+
+    def unsupported_flow(self,node):
+        """Observe interiors, but never treat one traversal as a flow result."""
+        aliases,constants,uncertain=dict(self.aliases),dict(self.constants),dict(self.uncertain)
+        stores={item.id for item in ast.walk(node) if isinstance(item,ast.Name) and isinstance(item.ctx,ast.Store)}
+        stores.update(item.name for item in ast.walk(node) if isinstance(item,ast.ExceptHandler) and item.name)
+        stores.update(item.name for item in ast.walk(node)
+                      if isinstance(item,(ast.MatchAs,ast.MatchStar)) and item.name)
+        stores.update(item.rest for item in ast.walk(node) if isinstance(item,ast.MatchMapping) and item.rest)
+        imported_boundary=any(
+            isinstance(item,ast.Import) and any(alias.name.split(".")[0] in {"os","argparse","importlib"} for alias in item.names)
+            or isinstance(item,ast.ImportFrom) and (item.module or "").split(".")[0] in {"os","argparse","importlib"}
+            for item in ast.walk(node))
+        possible=(self.sensitive_reference(node) or imported_boundary or
+                  any(self.sensitive_symbol(aliases.get(name)) or name in uncertain for name in stores))
+        self.generic_visit(node)
+        if possible:
+            self.opaque(node,"unsupported-control-flow",statement=type(node).__name__)
+            changed=stores|{name for name in aliases.keys()|self.aliases.keys()
+                            if aliases.get(name)!=self.aliases.get(name)}
+            changed.update(name for name in constants.keys()|self.constants.keys()
+                           if constants.get(name)!=self.constants.get(name))
+            # No post-flow alias/constant can be justified by visiting its body
+            # once: loops may run zero times; handlers/finalizers may diverge.
+            self.aliases,self.constants,self.uncertain=aliases,constants,uncertain
+            for name in changed:
+                self.aliases.pop(name,None);self.constants.pop(name,None);self.uncertain[name]=node
+
+    visit_Try=unsupported_flow
+    visit_TryStar=unsupported_flow
+    visit_For=unsupported_flow
+    visit_AsyncFor=unsupported_flow
+    visit_While=unsupported_flow
+    visit_With=unsupported_flow
+    visit_AsyncWith=unsupported_flow
+    visit_Match=unsupported_flow
+
+    def escaped(self,node):
+        if self.sensitive_reference(node.value):
+            self.opaque(node,"sensitive-symbol-escape",statement=type(node).__name__)
+        self.generic_visit(node)
+
+    visit_Return=escaped
+    visit_Yield=escaped
+    visit_YieldFrom=escaped
+
+    def visit_NamedExpr(self,node):
+        if self.sensitive_reference(node.value):
+            self.opaque(node,"unsupported-symbol-transfer",statement="NamedExpr")
+            self.visit(node.value)
+            if isinstance(node.target,ast.Name):
+                self.aliases.pop(node.target.id,None);self.constants.pop(node.target.id,None)
+                self.uncertain[node.target.id]=node
+        else:self.assigned(node,[node.target],node.value)
+
     def assigned(self,node,targets,value):
         symbol=self.symbol(value)
         text=self.text(value)
         self.visit(value)
+        unresolved=self.sensitive_reference(value) and (
+            symbol is None or any(not isinstance(target,ast.Name) for target in targets))
+        if unresolved:self.opaque(node,"unsupported-symbol-transfer",statement=type(node).__name__)
         for target in targets:
             if isinstance(target,ast.Name):
                 self.uncertain.pop(target.id,None)
@@ -147,6 +231,10 @@ class Collector(ast.NodeVisitor):
                 else:self.constants.pop(target.id,None)
             elif isinstance(target,ast.Subscript) and self.symbol(target.value)=="os.environ":
                 self.environment(target,target.slice,"write")
+            if unresolved:
+                for name in ast.walk(target):
+                    if isinstance(name,ast.Name) and isinstance(name.ctx,ast.Store):
+                        self.aliases.pop(name.id,None);self.constants.pop(name.id,None);self.uncertain[name.id]=node
 
     def visit_Assign(self,node):
         self.assigned(node,node.targets,node.value)
@@ -168,6 +256,11 @@ class Collector(ast.NodeVisitor):
 
     def visit_Call(self,node):
         symbol=self.symbol(node.func)
+        if symbol is None and self.sensitive_reference(node.func):
+            self.opaque(node,"unsupported-symbol-transfer",statement="Call")
+        if (symbol!="getattr" and any(self.sensitive_reference(item) for item in
+                [*node.args,*[value.value for value in node.keywords]])):
+            self.opaque(node,"sensitive-symbol-escape",statement="Call")
         if symbol in {"os.getenv","os.putenv","os.unsetenv","os.environ.get","os.environ.setdefault","os.environ.pop"}:
             if node.args:
                 operation="read" if symbol in {"os.getenv","os.environ.get"} else "read-write"
@@ -251,6 +344,8 @@ class Collector(ast.NodeVisitor):
             self.add(node,"http-handler",(self.module,".".join(self.context),node.name[3:]))
         for decorator in node.decorator_list:self.visit(decorator)
         for value in [*node.args.defaults,*[v for v in node.args.kw_defaults if v is not None]]:
+            if self.sensitive_reference(value):
+                self.opaque(value,"sensitive-symbol-escape",statement="FunctionDefault")
             self.visit(value)
         for argument in [*node.args.posonlyargs,*node.args.args,*node.args.kwonlyargs,
                          *([node.args.vararg] if node.args.vararg else []),*([node.args.kwarg] if node.args.kwarg else [])]:

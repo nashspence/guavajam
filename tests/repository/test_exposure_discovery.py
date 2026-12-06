@@ -193,6 +193,40 @@ os.getenv(key)
                 self.assertIn("conditional-symbol-binding",
                               {item[1] for item in self.identities(audit,"unsupported")})
 
+    def test_sensitive_alias_transfers_cannot_hide_behind_console_only_ownership(self):
+        bodies={
+            "try-except":'    try:\n        read=os.getenv\n    except ImportError:\n        read=lambda key: None\n    return read("HIDDEN_INPUT")\n',
+            "zero-iteration-for":'    read=os.getenv\n    for item in ():\n        read=lambda key: None\n    return read("HIDDEN_INPUT")\n',
+            "zero-iteration-while":'    read=os.getenv\n    while False:\n        read=lambda key: None\n    return read("HIDDEN_INPUT")\n',
+            "unpacking":'    read,other=(os.getenv,None)\n    return read("HIDDEN_INPUT")\n',
+            "conditional-expression":'    read=os.getenv if enabled else fallback\n    return read("HIDDEN_INPUT")\n',
+            "attribute-escape":'    holder.read=os.getenv\n    return holder.read("HIDDEN_INPUT")\n',
+            "container-escape":'    readers=[os.getenv]\n    return readers[0]("HIDDEN_INPUT")\n',
+            "argument-escape":'    read=identity(os.getenv)\n    return read("HIDDEN_INPUT")\n',
+            "container-callee":'    read={"read":os.getenv}.get("read")\n    return read("HIDDEN_INPUT")\n',
+            "conditional-callee":'    return (os.getenv if enabled else fallback)("HIDDEN_INPUT")\n',
+            "returned-alias":'    return os.getenv\n',
+            "named-expression":'    if (read:=os.getenv):\n        return read("HIDDEN_INPUT")\n',
+        }
+        dispositions=[Disposition("example-library","console-script",("example","example.command:main"),
+                                  "contractual","native.command")]
+        for label,body in bodies.items():
+            with self.subTest(transfer=label):
+                audit=self.audit("import os\ndef main():\n"+body)
+                self.assertTrue(("HIDDEN_INPUT",) in self.identities(audit,"environment") or
+                                self.identities(audit,"unsupported"))
+                with self.assertRaises(AccountingError):
+                    reconcile(audit,dispositions,authorities={("example-library","native.command")})
+
+    def test_sensitive_default_arguments_do_not_disappear_when_parameter_names_shadow_aliases(self):
+        audit=self.audit('import os\ndef main(read=os.getenv):\n    return read("HIDDEN_INPUT")\n')
+        self.assertIn("sensitive-symbol-escape",{identity[1] for identity in self.identities(audit,"unsupported")})
+
+    def test_direct_sensitive_assignment_stays_supported_and_data_results_do_not_become_aliases(self):
+        audit=self.audit('import os\nread=os.getenv\nvalue=read("DIRECT")\nvalues=[os.getenv("OTHER")]\n')
+        self.assertEqual({("DIRECT",),("OTHER",)},self.identities(audit,"environment"))
+        self.assertFalse(self.identities(audit,"unsupported"))
+
     def test_import_rebinding_retires_a_previous_string_constant(self):
         audit=self.audit('SCHEMA="guavajam.original-message.v1"\nimport os as SCHEMA\n'
                          'record={"schema":SCHEMA,"value":1}\n')
