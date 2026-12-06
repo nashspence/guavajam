@@ -46,11 +46,11 @@ git commit --no-gpg-sign -m 'Add reviewed image'
 DRAFT=$(git rev-parse HEAD)
 S3_ENV="$PRIVATE_READ" guavajam publication-prepare --revision "$DRAFT"'''),
     ('accept-example', '''git commit --amend -S -m 'Publish example image'
-git switch guavajam
+git switch main
 git merge --no-ff -S draft -m 'Accept example image'
-git push origin guavajam
+git push origin main
 REV=$(git rev-parse HEAD)
-REMOTE_LINE=$(git ls-remote origin refs/heads/guavajam)
+REMOTE_LINE=$(git ls-remote origin refs/heads/main)
 TIP=$(printf '%s\\n' "$REMOTE_LINE" | cut -f1)
 printf '%s\\n' "$REV" "$TIP"'''),
     ('release-example', '''printf '%s' 'External allowed-signers file: ' >&2
@@ -96,7 +96,7 @@ def inside(output):
         remote = work / 'publication.git'
         command('git', 'init', '--bare', '-q', str(remote))
         p.git('remote', 'add', 'origin', str(remote))
-        p.git('push', '-q', 'origin', 'guavajam')
+        p.git('push', '-q', 'origin', 'main')
         p.git('switch', '-c', 'draft')
         figure = work / 'sample.png'
         Image.new('RGB', (17, 13), (40, 90, 120)).save(figure)

@@ -81,7 +81,7 @@ class ArtifactDocumentationTests(unittest.TestCase):
         return cls.command(['git', *args]).stdout.strip()
 
     def setUp(self):
-        self.publisher.git('checkout', '-q', 'guavajam')
+        self.publisher.git('checkout', '-q', 'main')
         self.publisher.git('reset', '--hard', self.edition)
         self.publisher.git('clean', '-fd')
 
@@ -106,9 +106,10 @@ class ArtifactDocumentationTests(unittest.TestCase):
 
     def prepare(self, output, *, package='guavajam', docs=True, check=True):
         args = [sys.executable, 'tools/prepare_artifacts.py', '--package', package, '--version', '0.1.0',
-                '--software-revision', self.selected, '--output', str(output)]
+                '--software-revision', self.selected, '--output', str(output),
+                '--documentation-repo', str(self.publisher.repo)]
         if docs:
-            args += ['--documentation-repo', str(self.publisher.repo), '--documentation-edition', self.edition,
+            args += ['--documentation-edition', self.edition,
                      '--documentation-allowed-signers', str(self.publisher.allowed_signers),
                      '--documentation-review', self.payload()['review']]
         return self.command(args, check=check)
@@ -221,6 +222,15 @@ class ArtifactDocumentationTests(unittest.TestCase):
         alias.symlink_to(self.root, target_is_directory=True)
         self.assertNotEqual(0, self.prepare(alias / 'unsafe', check=False).returncode)
 
+    def test_documentation_requires_an_independent_git_repository(self):
+        self.inspect(repo=str(self.software), expect='separate standalone work repository')
+        worktree = self.root / 'software-worktree'
+        self.git('worktree', 'add', '--detach', str(worktree), self.selected)
+        try:
+            self.inspect(repo=str(worktree), expect='separate standalone work repository')
+        finally:
+            self.git('worktree', 'remove', '--force', str(worktree))
+
     def test_workflow_selects_trusted_software_and_external_publisher_policy(self):
         # GitHub dispatch and trust choices are part of the artifact authority boundary.
         workflow = yaml.safe_load((ROOT / '.github/workflows/prepare-release.yml').read_text())
@@ -235,7 +245,13 @@ class ArtifactDocumentationTests(unittest.TestCase):
         self.assertIs(False, checkout['with']['persist-credentials'])
         runs = '\n'.join(s.get('run', '') for s in job['steps'])
         self.assertIn('merge-base --is-ancestor', runs)
-        self.assertIn('refs/heads/guavajam:refs/heads/guavajam', runs)
+        docs = [s for s in job['steps'] if s.get('uses', '').startswith('actions/checkout@')][1]
+        self.assertEqual('${{ inputs.documentation_repository }}', docs['with']['repository'])
+        self.assertEqual('refs/heads/main', docs['with']['ref'])
+        self.assertEqual(0, docs['with']['fetch-depth'])
+        self.assertIs(False, docs['with']['persist-credentials'])
+        self.assertIs(True, dispatch['inputs']['documentation_repository']['required'])
+        self.assertIn('--documentation-repo "$RUNNER_TEMP/documentation-source"', runs)
         self.assertIn('"$RUNNER_TEMP/prepared"', runs)
         self.assertTrue(any(s.get('env', {}).get('ALLOWED_SIGNERS') ==
                             '${{ vars.GUAVAJAM_DOCUMENTATION_ALLOWED_SIGNERS }}' for s in job['steps']))

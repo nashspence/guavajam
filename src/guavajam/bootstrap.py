@@ -134,13 +134,6 @@ def make_work(repo, env, env_file, ref):
     return signer_data
 
 
-def finish_work(repo, name, env, state):
-    # The first publication remains unborn until the publisher signs content.
-    # Software/administrative history is never merged into the work.
-    git(repo, 'switch', '--orphan', PUBLICATION_BRANCH)
-    put(repo / '.gitignore', IGNORE)
-
-
 def configure_work(repo, name, env, signer_data):
     if not signer_data:
         return
@@ -173,44 +166,19 @@ def bootstrap(settings, output, *, local=False, initialize=make_work,
         if configure_remote is not None:
             configure_remote(repo, name, gh_env, state)
         push(repo, ('-u', 'origin', 'main'), gh_env)
-    complete = finish_work if finish is None and initialize is make_work else finish
-    if complete is not None:
-        complete(repo, name, None if local else gh_env, state)
+    if finish is not None:
+        finish(repo, name, None if local else gh_env, state)
     print('Initialized repository:', repo)
     if local:
         print('Local-only bootstrap: no GitHub repository or secrets were created.')
     return repo
 
 
-def attach(settings, source, output):
-    """Create a private draft worktree without modifying the software checkout."""
-    env, _ = dotenv(settings)
-    document = draft_document(env)
-    source = Path(source).expanduser().absolute()
-    if source.resolve(strict=True) != source or Path(git(source, 'rev-parse', '--show-toplevel')) != source:
-        raise BootstrapError('attach requires an existing repository root without symlink ancestors')
-    destination = Path(output).expanduser().absolute()
-    if (destination.exists() or destination.is_symlink() or destination.resolve() != destination
-            or destination.is_relative_to(source)):
-        raise BootstrapError('worktree output must be a new directory outside the source checkout')
-    if git(source, 'for-each-ref', '--format=%(refname)', PUBLICATION_REF):
-        raise BootstrapError('the repository already has a publication branch')
-    git(source, 'worktree', 'add', '--orphan', '-b', PUBLICATION_BRANCH, str(destination))
-    put(destination / '.gitignore', IGNORE)
-    put(destination / 'content/manuscript.md', document)
-    return destination
-
-
 def main(argv=None):
     parser = argument_parser()
     args = parser.parse_args(argv)
     try:
-        if args.attach:
-            if args.output is None:
-                parser.error('--attach requires a new --output worktree directory')
-            attach(args.env, args.attach, args.output)
-        else:
-            bootstrap(args.env, args.output, local=args.local)
+        bootstrap(args.env, args.output, local=args.local)
     except (BootstrapError, OSError, UnicodeError, yaml.YAMLError, ValueError) as exc:
         parser.exit(1, 'GuavaJam initialization failed: ' + str(exc) + '\n')
     return 0

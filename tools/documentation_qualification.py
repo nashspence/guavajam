@@ -86,6 +86,12 @@ def inspect_documentation(software_revision, repo, edition, allowed_signers, *, 
     selected = software_identity(software_revision)
     tools = reference.verified_tools()
     repo = Path(repo).expanduser().resolve(strict=True)
+    if repo == ROOT.resolve() or repo.is_relative_to(ROOT.resolve()) or ROOT.resolve().is_relative_to(repo):
+        raise ValueError('documentation must be a separate standalone work repository')
+    common = Path(run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=repo)).resolve(strict=True)
+    software_common = Path(run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'])).resolve(strict=True)
+    if common == software_common:
+        raise ValueError('documentation must be a separate standalone work repository')
     policy = Path(allowed_signers).expanduser().resolve(strict=True)
     if not policy.is_file() or policy.is_relative_to(repo):
         raise ValueError('documentation trust must be an external operator policy')

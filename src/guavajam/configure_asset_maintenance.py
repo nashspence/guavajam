@@ -33,7 +33,7 @@ def configure(repo, slug, *, apply=False):
     default = metadata.get("default_branch")
     if not isinstance(default, str) or not default:
         raise AssetError("cannot establish the repository default branch")
-    protected = {PUBLICATION_REF, "refs/heads/main", "refs/heads/" + default}
+    protected = {PUBLICATION_REF, "refs/heads/" + default}
     protections = {ref: set() for ref in protected}
     matches = []
     for item in existing:

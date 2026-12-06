@@ -11,11 +11,11 @@ from guavajam_test_support.discovery_fixture import Publisher
 class DocumentationPublicationTests(unittest.TestCase):
     def test_independent_work_renders_pinned_software_and_supporting_citations(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        p = Publisher(root / 'publisher', branch='main')
+        p = Publisher(root / 'publisher', branch='software')
         software = p.revisions[0]
         p.git('tag', 'v1.0.0', software)
 
-        p.git('switch', '--orphan', 'guavajam')
+        p.git('switch', '--orphan', 'main')
         p.source('Project Documentation',
                  'See [the public contract](supporting/contract.md#obligation) and '
                  '[the exact software revision](https://github.com/example/project/tree/'
@@ -35,9 +35,9 @@ class DocumentationPublicationTests(unittest.TestCase):
                  'See [the clarified contract](supporting/contract.md#obligation).')
         second = p.publish('Clarify the introduction')
 
-        p.git('switch', 'main')
+        p.git('switch', 'software')
         output = root / 'site'
-        manifest = build_site(p.repo, output, ref='refs/heads/guavajam',
+        manifest = build_site(p.repo, output, ref='refs/heads/main',
                               **p.trust)
         self.assertEqual([first, second], manifest['publications'])
         self.assertEqual(second, manifest['tip'])

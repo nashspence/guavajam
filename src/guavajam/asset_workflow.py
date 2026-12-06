@@ -19,7 +19,7 @@ from .github import gh
 def branch_name(root, branch):
     result = subprocess.run(["git", "check-ref-format", "--branch", branch], cwd=root, capture_output=True)
     if (result.returncode or not branch or branch.startswith("-") or result.stdout.strip() != branch.encode()
-            or branch in {"main", PUBLICATION_BRANCH}):
+            or branch == PUBLICATION_BRANCH):
         raise AssetError("provide a valid feature branch; administrative and publication branches cannot be retired")
     return branch
 

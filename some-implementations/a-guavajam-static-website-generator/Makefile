@@ -21,20 +21,22 @@ render: ## REPO=path REV=full-sha OUTPUT=new-directory TRUSTED_GPG_FINGERPRINT=f
 	if [ -n "$$SITE_ORIGIN" ]; then set -- "$$@" --site-origin "$$SITE_ORIGIN"; fi; \
 	$(PYTHON) -m a_guavajam_static_website_generator render --repo "$${REPO:?Set REPO}" --revision "$${REV:?Set REV}" --output "$${OUTPUT:?Set OUTPUT}" "$$@"
 
-site: ## REPO=path OUTPUT=new-directory [SOURCE_REF=refs/heads/guavajam PREVIOUS_CATALOG=last.json]; independent trust as render.
+site: ## REPO=path OUTPUT=new-directory [SOURCE_REF=refs/heads/main PREVIOUS_CATALOG=last.json]; independent trust as render.
 	@test "$$PREVIEW" != 1 || { echo 'A public site cannot contain unsigned previews.' >&2; exit 1; }
 	@set --; if [ -n "$$SSH_ALLOWED_SIGNERS" ]; then set -- --ssh-allowed-signers "$$SSH_ALLOWED_SIGNERS"; else set -- --trusted-gpg-fingerprint "$${TRUSTED_GPG_FINGERPRINT:?Set external signer trust}"; fi; \
 	if [ -n "$$SITE_ORIGIN" ]; then set -- "$$@" --site-origin "$$SITE_ORIGIN"; fi; \
-	$(PYTHON) -m a_guavajam_static_website_generator site --repo "$${REPO:?Set REPO}" --ref "$${SOURCE_REF:-refs/heads/guavajam}" --output "$${OUTPUT:?Set OUTPUT}" $${PREVIOUS_CATALOG:+"--previous-catalog=$$PREVIOUS_CATALOG"} "$$@"
+	if [ -n "$$SOURCE_REF" ]; then set -- "$$@" --ref "$$SOURCE_REF"; fi; \
+	$(PYTHON) -m a_guavajam_static_website_generator site --repo "$${REPO:?Set REPO}" --output "$${OUTPUT:?Set OUTPUT}" $${PREVIOUS_CATALOG:+"--previous-catalog=$$PREVIOUS_CATALOG"} "$$@"
 
 index: ## INDEX=public-url-or-yaml TRUST=operator-policy.yml OUTPUT=managed-directory; aggregate independently verified work repositories.
 	@set --; if [ -n "$$SITE_ORIGIN" ]; then set -- --site-origin "$$SITE_ORIGIN"; fi; \
 	$(PYTHON) -m a_guavajam_static_website_generator index --index "$${INDEX:?Set INDEX}" --trust "$${TRUST:?Set TRUST to an external policy file}" --output "$${OUTPUT:?Set OUTPUT}" "$$@"
 
-update: ## REPO=path [OUTPUT=.build/site] Fetch origin/guavajam, verify GuavaJam conventions, reuse unchanged views, atomically select OUTPUT/current. External trust once; safe for periodic invocation.
+update: ## REPO=path [OUTPUT=.build/site] Fetch origin/main, verify GuavaJam conventions, reuse unchanged views, atomically select OUTPUT/current. External trust once; safe for periodic invocation.
 	@set --; if [ "$$NO_FETCH" = 1 ]; then set -- --no-fetch; fi; if [ "$$REBUILD" = 1 ]; then set -- "$$@" --rebuild; fi; \
 	if [ -n "$$SITE_ORIGIN" ]; then set -- "$$@" --site-origin "$$SITE_ORIGIN"; fi; \
-	$(PYTHON) -m a_guavajam_static_website_generator update --repo "$${REPO:?Set REPO}" --output "$${OUTPUT:-.build/site}" --ref "$${SOURCE_REF:-refs/heads/guavajam}" --remote "$${REMOTE:-origin}" "$$@"
+	if [ -n "$$SOURCE_REF" ]; then set -- "$$@" --ref "$$SOURCE_REF"; fi; \
+	$(PYTHON) -m a_guavajam_static_website_generator update --repo "$${REPO:?Set REPO}" --output "$${OUTPUT:-.build/site}" --remote "$${REMOTE:-origin}" "$$@"
 
 preview: ## REPO=path SOURCE_REF=refs/heads/draft OUTPUT=new-directory [SERVE=1 PORT=0]; explicit unsigned preview, no public writes.
 	@set --; case "$${SERVE:-0}" in 1) set -- --serve;; 0) ;; *) echo 'SERVE must be 0 or 1'; exit 1;; esac; \

@@ -24,12 +24,12 @@ IFS= read -r SIGNERS
 LAB=$(mktemp -d)
 WORK="$LAB/source"
 CATALOG="$LAB/accepted.json"
-git clone --single-branch --branch guavajam --no-tags "$URL" "$WORK"'''),
-    ('export', '''guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \\
+git clone --single-branch --branch main --no-tags "$URL" "$WORK"'''),
+    ('export', '''guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/main \\
   --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"'''),
     ('refresh-example', '''git -C "$WORK" fetch --no-tags origin \\
-   +refs/heads/guavajam:refs/remotes/origin/guavajam &&
-guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \\
+   +refs/heads/main:refs/remotes/origin/main &&
+guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/main \\
   --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"'''),
     ('verify-example', '''REV=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["editions"][-1]["revision"])' "$CATALOG")
 guavajam publication-check --repo "$WORK" --revision "$REV" \\
@@ -123,7 +123,7 @@ def exercise(output, documentation, browser):
 
     site = checked_session(SITE, output / 'site', cwd=ROOT, env=env,
         inputs={'site-example': '\n'.join((state['WORK'], state['SIGNERS'],
-                'refs/remotes/origin/guavajam', state['CATALOG'])) + '\n'}, state_names=('SITE',))
+                'refs/remotes/origin/main', state['CATALOG'])) + '\n'}, state_names=('SITE',))
     site_root = site['state']['SITE']
     browser_input = output / 'browser-input.json'
     save(browser_input, {'origin': 'http://127.0.0.1:8000/', 'editions': editions,

@@ -2,6 +2,7 @@
 """Preserve signed source Git objects and deduplicated assets; verify against external trust."""
 from .contracts.cli import source_archive as argument_parser
 from .repository import repository_root
+from .publication_ref import PUBLICATION_REF
 from pathlib import Path
 import argparse,hashlib,json,os,re,subprocess,sys,tempfile
 from .asset_policy import AssetError,load_policy,public_response,response_chunks,MAX_BYTES
@@ -56,9 +57,9 @@ def bundle_revision(repo, revision, destination):
         bare = Path(temporary)
         git(bare, 'init', '--bare', '--quiet', '--object-format=' + object_format)
         (bare / 'objects/info/alternates').write_text(str(objects) + '\n')
-        git(bare, 'update-ref', 'refs/heads/publication', revision)
-        git(bare, 'symbolic-ref', 'HEAD', 'refs/heads/publication')
-        git(bare, 'bundle', 'create', str(destination), 'HEAD', 'refs/heads/publication')
+        git(bare, 'update-ref', PUBLICATION_REF, revision)
+        git(bare, 'symbolic-ref', 'HEAD', PUBLICATION_REF)
+        git(bare, 'bundle', 'create', str(destination), 'HEAD', PUBLICATION_REF)
 
 
 def export(repo,revision,output,*,fingerprints=(),allowed_signers=None,response_factory=public_response):

@@ -162,7 +162,7 @@ class DocumentationReferenceTests(unittest.TestCase):
         [catalog_path] = self.root.glob('*/accepted.json')
         lab = catalog_path.parent
         revisions = reference.run('git', 'rev-list', '--first-parent', '--reverse',
-                                  'refs/heads/guavajam', cwd=lab / 'field-notes').splitlines()
+                                  'refs/heads/main', '--', 'content/', cwd=lab / 'field-notes').splitlines()
         self.assertEqual(2, len(revisions))
         catalog = json.loads(catalog_path.read_bytes())
         self.assertEqual(revisions, [item['revision'] for item in catalog['editions']])

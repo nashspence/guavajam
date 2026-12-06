@@ -81,6 +81,28 @@ class SiteOriginTests(unittest.TestCase):
                             self.assertEqual(1, args.count('--site-origin'))
                             self.assertEqual(origin, args[args.index('--site-origin') + 1])
 
+    def test_site_update_targets_delegate_default_ref_and_preserve_explicit_local_selection(self):
+        app = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            capture = Path(directory) / 'capture.py'
+            capture.write_text('import json, sys; print(json.dumps(sys.argv[1:]))')
+            for target in ('site', 'update'):
+                for ref in (None, '', 'refs/heads/private-review'):
+                    env = {**os.environ, 'REPO': 'source', 'OUTPUT': 'output',
+                           'SSH_ALLOWED_SIGNERS': 'allowed-signers', 'PREVIEW': '0'}
+                    env.pop('SOURCE_REF', None)
+                    if ref is not None:
+                        env['SOURCE_REF'] = ref
+                    with self.subTest(target=target, ref=ref):
+                        result = subprocess.run(['make', '--no-print-directory', target,
+                                                 'PYTHON=' + sys.executable + ' ' + str(capture)],
+                                                cwd=app, env=env, capture_output=True, text=True, check=True)
+                        args = json.loads(result.stdout.strip())
+                        if ref:
+                            self.assertEqual(ref, args[args.index('--ref') + 1])
+                        else:
+                            self.assertNotIn('--ref', args)
+
     def test_complete_site_and_cache_follow_origin_without_changing_citations_or_sources(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory); publisher = Publisher(root / 'publisher')

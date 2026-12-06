@@ -7,6 +7,10 @@ on:
         description: Exact reviewed software commit on administrative main
         required: true
         type: string
+      documentation_repository:
+        description: Standalone documentation publication owner/repository
+        required: true
+        type: string
       documentation_edition:
         description: Exact accepted public-surface documentation edition
         required: true
@@ -54,7 +58,16 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$SOFTWARE"
           git merge-base --is-ancestor "$SOFTWARE" refs/remotes/origin/main
-          git -c core.hooksPath=/dev/null fetch --no-tags origin refs/heads/guavajam:refs/heads/guavajam
+      - name: Checkout standalone documentation data
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ${{ inputs.documentation_repository }}
+          ref: refs/heads/main
+          path: documentation-source
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Separate publication checkout from software
+        run: mv documentation-source "$RUNNER_TEMP/documentation-source"
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
         with:
           version: 2026.11.0
@@ -75,7 +88,7 @@ jobs:
           test -n "$ALLOWED_SIGNERS"
           umask 077
           printf '%s\n' "$ALLOWED_SIGNERS" > "$RUNNER_TEMP/documentation-allowed-signers"
-          args+=(--documentation-edition "$EDITION" --documentation-allowed-signers "$RUNNER_TEMP/documentation-allowed-signers" --documentation-review "$REVIEW")
+          args+=(--documentation-repo "$RUNNER_TEMP/documentation-source" --documentation-edition "$EDITION" --documentation-allowed-signers "$RUNNER_TEMP/documentation-allowed-signers" --documentation-review "$REVIEW")
           mise exec -- .venv/bin/python tools/prepare_artifacts.py "${args[@]}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

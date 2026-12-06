@@ -140,14 +140,14 @@ class RepositoryTransportTests(unittest.TestCase):
                 self.assertEqual(url, git('config', '--get', 'remote.origin.url'))
                 self.assertFalse((repo / 'content').exists(), 'fetching source never checks it out')
                 first = publisher.revisions[0]
-                self.assertEqual(first, git('rev-parse', 'refs/heads/guavajam'))
+                self.assertEqual(first, git('rev-parse', 'refs/heads/main'))
                 publisher.source('Field Notes', 'A signed fast-forward revision.')
                 second = publisher.publish('Advance published source')
-                subprocess.run(['git', 'push', '--quiet', str(upstream), 'guavajam'], cwd=publisher.repo,
+                subprocess.run(['git', 'push', '--quiet', str(upstream), 'main'], cwd=publisher.repo,
                                check=True, capture_output=True)
                 self.assertEqual(repo, prepare_source(state, url))
-                self.assertEqual(second, git('rev-parse', 'refs/heads/guavajam'))
-                subprocess.run(['git', '--git-dir=' + str(upstream), 'update-ref', 'refs/heads/guavajam', first],
+                self.assertEqual(second, git('rev-parse', 'refs/heads/main'))
+                subprocess.run(['git', '--git-dir=' + str(upstream), 'update-ref', 'refs/heads/main', first],
                                check=True, capture_output=True)
                 with self.assertRaises(ValueError): prepare_source(state, url)
-                self.assertEqual(second, git('rev-parse', 'refs/heads/guavajam'))
+                self.assertEqual(second, git('rev-parse', 'refs/heads/main'))
