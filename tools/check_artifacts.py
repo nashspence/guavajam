@@ -76,8 +76,9 @@ def main():
                         assert archive.read(info + 'licenses/' + name) == legal_source(package, name).read_bytes(), 'wheel lost legal artifact: ' + name
                     assert all(name.startswith((DISTRIBUTIONS[package] + '/', info)) for name in names), 'wheel crossed a package boundary'
                     if package == 'guavajam':
-                        schema_name = 'guavajam/contracts/schemas/catalog.schema.json'
-                        assert archive.read(schema_name) == (ROOT / 'src' / schema_name).read_bytes(), 'wheel lost native catalog authority'
+                        for resource in (ROOT/'src/guavajam/contracts/schemas').glob('*.schema.json'):
+                            schema_name='guavajam/contracts/schemas/'+resource.name
+                            assert archive.read(schema_name)==resource.read_bytes(),'wheel lost native schema authority'
                         assert not any(name.startswith('a_guavajam_static_website_generator/') for name in names)
                     else:
                         assert not any(name.startswith('guavajam/') for name in names)
@@ -122,8 +123,9 @@ def main():
             executions[package] = {'installed':installed,'sdist_content_parity':'passed','installed_smoke':'passed',
                                    'test_execution':execution}
             if package == 'guavajam':
-                from release_contract.evidence import catalog_observations
+                from release_contract.evidence import catalog_observations,s3_configuration_observations
                 executions[package]['catalog_observations'] = catalog_observations(execution,version=version)
+                executions[package]['s3_configuration_observations'] = s3_configuration_observations(execution,version=version)
             if package == GENERATOR_NAME:
                 from release_contract.evidence import origin_observations,dispatch_observations
                 executions[package]['origin_observations'] = origin_observations(execution,version=version)

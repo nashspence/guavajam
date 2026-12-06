@@ -88,7 +88,7 @@ def contract_renderer(root):
     from guavajam.publication_commit import verify, citation
     from a_guavajam_native_contract_gfm_renderer.common import canonical,digest
     scope = check_source(Path(__file__).resolve().parents[1])
-    parsers, catalog_raw, original_obligations = installed.inputs()
+    parsers, original_resources, original_obligations = installed.inputs()
     qualify_cli_paths(parsers)
 
     repo = root / 'publisher'
@@ -103,19 +103,19 @@ def contract_renderer(root):
     run('git', 'config', 'user.signingkey', str(key), cwd=repo)
     records, locations, native_ids, retained_contracts, native_packages = [], [], [], [], []
     for generation in (1, 2):
-        raw, obligations = catalog_raw, dict(original_obligations)
+        resources, obligations = dict(original_resources), dict(original_obligations)
         if generation == 2:
             # Controlled fixture mutations exercise semantic changes and old
             # citations. They assert no product conformance or release authority.
             next(action for action in parsers[('guavajam','asset-pin')]._actions if '--retain-until' in action.option_strings).type = float
             changed = deepcopy(STRUCTURE)
             changed['properties']['editions']['maxItems'] += 1
-            raw = json.dumps(changed)
+            resources[STRUCTURE["$id"]] = json.dumps(changed)
             item = obligations['catalog.message-bytes']
             obligations[item.identifier] = replace(item,parameters=(('maximum_bytes',65535),))
-        payload, contracts = installed.compile(parsers,raw,obligations,scope=scope)
+        payload, contracts = installed.compile(parsers,resources,obligations,scope=scope)
         if retained_contracts:
-            assert schema.compare(retained_contracts[0]['json-schema'],contracts['json-schema'],
+            assert schema.compare(retained_contracts[0]['json-schema'][STRUCTURE['$id']],contracts['json-schema'][STRUCTURE['$id']],
                                   direction='accepted-input')['status'] == 'review-required'
             assert behavior.compare(retained_contracts[0]['behavior'],contracts['behavior'])['status'] == 'review-required'
         retained_contracts.append(contracts)
@@ -144,7 +144,7 @@ def contract_renderer(root):
             if kind == 'cli' and contract['command']==['guavajam','asset-pin']:
                 assert projection['native_facts'] == 54 and projection['documents'] == 5
             if kind == 'behavior':
-                assert projection['native_facts'] == 31 and projection['documents'] == 9
+                assert projection['native_facts'] == 48 and projection['documents'] == 12
             ledger = json.loads((output / 'RENDERING.json').read_text())
             assert not (all_files.keys() & ledger['files'].keys()), 'Native profiles collided'
             for name in ledger['files']:

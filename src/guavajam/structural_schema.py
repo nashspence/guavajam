@@ -1,4 +1,4 @@
-"""Finite structural JSON Schema validation for package-owned catalog declarations.
+"""Finite structural JSON Schema validation for package-owned declarations.
 
 This runtime profile is deliberately smaller than the developer schema reader.
 No retrieval, dynamic scope, custom vocabulary or format assertion is supported.
@@ -9,7 +9,7 @@ import re
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
 KEYWORDS = {"$schema", "$id", "$defs", "$ref", "title", "description", "format",
             "type", "const", "properties", "required", "additionalProperties", "items",
-            "maxItems", "minItems", "minLength", "maxLength", "pattern"}
+            "maxItems", "minItems", "minLength", "maxLength", "pattern", "enum", "default", "writeOnly"}
 TYPES = {"object", "array", "string", "boolean", "null", "integer", "number"}
 MAX_NODES = 10_000
 MAX_DEPTH = 64
@@ -31,7 +31,7 @@ class StructuralValidator:
     """Compile one static local resource, then validate without modifying data."""
     def __init__(self, schema, *, format_policy="annotation"):
         if format_policy != "annotation":
-            raise SchemaProfileError("the catalog structural profile treats format as annotation only")
+            raise SchemaProfileError("the structural profile treats format as annotation only")
         self.format_policy = format_policy
         self.schema = schema
         self.nodes = {}
@@ -62,6 +62,13 @@ class StructuralValidator:
             raise SchemaProfileError("unsupported structural type")
         if "const" in node and node["const"] is not None and type(node["const"]) not in {str, bool, int}:
             raise SchemaProfileError("structural const profile permits scalar non-floating literals only")
+        if "default" in node and node["default"] is not None and type(node["default"]) not in {str,bool,int}:
+            raise SchemaProfileError("structural defaults permit scalar non-floating literals only")
+        if "writeOnly" in node and type(node["writeOnly"]) is not bool:
+            raise SchemaProfileError("writeOnly annotation requires a boolean")
+        if "enum" in node and (type(node["enum"]) is not list or len(node["enum"])>128
+                or any(value is not None and type(value) not in {str,bool,int} for value in node["enum"])):
+            raise SchemaProfileError("structural enum requires bounded scalar non-floating literals")
         if "required" in node and (type(node["required"]) is not list
                 or any(type(v) is not str for v in node["required"])
                 or len(set(node["required"])) != len(node["required"])):
@@ -99,7 +106,7 @@ class StructuralValidator:
 
     def _acyclic(self, location, active, complete):
         if location in active:
-            raise SchemaProfileError("cyclic references exceed the catalog structural profile")
+            raise SchemaProfileError("cyclic references exceed the structural profile")
         if location in complete:
             return
         active.add(location)
@@ -135,6 +142,9 @@ class StructuralValidator:
         if "const" in node and (value != node["const"] or
                 isinstance(value, bool) != isinstance(node["const"], bool)):
             fail("constant differs")
+        if "enum" in node and not any(value==choice and isinstance(value,bool)==isinstance(choice,bool)
+                                      for choice in node["enum"]):
+            fail("value is outside the declared choices")
         kind = node.get("type")
         checks = {
             "object":isinstance(value, dict), "array":isinstance(value, list),

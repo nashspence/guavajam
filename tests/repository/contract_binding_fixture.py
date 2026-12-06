@@ -14,7 +14,7 @@ from guavajam.contracts.encoding import PROFILE,canonical,digest
 from native_test_evidence import execute,source_inputs,write_bundle
 from release_contract import cli,package,preparation
 from release_contract.artifacts import discover_artifact_directory
-from release_contract.evidence import artifact_inventory,CATALOG_BINDINGS,catalog_observations,tool_inputs,native_observation
+from release_contract.evidence import artifact_inventory,CATALOG_BINDINGS,catalog_observations,tool_inputs,native_observation,S3_BINDINGS,s3_configuration_observations
 from release_contract.scope import check_source
 from workspace import ROOT,CONTRACT_RENDERER_NAME,component_test_roots
 from a_guavajam_native_contract_gfm_renderer.common import INPUT_SCHEMA
@@ -70,7 +70,7 @@ class Fixture:
         executions={}
         wheels={item["component"]:name for name,item in inventory.items() if item["format"]=="wheel"}
         for name,test_root in roots.items():
-            ids=sorted({test for names in CATALOG_BINDINGS.values() for test in names}) if name=="guavajam" else ["original.fixture.test_observation"]
+            ids=sorted({test for names in (CATALOG_BINDINGS|S3_BINDINGS).values() for test in names}) if name=="guavajam" else ["original.fixture.test_observation"]
             cases=[]
             for identity in ids:
                 case=unittest.FunctionTestCase(lambda:None);case.id=lambda identity=identity:identity
@@ -81,6 +81,7 @@ class Fixture:
                   "sdist_content_parity":"passed","installed_smoke":"passed","test_execution":record}
             if name=="guavajam":
                 item["catalog_observations"]=catalog_observations(record,version="0.1.0")
+                item["s3_configuration_observations"]=s3_configuration_observations(record,version="0.1.0")
             executions[name]=item
         self.matrix={"schema":"guavajam.artifact-matrix-evidence.v1","encoding":PROFILE,
             "qualification_scope":"isolated-distributions","artifacts":inventory,

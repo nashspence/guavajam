@@ -54,6 +54,17 @@ class StructuralSchemaConformanceTests(unittest.TestCase):
         ]
         for schema,values in cases:self.agrees(schema,values)
 
+    def test_explicit_s3_schema_is_genuine_and_matches_the_independent_oracle(self):
+        from guavajam.contracts.s3 import STRUCTURE as s3_schema
+        value={"S3_ENDPOINT":"https://objects.example.test","S3_REGION":"region","S3_BUCKET":"bucket",
+               "S3_ACCESS_KEY_ID":"synthetic-id","S3_SECRET_ACCESS_KEY":"synthetic-secret"}
+        variants=[value,{},None,[],value|{"UNRELATED":{"literal":True}}]
+        variants.extend(value|{name:item} for name in s3_schema["properties"]
+                        for item in (None,False,1,{},[], ""))
+        for name in ("S3_VERSIONING","S3_OBJECT_LOCK","S3_CONDITIONAL_WRITES"):
+            variants.extend(value|{name:item} for item in ("on","off","ON","true"))
+        self.agrees(s3_schema,variants)
+
     def test_unknown_nonlocal_ambiguous_or_unsupported_schema_constructs_fail_closed(self):
         cases=[
             {"unknown":True},{"$vocabulary":{"urn:example:custom":True}},
@@ -68,9 +79,12 @@ class StructuralSchemaConformanceTests(unittest.TestCase):
             with self.subTest(schema=schema),self.assertRaises(SchemaProfileError):StructuralValidator(schema)
 
     def test_format_remains_an_annotation_and_never_inserts_defaults(self):
-        schema={"type":"object","properties":{"date":{"type":"string","format":"date"}}}
+        schema={"type":"object","properties":{"date":{"type":"string","format":"date","default":"not-a-date","writeOnly":True}}}
         value={}
         StructuralValidator(schema).validate(value)
         self.assertEqual({},value)
         self.agrees(schema,[{},{"date":"not-a-date"}])
-        with self.assertRaises(SchemaProfileError):StructuralValidator({"default":"not supported by this runtime subset"})
+        self.agrees({"enum":[None,False,True,1,"1"]},[None,False,True,0,1,1.0,"1",2,[],{}])
+        for schema in ({"enum":"text"},{"enum":[{}]},{"enum":[1.5]},{"enum":[None]*129},
+                       {"default":{}},{"default":1.5},{"writeOnly":"yes"}):
+            with self.subTest(schema=schema),self.assertRaises(SchemaProfileError):StructuralValidator(schema)

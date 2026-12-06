@@ -33,6 +33,31 @@ def catalog_observations(execution,*,version):
         bindings=CATALOG_BINDINGS,scope="catalog-behavior-observations")
 
 
+S3_BINDINGS={
+    "storage.s3-configuration":(
+        "test_s3_config_contract.S3ConfigurationContractTests.test_required_keys_choices_and_string_shapes_follow_the_owned_schema",
+        "test_s3_config_contract.S3ConfigurationContractTests.test_optional_defaults_and_enabled_interpretation_are_native_runtime_inputs",
+        "test_s3_config_contract.S3ConfigurationContractTests.test_mapping_selection_ignores_unrelated_keys_environment_and_storage_without_mutation",
+        "test_s3_config_contract.S3ConfigurationContractTests.test_write_only_credentials_never_appear_in_configuration_repr_or_validation_errors",
+        "test_s3_config_contract.S3ConfigurationContractTests.test_explicit_values_round_trip_without_inventing_unselected_capabilities",
+    ),
+    "storage.s3-endpoint":(
+        "test_s3_config_contract.S3ConfigurationContractTests.test_endpoint_boundary_and_controlled_native_scheme_change_are_consumed",
+    ),
+    "storage.s3-capability-dependency":(
+        "test_s3_config_contract.S3ConfigurationContractTests.test_capability_dependency_and_a_controlled_native_requirement_change_are_consumed",
+    ),
+}
+
+
+def s3_configuration_observations(execution,*,version):
+    from guavajam.contracts.s3 import OBLIGATIONS
+    if S3_BINDINGS.keys()!=OBLIGATIONS.keys():
+        raise ValueError("S3 configuration evidence associations are missing or stale")
+    return _behavior_observations(execution,component="guavajam",version=version,
+        bindings=S3_BINDINGS,scope="s3-configuration-behavior-observations")
+
+
 ORIGIN_BINDINGS={
     "presentation.site-origin":(
         "test_origin_contract.OriginContractTests.test_runtime_normalization_consumes_the_declared_default_ports_and_origin_paths",
@@ -99,7 +124,7 @@ def verify_matrix(matrix,*,inventory,required_components,expected_sources,expect
     for component,execution in matrix["executions"].items():
         fields={"installed","sdist_content_parity","installed_smoke","test_execution"}
         if component == "guavajam":
-            fields.add("catalog_observations")
+            fields.update(("catalog_observations","s3_configuration_observations"))
         from workspace import GENERATOR_NAME
         if component == GENERATOR_NAME:fields.update(("origin_observations","dispatch_observations"))
         if (type(execution) is not dict or execution.keys() != fields
@@ -117,6 +142,8 @@ def verify_matrix(matrix,*,inventory,required_components,expected_sources,expect
             raise ValueError("test source identity differs from independently selected evidence inputs")
         if component == "guavajam" and execution["catalog_observations"] != catalog_observations(observed,version=own[0]["version"]):
             raise ValueError("catalog observation bindings are stale or changed")
+        if component == "guavajam" and execution["s3_configuration_observations"] != s3_configuration_observations(observed,version=own[0]["version"]):
+            raise ValueError("S3 configuration observation bindings are stale or changed")
         if component == GENERATOR_NAME and execution["origin_observations"] != origin_observations(observed,version=own[0]["version"]):
             raise ValueError("origin converter observation bindings are stale or changed")
         if component == GENERATOR_NAME and execution["dispatch_observations"] != dispatch_observations(observed,version=own[0]["version"]):

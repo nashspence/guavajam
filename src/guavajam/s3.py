@@ -16,8 +16,20 @@ import urllib.request
 from urllib.parse import quote, urlsplit
 import xml.etree.ElementTree as ET
 
+from .contracts.s3 import STRUCTURE,OBLIGATIONS,FORMAT_POLICY
+from .structural_schema import StructuralValidator
 from .asset_policy import AssetError
 from .object_store import PREFIX, RELEASE_PREFIX, valid_etag, valid_version
+
+_STRUCTURAL=StructuralValidator(STRUCTURE,format_policy=FORMAT_POLICY)
+
+
+def _default(name):
+    return STRUCTURE["properties"][name]["default"]
+
+
+def _enabled(value):
+    return value==OBLIGATIONS["storage.s3-configuration"].parameter("enabled_value")
 
 
 @dataclass(frozen=True)
@@ -25,31 +37,34 @@ class S3Config:
     endpoint: str
     region: str
     bucket: str
-    access_key: str = field(repr=False)
-    secret_key: str = field(repr=False)
-    session_token: str = field(default='', repr=False)
-    addressing_style: str = 'path'
-    versioning: bool = False
-    object_lock: bool = False
-    conditional_writes: bool = False
+    access_key: str = field(repr=not STRUCTURE["properties"]["S3_ACCESS_KEY_ID"]["writeOnly"])
+    secret_key: str = field(repr=not STRUCTURE["properties"]["S3_SECRET_ACCESS_KEY"]["writeOnly"])
+    session_token: str = field(default=_default("S3_SESSION_TOKEN"), repr=not STRUCTURE["properties"]["S3_SESSION_TOKEN"]["writeOnly"])
+    addressing_style: str = _default("S3_ADDRESSING_STYLE")
+    versioning: bool = _enabled(_default("S3_VERSIONING"))
+    object_lock: bool = _enabled(_default("S3_OBJECT_LOCK"))
+    conditional_writes: bool = _enabled(_default("S3_CONDITIONAL_WRITES"))
 
     def __post_init__(self):
         try:
+            endpoint=OBLIGATIONS["storage.s3-endpoint"]
+            dependency=OBLIGATIONS["storage.s3-capability-dependency"]
+            minimum_port,maximum_port=endpoint.parameter("port_range")
             if re.search(r'[\s\\%]', self.endpoint):
                 raise ValueError()
             uri = urlsplit(self.endpoint)
             host = uri.hostname
             port = uri.port
-            if (uri.scheme != 'https' or not host or uri.username is not None or uri.password is not None
-                    or uri.path not in {'', '/'} or uri.query or uri.fragment
+            if (uri.scheme != endpoint.parameter('scheme') or not host or uri.username is not None or uri.password is not None
+                    or uri.path not in endpoint.parameter('allowed_paths') or uri.query or uri.fragment
                     or re.search(r'[\s\\%]', uri.netloc) or uri.netloc.endswith(':')
-                    or (port is not None and not 1 <= port <= 65535)):
+                    or (port is not None and not minimum_port <= port <= maximum_port)):
                 raise ValueError()
             if ':' not in host and not re.fullmatch(r'[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?', host):
                 raise ValueError()
             if ':' in host:
                 ipaddress.IPv6Address(host)
-            if self.addressing_style not in {'path', 'virtual'}:
+            if self.addressing_style not in STRUCTURE["properties"]["S3_ADDRESSING_STYLE"]["enum"]:
                 raise ValueError()
             if self.addressing_style == 'virtual':
                 try:
@@ -58,32 +73,32 @@ class S3Config:
                     pass
                 else:
                     raise ValueError()
-            if (not re.fullmatch(r'[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]', self.bucket)
-                    or '..' in self.bucket or not re.fullmatch(r'[a-z0-9-]+', self.region)):
+            if (not re.fullmatch(endpoint.parameter("bucket_pattern"), self.bucket)
+                    or '..' in self.bucket or not re.fullmatch(endpoint.parameter("region_pattern"), self.region)):
                 raise ValueError()
             if not self.access_key or not self.secret_key or any(
                     re.search(r'[\x00-\x20\x7f]', value)
                     for value in (self.access_key, self.secret_key, self.session_token)):
                 raise ValueError()
-            if self.object_lock and not self.versioning:
+            if getattr(self,dependency.parameter("dependent_attribute")) and not getattr(self,dependency.parameter("required_attribute")):
                 raise ValueError()
         except (TypeError, ValueError):
             raise AssetError('invalid S3 configuration; use an explicit HTTPS endpoint, region, bucket and credentials; Object Lock requires versioning') from None
 
     @classmethod
     def from_values(cls, values):
-        def flag(name):
-            value = values.get(name, 'off')
-            if value not in {'on', 'off'}:
-                raise AssetError(name + ' must be on or off')
-            return value == 'on'
         try:
+            values=dict(values)
+            _STRUCTURAL.validate(values)
+            def optional(name):
+                return values.get(name,_default(name))
             return cls(values['S3_ENDPOINT'], values['S3_REGION'], values['S3_BUCKET'],
                        values['S3_ACCESS_KEY_ID'], values['S3_SECRET_ACCESS_KEY'],
-                       values.get('S3_SESSION_TOKEN', ''), values.get('S3_ADDRESSING_STYLE', 'path'),
-                       flag('S3_VERSIONING'), flag('S3_OBJECT_LOCK'), flag('S3_CONDITIONAL_WRITES'))
-        except KeyError:
-            raise AssetError('missing required S3 configuration') from None
+                       optional('S3_SESSION_TOKEN'),optional('S3_ADDRESSING_STYLE'),
+                       _enabled(optional('S3_VERSIONING')),_enabled(optional('S3_OBJECT_LOCK')),
+                       _enabled(optional('S3_CONDITIONAL_WRITES')))
+        except (KeyError,TypeError,ValueError):
+            raise AssetError('invalid or missing required S3 configuration') from None
 
     def values(self):
         """Explicit deployment bindings; callers must never log this result."""

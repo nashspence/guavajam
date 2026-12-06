@@ -77,7 +77,10 @@ class CoreCliContractsTests(unittest.TestCase):
         actual={tuple(item["command"]) for item in value["components"]["guavajam"]["native"]
                 if item["profile"]=="guavajam.argparse.v1"}
         self.assertEqual(set(parsers),actual)
-        self.assertEqual(len(parsers)+2,len(value["components"]["guavajam"]["native"]))
+        self.assertEqual(len(parsers)+3,len(value["components"]["guavajam"]["native"]))
+        from guavajam.contracts.catalog import STRUCTURE as catalog_structure
+        from guavajam.contracts.s3 import STRUCTURE as s3_structure
+        self.assertEqual({catalog_structure["$id"],s3_structure["$id"]},set(contracts["json-schema"]))
         self.assertEqual(value,package.decode(canonical(value),scope=self.scope))
 
     def test_every_core_grammar_renders_disjoint_complete_fact_passages(self):
