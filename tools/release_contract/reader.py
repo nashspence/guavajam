@@ -1,4 +1,5 @@
 """Independently verify an ordinary reader against accepted signed source objects."""
+from functools import lru_cache
 from html.parser import HTMLParser
 import hashlib
 import json
@@ -17,6 +18,7 @@ from .scope import safe_path
 MAX_FILE_BYTES=256*1024*1024
 MAX_JSON_BYTES=64*1024*1024
 MAX_FILES=100000
+MAX_CACHED_PAGES=64
 
 
 def owned(root,name):
@@ -87,7 +89,8 @@ class Page(HTMLParser):
         self.handle_endtag(tag)
 
     def handle_data(self,data):
-        self.text.append(data)
+        if not any(tag in {"style","script"} for tag,_,_ in self.stack):
+            self.text.append(data)
 
     def text_within(self,identity):
         if identity not in self.regions:
@@ -96,12 +99,16 @@ class Page(HTMLParser):
         return " ".join(" ".join(self.text[start:end]).split())
 
 
-def local_links(site,path,cache):
+def pages():
+    """A bounded reader-owned cache, discarded at each accepted edition."""
+    @lru_cache(maxsize=MAX_CACHED_PAGES)
     def page(selected):
-        if selected not in cache:
-            _,raw=regular(selected,MAX_JSON_BYTES)
-            cache[selected]=Page(raw)
-        return cache[selected]
+        _,raw=regular(selected,MAX_JSON_BYTES)
+        return Page(raw)
+    return page
+
+
+def local_links(site,path,page):
     result=[]
     for attrs in page(path).links:
         parsed=urlsplit(attrs["href"])
@@ -244,9 +251,9 @@ def verify_site(repo,site,*,catalog,generated_files,allowed_signers):
         raise ValueError("reader site inventory or accepted edition sequence differs")
     if type(generated_files) is not dict or not generated_files:
         raise ValueError("reader requires an exact generated source selection")
-    cache={}
     totals={"editions":0,"source_documents":0,"passages":0,"restored_bundles":0,"search_documents":0,"metadata_documents":0,"contents_headings":0}
     for edition in revisions:
+        page=pages()
         proof=verify(repo,edition,allowed_signers=policy,online_media=False)
         directory=site/"editions"/edition
         reader=directory/"read"
@@ -273,9 +280,11 @@ def verify_site(repo,site,*,catalog,generated_files,allowed_signers):
             stem=Path(name).stem
             route="index.html" if manuscript else "supporting/"+stem+".html"
             html=owned(reader,route)
-            links=local_links(site,html,cache)
+            document_page=page(html)
+            links=local_links(site,html,page)
+            downloads={target for target,_,attrs in links if "download" in attrs}
             details=view["documents"][name]
-            if type(details) is not dict or details.get("view")!=route or details.get("anchors")!=anchors or not set(anchors)<=cache[html].ids:
+            if type(details) is not dict or details.get("view")!=route or details.get("anchors")!=anchors or not set(anchors)<=document_page.ids:
                 raise ValueError("reader lost a signed source anchor or document route")
             download=reader/("source.gfm" if manuscript else "supporting/"+stem+".gfm")
             raw=blob(repo,edition,name,maximum=8*1024*1024)
@@ -286,7 +295,7 @@ def verify_site(repo,site,*,catalog,generated_files,allowed_signers):
             contents=reader/("contents.html" if manuscript else "supporting/"+stem+".contents.html")
             if not any(target==contents for target,_,_ in links):
                 raise ValueError("reader lost document-local contents navigation")
-            contents_links=local_links(site,contents,cache)
+            contents_links=local_links(site,contents,page)
             if not manuscript:
                 source=supporting_source(raw)
                 sources[name]=source
@@ -297,14 +306,14 @@ def verify_site(repo,site,*,catalog,generated_files,allowed_signers):
                     raise ValueError("reader contents cannot discover every signed document heading")
                 totals["contents_headings"]+=len(expected)
                 if source["fields"]:
-                    shown=cache[html].text_within(source["metadata_anchor"])
+                    shown=document_page.text_within(source["metadata_anchor"])
                     for label,value in source["fields"]:
                         literals=[label,*(value if isinstance(value,list) else [value])]
                         if any(" ".join(literal.split()) not in shown for literal in literals if literal.strip()):
                             raise ValueError("reader declared metadata differs from signed source fields")
                     totals["metadata_documents"]+=1
             for artifact in ("SOURCE.json","source.bundle"):
-                if not any(target==directory/artifact and "download" in attrs for target,_,attrs in links):
+                if directory/artifact not in downloads:
                     raise ValueError("reader lost a usable verification or source repository download")
             if manuscript and not any(target==reader/"documents.html" for target,_,_ in links):
                 raise ValueError("reader lost supporting document navigation")
@@ -312,13 +321,13 @@ def verify_site(repo,site,*,catalog,generated_files,allowed_signers):
                 relative=("cite" if manuscript else "supporting/"+stem+".cite")+"/passage/"+anchor+".json"
                 target=owned(reader,relative)
                 if (read_json(target)!=citation(proof,anchor,name)
-                        or not any(link==target and "download" in attrs for link,_,attrs in links)):
+                        or target not in downloads):
                     raise ValueError("reader passage citation is missing, wrong or unreachable")
             totals["source_documents"]+=1
             totals["passages"]+=len(anchors)
         listed=set()
-        for page in [reader/"documents.html",*sorted((reader/"documents").rglob("*.html"))]:
-            listed.update(target for target,_,_ in local_links(site,page,cache))
+        for listing in [reader/"documents.html",*sorted((reader/"documents").rglob("*.html"))]:
+            listed.update(target for target,_,_ in local_links(site,listing,page))
         expected={reader/"supporting"/(Path(name).stem+".html") for name in documents if name!=proof["manuscript"]}
         if not expected<=listed:
             raise ValueError("reader static listing cannot discover every supporting document")

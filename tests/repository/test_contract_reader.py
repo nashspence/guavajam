@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/"tools"),str(ROOT/"tests/support")]
@@ -15,7 +16,48 @@ from guavajam.contracts.encoding import digest
 from guavajam.publication_commit import citation,verify
 from guavajam.publication_protocol import discover
 from guavajam_test_support.discovery_fixture import Publisher
-from release_contract.reader import inventory,read_json,verify_site
+from release_contract import reader as reader_verifier
+from release_contract.reader import MAX_CACHED_PAGES,Page,inventory,local_links,pages,read_json,verify_site
+
+
+class ReaderPageTests(unittest.TestCase):
+    def test_styles_and_scripts_cannot_supply_visible_metadata_but_literal_code_remains(self):
+        page=Page(('<section id="metadata">Visible <style>'+('css-token '*100000)+
+            '</style><script>invented metadata</script><strong>value</strong>'+
+            '<pre>&lt;script&gt;literal code&lt;/script&gt;</pre></section>').encode())
+        self.assertEqual('Visible value <script>literal code</script>',page.text_within('metadata'))
+        self.assertLess(sum(map(len,page.text)),100)
+        self.assertEqual({'metadata'},page.ids)
+
+    def test_page_cache_is_bounded_and_each_edition_has_an_independent_lifetime(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            selected=root/'first.html';selected.write_text('<p id="original">Original</p>')
+            first=pages();original=first(selected)
+            self.assertIs(original,first(selected))
+            for number in range(MAX_CACHED_PAGES+1):
+                path=root/(str(number)+'.html');path.write_text('<p id="item">Item</p>')
+                first(path)
+                self.assertLessEqual(first.cache_info().currsize,MAX_CACHED_PAGES)
+            self.assertIsNot(original,first(selected))
+            second=pages()
+            self.assertEqual(0,second.cache_info().currsize)
+            self.assertIsNot(first(selected),second(selected))
+            self.assertEqual({'original'},second(selected).ids)
+
+
+    def test_every_fragment_is_checked_even_when_linked_pages_exceed_the_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory).resolve();index=root/'index.html'
+            names=[str(number)+'.html' for number in range(MAX_CACHED_PAGES+1)]
+            for name in names:(root/name).write_text('<p id="anchor">Target</p>')
+            index.write_text(''.join('<a href="'+name+'#anchor">Target</a>' for name in names))
+            cache=pages()
+            self.assertEqual(len(names),len(local_links(root,index,cache)))
+            self.assertLessEqual(cache.cache_info().currsize,MAX_CACHED_PAGES)
+            (root/names[0]).write_text('<p id="changed">Wrong target</p>')
+            with self.assertRaisesRegex(ValueError,'exact source fragment'):
+                local_links(root,index,cache)
 
 
 class ContractReaderTests(unittest.TestCase):
@@ -65,7 +107,15 @@ class ContractReaderTests(unittest.TestCase):
         path.write_text(json.dumps(site))
 
     def test_original_citations_and_exact_source_survive_later_editions_and_private_drafts(self):
-        result=self.check()
+        caches=[]
+        def edition_pages():
+            cache=pages();caches.append(cache)
+            return cache
+        with mock.patch.object(reader_verifier,"pages",side_effect=edition_pages):
+            result=self.check()
+        self.assertEqual(result["editions"],len(caches))
+        self.assertEqual(len(caches),len({id(cache) for cache in caches}))
+        self.assertTrue(all(cache.cache_info().currsize<=MAX_CACHED_PAGES for cache in caches))
         self.assertEqual(3,result["editions"])
         self.assertEqual(3,result["restored_bundles"])
         self.assertEqual(5,result["source_documents"])
@@ -82,6 +132,14 @@ class ContractReaderTests(unittest.TestCase):
         self.html.write_bytes(original.replace(b'id="claim"',b'id="other"'))
         self.rehash()
         with self.assertRaises(ValueError):self.check()
+        import re
+        def remove_passage_download(match):
+            tag=match.group(0)
+            return tag.replace(b' download=""',b'').replace(b' download',b'') if b'passage/claim.json' in tag else tag
+        changed=re.sub(rb'<a\b[^>]*>',remove_passage_download,original)
+        self.assertNotEqual(original,changed)
+        self.html.write_bytes(changed);self.rehash()
+        with self.assertRaisesRegex(ValueError,"passage citation"):self.check()
         self.html.write_bytes(original)
         value=read_json(self.cited);value["revision"]=self.first
         self.cited.write_text(json.dumps(value));self.rehash()
@@ -164,8 +222,10 @@ class ContractReaderTests(unittest.TestCase):
         contents.write_bytes(saved)
         saved=self.html.read_bytes()
         self.assertIn(b">component</dt>",saved)
-        self.html.write_bytes(saved.replace(b">component</dt>",b">invented-field</dt>"));self.rehash()
-        with self.assertRaisesRegex(ValueError,"declared metadata differs"):self.check()
+        for replacement in (b">invented-field</dt>",
+                b">invented-field<script>component</script><style>component</style></dt>"):
+            self.html.write_bytes(saved.replace(b">component</dt>",replacement));self.rehash()
+            with self.assertRaisesRegex(ValueError,"declared metadata differs"):self.check()
 
     def test_unrecorded_files_symlinks_self_supplied_trust_and_wrong_generated_selection_fail(self):
         extra=self.site/"extra.txt";extra.write_text("Unrecorded output.\n")
