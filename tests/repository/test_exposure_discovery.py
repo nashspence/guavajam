@@ -99,6 +99,107 @@ def runtime(key,condition):
         self.assertTrue({"dynamic-environment","environment-enumeration","dynamic-attribute",
                          "conditional-symbol-binding","dynamic-python-boundary"}<=kinds)
 
+    def test_branch_local_imports_remain_visible_without_an_unconsumed_join_error(self):
+        self.project("consumer","example-consumer","consumer")
+        self.write("consumer/src/consumer/command.py",'''def main(condition):
+    if condition:
+        from example.command import inspect as coupled
+        import os as platform
+        import argparse as grammar
+        platform.getenv("BRANCH_INPUT")
+        grammar.ArgumentParser()
+        coupled()
+    raise AssertionError("Discovery must not execute candidate code")
+''')
+        audit=self.audit()
+        self.assertIn(("example.command","inspect"),self.identities(audit,"python-coupling"))
+        self.assertIn(("BRANCH_INPUT",),self.identities(audit,"environment"))
+        self.assertIn(("consumer.command","main"),self.identities(audit,"cli-parser"))
+        self.assertFalse(self.identities(audit,"unsupported"))
+
+    def test_a_definite_rebinding_clears_unused_conditional_ambiguity(self):
+        audit=self.audit('''import os
+if condition:
+    read=os.getenv
+else:
+    read=os.putenv
+from os import getenv as read
+read("DEFINITE")
+''')
+        self.assertEqual({("DEFINITE",)},self.identities(audit,"environment"))
+        self.assertFalse(self.identities(audit,"unsupported"))
+
+    def test_unresolved_binding_reads_in_nested_scopes_remain_explicit(self):
+        audit=self.audit('''import os
+if condition:
+    read=os.getenv
+else:
+    read=os.putenv
+def nested():
+    read("AMBIGUOUS")
+''')
+        unresolved=[item for item in audit["candidates"] if item["mechanism"]=="unsupported"]
+        self.assertEqual(1,len(unresolved))
+        self.assertEqual("conditional-symbol-binding",unresolved[0]["identity"][1])
+        self.assertEqual("nested",unresolved[0]["observations"][0]["context"])
+        self.assertEqual(7,unresolved[0]["observations"][0]["use_line"])
+        self.assertFalse(self.identities(audit,"environment"))
+
+    def test_parameters_and_separate_functions_do_not_inherit_conditional_alias_claims(self):
+        audit=self.audit('''import os
+if condition:
+    read=os.getenv
+else:
+    read=os.putenv
+def parameter(read):
+    read("PARAMETER")
+def branch(condition):
+    if condition:
+        import os as platform
+        platform.getenv("INSIDE")
+def unrelated(platform):
+    platform.getenv("LOCAL_OBJECT")
+''')
+        self.assertEqual({("INSIDE",)},self.identities(audit,"environment"))
+        self.assertFalse(self.identities(audit,"unsupported"))
+
+    def test_equal_bindings_in_both_branches_resolve_and_constants_fail_on_use(self):
+        known=self.audit('''import os
+if condition:
+    read=os.getenv
+else:
+    from os import getenv as read
+read("SAME")
+''')
+        self.assertEqual({("SAME",)},self.identities(known,"environment"))
+        self.assertFalse(self.identities(known,"unsupported"))
+        ambiguous=self.audit('''import os
+if condition:
+    key="ONE"
+else:
+    key="TWO"
+os.getenv(key)
+''')
+        kinds={item[1] for item in self.identities(ambiguous,"unsupported")}
+        self.assertTrue({"conditional-symbol-binding","dynamic-environment"}<=kinds)
+
+    def test_assignment_reads_the_previous_binding_before_replacing_it(self):
+        known=self.audit('import os\nos=os.getenv("REAL")\nos.getenv("LOCAL_OBJECT")\n')
+        self.assertEqual({("REAL",)},self.identities(known,"environment"))
+        self.assertFalse(self.identities(known,"unsupported"))
+        for use in ('read=read', '__all__=["read"]'):
+            with self.subTest(use=use):
+                audit=self.audit('import os\nif condition:\n    read=os.getenv\nelse:\n    read=os.putenv\n'+use+'\n')
+                self.assertIn("conditional-symbol-binding",
+                              {item[1] for item in self.identities(audit,"unsupported")})
+
+    def test_import_rebinding_retires_a_previous_string_constant(self):
+        audit=self.audit('SCHEMA="guavajam.original-message.v1"\nimport os as SCHEMA\n'
+                         'record={"schema":SCHEMA,"value":1}\n')
+        self.assertFalse(self.identities(audit,"message-fields"))
+        self.assertIn("indirect-message-schema",
+                      {item[1] for item in self.identities(audit,"unsupported")})
+
     def test_new_message_fields_and_indirect_schema_or_field_shapes_are_not_silently_omitted(self):
         source='SCHEMA="guavajam.original-message.v1"\nvalue={"schema":SCHEMA,"mode":"brief"}\n'
         before=self.audit(source)

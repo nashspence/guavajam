@@ -31,6 +31,7 @@ class Collector(ast.NodeVisitor):
         self.packages,self.emit=packages,emit
         self.aliases={name:name for name in ("getattr","__import__","exec","eval","compile","globals","locals","vars")}
         self.constants={}
+        self.uncertain={}
         self.context=[]
         self.parents=[]
 
@@ -51,6 +52,9 @@ class Collector(ast.NodeVisitor):
         self.opaque(node,"environment-enumeration")
 
     def visit_Name(self,node):
+        if isinstance(node.ctx,ast.Load) and node.id in self.uncertain:
+            self.opaque(self.uncertain[node.id],"conditional-symbol-binding",
+                        symbol=node.id,use_line=node.lineno)
         self.environment_reference(node)
 
     def visit_Attribute(self,node):
@@ -92,7 +96,9 @@ class Collector(ast.NodeVisitor):
 
     def visit_Import(self,node):
         for item in node.names:
-            self.aliases[item.asname or item.name.split(".")[0]]=item.name if item.asname else item.name.split(".")[0]
+            name=item.asname or item.name.split(".")[0]
+            self.uncertain.pop(name,None);self.constants.pop(name,None)
+            self.aliases[name]=item.name if item.asname else item.name.split(".")[0]
             self.import_member(node,item.name)
 
     def visit_ImportFrom(self,node):
@@ -107,14 +113,18 @@ class Collector(ast.NodeVisitor):
             if item.name=="*":
                 self.opaque(node,"wildcard-import",module=module)
             else:
-                self.aliases[item.asname or item.name]=module+"."+item.name
+                name=item.asname or item.name
+                self.uncertain.pop(name,None);self.constants.pop(name,None)
+                self.aliases[name]=module+"."+item.name
                 self.import_member(node,module,item.name)
 
     def assigned(self,node,targets,value):
         symbol=self.symbol(value)
         text=self.text(value)
+        self.visit(value)
         for target in targets:
             if isinstance(target,ast.Name):
+                self.uncertain.pop(target.id,None)
                 if target.id=="__all__":
                     try:
                         exported=ast.literal_eval(value)
@@ -126,14 +136,17 @@ class Collector(ast.NodeVisitor):
                         self.opaque(node,"dynamic-exports")
                     else:
                         self.add(node,"python-export-policy",(self.module,),names=sorted(exported))
-                        for name in exported:self.add(node,"python-export",(self.module,name))
+                        for name in exported:
+                            self.add(node,"python-export",(self.module,name))
+                            if name in self.uncertain:
+                                self.opaque(self.uncertain[name],"conditional-symbol-binding",
+                                            symbol=name,use_line=node.lineno)
                 if symbol:self.aliases[target.id]=symbol
                 else:self.aliases.pop(target.id,None)
                 if text is not None:self.constants[target.id]=text
                 else:self.constants.pop(target.id,None)
             elif isinstance(target,ast.Subscript) and self.symbol(target.value)=="os.environ":
                 self.environment(target,target.slice,"write")
-        self.visit(value)
 
     def visit_Assign(self,node):
         self.assigned(node,node.targets,node.value)
@@ -211,22 +224,28 @@ class Collector(ast.NodeVisitor):
 
     def visit_If(self,node):
         self.visit(node.test)
-        aliases,constants=dict(self.aliases),dict(self.constants)
+        aliases,constants,uncertain=dict(self.aliases),dict(self.constants),dict(self.uncertain)
         for statement in node.body:self.visit(statement)
-        first_aliases,first_constants=self.aliases,self.constants
-        self.aliases,self.constants=dict(aliases),dict(constants)
+        first_aliases,first_constants,first_uncertain=self.aliases,self.constants,self.uncertain
+        self.aliases,self.constants,self.uncertain=dict(aliases),dict(constants),dict(uncertain)
         for statement in node.orelse:self.visit(statement)
-        second_aliases,second_constants=self.aliases,self.constants
+        second_aliases,second_constants,second_uncertain=self.aliases,self.constants,self.uncertain
         changed={name for name in first_aliases.keys()|second_aliases.keys()
                  if first_aliases.get(name)!=second_aliases.get(name)}
-        for name in sorted(changed):
-            self.opaque(node,"conditional-symbol-binding",symbol=name)
+        changed.update(name for name in first_constants.keys()|second_constants.keys()
+                       if first_constants.get(name)!=second_constants.get(name))
+        # Both branches are independently observed. A branch-local import is
+        # resolved there; a merged ambiguous name must fail if later consumed.
         self.aliases={name:value for name,value in first_aliases.items() if second_aliases.get(name)==value}
         self.constants={name:value for name,value in first_constants.items() if second_constants.get(name)==value}
+        self.uncertain={}
+        for name in changed|first_uncertain.keys()|second_uncertain.keys():
+            before=first_uncertain.get(name)
+            self.uncertain[name]=before if before is not None and second_uncertain.get(name) is before else node
 
     def function(self,node):
-        aliases,constants=self.aliases,self.constants
-        self.aliases,self.constants=dict(aliases),dict(constants)
+        aliases,constants,uncertain=self.aliases,self.constants,self.uncertain
+        self.aliases,self.constants,self.uncertain=dict(aliases),dict(constants),dict(uncertain)
         self.context.append(node.name)
         if node.name.startswith("do_") and node.name[3:].isupper():
             self.add(node,"http-handler",(self.module,".".join(self.context),node.name[3:]))
@@ -235,9 +254,9 @@ class Collector(ast.NodeVisitor):
             self.visit(value)
         for argument in [*node.args.posonlyargs,*node.args.args,*node.args.kwonlyargs,
                          *([node.args.vararg] if node.args.vararg else []),*([node.args.kwarg] if node.args.kwarg else [])]:
-            self.aliases.pop(argument.arg,None);self.constants.pop(argument.arg,None)
+            self.aliases.pop(argument.arg,None);self.constants.pop(argument.arg,None);self.uncertain.pop(argument.arg,None)
         for statement in node.body:self.visit(statement)
-        self.context.pop();self.aliases,self.constants=aliases,constants
+        self.context.pop();self.aliases,self.constants,self.uncertain=aliases,constants,uncertain
 
     visit_FunctionDef=function
     visit_AsyncFunctionDef=function
@@ -247,10 +266,10 @@ class Collector(ast.NodeVisitor):
             if (symbol:=self.symbol(base)) and symbol.endswith(".ArgumentParser"):
                 self.add(node,"cli-parser-subclass",(self.module,node.name),base=symbol)
         self.context.append(node.name)
-        aliases,constants=self.aliases,self.constants
-        self.aliases,self.constants=dict(aliases),dict(constants)
+        aliases,constants,uncertain=self.aliases,self.constants,self.uncertain
+        self.aliases,self.constants,self.uncertain=dict(aliases),dict(constants),dict(uncertain)
         for statement in node.body:self.visit(statement)
-        self.aliases,self.constants=aliases,constants
+        self.aliases,self.constants,self.uncertain=aliases,constants,uncertain
         self.context.pop()
 
 
