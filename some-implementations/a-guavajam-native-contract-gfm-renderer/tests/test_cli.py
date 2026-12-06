@@ -1,11 +1,13 @@
 """Original bounded native-record fixtures qualify readable semantics and GFM custody."""
 import copy
+import json
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from guavajam.supporting_gfm import load_gfm_record
+from guavajam.supporting_gfm import load_gfm_record, anchor_details
+from guavajam.source_ast import walk
 from guavajam.supporting_metadata import split_frontmatter
 from a_guavajam_native_contract_gfm_renderer.common import canonical, RenderError
 from a_guavajam_native_contract_gfm_renderer.render import render_input, write_output, read_input
@@ -110,8 +112,19 @@ class CliRenderingTests(unittest.TestCase):
         value["contract"]["description"]["value"] = "<script>bad()</script> __import__('os')"
         with patch("subprocess.run", side_effect=AssertionError("no execution")), patch("importlib.import_module", side_effect=AssertionError("no imports")):
             files, _ = render_input(value)
-        self.assertNotIn(b"<script>", b"".join(files.values()))
-        self.assertIn(b"__import__", b"".join(files.values()).replace(b"\\", b""))
+        codes = []
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, raw in files.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(raw)
+                ast, _, _, _ = load_gfm_record(path, root=root)
+                for block in ast["blocks"]:
+                    if anchor_details(block) is None:
+                        self.assertFalse(any(node["t"] in {"RawInline", "RawBlock"} for node in walk(block)))
+                    codes.extend(node["c"][1] for node in walk(block) if node["t"] == "Code")
+        self.assertIn(value["contract"]["description"]["value"], [json.loads(text) for text in codes])
 
     def test_new_output_is_complete_and_existing_output_and_claim_are_preserved(self):
         with tempfile.TemporaryDirectory() as directory:
