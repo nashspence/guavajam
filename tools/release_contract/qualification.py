@@ -27,3 +27,31 @@ def installed_environment(artifacts,components):
         python=virtual/"bin/python"
         subprocess.run(["uv","pip","install","--python",str(python),*map(str,selected)],env=env,check=True)
         yield python,env
+
+
+
+def fresh_native_observation(source,artifacts):
+    """Select owners from source policy, then observe each exact isolated wheel pair."""
+    from guavajam.contracts.encoding import decode
+    from .scope import check_source
+    from workspace import CONTRACT_RENDERER_NAME
+    source=Path(source).resolve(strict=True)
+    scope=check_source(source)
+    components={component.name for component in scope.components if component.kind=="python"}
+    with tempfile.TemporaryDirectory(prefix="guavajam-fresh-native-") as directory:
+        root=Path(directory)
+        inputs={}
+        for component in sorted(components):
+            observer=CONTRACT_RENDERER_NAME if component=="guavajam" else component
+            output=root/(component+".json")
+            with installed_environment(artifacts,{"guavajam",observer}) as (python,environment):
+                subprocess.run([str(python),"-I",str(source/"tools/observe_native_inputs.py"),
+                                "--component",component,"--output",str(output)],env=environment,check=True)
+            inputs[component]=output
+        output=root/"CONTRACT.json"
+        with installed_environment(artifacts,{"guavajam",CONTRACT_RENDERER_NAME}) as (python,environment):
+            command=[str(python),"-I",str(source/"tools/join_native_inputs.py")]
+            for name,path in sorted(inputs.items()):command.extend(("--input",name,str(path)))
+            subprocess.run([*command,"--output",str(output)],env=environment,check=True)
+        with output.open("rb") as stream:raw=stream.read(16*1024*1024+1)
+        return decode(raw,maximum=16*1024*1024)

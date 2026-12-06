@@ -96,8 +96,8 @@ def prepare(source, *, revision, artifacts, evidence, projections, observed_cont
         raise ValueError("preparation requires the retained installed native payload")
     package.validate(contract,scope=scope)
     identities = package.digests(contract,scope=scope)
-    if contract["components"].keys() != {"guavajam"}:
-        raise ValueError("installed native observation does not cover these component owners")
+    if contract["components"].keys() != {item["component"] for item in inventory.values() if item["format"]=="wheel"}:
+        raise ValueError("installed native observation does not cover every prepared Python component")
     for name,component in contract["components"].items():
         versions = {item["version"] for item in inventory.values() if item["component"] == name}
         if versions != {component["version"]}:
@@ -105,7 +105,7 @@ def prepare(source, *, revision, artifacts, evidence, projections, observed_cont
     if canonical(package.validate(observed_contract,scope=scope)) != canonical(contract):
         raise ValueError("retained contract differs from a fresh installed native observation")
     observed_bytes = canonical(observed_contract)
-    observed = native_observation(identities["native_payload"],inventory)
+    observed = native_observation(contract,inventory)
     roots = component_test_roots(source,scope)
     verify_matrix(matrix,inventory={name:item for name,item in inventory.items() if item["format"] != "zip"},
         required_components=set(roots),expected_sources={name:source_inputs(source,root,[]) for name,root in roots.items()},

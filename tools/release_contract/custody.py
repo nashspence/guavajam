@@ -84,7 +84,7 @@ def inspect(custody,*,scope,publisher_signers):
     verify_matrix(matrix,inventory={name:item for name,item in inventory.items() if item["format"]!="zip"},
         required_components={item["component"] for item in inventory.values() if item["format"]=="wheel"},
         expected_sources=sources,expected_tools=tools,
-        expected_observations=native_observation(prepared["contract"]["native_payload"],inventory))
+        expected_observations=native_observation(native,inventory))
     if type(proof) is not dict or not {"edition","accepted_tip"}<=proof.keys():
         raise ValueError("retained accepted publication proof is incomplete")
     actual,catalog=publication.verify(prepared,repository,proof["edition"],ref=proof["accepted_tip"],

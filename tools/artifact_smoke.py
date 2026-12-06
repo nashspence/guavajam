@@ -182,6 +182,7 @@ def contract_renderer(root):
     }
     for record in records:
         assert verify(repo,record['revision'],allowed_signers=signers,online_media=False) == record
+    (root/"CORE-INPUTS.json").write_bytes(canonical(list(package.render_inputs(native_packages[0],scope=scope))))
     print('Installed native CLI, catalog schema and behavior -> canonical package -> inert GFM -> two signed fixture editions: '
           + str(len(native_ids[0])) + ' citable facts; stable locations and explicit review-required changes.')
 

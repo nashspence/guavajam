@@ -17,6 +17,7 @@ def parser():
     value.add_argument("--trust-output",type=Path,required=True,help="New independent directory retaining only fixture public signer policies")
     value.add_argument("--reader-output",type=Path,required=True,help="New independent ordinary-reader qualification output")
     value.add_argument("--installed",action="store_true",help=argparse.SUPPRESS)
+    value.add_argument("--observed-contract",type=Path,help=argparse.SUPPRESS)
     return value
 
 
@@ -33,7 +34,7 @@ def installed(args):
     if importlib.util.find_spec("a_guavajam_static_website_generator") is not None:
         raise ValueError("this contract/publication qualification requires no generator authority")
     from guavajam.contracts.encoding import canonical,digest
-    from release_contract import package,preparation,publication,record,installed as native_installed
+    from release_contract import package,preparation,publication,record
     from release_contract.custody import Custody
     from release_contract.evidence import read_bundle
     from release_contract.scope import check_source
@@ -59,6 +60,10 @@ def installed(args):
     if native is None:
         raise ValueError("qualification requires retained installed native observations")
     scope = check_source(ROOT)
+    from release_contract.authentication import regular
+    if args.observed_contract is None:
+        raise ValueError("publication qualification requires the independently observed joined contract")
+    fresh=package.decode(regular(args.observed_contract,16*1024*1024)[1],scope=scope)
     projections = {}
     with tempfile.TemporaryDirectory(prefix="guavajam-contract-inputs-") as directory:
         for number,value in enumerate(package.render_inputs(native,scope=scope)):
@@ -70,7 +75,7 @@ def installed(args):
                             "--input",str(source),"--output",str(generated)],check=True)
             projections[identity] = generated
     prepared = preparation.prepare(ROOT,revision=args.software_revision,artifacts=args.artifacts,
-                                   evidence=args.evidence,projections=projections,observed_contract=native_installed.current(scope=scope))
+                                   evidence=args.evidence,projections=projections,observed_contract=fresh)
     with tempfile.TemporaryDirectory(prefix="guavajam-contract-publisher-") as directory:
         publisher = Publisher(Path(directory)/"publisher",branch="main")
         destination = output/"publication"
@@ -95,7 +100,7 @@ def installed(args):
             proof,catalog = publication.verify(prepared,publisher.repo,edition,ref="refs/heads/main",
                                               allowed_signers=publisher.allowed_signers)
             again = preparation.prepare(ROOT,revision=args.software_revision,artifacts=args.artifacts,
-                                        evidence=args.evidence,projections=projections,observed_contract=native_installed.current(scope=scope))
+                                        evidence=args.evidence,projections=projections,observed_contract=fresh)
             if canonical(again) != canonical(prepared) or source_identity(ROOT) != before:
                 raise ValueError("selected preparation changed during publication qualification")
             for name,value in (("PREPARATION.json",prepared),("PUBLICATION.json",proof),("CATALOG.json",catalog)):
@@ -132,20 +137,29 @@ def main(argv=None):
     if args.installed:
         installed(args)
         return
-    from release_contract.qualification import installed_environment
+    from release_contract.qualification import installed_environment,fresh_native_observation
     from release_contract.authentication import regular
-    from guavajam.contracts.encoding import digest
+    from guavajam.contracts.encoding import canonical,digest
     from documentation_reference import source_identity
     from workspace import CONTRACT_RENDERER_NAME,GENERATOR_NAME
     before=source_identity(ROOT)
     if before["revision"]!=args.software_revision:
         raise ValueError("qualification requires the exact clean software revision")
-    with installed_environment(args.artifacts,{"guavajam",CONTRACT_RENDERER_NAME}) as (python,environment):
-        subprocess.run([str(python),"-I",str(Path(__file__).resolve()),
-            "--software-revision",args.software_revision,"--artifacts",str(args.artifacts.resolve()),
-            "--evidence",str(args.evidence.resolve()),"--output",str(args.output.absolute()),
-            "--trust-output",str(args.trust_output.absolute()),"--reader-output",str(args.reader_output.absolute()),
-            "--installed"],env=environment,check=True)
+    if args.observed_contract is not None:
+        raise ValueError("fresh observations are selected by the qualification driver")
+    fresh=fresh_native_observation(ROOT,args.artifacts)
+    with tempfile.TemporaryDirectory(prefix="guavajam-fresh-publication-") as directory:
+        selected=Path(directory)/"CONTRACT.json"
+        selected.write_bytes(canonical(fresh))
+        selected.chmod(0o600)
+        with installed_environment(args.artifacts,{"guavajam",CONTRACT_RENDERER_NAME}) as (python,environment):
+            subprocess.run([str(python),"-I",str(Path(__file__).resolve()),
+                "--software-revision",args.software_revision,"--artifacts",str(args.artifacts.resolve()),
+                "--evidence",str(args.evidence.resolve()),"--output",str(args.output.absolute()),
+                "--trust-output",str(args.trust_output.absolute()),"--reader-output",str(args.reader_output.absolute()),
+                "--observed-contract",str(selected),"--installed"],env=environment,check=True)
+    if canonical(fresh_native_observation(ROOT,args.artifacts))!=canonical(fresh):
+        raise ValueError("installed native inputs changed during publication qualification")
     # The trusted fresh invocation observes these bytes independently; candidate
     # QUALIFICATION.json does not select the authenticated record identity.
     selected=digest(regular(args.output/"RECORD.json",16*1024*1024)[1])

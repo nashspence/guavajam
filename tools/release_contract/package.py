@@ -152,6 +152,25 @@ def render_inputs(value, *, scope):
             yield _copy({"schema":INPUT_SCHEMA,"component":name,"version":component["version"],"contract":contract})
 
 
+def join(observations, *, scope, components):
+    """Compose separately observed owners without importing their implementations."""
+    owners=_owners(scope)
+    if (type(components) is not set or not components or not components<=owners.keys()
+            or any(owners[name].kind!="python" for name in components)
+            or type(observations) is not dict or observations.keys()!=components):
+        raise PackageError("native composition requires every independently selected component")
+    envelopes=[]
+    for name,values in sorted(observations.items()):
+        if (type(values) is not list or not values
+                or any(type(value) is not dict or value.get("component")!=name for value in values)):
+            raise PackageError("native observations contain missing or misowned inputs")
+        envelopes.extend(values)
+    result=prepare(envelopes,scope=scope)
+    if result["components"].keys()!=components:
+        raise PackageError("native composition omitted an observed component")
+    return result
+
+
 def normative(value, *, scope):
     validate(value,scope=scope)
     # Compute this projection from the one native payload; do not retain a

@@ -63,19 +63,21 @@ def verify_matrix(matrix,*,inventory,required_components,expected_sources,expect
             or expected_sources.keys() != set(required_components)
             or type(matrix["tool_inputs"]) is not dict or not matrix["tool_inputs"] or matrix["tool_inputs"] != expected_tools):
         raise ValueError("artifact matrix has missing or unowned required executions")
-    renderer="a-guavajam-native-contract-gfm-renderer"
-    if renderer in required_components:
-        observed=matrix["native_observations"]
-        if type(observed) is not dict or observed.keys()!={"guavajam"}:
-            raise ValueError("installed native observations are missing or unowned")
-        record=observed["guavajam"]
+    observed=matrix["native_observations"]
+    if observed:
         from .authentication import sha256
-        if (type(record) is not dict or record.keys()!={"sha256","observer","installed"}
-                or record["observer"]!=renderer or record["installed"]!=matrix["executions"][renderer]["installed"]):
-            raise ValueError("native observation came from another runtime matrix")
-        sha256(record["sha256"])
-    elif matrix["native_observations"]!={}:
-        raise ValueError("native observation has no executed owning environment")
+        from workspace import CONTRACT_RENDERER_NAME
+        if (type(observed) is not dict or observed.keys()!={"sha256","components"}
+                or type(observed["components"]) is not dict or not observed["components"]):
+            raise ValueError("installed native observations are missing or unowned")
+        sha256(observed["sha256"])
+        for owner,item in observed["components"].items():
+            observer=CONTRACT_RENDERER_NAME if owner=="guavajam" else owner
+            if (type(item) is not dict or item.keys()!={"sha256","observer","installed"}
+                    or observer not in matrix["executions"] or item["observer"]!=observer
+                    or item["installed"]!=matrix["executions"][observer]["installed"]):
+                raise ValueError("native observation came from another runtime matrix")
+            sha256(item["sha256"])
     for component,execution in matrix["executions"].items():
         fields={"installed","sdist_content_parity","installed_smoke","test_execution"}
         if component == "guavajam":
@@ -129,12 +131,10 @@ def read_bundle(directory):
         raise ValueError("retained evidence set contains missing or unowned files")
     contract=None
     if native:
-        if native.keys()!={"guavajam"}:
-            raise ValueError("unsupported native observation owner")
-        if type(native["guavajam"]) is not dict:
-            raise ValueError("unsupported native observation")
         contract,raw=read("CONTRACT.json")
-        if digest(raw)!=native["guavajam"].get("sha256"):
+        if (type(native) is not dict or native.keys()!={"sha256","components"}
+                or digest(raw)!=native["sha256"]
+                or native_observation(contract,matrix["artifacts"])!=native):
             raise ValueError("retained contract differs from the installed native observation")
     return matrix,contract
 
@@ -159,17 +159,28 @@ def tool_inputs(root):
     return hash_inputs(root,selected)
 
 
-def native_observation(identity,inventory):
-    """The selected native observer has one exact core/renderer wheel environment."""
+def native_observation(payload,inventory):
+    """Bind each component's native bytes to its exact isolated observer environment."""
     from workspace import CONTRACT_RENDERER_NAME
-    from .authentication import sha256
-    selected={}
+    from guavajam.contracts.encoding import canonical,digest
+    if (type(payload) is not dict or type(payload.get("components")) is not dict
+            or not payload["components"]):
+        raise ValueError("native observation requires owned component records")
+    wheels={}
     for name,item in inventory.items():
-        if item["format"]=="wheel" and item["component"] in {"guavajam",CONTRACT_RENDERER_NAME}:
-            if item["component"] in selected:
-                raise ValueError("ambiguous native observation wheel owner")
-            selected[item["component"]]=name
-    if selected.keys()!={"guavajam",CONTRACT_RENDERER_NAME}:
-        raise ValueError("native observation requires the core and renderer prepared wheels")
-    return {"guavajam":{"sha256":sha256(identity),"observer":CONTRACT_RENDERER_NAME,
-                         "installed":[selected["guavajam"],selected[CONTRACT_RENDERER_NAME]]}}
+        if item["format"]!="wheel":continue
+        if item["component"] in wheels:
+            raise ValueError("ambiguous native observation wheel owner")
+        wheels[item["component"]]=name
+    components={}
+    for name,record in payload["components"].items():
+        observer=CONTRACT_RENDERER_NAME if name=="guavajam" else name
+        if (name not in wheels or observer not in wheels or "guavajam" not in wheels
+                or type(record) is not dict or record.keys()!={"version","native"}
+                or type(record["native"]) is not list or not record["native"]
+                or record["version"]!=inventory[wheels[name]]["version"]):
+            raise ValueError("native applicability differs from the prepared component environment")
+        selected=[wheels["guavajam"]]
+        if observer!="guavajam":selected.append(wheels[observer])
+        components[name]={"sha256":digest(canonical(record)),"observer":observer,"installed":selected}
+    return {"sha256":digest(canonical(payload)),"components":components}

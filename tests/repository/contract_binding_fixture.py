@@ -14,7 +14,7 @@ from guavajam.contracts.encoding import PROFILE,canonical,digest
 from native_test_evidence import execute,source_inputs,write_bundle
 from release_contract import cli,package,preparation
 from release_contract.artifacts import discover_artifact_directory
-from release_contract.evidence import artifact_inventory,CATALOG_BINDINGS,catalog_observations,tool_inputs
+from release_contract.evidence import artifact_inventory,CATALOG_BINDINGS,catalog_observations,tool_inputs,native_observation
 from release_contract.scope import check_source
 from workspace import ROOT,CONTRACT_RENDERER_NAME,component_test_roots
 from a_guavajam_native_contract_gfm_renderer.common import INPUT_SCHEMA
@@ -57,7 +57,9 @@ class Fixture:
         parser.add_argument("--mode",choices=["brief","complete"],default="brief")
         request={"schema":INPUT_SCHEMA,"component":"guavajam","version":"0.1.0",
                  "contract":cli.read_parser(parser,["guavajam","original"])}
-        self.contract=package.prepare([request],scope=scope)
+        consumer={"schema":INPUT_SCHEMA,"component":CONTRACT_RENDERER_NAME,"version":"0.1.0",
+                  "contract":cli.read_parser(ArgumentParser(description="An original renderer fixture."),["fixture-renderer"])}
+        self.contract=package.prepare([request,consumer],scope=scope)
         self.projections={}
         for number,value in enumerate(package.render_inputs(self.contract,scope=scope)):
             output=self.root/("projection-"+str(number))
@@ -83,8 +85,7 @@ class Fixture:
         self.matrix={"schema":"guavajam.artifact-matrix-evidence.v1","encoding":PROFILE,
             "qualification_scope":"isolated-distributions","artifacts":inventory,
             "artifact_set_sha256":digest(canonical(inventory)),"tool_inputs":tool_inputs(self.source),
-            "native_observations":{"guavajam":{"sha256":digest(canonical(self.contract)),
-                "observer":CONTRACT_RENDERER_NAME,"installed":executions[CONTRACT_RENDERER_NAME]["installed"]}},
+            "native_observations":native_observation(self.contract,inventory),
             "executions":executions}
         write_bundle(self.bundle,{"MATRIX.json":self.matrix,"CONTRACT.json":self.contract},source_root=self.source)
 

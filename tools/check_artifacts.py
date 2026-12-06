@@ -14,7 +14,7 @@ import tomllib
 from native_test_evidence import write_bundle,require_execution,source_inputs
 from guavajam.contracts.encoding import PROFILE as ENCODING,canonical,decode,digest
 from release_contract.artifacts import read_artifact
-from release_contract.evidence import MATRIX_SCHEMA, artifact_inventory, tool_inputs as verifier_inputs
+from release_contract.evidence import MATRIX_SCHEMA, artifact_inventory, native_observation, tool_inputs as verifier_inputs
 from version import check
 from workspace import PROJECTS, PYTHON_PROJECTS, MODULES, TESTS, GENERATOR_NAME, EXTRACTOR_NAME, ARCHIVER_NAME
 
@@ -111,13 +111,6 @@ def main():
             run('uv', 'pip', 'install', '--python', str(python), *requirements, env=env)
             # -I removes the checkout and inherited import paths from module resolution.
             run(str(python), '-I', str(ROOT / 'tools/artifact_smoke.py'), package, cwd=work, env=env)
-            if package == CONTRACT_RENDERER_NAME:
-                with (work / 'CONTRACT-1.json').open('rb') as stream:
-                    native_raw=stream.read(16 * 1024 * 1024 + 1)
-                native_payload=decode(native_raw,maximum=16 * 1024 * 1024)
-                native_observations['guavajam']={
-                    'sha256':digest(native_raw),'observer':CONTRACT_RENDERER_NAME,
-                    'installed':[wheels['guavajam'].name,wheels[package].name]}
             execution_path = work / 'TEST-EXECUTION.json'
             run(str(python), '-I', str(ROOT / 'tools/run_tests.py'), package,
                 '--evidence-output',str(execution_path),cwd=work,env=env)
@@ -134,6 +127,19 @@ def main():
             if package == GENERATOR_NAME:
                 from release_contract.evidence import origin_observations
                 executions[package]['origin_observations'] = origin_observations(execution,version=version)
+        if CONTRACT_RENDERER_NAME in packages:
+            # The core readout comes from the renderer pair; every optional
+            # readout comes from its own isolated core/consumer smoke.
+            inputs={"guavajam":scratch/CONTRACT_RENDERER_NAME/"CORE-INPUTS.json"}
+            inputs.update({name:scratch/name/"NATIVE-CLI.json" for name in packages if name!="guavajam"})
+            joined=scratch/"CONTRACT.json"
+            command=[str(scratch/CONTRACT_RENDERER_NAME/"environment/bin/python"),"-I",
+                     str(ROOT/"tools/join_native_inputs.py")]
+            for name,path in sorted(inputs.items()):command.extend(("--input",name,str(path)))
+            run(*command,"--output",str(joined),cwd=scratch,env=env)
+            with joined.open("rb") as stream:native_raw=stream.read(16*1024*1024+1)
+            native_payload=decode(native_raw,maximum=16*1024*1024)
+            native_observations=native_observation(native_payload,inventory)
         if args.package == 'all':
             project = PROJECTS[ARCHIVER_NAME]
             run(sys.executable, str(project / 'tools/build.py'), '--output', str(artifacts / (ARCHIVER_NAME + '-' + version + '.zip')))

@@ -69,7 +69,8 @@ class PreparationTests(unittest.TestCase):
         value["components"]["guavajam"]["version"]="0.1.1"
         path.write_bytes(canonical(value))
         matrix=copy.deepcopy(self.fixture.matrix)
-        matrix["native_observations"]["guavajam"]["sha256"]=digest(canonical(value))
+        matrix["native_observations"]["sha256"]=digest(canonical(value))
+        matrix["native_observations"]["components"]["guavajam"]["sha256"]=digest(canonical(value["components"]["guavajam"]))
         (self.fixture.bundle/"MATRIX.json").write_bytes(canonical(matrix))
         with self.assertRaisesRegex(ValueError,"applicability"):self.fixture.prepare()
 
@@ -79,7 +80,8 @@ class PreparationTests(unittest.TestCase):
         native["description"]["value"]="A substituted operating promise."
         (self.fixture.bundle/"CONTRACT.json").write_bytes(canonical(value))
         matrix=copy.deepcopy(self.fixture.matrix)
-        matrix["native_observations"]["guavajam"]["sha256"]=digest(canonical(value))
+        matrix["native_observations"]["sha256"]=digest(canonical(value))
+        matrix["native_observations"]["components"]["guavajam"]["sha256"]=digest(canonical(value["components"]["guavajam"]))
         (self.fixture.bundle/"MATRIX.json").write_bytes(canonical(matrix))
         with self.assertRaisesRegex(ValueError,"fresh installed native observation"):self.fixture.prepare()
 
