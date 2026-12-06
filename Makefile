@@ -44,7 +44,7 @@ check-boundaries: ## Enforce GuavaJam independence and single implementation own
 check-licenses: ## Verify REUSE copyright and license coverage.
 	@UV_PROJECT_ENVIRONMENT=.build/licensing mise exec -- uv run --locked --only-group licensing reuse lint
 
-test-repository: ## Verify licensing, the documentation boundary and onboarding links.
+test-repository: ## Verify shared repository and release contracts.
 	@$(REPOSITORY_PYTHON) -m unittest discover -s tests/repository -v
 
 test-deployment-config: ## Verify Compose boundaries and pinned build inputs without Docker.

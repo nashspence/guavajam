@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -17,13 +21,35 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - id: scope
         run: |
           python3 tools/check_release_scope.py
           echo "python-packages=$(python3 tools/check_release_scope.py --python-matrix)" >> "$GITHUB_OUTPUT"
+  repository:
+    name: Verify repository contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+        with:
+          version: 2026.11.0
+          install: false
+      - run: mise install
+      - name: Install shared integration test dependencies
+        run: mise exec -- uv sync --locked --package guavajam --group dev
+      - name: Verify shared repository and release contracts
+        run: mise exec -- make test-repository REPOSITORY_PYTHON=.venv/bin/python
+
   packages:
-    needs: scope
+    needs: [scope, repository]
+    if: ${{ !cancelled() }}
     name: Verify ${{ matrix.package }} distribution
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -32,8 +58,13 @@ jobs:
       matrix:
         package: ${{ fromJSON(needs.scope.outputs.python-packages) }}
     steps:
+      - name: Require shared repository qualification
+        env:
+          REPOSITORY_RESULT: ${{ needs.repository.result }}
+        run: test "$REPOSITORY_RESULT" = success
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
@@ -44,8 +75,6 @@ jobs:
       - name: Install only this package and its dependencies
         run: |
           mise exec -- uv sync --locked --package guavajam --package "${{ matrix.package }}" --group dev
-      - name: Enforce repository documentation policy
-        run: mise exec -- make test-repository REPOSITORY_PYTHON=.venv/bin/python
       - name: Enforce package boundaries
         run: .venv/bin/python tools/check_boundaries.py
       - name: Verify coordinated versions
@@ -77,6 +106,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
         with:
           version: 2026.11.0
@@ -91,6 +122,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
         with:
           version: 2026.11.0
@@ -105,6 +138,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
         with:
@@ -124,6 +158,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
         with:
