@@ -25,8 +25,9 @@ class Disposition:
 
 
 class Collector(ast.NodeVisitor):
-    def __init__(self,component,module,path,packages,emit):
+    def __init__(self,component,module,path,packages,emit,*,input_path):
         self.component,self.module,self.path=component,module,path
+        self.input_path=input_path
         self.packages,self.emit=packages,emit
         self.aliases={name:name for name in ("getattr","__import__","exec","eval","compile","globals","locals","vars")}
         self.constants={}
@@ -77,10 +78,10 @@ class Collector(ast.NodeVisitor):
 
     def add(self,node,mechanism,identity,**details):
         self.emit(self.component,mechanism,tuple(identity),{
-            "path":self.path,"line":getattr(node,"lineno",1),"context":".".join(self.context),**details})
+            "path":self.path,"input":self.input_path,"line":getattr(node,"lineno",1),"context":".".join(self.context),**details})
 
     def opaque(self,node,mechanism,**details):
-        self.add(node,"unsupported",("python",mechanism,self.path,*self.context,str(node.lineno)),**details)
+        self.add(node,"unsupported",("python",mechanism,self.input_path,*self.context,str(node.lineno)),**details)
 
     def import_member(self,node,module,member=""):
         target=self.packages.get(module.split(".")[0])
@@ -253,13 +254,56 @@ class Collector(ast.NodeVisitor):
         self.context.pop()
 
 
+class CandidateSet:
+    """One bounded grouping mechanism for source and prepared-byte observations."""
+    def __init__(self):
+        self.observed=defaultdict(list)
+        self.count=0
+
+    def emit(self,component,mechanism,identity,observation):
+        self.count+=1
+        if self.count>MAX_CANDIDATES:
+            raise AccountingError("exposure audit exceeds its finite candidate budget")
+        self.observed[(component,mechanism,identity)].append(observation)
+
+    def records(self):
+        return [{"component":component,"mechanism":mechanism,"identity":list(identity),
+                 "observations":sorted(values,key=lambda item:(item["path"],item["line"],item["context"]))}
+                for (component,mechanism,identity),values in sorted(self.observed.items())]
+
+
+def package_owners(inputs):
+    packages={}
+    for component,members in inputs.items():
+        for name in members:
+            if not name.endswith(".py"):continue
+            first=name.split("/")[0].removesuffix(".py")
+            if first.isidentifier():
+                previous=packages.setdefault(first,component)
+                if previous!=component:raise AccountingError("ambiguous import package ownership")
+    return packages
+
+
+def scan_python(component,input_path,path,raw,packages,emit):
+    """The same inert AST observer sees import-relative coordinates in both custodians."""
+    if len(raw)>MAX_SOURCE_BYTES:raise AccountingError("Python exposure input exceeds its byte budget")
+    module=input_path[:-3].replace("/",".").removesuffix(".__init__")
+    try:tree=ast.parse(raw,filename=path)
+    except (SyntaxError,ValueError,RecursionError) as exc:
+        raise AccountingError("unsupported Python exposure syntax") from exc
+    collector=Collector(component,module,path,packages,emit,input_path=input_path)
+    if input_path.endswith("/__main__.py"):
+        collector.add(tree.body[0] if tree.body else tree,"python-module-entry",(module,))
+    collector.visit(tree)
+
+
 def discover(root):
     """No release-policy or native-declaration selection determines which Python files are scanned."""
     root=Path(root).expanduser().resolve(strict=True)
     paths=tracked_paths(root)
     candidates=discover_packaging(root,paths)
     owners={}
-    packages={}
+    runtime={}
     roots=[]
     unhandled=[]
     for item in candidates:
@@ -270,6 +314,7 @@ def discover(root):
         if item.kind!="python":
             unhandled.append({"manifest":item.path,"kind":item.kind})
             if item.kind!="webextension":continue
+        runtime.setdefault(name,{})
         directory=Path(item.path).parent/"src" if item.kind=="python" else Path(item.path).parent
         prefix=directory.as_posix()+"/"
         selected=[path for path in paths if path.startswith(prefix)]
@@ -278,14 +323,9 @@ def discover(root):
         for path in selected:
             if path in owners:raise AccountingError("ambiguous Python source ownership")
             owners[path]=(name,prefix)
-            rest=path[len(prefix):].split("/")
-            if len(rest)>=2 and rest[1]=="__init__.py":
-                previous=packages.setdefault(rest[0],name)
-                if previous!=name:raise AccountingError("ambiguous import package ownership")
-    observed=defaultdict(list)
-    def emit(component,mechanism,identity,observation):
-        if len(observed)>=MAX_CANDIDATES:raise AccountingError("exposure audit exceeds its finite candidate budget")
-        observed[(component,mechanism,identity)].append(observation)
+            runtime[name][path[len(prefix):]]=None
+    packages=package_owners(runtime)
+    observed=CandidateSet()
     inputs={}
     unhandled_sources=[]
     for path,(component,prefix) in sorted(owners.items()):
@@ -296,19 +336,13 @@ def discover(root):
         if selected.suffix!=".py":
             with selected.open("rb") as stream:
                 inputs[path]=hashlib.file_digest(stream,"sha256").hexdigest()
-            unhandled_sources.append({"component":component,"path":path,"kind":selected.suffix or "untyped"})
+            runtime[component][path[len(prefix):]]=inputs[path]
+            unhandled_sources.append({"component":component,"path":path,"input":path[len(prefix):],"kind":selected.suffix or "untyped"})
             continue
         with selected.open("rb") as stream:raw=stream.read(MAX_SOURCE_BYTES+1)
-        if len(raw)>MAX_SOURCE_BYTES:raise AccountingError("Python exposure input exceeds its byte budget")
         inputs[path]=hashlib.sha256(raw).hexdigest()
-        module=path[len(prefix):-3].replace("/",".").removesuffix(".__init__")
-        try:tree=ast.parse(raw,filename=path)
-        except (SyntaxError,ValueError,RecursionError) as exc:raise AccountingError("unsupported Python exposure syntax") from exc
-        collector=Collector(component,module,path,packages,emit)
-        if path.endswith("/__main__.py"):
-            collector.add(tree.body[0] if tree.body else tree,
-                          "python-module-entry",(module,))
-        collector.visit(tree)
+        runtime[component][path[len(prefix):]]=inputs[path]
+        scan_python(component,path[len(prefix):],path,raw,packages,observed.emit)
     for item in candidates:
         if item.kind!="python":continue
         scripts=item.payload.get("scripts",{})
@@ -316,12 +350,9 @@ def discover(root):
         for name,target in scripts.items():
             if type(name) is not str or type(target) is not str:
                 raise AccountingError("unsupported console entry point")
-            emit(item.payload["name"],"console-script",(name,target),{"path":item.path,"line":0,"context":""})
-    result=[{"component":component,"mechanism":mechanism,"identity":list(identity),
-             "observations":sorted(values,key=lambda item:(item["path"],item["line"],item["context"]))}
-            for (component,mechanism,identity),values in sorted(observed.items())]
+            observed.emit(item.payload["name"],"console-script",(name,target),{"path":item.path,"line":0,"context":""})
     return {"schema":PROFILE,"qualification_scope":"python-static-exposure-candidates",
-            "roots":roots,"unhandled_roots":unhandled,"unhandled_sources":unhandled_sources,"source_inputs":inputs,"candidates":result}
+            "roots":roots,"unhandled_roots":unhandled,"unhandled_sources":unhandled_sources,"source_inputs":inputs,"runtime_inputs":runtime,"candidates":observed.records()}
 
 
 def reconcile(audit,dispositions,*,authorities):
