@@ -2,7 +2,9 @@
 from guavajam.contracts.argparse import ArgumentParser
 from pathlib import Path
 from guavajam.publication_ref import PUBLICATION_REF
-from .origin import normalize_site_origin
+from .origin import normalize_site_origin,SITE_ORIGIN
+
+CONVERTERS={normalize_site_origin:SITE_ORIGIN}
 
 
 COMMANDS = {'init': 'bootstrap', 'preview-docker': 'preview_docker', 'index': 'index',

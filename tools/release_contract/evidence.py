@@ -28,6 +28,24 @@ def catalog_observations(execution,*,version):
             "obligations":{identity:{"tests":list(tests),"status":"passed"} for identity,tests in sorted(CATALOG_BINDINGS.items())}}
 
 
+ORIGIN_BINDINGS={
+    "presentation.site-origin":(
+        "test_origin_contract.OriginContractTests.test_runtime_normalization_consumes_the_declared_default_ports_and_origin_paths",
+        "test_origin_contract.OriginContractTests.test_invalid_boundaries_and_nonorigin_locations_are_rejected",
+        "test_origin_contract.OriginContractTests.test_the_actual_argparse_boundary_applies_conversion_and_reports_invalid_input",
+    ),
+}
+
+
+def origin_observations(execution,*,version):
+    from workspace import GENERATOR_NAME
+    required={name for tests in ORIGIN_BINDINGS.values() for name in tests}
+    require_execution(execution,required=required,package=GENERATOR_NAME,version=version)
+    return {"qualification_scope":"presentation-origin-behavior-observations",
+            "obligations":{identity:{"tests":list(tests),"status":"passed"}
+                           for identity,tests in sorted(ORIGIN_BINDINGS.items())}}
+
+
 
 def verify_matrix(matrix,*,inventory,required_components,expected_sources,expected_tools,expected_observations):
     """Check retained observations against independently selected artifacts and source."""
@@ -62,6 +80,8 @@ def verify_matrix(matrix,*,inventory,required_components,expected_sources,expect
         fields={"installed","sdist_content_parity","installed_smoke","test_execution"}
         if component == "guavajam":
             fields.add("catalog_observations")
+        from workspace import GENERATOR_NAME
+        if component == GENERATOR_NAME:fields.add("origin_observations")
         if (type(execution) is not dict or execution.keys() != fields
                 or execution["sdist_content_parity"] != "passed" or execution["installed_smoke"] != "passed"):
             raise ValueError("selected artifact checks were not executed successfully")
@@ -77,6 +97,8 @@ def verify_matrix(matrix,*,inventory,required_components,expected_sources,expect
             raise ValueError("test source identity differs from independently selected evidence inputs")
         if component == "guavajam" and execution["catalog_observations"] != catalog_observations(observed,version=own[0]["version"]):
             raise ValueError("catalog observation bindings are stale or changed")
+        if component == GENERATOR_NAME and execution["origin_observations"] != origin_observations(observed,version=own[0]["version"]):
+            raise ValueError("origin converter observation bindings are stale or changed")
     return matrix
 
 

@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools"))
 from guavajam.contracts.encoding import PROFILE,canonical,digest
 from native_test_evidence import execute,write_bundle
-from release_contract.evidence import CATALOG_BINDINGS,catalog_observations,verify_matrix,read_bundle
+from release_contract.evidence import CATALOG_BINDINGS,catalog_observations,verify_matrix,read_bundle,ORIGIN_BINDINGS,origin_observations
 
 
 def fixture():
@@ -110,6 +110,52 @@ class ArtifactEvidenceTests(unittest.TestCase):
         self.sources[name]=copy.deepcopy(item["test_execution"]["source_inputs"])
         self.observations=copy.deepcopy(self.value["native_observations"])
         return name
+
+    def test_origin_converter_evidence_requires_every_reviewed_test_and_exact_execution_identity(self):
+        from workspace import GENERATOR_NAME
+        cases=[]
+        for identity in sorted({test for tests in ORIGIN_BINDINGS.values() for test in tests}):
+            case=unittest.FunctionTestCase(lambda:None);case.id=lambda identity=identity:identity
+            cases.append(case)
+        record=execute(unittest.TestSuite(cases),package=GENERATOR_NAME,version="0.1.0",
+                       inputs={"tests/original.py":"a"*64},stream=io.StringIO())
+        observation=origin_observations(record,version="0.1.0")
+        self.assertEqual("presentation-origin-behavior-observations",observation["qualification_scope"])
+        self.assertEqual(set(ORIGIN_BINDINGS),set(observation["obligations"]))
+        for fault in ("missing","failed","not-executed","package","version"):
+            changed=copy.deepcopy(record)
+            first=next(iter(changed["tests"]))
+            if fault=="missing":
+                changed["tests"].pop(first);changed["tests"]["original.unrelated.test_pass"]="passed"
+            elif fault in {"failed","not-executed"}:changed["tests"][first]=fault
+            else:changed[fault]="another-runtime"
+            with self.subTest(fault=fault),self.assertRaises(ValueError):origin_observations(changed,version="0.1.0")
+
+    def test_generator_matrix_requires_the_bound_origin_observations(self):
+        from workspace import GENERATOR_NAME
+        value=copy.deepcopy(self.value)
+        old=value["executions"].pop("consumer")
+        ids=sorted({test for tests in ORIGIN_BINDINGS.values() for test in tests})
+        cases=[]
+        for identity in ids:
+            case=unittest.FunctionTestCase(lambda:None);case.id=lambda identity=identity:identity;cases.append(case)
+        old["test_execution"]=execute(unittest.TestSuite(cases),package=GENERATOR_NAME,version="0.1.0",
+            inputs={"tests/original.py":"e"*64},stream=io.StringIO())
+        old["origin_observations"]=origin_observations(old["test_execution"],version="0.1.0")
+        value["executions"][GENERATOR_NAME]=old
+        for item in value["artifacts"].values():
+            if item["component"]=="consumer":item["component"]=GENERATOR_NAME
+        value["artifact_set_sha256"]=digest(canonical(value["artifacts"]))
+        sources={"guavajam":self.sources["guavajam"],GENERATOR_NAME:old["test_execution"]["source_inputs"]}
+        def verify(candidate):
+            return verify_matrix(candidate,inventory=value["artifacts"],required_components={"guavajam",GENERATOR_NAME},
+                                 expected_sources=sources,expected_tools=self.tools,expected_observations={})
+        verify(value)
+        changed=copy.deepcopy(value);del changed["executions"][GENERATOR_NAME]["origin_observations"]
+        with self.assertRaises(ValueError):verify(changed)
+        changed=copy.deepcopy(value)
+        changed["executions"][GENERATOR_NAME]["origin_observations"]["obligations"].clear()
+        with self.assertRaises(ValueError):verify(changed)
 
     def test_native_payload_observation_requires_its_exact_executed_runtime_matrix(self):
         name=self.renderer_observation()

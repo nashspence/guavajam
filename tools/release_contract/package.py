@@ -85,6 +85,21 @@ def prepare(envelopes, *, scope):
             for contract in component["native"]:
                 list(native.reader(contract)[1].reader_facts(contract))
             component["native"].sort(key=_identity)
+        for component in components.values():
+            obligations={identity for item in component["native"] if item["profile"]=="guavajam.behavior.v1"
+                         for identity in item["obligations"]}
+            adapters={}
+            def check_adapters(contract):
+                for parameter in contract["parameters"]:
+                    value=parameter["converter"]
+                    if value["kind"]!="adapter":continue
+                    if value["obligation"] not in obligations:
+                        raise PackageError("native converter has no owning behavioral obligation")
+                    previous=adapters.setdefault(value["identity"],value)
+                    if previous!=value:raise PackageError("native converter identity has conflicting semantics")
+                for child in contract["subcommands"]:check_adapters(child["parser"])
+            for contract in component["native"]:
+                if contract["profile"]=="guavajam.argparse.v1":check_adapters(contract)
         projections = {contract["profile"]:native.reader(contract)[1].PROJECTION_PROFILE
                        for component in components.values() for contract in component["native"]}
         value = {"schema":SCHEMA,"encoding":ENCODING,"qualification_scope":SCOPE,

@@ -37,6 +37,31 @@ def catalog_contract():
     assert catalog.encoded(value).endswith(OBLIGATIONS['catalog.encoding'].parameter('suffix').encode())
 
 
+
+def qualify_cli_paths(commands):
+    """Run the actual installed boundary without provider or source prerequisites."""
+    for command in commands:
+        if command[:2]==("python","-m"):
+            arguments=[sys.executable,"-I","-m",command[2]]
+        else:
+            arguments=[str(Path(sys.executable).with_name(command[0])),*command[1:]]
+        help_text=run(*arguments,"--help")
+        assert "usage:" in help_text and "options:" in help_text
+        invalid=subprocess.run([*arguments,"--guavajam-invalid-option"],capture_output=True,text=True)
+        assert invalid.returncode==2 and "error:" in invalid.stderr and not invalid.stdout
+
+
+def optional_cli(root,component):
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from release_contract.consumer_cli import read_component
+    from guavajam.contracts.encoding import canonical
+    records=read_component(component,installed=True)
+    commands=[tuple(item["contract"]["command"]) for item in records
+              if item["contract"]["profile"]=="guavajam.argparse.v1"]
+    qualify_cli_paths(commands)
+    (root/"NATIVE-CLI.json").write_bytes(canonical(records))
+
+
 def contract_renderer(root):
     module_name = 'a_guavajam_native_contract_gfm_renderer'
     for unrelated in ('a_guavajam_static_website_generator', 'a_chatgpt_conversation_archive_gfm_extractor',
@@ -61,15 +86,7 @@ def contract_renderer(root):
     from a_guavajam_native_contract_gfm_renderer.common import canonical,digest
     scope = check_source(Path(__file__).resolve().parents[1])
     parsers, catalog_raw, original_obligations = installed.inputs()
-    # Each installed help path must reach its real parser without repository,
-    # provider, signer or optional-view prerequisites.
-    for command in parsers:
-        arguments=[sys.executable,'-I','-m',*(['guavajam',*command[1:]] if command[0]=='guavajam' else [command[2]])]
-        help_text=run(*arguments,'--help')
-        assert 'usage:' in help_text
-        assert 'options:' in help_text
-        invalid=subprocess.run([*arguments,'--guavajam-invalid-option'],capture_output=True,text=True)
-        assert invalid.returncode==2 and 'error:' in invalid.stderr and not invalid.stdout
+    qualify_cli_paths(parsers)
 
     repo = root / 'publisher'
     key = root / 'fixture-signing-key'
@@ -175,6 +192,7 @@ def main():
     package = sys.argv[1]
     assert importlib.util.find_spec('jsonschema') is None, 'Development-only conformance tooling leaked into the runtime'
     catalog_contract()
+    if package!='guavajam':optional_cli(root,package)
     renderer = 'a_guavajam_native_contract_gfm_renderer'
     if package == 'a-guavajam-native-contract-gfm-renderer':
         contract_renderer(root)

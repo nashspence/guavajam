@@ -131,6 +131,9 @@ def main():
             if package == 'guavajam':
                 from release_contract.evidence import catalog_observations
                 executions[package]['catalog_observations'] = catalog_observations(execution,version=version)
+            if package == GENERATOR_NAME:
+                from release_contract.evidence import origin_observations
+                executions[package]['origin_observations'] = origin_observations(execution,version=version)
         if args.package == 'all':
             project = PROJECTS[ARCHIVER_NAME]
             run(sys.executable, str(project / 'tools/build.py'), '--output', str(artifacts / (ARCHIVER_NAME + '-' + version + '.zip')))

@@ -3,7 +3,7 @@ from guavajam.contracts.behavior import PROFILE, Obligation
 from .cli import literal, validate_literal
 
 PROJECTION_PROFILE = "guavajam.behavior.normative.v1"
-from a_guavajam_native_contract_gfm_renderer.common import canonical, digest
+from guavajam.contracts.encoding import canonical, digest
 
 
 def read_obligations(obligations):
