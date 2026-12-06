@@ -2,7 +2,7 @@
 import hashlib
 import inspect
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import platform
 import re
 import subprocess
@@ -30,16 +30,7 @@ def source_inputs(root, test_root, suite):
     root,test_root = Path(root).resolve(),Path(test_root).resolve()
     paths = subprocess.check_output(["git","ls-files","-z","--cached"],cwd=root).split(b"\0")
     tracked = {raw.decode("utf-8") for raw in paths if raw}
-    selected = {"tools/run_tests.py","tools/native_test_evidence.py","tools/workspace.py","release/contract.toml"}
-    for raw in paths:
-        if not raw:
-            continue
-        name = raw.decode("utf-8")
-        path = root / name
-        if path.is_relative_to(test_root) or path.is_relative_to(root / "tests/support"):
-            selected.add(name)
-    if not selected <= tracked:
-        raise ValueError("test runner inputs must be tracked by the selected software")
+    selected = input_names(tracked, test_root.relative_to(root).as_posix())
     if len(selected) > MAX_INPUTS:
         raise ValueError("test source inventory exceeds its finite profile")
     for test in flatten(suite):
@@ -47,6 +38,20 @@ def source_inputs(root, test_root, suite):
         if not origin.is_relative_to(test_root) or origin.relative_to(root).as_posix() not in selected:
             raise ValueError("an executed test lacks a tracked source owner")
     return hash_inputs(root,selected)
+
+
+
+def input_names(tracked, test_root):
+    """Source closure is selected before reading any execution observations."""
+    base = PurePosixPath(test_root)
+    if base.is_absolute() or ".." in base.parts or base.as_posix() != test_root:
+        raise ValueError("test root must be repository relative")
+    selected = {"tools/run_tests.py", "tools/native_test_evidence.py", "tools/workspace.py", "release/contract.toml"}
+    selected.update(name for name in tracked if PurePosixPath(name).is_relative_to(base)
+                    or PurePosixPath(name).is_relative_to("tests/support"))
+    if not selected <= set(tracked):
+        raise ValueError("test runner inputs must be tracked by the selected software")
+    return selected
 
 
 def hash_inputs(root,names):

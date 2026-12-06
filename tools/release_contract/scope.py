@@ -68,7 +68,12 @@ class Candidate:
 
 
 def load_scope(root):
-    data = tomllib.loads((Path(root) / "release/contract.toml").read_text())
+    return parse_scope((Path(root) / "release/contract.toml").read_text())
+
+
+def parse_scope(text):
+    """Decode retained policy data without executing historical software."""
+    data = tomllib.loads(text)
     fields(data, {"profile", "components", "tooling"})
     if data["profile"] != PROFILE or not isinstance(data["components"], list) or not data["components"]:
         raise AccountingError("unsupported or empty release scope")

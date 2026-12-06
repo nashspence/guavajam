@@ -14,7 +14,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools"))
 from guavajam.contracts.encoding import canonical,digest
 from native_test_evidence import execute,require_execution,source_inputs,write_new
-from release_contract.evidence import CATALOG_BINDINGS,catalog_observations
+from release_contract.evidence import behavior_observations
 
 INPUTS={"tests/original.py":"a"*64}
 
@@ -105,21 +105,22 @@ class ExecutionEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"no executed"):
             require_execution(base,required={"missing.test"},package="guavajam",version="0.1.0")
 
-    def test_catalog_binding_requires_exact_current_native_obligations_and_actual_required_test_ids(self):
+    def test_explicit_binding_requires_actual_required_test_observations(self):
+        ids=["test_original.Original.test_first","test_original.Original.test_second"]
+        families={"fixture":{"qualification_scope":"fixture-observations",
+                  "obligations":{"fixture.bound":ids}}}
         cases=[]
-        for identity in {test for tests in CATALOG_BINDINGS.values() for test in tests}:
+        for identity in ids:
             case=unittest.FunctionTestCase(lambda:None)
             case.id=lambda identity=identity:identity
             cases.append(case)
         record=execute(unittest.TestSuite(cases),package="guavajam",version="0.1.0",inputs=INPUTS,stream=io.StringIO())
-        result=catalog_observations(record,version="0.1.0")
-        self.assertEqual("catalog-behavior-observations",result["qualification_scope"])
-        self.assertEqual(9,len(result["obligations"]))
-        changed=copy.deepcopy(record);changed["tests"].pop(next(iter(changed["tests"])))
-        changed["tests_run"]-=1
-        with self.assertRaises(ValueError):catalog_observations(changed,version="0.1.0")
-        with patch.dict(CATALOG_BINDINGS,{"unknown.obligation":("unknown.test",)}),self.assertRaises(ValueError):
-            catalog_observations(record,version="0.1.0")
+        result=behavior_observations(record,component="guavajam",version="0.1.0",families=families)
+        self.assertEqual("fixture-observations",result["fixture"]["qualification_scope"])
+        self.assertEqual({"fixture.bound"},result["fixture"]["obligations"].keys())
+        changed=copy.deepcopy(record);changed["tests"].pop(ids[0]);changed["tests_run"]-=1
+        with self.assertRaises(ValueError):
+            behavior_observations(changed,component="guavajam",version="0.1.0",families=families)
 
     def test_source_inventory_rejects_untracked_tests_and_tracks_helper_changes_separately(self):
         with tempfile.TemporaryDirectory() as directory:

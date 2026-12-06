@@ -23,7 +23,7 @@ from release_contract.scope import check_source
 class ReleaseRecordTests(unittest.TestCase):
     def setUp(self):
         self.root=Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.fixture=Fixture(self.root)
+        self.fixture=Fixture(self.root,behavior=True)
         self.scope=check_source(self.fixture.source)
         self.prepared=self.fixture.prepare()
         self.publisher=Publisher(self.root/"publisher",branch="main")
@@ -141,6 +141,43 @@ class ReleaseRecordTests(unittest.TestCase):
             self.verify()
         old=inspect(self.old,scope=self.scope,publisher_signers=self.publisher.allowed_signers)
         self.assertNotEqual(self.publisher.revisions[-1],old["publication"]["edition"])
+
+    def test_later_signed_record_renames_tests_while_original_authenticated_requirements_still_verify(self):
+        from release_contract.requirements import select
+        old_revision=self.fixture.revision
+        previous=record.Previous(self.current_hash,self.current)
+        original_record=(self.old.root/"RECORD.json").read_bytes()
+        original_matrix=(self.old.evidence/"MATRIX.json").read_bytes()
+        for name in ("tests/guavajam/test_original.py","renderer/tests/test_original.py",
+                     "tools/release_contract/bindings.py"):
+            path=self.fixture.source/name
+            path.write_text(path.read_text().replace("test_first","test_renamed"))
+        self.fixture.git("add",".")
+        self.fixture.git("-c","commit.gpgsign=false","commit","-qm","Rename the later fixture test association")
+        self.fixture.revision=self.fixture.git("rev-parse","HEAD")
+        old=select(self.fixture.source,revision=old_revision).requirements
+        new=select(self.fixture.source).requirements
+        self.assertNotEqual(old,new)
+        self.assertEqual(["test_original.Original.test_first"],old["components"]["guavajam"]["families"]["fixture"]["obligations"]["fixture.bound"])
+        self.assertEqual(["test_original.Original.test_renamed"],new["components"]["guavajam"]["families"]["fixture"]["obligations"]["fixture.bound"])
+        self.fixture.qualify_evidence(self.root/"renamed-evidence")
+        self.prepared=self.fixture.prepare()
+        self.fixture.copy_generated(self.publisher.repo)
+        (self.publisher.repo/publication.BINDING).write_bytes(canonical(publication.binding(self.prepared)))
+        manuscript=self.publisher.repo/"content/manuscript.md"
+        manuscript.write_text(manuscript.read_text()+"\nA later original fixture with renamed conformance.\n")
+        self.publisher.publish("Bind the later exact requirements")
+        latest=self.retain("renamed-current")
+        latest_value=self.assemble(latest,previous)
+        latest_hash=self.sign(latest,latest_value)
+        with patch.object(unittest.TestLoader,"discover",side_effect=AssertionError("No historical test imports")), \
+             patch.object(preparation,"prepare",side_effect=AssertionError("No historical regeneration")):
+            accepted=record.verify(self.old,expected_sha256=self.old_hash,baseline=self.initial,**self.options())
+            self.assertEqual(self.old_hash,accepted.sha256)
+            accepted=record.verify(latest,expected_sha256=latest_hash,baseline=previous,**self.options())
+            self.assertEqual(latest_hash,accepted.sha256)
+        self.assertEqual(original_record,(self.old.root/"RECORD.json").read_bytes())
+        self.assertEqual(original_matrix,(self.old.evidence/"MATRIX.json").read_bytes())
 
     def test_old_signed_editions_remain_verifiable_after_the_publication_branch_advances(self):
         old=inspect(self.old,scope=self.scope,publisher_signers=self.publisher.allowed_signers)

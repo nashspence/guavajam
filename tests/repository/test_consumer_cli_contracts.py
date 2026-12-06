@@ -84,11 +84,14 @@ class ConsumerCliContractsTests(unittest.TestCase):
 
     def test_native_converter_obligations_have_exact_executed_test_associations(self):
         from a_guavajam_static_website_generator.contracts.cli import CONVERTERS
-        from release_contract.evidence import ORIGIN_BINDINGS
+        from release_contract.requirements import select
+        ORIGIN_BINDINGS=select(ROOT).requirements['components'][GENERATOR_NAME]['families']['origin']['obligations']
         self.assertEqual({item.identifier for item in CONVERTERS.values()},set(ORIGIN_BINDINGS))
 
     def test_every_selected_generator_behavior_has_reviewed_execution_associations(self):
-        from release_contract.evidence import ORIGIN_BINDINGS,DISPATCH_BINDINGS
+        from release_contract.requirements import select
+        families=select(ROOT).requirements['components'][GENERATOR_NAME]['families']
+        ORIGIN_BINDINGS=families['origin']['obligations'];DISPATCH_BINDINGS=families['dispatch']['obligations']
         inputs=read_component(GENERATOR_NAME)
         behavior=next(item["contract"] for item in inputs if item["contract"]["profile"]=="guavajam.behavior.v1")
         self.assertFalse(ORIGIN_BINDINGS.keys() & DISPATCH_BINDINGS.keys())

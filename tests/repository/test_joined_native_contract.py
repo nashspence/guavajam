@@ -83,7 +83,7 @@ class JoinedNativeCustodyTests(unittest.TestCase):
             with self.subTest(fault=fault),self.assertRaisesRegex(ValueError,"runtime matrix"):
                 verify_matrix(matrix,inventory=original["artifacts"],required_components=set(sources),
                     expected_sources=sources,expected_tools=original["tool_inputs"],
-                    expected_observations=matrix["native_observations"])
+                    expected_observations=matrix["native_observations"],expected_requirements=original["requirements"])
 
     def test_rehashed_omitted_native_owner_does_not_cover_its_prepared_wheel(self):
         contract=copy.deepcopy(self.fixture.contract);contract["components"].pop(CONTRACT_RENDERER_NAME)

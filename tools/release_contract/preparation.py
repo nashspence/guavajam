@@ -5,12 +5,12 @@ import re
 
 from guavajam.contracts.encoding import PROFILE, canonical, digest
 from guavajam.publication_protocol import oid
-from native_test_evidence import source_inputs
 from . import package
 from .artifacts import discover_artifact_directory, reconcile_artifacts
 from .authentication import regular, sha256
-from .evidence import artifact_inventory, native_observation, read_bundle, tool_inputs, verify_matrix
+from .evidence import artifact_inventory, native_observation, read_bundle, verify_matrix
 from .readable import verify_projection
+from .requirements import select, native_coverage
 from .scope import check_source, discover_packaging
 from workspace import component_test_roots
 
@@ -107,9 +107,11 @@ def prepare(source, *, revision, artifacts, evidence, projections, observed_cont
     observed_bytes = canonical(observed_contract)
     observed = native_observation(contract,inventory)
     roots = component_test_roots(source,scope)
+    selection = select(source)
+    native_coverage(selection.requirements,contract)
     verify_matrix(matrix,inventory={name:item for name,item in inventory.items() if item["format"] != "zip"},
-        required_components=set(roots),expected_sources={name:source_inputs(source,root,[]) for name,root in roots.items()},
-        expected_tools=tool_inputs(source),expected_observations=observed)
+        required_components=set(roots),expected_sources=selection.sources,
+        expected_tools=selection.tools,expected_observations=observed,expected_requirements=selection.requirements)
     inputs = {digest(canonical(value)):value for value in package.render_inputs(contract,scope=scope)}
     if type(projections) is not dict or projections.keys() != inputs.keys():
         raise ValueError("preparation has missing, stale or unowned native projections")
@@ -132,6 +134,8 @@ def prepare(source, *, revision, artifacts, evidence, projections, observed_cont
         raise ValueError("source or prepared artifacts changed during binding")
     if canonical(observed_contract) != observed_bytes:
         raise ValueError("fresh native observation changed during binding")
+    if select(source) != selection:
+        raise ValueError("Independent execution requirements changed during binding")
     final_matrix,final_contract = read_bundle(evidence)
     if canonical([matrix,contract]) != canonical([final_matrix,final_contract]):
         raise ValueError("retained installed evidence changed during binding")

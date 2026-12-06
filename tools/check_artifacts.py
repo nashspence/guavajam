@@ -11,10 +11,10 @@ import tarfile
 import tempfile
 import zipfile
 import tomllib
-from native_test_evidence import write_bundle,require_execution,source_inputs
+from native_test_evidence import write_bundle,require_execution
 from guavajam.contracts.encoding import PROFILE as ENCODING,canonical,decode,digest
 from release_contract.artifacts import read_artifact
-from release_contract.evidence import MATRIX_SCHEMA, artifact_inventory, native_observation, tool_inputs as verifier_inputs
+from release_contract.evidence import MATRIX_SCHEMA, artifact_inventory, native_observation
 from version import check
 from workspace import PROJECTS, PYTHON_PROJECTS, MODULES, TESTS, GENERATOR_NAME, EXTRACTOR_NAME, ARCHIVER_NAME
 
@@ -56,7 +56,10 @@ def main():
     def identities():
         return artifact_inventory(read_artifact(p) for p in sorted(inventory_paths))
     inventory = identities()
-    tool_inputs = verifier_inputs(ROOT)
+    from release_contract.requirements import select, native_coverage
+    from release_contract.evidence import behavior_observations
+    selection = select(ROOT, components=packages)
+    tool_inputs = selection.tools
     executions,native_observations,native_payload = {},{},None
     with tempfile.TemporaryDirectory(prefix='guavajam-artifacts-') as directory:
         scratch = Path(directory)
@@ -116,22 +119,17 @@ def main():
             run(str(python), '-I', str(ROOT / 'tools/run_tests.py'), package,
                 '--evidence-output',str(execution_path),cwd=work,env=env)
             execution = json.loads(execution_path.read_bytes())
-            # This generic matrix requires every discovered test to have run.
-            # Reviewed obligation-to-test associations are checked separately.
-            require_execution(execution,required=set(execution['tests']),package=package,version=version)
+            # Execute exactly the independently selected source declarations.
+            # Native obligations determine association coverage separately.
+            require_execution(execution,required=set(selection.requirements['components'][package]['tests']),package=package,version=version)
+            if execution['tests'].keys() != set(selection.requirements['components'][package]['tests']):
+                raise ValueError('Installed discovery differs from independently selected test declarations')
             installed = [wheels['guavajam'].name] if package == 'guavajam' else [wheels['guavajam'].name,wheels[package].name]
             executions[package] = {'installed':installed,'sdist_content_parity':'passed','installed_smoke':'passed',
                                    'test_execution':execution}
-            if package == 'guavajam':
-                from release_contract.evidence import catalog_observations,s3_configuration_observations,publication_observations,source_observations
-                executions[package]['catalog_observations'] = catalog_observations(execution,version=version)
-                executions[package]['s3_configuration_observations'] = s3_configuration_observations(execution,version=version)
-                executions[package]['publication_observations'] = publication_observations(execution,version=version)
-                executions[package]['source_observations'] = source_observations(execution,version=version)
-            if package == GENERATOR_NAME:
-                from release_contract.evidence import origin_observations,dispatch_observations
-                executions[package]['origin_observations'] = origin_observations(execution,version=version)
-                executions[package]['dispatch_observations'] = dispatch_observations(execution,version=version)
+            executions[package]['behavior_observations'] = behavior_observations(execution,
+                component=package, version=version,
+                families=selection.requirements['components'][package]['families'])
         if CONTRACT_RENDERER_NAME in packages:
             # The core readout comes from the renderer pair; every optional
             # readout comes from its own isolated core/consumer smoke.
@@ -148,18 +146,21 @@ def main():
         if args.package == 'all':
             project = PROJECTS[ARCHIVER_NAME]
             run(sys.executable, str(project / 'tools/build.py'), '--output', str(artifacts / (ARCHIVER_NAME + '-' + version + '.zip')))
-        if verifier_inputs(ROOT) != tool_inputs:
+        final_selection = select(ROOT, components=packages)
+        if final_selection != selection:
             raise ValueError('Artifact verification tools changed during conformance')
         if identities() != inventory:
             raise ValueError('Selected prepared artifacts changed during installed conformance')
         matrix = {'schema':MATRIX_SCHEMA,'encoding':ENCODING,
                   'qualification_scope':'isolated-distributions','artifacts':inventory,
                   'artifact_set_sha256':digest(canonical(inventory)),'tool_inputs':tool_inputs,
-                  'native_observations':native_observations,'executions':executions}
+                  'native_observations':native_observations,'requirements':selection.requirements,'executions':executions}
         from release_contract.evidence import verify_matrix
         verify_matrix(matrix,inventory=inventory,required_components=set(packages),
-                      expected_sources={name:source_inputs(ROOT,TESTS[name],[]) for name in packages},expected_tools=tool_inputs,
-                      expected_observations=native_observations)
+                      expected_sources=selection.sources,expected_tools=tool_inputs,
+                      expected_observations=native_observations,expected_requirements=selection.requirements)
+        if native_payload is not None:
+            native_coverage(selection.requirements,native_payload)
         if args.evidence_output:
             files={'MATRIX.json':matrix}
             if native_payload is not None:

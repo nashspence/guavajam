@@ -9,6 +9,7 @@ from .artifacts import discover_artifact_directory
 from .authentication import regular,sha256
 from .evidence import artifact_inventory,native_observation,read_bundle,verify_matrix
 from .scope import safe_path
+from .requirements import select, native_coverage
 
 
 @dataclass(frozen=True)
@@ -41,19 +42,6 @@ def read(path):
     return decode(raw,maximum=16*1024*1024)
 
 
-def git_inputs(repo,revision,claimed):
-    if type(claimed) is not dict or not 1<=len(claimed)<=10000:
-        raise ValueError("retained evidence requires bounded source/tool identities")
-    result={}
-    for name,identity in claimed.items():
-        safe_path(name)
-        if any(ord(char)<32 for char in name):
-            raise ValueError("unsafe retained source path")
-        sha256(identity)
-        result[name]=digest(blob(repo,revision,name,maximum=16*1024*1024))
-    return result
-
-
 def inspect(custody,*,scope,publisher_signers):
     """Check actual bytes and accepted objects, not mutable checkout state or current rendering."""
     root,software,artifacts,evidence,repository=custody.roots()
@@ -75,16 +63,15 @@ def inspect(custody,*,scope,publisher_signers):
     if run(software,"rev-parse","--verify",revision+"^{tree}").decode().strip()!=prepared["software"]["tree"]:
         raise ValueError("retained software tree differs from its accepted identity")
     run(software,"fsck","--strict","--no-reflogs","--no-dangling",revision)
-    try:
-        sources={name:git_inputs(software,revision,execution["test_execution"]["source_inputs"])
-                 for name,execution in matrix["executions"].items()}
-        tools=git_inputs(software,revision,matrix["tool_inputs"])
-    except (KeyError,TypeError,AttributeError) as exc:
-        raise ValueError("retained execution source closure is incomplete") from exc
+    # Original supported source/profile data determines required membership.
+    # No current test names, family registry or historical Python code execute.
+    selection=select(software,revision=revision)
+    sources,tools=selection.sources,selection.tools
+    native_coverage(selection.requirements,native)
     verify_matrix(matrix,inventory={name:item for name,item in inventory.items() if item["format"]!="zip"},
         required_components={item["component"] for item in inventory.values() if item["format"]=="wheel"},
         expected_sources=sources,expected_tools=tools,
-        expected_observations=native_observation(native,inventory))
+        expected_observations=native_observation(native,inventory),expected_requirements=selection.requirements)
     if type(proof) is not dict or not {"edition","accepted_tip"}<=proof.keys():
         raise ValueError("retained accepted publication proof is incomplete")
     actual,catalog=publication.verify(prepared,repository,proof["edition"],ref=proof["accepted_tip"],
