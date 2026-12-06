@@ -186,34 +186,61 @@ def digests(value, *, scope):
             "normative":digest(canonical(normative(value,scope=scope)))}
 
 
-def compare(previous, current, *, scope, direction):
-    if direction not in {"accepted-input","emitted-output"}:
-        raise PackageError("native comparison requires an explicit schema direction")
-    before,after = digests(previous,scope=scope),digests(current,scope=scope)
-    if before["normative"] == after["normative"]:
-        return {"status":"unchanged","direction":direction,"before":before,"after":after,"changes":[]}
+def compare(previous, current, *, scope, previous_usage, current_usage):
+    """Compare semantics across versions; retain applicability as separate review events."""
+    from . import usage
+    before, after = digests(previous, scope=scope), digests(current, scope=scope)
+    try:
+        old_usage, new_usage = usage.select(previous, previous_usage), usage.select(current, current_usage)
+    except ValueError as exc:
+        raise PackageError('invalid per-subject schema usage') from exc
+
     def subjects(value):
-        return {(name,*_identity(contract)):(record["version"],contract)
-                for name,record in value["components"].items() for contract in record["native"]}
-    old,new=subjects(previous),subjects(current)
-    changes=[]
+        return {(name, *_identity(contract)): contract
+                for name, record in value['components'].items() for contract in record['native']}
+
+    def status(changes):
+        values = {change['comparison']['status'] for change in changes}
+        return next((name for name in ('review-required', 'breaking', 'compatible') if name in values), 'unchanged')
+
+    def event(component, kind, subject, left, right, coordinate):
+        return {'component': component, 'kind': kind, 'subject': subject, 'comparison': {
+            'status': 'review-required', 'reason': 'release applicability changed',
+            'changes': [{'coordinate': coordinate, 'before': left, 'after': right}]}}
+
+    applicability = []
+    for name in sorted(previous['components'].keys() | current['components'].keys()):
+        left = previous['components'].get(name, {}).get('version')
+        right = current['components'].get(name, {}).get('version')
+        if left != right:
+            applicability.append(event(name, 'component-version', [], left, right, [name, 'version']))
+    for name, root in sorted(old_usage.keys() | new_usage.keys()):
+        left, right = list(old_usage.get((name, root), ())), list(new_usage.get((name, root), ()))
+        if left != right:
+            applicability.append(event(name, 'schema-usage', [root], left, right, [name, 'json-schema', root, 'usage']))
+
+    old, new = subjects(previous), subjects(current)
+    changes = []
     for identity in sorted(old.keys() | new.keys()):
+        name, kind, subject = identity
         if identity not in old or identity not in new:
-            result={"status":"review-required","reason":"native subject added or removed"}
-        elif old[identity][0] != new[identity][0]:
-            result={"status":"review-required","reason":"component applicability version changed"}
-        else:
-            left,right=old[identity][1],new[identity][1]
-            kind,reader=native.reader(left)
-            result=(reader.compare(left,right,direction=direction) if kind=="json-schema"
-                    else reader.compare(left,right))
-            if result["status"]=="unchanged":
-                continue
-        changes.append({"component":identity[0],"kind":identity[1],"subject":list(identity[2]),"comparison":result})
-    if not changes:
-        changes.append({"component":None,"kind":None,"subject":[],
-                        "comparison":{"status":"review-required","reason":"unclassified native projection change"}})
-    status=("review-required" if any(x["comparison"]["status"]=="review-required" for x in changes)
-            else "breaking" if any(x["comparison"]["status"]=="breaking" for x in changes)
-            else "compatible")
-    return {"status":status,"direction":direction,"before":before,"after":after,"changes":changes}
+            changes.append({'component': name, 'kind': kind, 'subject': list(subject),
+                            'comparison': {'status': 'review-required', 'reason': 'native subject added or removed'}})
+            continue
+        left, right = old[identity], new[identity]
+        _, reader = native.reader(left)
+        directions = (sorted(set(old_usage[name, subject[0]]) | set(new_usage[name, subject[0]]))
+                      if kind == 'json-schema' else [None])
+        for direction in directions:
+            result = (reader.compare(left, right, direction=direction) if kind == 'json-schema'
+                      else reader.compare(left, right))
+            if result['status'] == 'unchanged':
+                if canonical(reader.normative(left)) == canonical(reader.normative(right)):
+                    continue
+                result = {'status': 'review-required', 'reason': 'unclassified native projection change'}
+                if direction is not None:
+                    result['direction'] = direction
+            changes.append({'component': name, 'kind': kind, 'subject': list(subject), 'comparison': result})
+    return {'status': status(changes + applicability), 'semantic_status': status(changes),
+            'schema_usage': {'before': _copy(previous_usage), 'after': _copy(current_usage)},
+            'before': before, 'after': after, 'changes': changes, 'applicability': applicability}

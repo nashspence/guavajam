@@ -20,7 +20,7 @@ def original(*,initial=False):
         if initial else {"profile":decisions.PROFILE,"comparison_sha256":"c"*64,
             "before":identities,"after":copy.deepcopy(identities),"decisions":{"d"*64:decision}})
     return {"schema":record.SCHEMA,"encoding":PROFILE,"qualification_scope":package.SCOPE,
-            "preparation_sha256":"e"*64,"publication_sha256":"f"*64,"direction":"accepted-input",
+            "preparation_sha256":"e"*64,"publication_sha256":"f"*64,"schema_usage":[],
             "baseline":None if initial else "0"*64,"compatibility":compatibility}
 
 
@@ -33,7 +33,7 @@ class RecordShapeTests(unittest.TestCase):
 
     def test_wrong_nested_types_and_unowned_decision_fields_fail_as_controlled_validation_errors(self):
         mutations=[
-            lambda v:v.update(direction=[]),
+            lambda v:v.update(schema_usage={}),
             lambda v:v.update(baseline=False),
             lambda v:v.update(preparation_sha256={}),
             lambda v:v.update(compatibility=[]),

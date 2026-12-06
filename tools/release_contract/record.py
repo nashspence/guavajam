@@ -1,11 +1,11 @@
 """Assemble and authenticate exact selected-native records with explicit predecessor selection."""
 from dataclasses import dataclass
+from copy import deepcopy
 
 from guavajam.contracts.encoding import PROFILE,canonical,digest
-from . import authentication,custody,decisions,package,preparation
+from . import authentication,custody,decisions,package,preparation,usage
 
 SCHEMA="guavajam.contract-release-record.v1"
-DIRECTIONS={"accepted-input","emitted-output"}
 
 
 @dataclass(frozen=True)
@@ -21,11 +21,11 @@ class Previous:
 
 def validate(value):
     if (type(value) is not dict or value.keys()!={"schema","encoding","qualification_scope",
-            "preparation_sha256","publication_sha256","direction","baseline","compatibility"}
+            "preparation_sha256","publication_sha256","schema_usage","baseline","compatibility"}
             or value["schema"]!=SCHEMA or value["encoding"]!=PROFILE
-            or value["qualification_scope"]!=package.SCOPE
-            or type(value["direction"]) is not str or value["direction"] not in DIRECTIONS):
+            or value["qualification_scope"]!=package.SCOPE):
         raise ValueError("unsupported release record profile or qualification scope")
+    usage.validate(value["schema_usage"])
     authentication.sha256(value["preparation_sha256"])
     authentication.sha256(value["publication_sha256"])
     review=value["compatibility"]
@@ -72,6 +72,7 @@ def authenticated_inputs(selected,*,expected_sha256,scope,release_signers,princi
         candidate_root=selected.root,excluded_roots=list(selected.roots()[1:]))
     value=validate(authenticated.value())
     retained=custody.inspect(selected,scope=scope,publisher_signers=publisher_signers)
+    usage.select(retained["native"],value["schema_usage"])
     retained_identity = retained["preparation"]["contract"]
     decision_identity = value["compatibility"]["contract"] if value["baseline"] is None else value["compatibility"]["after"]
     if decision_identity != retained_identity:
@@ -82,11 +83,10 @@ def authenticated_inputs(selected,*,expected_sha256,scope,release_signers,princi
     return authenticated,value,retained
 
 
-def assemble(selected,*,scope,baseline,direction,reviews,release_signers,principal,publisher_signers):
-    if type(direction) is not str or direction not in DIRECTIONS:
-        raise ValueError("release comparison requires an explicit supported direction")
+def assemble(selected,*,scope,baseline,schema_usage,reviews,release_signers,principal,publisher_signers):
     current=custody.inspect(selected,scope=scope,publisher_signers=publisher_signers)
     native=current["native"]
+    usage.select(native,schema_usage)
     if package.digests(native,scope=scope)!=current["preparation"]["contract"]:
         raise ValueError("current normative projection differs from the prepared contract")
     if type(baseline) is Initial:
@@ -96,7 +96,7 @@ def assemble(selected,*,scope,baseline,direction,reviews,release_signers,princip
         decision=decisions.initial(native,scope=scope,rationale=baseline.rationale)
     elif type(baseline) is Previous:
         predecessor=authentication.sha256(baseline.sha256)
-        _,_,previous=authenticated_inputs(baseline.custody,expected_sha256=predecessor,scope=scope,
+        _,previous_record,previous=authenticated_inputs(baseline.custody,expected_sha256=predecessor,scope=scope,
             release_signers=release_signers,principal=principal,publisher_signers=publisher_signers)
         from . import publication
         publication.verify(current["preparation"],selected.repository,current["publication"]["edition"],
@@ -104,14 +104,15 @@ def assemble(selected,*,scope,baseline,direction,reviews,release_signers,princip
             previous=previous["catalog"])
         if previous["publication"]["edition"]==current["publication"]["edition"]:
             raise ValueError("each candidate requires a fresh exact documentation edition")
-        decision=decisions.review(previous["native"],native,scope=scope,direction=direction,decisions=reviews)
+        decision=decisions.review(previous["native"],native,scope=scope,
+            previous_usage=previous_record['schema_usage'],current_usage=schema_usage,decisions=reviews)
         if decision["before"]!=previous["preparation"]["contract"]:
             raise ValueError("historical normative projection requires an explicit supported mapping")
     else:
         raise ValueError("choose an explicit initial decision or exact retained predecessor")
     return validate({"schema":SCHEMA,"encoding":PROFILE,"qualification_scope":package.SCOPE,
         "preparation_sha256":digest(canonical(current["preparation"])),
-        "publication_sha256":digest(canonical(current["publication"])),"direction":direction,
+        "publication_sha256":digest(canonical(current["publication"])),"schema_usage":deepcopy(schema_usage),
         "baseline":predecessor,"compatibility":decision})
 
 
@@ -119,7 +120,7 @@ def verify(selected,*,expected_sha256,scope,baseline,release_signers,principal,p
     authenticated,value,_=authenticated_inputs(selected,expected_sha256=expected_sha256,scope=scope,
         release_signers=release_signers,principal=principal,publisher_signers=publisher_signers)
     reviews={} if value["baseline"] is None else value["compatibility"]["decisions"]
-    expected=assemble(selected,scope=scope,baseline=baseline,direction=value["direction"],reviews=reviews,
+    expected=assemble(selected,scope=scope,baseline=baseline,schema_usage=value["schema_usage"],reviews=reviews,
                       release_signers=release_signers,principal=principal,publisher_signers=publisher_signers)
     if canonical(value)!=canonical(expected):
         raise ValueError("release record differs from the independently selected baseline and exact decisions")

@@ -24,6 +24,10 @@ def envelope(contract, component="example"):
     return {"schema":INPUT_SCHEMA, "component":component, "version":"0.1.0", "contract":contract}
 
 
+def fixture_usage(direction='accepted-input'):
+    return [{'component':'example','root':'urn:example:document:v1','directions':[direction]}]
+
+
 def original():
     parser = ArgumentParser(description="Inspect a selected input.", epilog="No source is modified.")
     parser.add_argument("source")
@@ -133,7 +137,7 @@ class ContractPackageTests(unittest.TestCase):
         record = values[1]["contract"]; uri = record["root"]
         record["resources"][uri] = '{ "maxItems":10, "type":"array", "title":"Another title", "$comment":"Audit" }'
         after = package.prepare(values, scope=SCOPE)
-        comparison = package.compare(before, after, scope=SCOPE, direction="accepted-input")
+        comparison = package.compare(before, after, scope=SCOPE, previous_usage=fixture_usage(),current_usage=fixture_usage())
         self.assertEqual("unchanged", comparison["status"])
         self.assertNotEqual(comparison["before"]["native_payload"], comparison["after"]["native_payload"])
         self.assertEqual(comparison["before"]["normative"], comparison["after"]["normative"])
@@ -146,12 +150,12 @@ class ContractPackageTests(unittest.TestCase):
         values = original(); before = package.prepare(values, scope=SCOPE)
         values[0]["contract"]["parameters"].reverse()
         reordered = package.prepare(values, scope=SCOPE)
-        self.assertEqual("unchanged", package.compare(before,reordered,scope=SCOPE,direction="accepted-input")["status"])
+        self.assertEqual("unchanged", package.compare(before,reordered,scope=SCOPE,previous_usage=fixture_usage(),current_usage=fixture_usage())["status"])
         self.assertNotEqual(package.digests(before,scope=SCOPE)["native_payload"],
                             package.digests(reordered,scope=SCOPE)["native_payload"])
         values[0]["contract"]["context"]["value"] = "Sources may be modified."
         after = package.prepare(values,scope=SCOPE)
-        result = package.compare(before,after,scope=SCOPE,direction="accepted-input")
+        result = package.compare(before,after,scope=SCOPE,previous_usage=fixture_usage(),current_usage=fixture_usage())
         self.assertEqual("review-required", result["status"])
         self.assertEqual("cli",result["changes"][0]["kind"])
 
@@ -160,11 +164,11 @@ class ContractPackageTests(unittest.TestCase):
         contract = values[1]["contract"]
         contract["resources"][contract["root"]] = '{"type":"array","maxItems":20}'
         after = package.prepare(values,scope=SCOPE)
-        self.assertEqual("compatible",package.compare(before,after,scope=SCOPE,direction="accepted-input")["status"])
-        self.assertEqual("breaking",package.compare(before,after,scope=SCOPE,direction="emitted-output")["status"])
+        self.assertEqual("compatible",package.compare(before,after,scope=SCOPE,previous_usage=fixture_usage(),current_usage=fixture_usage())["status"])
+        self.assertEqual("breaking",package.compare(before,after,scope=SCOPE,previous_usage=fixture_usage("emitted-output"),current_usage=fixture_usage("emitted-output"))["status"])
         for direction in ("unknown",None):
             with self.assertRaises(package.PackageError):
-                package.compare(before,after,scope=SCOPE,direction=direction)
+                package.compare(before,after,scope=SCOPE,previous_usage=fixture_usage(direction),current_usage=fixture_usage(direction))
 
     def test_behavior_addition_removal_and_version_applicability_cannot_be_auto_approved(self):
         values = original(); before = package.prepare(values,scope=SCOPE)
@@ -179,16 +183,16 @@ class ContractPackageTests(unittest.TestCase):
         for values in variants:
             with self.subTest(variants=variants.index(values)):
                 after = package.prepare(values,scope=SCOPE)
-                result = package.compare(before,after,scope=SCOPE,direction="accepted-input")
+                result = package.compare(before,after,scope=SCOPE,previous_usage=fixture_usage(),current_usage=fixture_usage())
                 self.assertEqual("review-required",result["status"])
-                self.assertTrue(result["changes"])
+                self.assertTrue(result["changes"] or result["applicability"])
 
     def test_unclassified_normative_changes_are_never_reported_as_compatible(self):
         before = package.prepare(original(),scope=SCOPE)
         values = original(); values[0]["contract"]["context"]["value"] = "A changed operating promise."
         after = package.prepare(values,scope=SCOPE)
         with patch.object(cli,"compare",return_value={"status":"unchanged"}):
-            result = package.compare(before,after,scope=SCOPE,direction="accepted-input")
+            result = package.compare(before,after,scope=SCOPE,previous_usage=fixture_usage(),current_usage=fixture_usage())
         self.assertEqual("review-required",result["status"])
         self.assertTrue(result["changes"])
 

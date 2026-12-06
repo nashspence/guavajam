@@ -23,7 +23,7 @@ from a_guavajam_native_contract_gfm_renderer.render import write_output
 
 
 class Fixture:
-    def __init__(self,root,*,behavior=False):
+    def __init__(self,root,*,behavior=False,schema=False):
         self.root=Path(root)
         self.source=self.root/"software";self.source.mkdir()
         self.artifacts=self.root/"artifacts";self.artifacts.mkdir()
@@ -72,6 +72,11 @@ class Fixture:
                                "Retain the declared bound.",(("limit",10),))
             inputs.append({"schema":INPUT_SCHEMA,"component":"guavajam","version":"0.1.0",
                            "contract":read_obligations({promise.identifier:promise})})
+        if schema:
+            from release_contract.schema import read_resources
+            uri='urn:fixture:source:v1'
+            inputs.append({'schema':INPUT_SCHEMA,'component':'guavajam','version':'0.1.0',
+                           'contract':read_resources({uri:'{"type":"array","maxItems":10}'},uri)})
         self.contract=package.prepare(inputs,scope=scope)
         self.projections={}
         for number,value in enumerate(package.render_inputs(self.contract,scope=scope)):

@@ -27,14 +27,14 @@ def fixture(converter=int):
 class ContractDecisionTests(unittest.TestCase):
     def setUp(self):
         self.before,self.after=fixture(),fixture(float)
-        self.plan=decisions.comparison(self.before,self.after,scope=SCOPE,direction="accepted-input")
+        self.plan=decisions.comparison(self.before,self.after,scope=SCOPE,previous_usage=[],current_usage=[])
         self.review={key:{"before":self.plan["comparison"]["before"]["normative"],
                           "after":self.plan["comparison"]["after"]["normative"],
                           "identities":item["identities"],"rationale":"Reviewed the original numeric conversion change."}
                      for key,item in self.plan["required"].items()}
 
     def check(self,review):
-        return decisions.review(self.before,self.after,scope=SCOPE,direction="accepted-input",decisions=review)
+        return decisions.review(self.before,self.after,scope=SCOPE,previous_usage=[],current_usage=[],decisions=review)
 
     def test_review_records_the_exact_changed_native_fact_and_contract_digests(self):
         self.assertEqual(1,len(self.plan["required"]))
@@ -58,7 +58,7 @@ class ContractDecisionTests(unittest.TestCase):
     def test_changed_native_value_cannot_reuse_an_earlier_review(self):
         later=fixture(str)
         with self.assertRaises(ValueError):
-            decisions.review(self.before,later,scope=SCOPE,direction="accepted-input",decisions=self.review)
+            decisions.review(self.before,later,scope=SCOPE,previous_usage=[],current_usage=[],decisions=self.review)
 
     def test_initial_contract_needs_an_explicit_bounded_reason(self):
         with self.assertRaises(ValueError):decisions.initial(self.before,scope=SCOPE,rationale="")
@@ -67,11 +67,11 @@ class ContractDecisionTests(unittest.TestCase):
         self.assertEqual(self.plan["comparison"]["before"],result["contract"])
 
     def test_unchanged_contract_has_no_unclassified_change_or_stale_review(self):
-        result=decisions.review(self.before,self.before,scope=SCOPE,direction="accepted-input",decisions={})
+        result=decisions.review(self.before,self.before,scope=SCOPE,previous_usage=[],current_usage=[],decisions={})
         self.assertEqual({},result["decisions"])
         self.assertEqual(result["before"],result["after"])
         with self.assertRaises(ValueError):
-            decisions.review(self.before,self.before,scope=SCOPE,direction="accepted-input",decisions=self.review)
+            decisions.review(self.before,self.before,scope=SCOPE,previous_usage=[],current_usage=[],decisions=self.review)
 
     def test_caller_cannot_erase_review_requirements_by_editing_a_comparison_display(self):
         self.plan["required"].clear()

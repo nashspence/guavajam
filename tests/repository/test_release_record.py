@@ -15,7 +15,7 @@ sys.path.insert(0,str(PROJECTS[CONTRACT_RENDERER_NAME]/"src"))
 from contract_binding_fixture import Fixture
 from guavajam.contracts.encoding import canonical,digest
 from guavajam_test_support.discovery_fixture import Publisher
-from release_contract import authentication,preparation,publication,record
+from release_contract import authentication,preparation,publication,record,decisions
 from release_contract.custody import Custody,inspect
 from release_contract.scope import check_source
 
@@ -23,7 +23,8 @@ from release_contract.scope import check_source
 class ReleaseRecordTests(unittest.TestCase):
     def setUp(self):
         self.root=Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.fixture=Fixture(self.root,behavior=True)
+        self.fixture=Fixture(self.root,behavior=True,schema=True)
+        self.schema_usage=[{'component':'guavajam','root':'urn:fixture:source:v1','directions':['accepted-input']}]
         self.scope=check_source(self.fixture.source)
         self.prepared=self.fixture.prepare()
         self.publisher=Publisher(self.root/"publisher",branch="main")
@@ -62,8 +63,8 @@ class ReleaseRecordTests(unittest.TestCase):
         return {"scope":self.scope,"release_signers":self.release_signers,"principal":"release",
                 "publisher_signers":self.publisher.allowed_signers}
 
-    def assemble(self,selected,baseline,reviews=None):
-        return record.assemble(selected,baseline=baseline,direction="accepted-input",
+    def assemble(self,selected,baseline,reviews=None,schema_usage=None):
+        return record.assemble(selected,baseline=baseline,schema_usage=self.schema_usage if schema_usage is None else schema_usage,
                                reviews={} if reviews is None else reviews,**self.options())
 
     def sign(self,selected,value,*,key=None,namespace=authentication.NAMESPACE):
@@ -210,7 +211,7 @@ class ReleaseRecordTests(unittest.TestCase):
     def test_malformed_or_overclaiming_record_and_inconsistent_initial_identity_are_rejected(self):
         for change in (lambda v:v.update(qualification_scope="complete-release"),
                        lambda v:v.update(release_authorized=True),
-                       lambda v:v.update(direction="automatic"),
+                       lambda v:v.update(schema_usage="automatic"),
                        lambda v:v.update(baseline="latest")):
             value=copy.deepcopy(self.value);change(value)
             changed=self.sign(self.current,value)
@@ -219,3 +220,31 @@ class ReleaseRecordTests(unittest.TestCase):
         selected=self.sign(self.old,value)
         with self.assertRaises(ValueError):
             record.authenticated_inputs(self.old,expected_sha256=selected,**self.options())
+
+    def test_signed_predecessor_uses_its_original_schema_associations_after_new_policy(self):
+        original=(self.old.root/'RECORD.json').read_bytes()
+        selected=[{'component':'guavajam','root':'urn:fixture:source:v1','directions':['emitted-output']}]
+        plan=decisions.comparison(self.fixture.contract,self.fixture.contract,scope=self.scope,
+            previous_usage=self.old_value['schema_usage'],current_usage=selected)
+        self.assertEqual('unchanged',plan['comparison']['semantic_status'])
+        self.assertEqual({'schema-usage'},{item['kind'] for item in plan['required'].values()})
+        reviews={key:{'before':plan['comparison']['before']['normative'],
+                      'after':plan['comparison']['after']['normative'],'identities':item['identities'],
+                      'rationale':'Review the explicit use of this original structural fixture.'}
+                 for key,item in plan['required'].items()}
+        value=self.assemble(self.current,self.previous,reviews=reviews,schema_usage=selected)
+        current_hash=self.sign(self.current,value)
+        record.verify(self.current,expected_sha256=current_hash,baseline=self.previous,**self.options())
+        record.verify(self.old,expected_sha256=self.old_hash,baseline=self.initial,**self.options())
+        self.assertEqual(original,(self.old.root/'RECORD.json').read_bytes())
+        # Reinterpreting either side under today's policy cannot reuse that review.
+        value['schema_usage']=copy.deepcopy(self.schema_usage)
+        changed=self.sign(self.current,value)
+        with self.assertRaises(ValueError):self.verify(expected_sha256=changed)
+
+    def test_signed_associations_cannot_omit_or_invent_native_schema_subjects(self):
+        for associations in ([],[{'component':'guavajam','root':'urn:fixture:other:v1','directions':['accepted-input']}]):
+            value=copy.deepcopy(self.value);value['schema_usage']=associations
+            changed=self.sign(self.current,value)
+            with self.subTest(associations=associations),self.assertRaises(ValueError):
+                self.verify(expected_sha256=changed)

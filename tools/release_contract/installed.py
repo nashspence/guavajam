@@ -13,6 +13,12 @@ from . import behavior,schema,package
 from a_guavajam_native_contract_gfm_renderer.common import INPUT_SCHEMA
 
 
+def qualification_usage():
+    """Explicit schema uses for the disposable installed-core release rehearsal."""
+    return [{'component':'guavajam','root':CATALOG_STRUCTURE['$id'],'directions':['emitted-output']},
+            {'component':'guavajam','root':S3_STRUCTURE['$id'],'directions':['accepted-input']}]
+
+
 def cli_factories():
     """Derive primary commands from the runtime owner's dispatcher, without importing implementations."""
     result={("guavajam",):cli.dispatch}

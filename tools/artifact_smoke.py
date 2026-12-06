@@ -36,8 +36,6 @@ def catalog_contract():
     assert catalog.validate(value) is value
     assert catalog.encoded(value).endswith(OBLIGATIONS['catalog.encoding'].parameter('suffix').encode())
 
-
-
 def qualify_cli_paths(commands):
     """Run the actual installed boundary without provider or source prerequisites."""
     for command in commands:
@@ -124,7 +122,7 @@ def contract_renderer(root):
         payload_file.write_bytes(encoded)
         assert canonical(package.decode(payload_file.read_bytes(),scope=scope)) == encoded
         if native_packages:
-            comparison = package.compare(native_packages[0],payload,scope=scope,direction='accepted-input')
+            comparison = package.compare(native_packages[0],payload,scope=scope,previous_usage=installed.qualification_usage(),current_usage=installed.qualification_usage())
             assert comparison['status'] == 'review-required'
             assert {change['kind'] for change in comparison['changes']} == {'cli','json-schema','behavior'}
             assert all(comparison['before'][name] != comparison['after'][name]

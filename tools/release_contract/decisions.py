@@ -17,24 +17,26 @@ def initial(contract,*,scope,rationale):
             "rationale":reason(rationale)}
 
 
-def comparison(previous,current,*,scope,direction):
-    result=package.compare(previous,current,scope=scope,direction=direction)
+def comparison(previous,current,*,scope,previous_usage,current_usage):
+    result=package.compare(previous,current,scope=scope,previous_usage=previous_usage,current_usage=current_usage)
     required={}
-    for change in result["changes"]:
-        if change["comparison"]["status"] not in {"breaking","review-required"}:
-            continue
-        identities=[item["coordinate"] for item in change["comparison"].get("changes",[]) if "coordinate" in item]
-        if not identities:
-            identities=[change["subject"]]
-        entry={"component":change["component"],"kind":change["kind"],"subject":change["subject"],
-               "identities":identities,"status":change["comparison"]["status"]}
-        key=digest(canonical({"before":result["before"],"after":result["after"],"change":change}))
-        required[key]=entry
+    for category in ('changes', 'applicability'):
+        for change in result[category]:
+            if change['comparison']['status'] not in {'breaking', 'review-required'}:
+                continue
+            identities=[item['coordinate'] for item in change['comparison'].get('changes',[]) if 'coordinate' in item]
+            if not identities:
+                identities=[change['subject']]
+            entry={'category':category,'component':change['component'],'kind':change['kind'],'subject':change['subject'],
+                   'direction':change['comparison'].get('direction'),
+                   'identities':identities,'status':change['comparison']['status']}
+            key=digest(canonical({'before':result['before'],'after':result['after'],'category':category,'change':change}))
+            required[key]=entry
     return {"profile":PROFILE,"comparison":result,"required":required}
 
 
-def review(previous,current,*,scope,direction,decisions):
-    plan=comparison(previous,current,scope=scope,direction=direction)
+def review(previous,current,*,scope,previous_usage,current_usage,decisions):
+    plan=comparison(previous,current,scope=scope,previous_usage=previous_usage,current_usage=current_usage)
     if (type(plan) is not dict or plan.keys()!={"profile","comparison","required"} or plan["profile"]!=PROFILE
             or type(decisions) is not dict or decisions.keys()!=plan["required"].keys()):
         raise ValueError("compatibility review has missing, stale or unowned decisions")

@@ -107,7 +107,7 @@ class CoreCliContractsTests(unittest.TestCase):
         original,_=installed.compile(parsers,raw,obligations,scope=self.scope)
         removed=dict(parsers);del removed[("guavajam","assets-release")]
         candidate,_=installed.compile(removed,raw,obligations,scope=self.scope)
-        result=package.compare(original,candidate,scope=self.scope,direction="accepted-input")
+        result=package.compare(original,candidate,scope=self.scope,previous_usage=installed.qualification_usage(),current_usage=installed.qualification_usage())
         self.assertEqual("review-required",result["status"])
         self.assertEqual([{"component":"guavajam","kind":"cli","subject":["guavajam","assets-release"],
                            "comparison":{"status":"review-required","reason":"native subject added or removed"}}],
@@ -120,7 +120,7 @@ class CoreCliContractsTests(unittest.TestCase):
             with self.subTest(command=command):
                 selected=dict(parsers);del selected[command]
                 changed,_=installed.compile(selected,raw,obligations,scope=self.scope)
-                result=package.compare(original,changed,scope=self.scope,direction="accepted-input")
+                result=package.compare(original,changed,scope=self.scope,previous_usage=installed.qualification_usage(),current_usage=installed.qualification_usage())
                 self.assertEqual("review-required",result["status"])
                 self.assertEqual(list(command),result["changes"][0]["subject"])
 

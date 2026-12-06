@@ -35,6 +35,7 @@ def installed(args):
         raise ValueError("this contract/publication qualification requires no generator authority")
     from guavajam.contracts.encoding import canonical,digest
     from release_contract import package,preparation,publication,record
+    from release_contract.installed import qualification_usage
     from release_contract.custody import Custody
     from release_contract.evidence import read_bundle
     from release_contract.scope import check_source
@@ -114,7 +115,8 @@ def installed(args):
             release_policy.chmod(0o600)
             selected = Custody(output,ROOT,args.artifacts.resolve(),args.evidence.resolve(),publisher.repo)
             baseline = record.Initial("Original disposable selected-native fixture; this is not a real release.")
-            final = record.assemble(selected,scope=scope,baseline=baseline,direction="accepted-input",reviews={},
+            final = record.assemble(selected,scope=scope,baseline=baseline,
+                schema_usage=qualification_usage(),reviews={},
                 release_signers=release_policy,principal="release",publisher_signers=policy)
             write_new(output/"RECORD.json",final,source_root=ROOT)
             subprocess.run(["ssh-keygen","-Y","sign","-f",str(release_key),"-n",NAMESPACE,
