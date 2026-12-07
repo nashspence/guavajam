@@ -222,4 +222,61 @@ OBLIGATIONS=obligation_map(
          ('path_pattern',r"[A-Za-z0-9._~!$&'()*+,;=:@/%-]*\Z"),
          ('query_fragment_pattern',r"[A-Za-z0-9._~!$&'()*+,;=:@/?%-]*\Z"),
          ('hostname_required_schemes',('http','https')))),
+    Obligation('source.manuscript-outline','Stable manuscript heading identity',
+        ('Checking the manuscript outline against parsed Pandoc headings.',),
+        'The title belongs in metadata; body headings start at H2, do not skip levels and use '
+        'ATX syntax. A headingless body remains valid. Require a unique standalone anchor matching '
+        'the declared grammar before every heading; its predecessor scan skips at most the '
+        'declared number of blank lines. Reject unattached or duplicate anchors and duplicate '
+        'rendered heading IDs. Require source heading counts and levels to match the AST, '
+        'excluding Setext and nested headings. Explicit stable anchors, rather than derived '
+        'browser heading IDs, identify manuscript passages and local citation destinations.',
+        (('anchor_pattern',r'<a id="([a-z][a-z0-9]*(?:-[a-z0-9]+)*)"></a>\Z'),
+         ('maximum_blank_lines_after_anchor',2))),
+    Obligation('source.manuscript-code','Literal code during manuscript syntax checks',
+        ('Recognizing visible manuscript lines before source/AST agreement checks.',),
+        'Recognize fenced code with the declared opening grammar. Close with the same character '
+        'and at least the opening run length; reject an unclosed fence. Hide fenced content '
+        'and four-space-indented lines from heading, anchor, note and math syntax checks. '
+        'Mask inline code spans with equal-length backtick runs and reject unmatched runs. '
+        'Code examples remain literal data; they do not declare passages or execute programs.',
+        (('fence_pattern',r'^ {0,3}(`{3,}|~{3,})'),)),
+    Obligation('source.manuscript-math','Exact source math delimiters',
+        ('Validating manuscript math syntax and parsed math nodes.',),
+        'Use paired unescaped dollars for inline math and a standalone $$ line to open and '
+        'close display math. Reject unmatched inline dollars, unclosed display math, adjacent '
+        'inline dollars and the declared prohibited delimiter spellings outside literal code. '
+        'Escaped currency dollars remain text. Require exact inline/display math counts in '
+        'source and AST. Reject the declared TeX equation-label commands in parsed math; '
+        'ignore TeX comments and distinct control words. Stable heading anchors supply '
+        'published equation labels instead.',
+        (('prohibited_inline_delimiters',(r'\(',r'\)',r'\[',r'\]')),
+         ('prohibited_equation_commands',(r'\tag',r'\label')))),
+    Obligation('source.manuscript-notes','Resolved manuscript note markers',
+        ('Comparing visible manuscript note references with definitions and parsed notes.',),
+        'Use the declared reference and definition grammars outside literal code. Reject '
+        'duplicate definitions, unresolved references and unused definitions. Definitions '
+        'are not counted as their own references. Require the number of parsed Pandoc Note '
+        'nodes to equal the visible source reference count.',
+        (('reference_pattern',r'\[\^([a-z0-9]+(?:-[a-z0-9]+)*)\]'),
+         ('definition_pattern',r'^\[\^([a-z0-9]+(?:-[a-z0-9]+)*)\]:[ \t]+'))),
+    Obligation('source.manuscript-html','Narrow manuscript raw HTML',
+        ('Inspecting raw HTML in the parsed manuscript body.',),
+        'Allow only the exact standalone stable section anchors owned by the manuscript '
+        'outline. Require parsed raw HTML to contain exactly their opening and closing tags. '
+        'Reject arbitrary raw HTML, extra attributes and inline anchor markup. Literal HTML '
+        'examples inside code remain code; supporting documents have a separately owned '
+        'raw-form grammar.'),
+    Obligation('source.table-captions','Proven top-level manuscript table captions',
+        ('Normalizing an optional caption after a manuscript GFM pipe table.',),
+        'Require the declared unindented prefix followed by nonempty plain text on one '
+        'standalone line, exactly one blank line after a top-level GFM pipe table. Reject '
+        'the declared markup characters, non-text parsed inlines, entities, multiline or '
+        'malformed directives, nested targets and intervening or ambiguous source material. '
+        'Code, quotations and metadata are literal contexts. Prove complete source/AST '
+        'correspondence and the exact table boundary with independent marker parses before '
+        'moving the author-owned label into Pandoc native Table Caption. Preserve every '
+        'other AST value; fail without partial normalization on uncertain parses. Captionless '
+        'tables and ordinary prose keep their original AST.',
+        (('prefix',': Table '),('markup_pattern',r"[*_~\[\]`$<>\\\t]"))),
 )

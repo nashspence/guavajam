@@ -29,11 +29,11 @@ from .subject_metadata import check_subject_metadata
 
 FORMAT = OBLIGATIONS["source.work-profile"].parameter("pandoc_reader")
 SOURCE_EXTENSIONS = set(OBLIGATIONS["source.work-profile"].parameter("markdown_suffixes"))
-ANCHOR = re.compile(r'<a id="([a-z][a-z0-9]*(?:-[a-z0-9]+)*)"></a>\Z')
+ANCHOR = re.compile(OBLIGATIONS["source.manuscript-outline"].parameter("anchor_pattern"))
 ATX = re.compile(r"^#{1,6}[ \t]+\S")
-FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
-FOOTNOTE = re.compile(r"\[\^([a-z0-9]+(?:-[a-z0-9]+)*)\]")
-FOOTNOTE_DEF = re.compile(r"^\[\^([a-z0-9]+(?:-[a-z0-9]+)*)\]:[ \t]+")
+FENCE = re.compile(OBLIGATIONS["source.manuscript-code"].parameter("fence_pattern"))
+FOOTNOTE = re.compile(OBLIGATIONS["source.manuscript-notes"].parameter("reference_pattern"))
+FOOTNOTE_DEF = re.compile(OBLIGATIONS["source.manuscript-notes"].parameter("definition_pattern"))
 META_REQUIRED = set(OBLIGATIONS["source.work-metadata"].parameter("required_fields"))
 META_OPTIONAL = set(OBLIGATIONS["source.work-metadata"].parameter("optional_fields"))
 
@@ -157,6 +157,8 @@ def unescaped_positions(line: str, character: str) -> list[int]:
 def inspect_manuscript_syntax(relative: Path, source: str, first_line: int = 1) -> tuple[dict, list[str]]:
     errors: list[str] = []
     lines, block_errors = visible_lines(source, first_line)
+    prohibited_delimiters = OBLIGATIONS["source.manuscript-math"].parameter("prohibited_inline_delimiters")
+    maximum_anchor_blanks = OBLIGATIONS["source.manuscript-outline"].parameter("maximum_blank_lines_after_anchor")
     errors.extend(issue(relative, message) for message in block_errors)
     headings: list[tuple[int, int, str]] = []
     anchors: dict[str, int] = {}
@@ -177,7 +179,7 @@ def inspect_manuscript_syntax(relative: Path, source: str, first_line: int = 1) 
         masked, unmatched = strip_inline_code(line)
         if unmatched:
             errors.append(issue(relative, "unmatched backtick code span", number))
-        if "\\(" in masked or "\\)" in masked or "\\[" in masked or "\\]" in masked:
+        if any(delimiter in masked for delimiter in prohibited_delimiters):
             errors.append(issue(relative, "use $...$ or standalone $$ math, not backslash math delimiters", number))
         dollars = unescaped_positions(masked, "$")
         if len(dollars) % 2:
@@ -203,7 +205,7 @@ def inspect_manuscript_syntax(relative: Path, source: str, first_line: int = 1) 
             headings.append((number, level, match.group(2)))
             if level > 1:
                 j = index - 1
-                while j >= 0 and not lines[j][1].strip() and index - j <= 2:
+                while j >= 0 and not lines[j][1].strip() and index - j <= maximum_anchor_blanks:
                     j -= 1
                 prev = ANCHOR.fullmatch(lines[j][1]) if j >= 0 else None
                 if prev:
@@ -605,8 +607,9 @@ def _validate_repository(root, paths, pandoc, *, enforce_version, inventory):
             counts = (sum(n['c'][0]['t']=='InlineMath' for n in maths),sum(n['c'][0]['t']=='DisplayMath' for n in maths))
             if counts != (info['inline_math'],info['display_math']):
                 errors.append(issue(rel, "math delimiters did not parse exactly"))
+            prohibited_commands = OBLIGATIONS['source.manuscript-math'].parameter('prohibited_equation_commands')
             for node in maths:
-                if any(token in (r'\tag',r'\label') for token in re.findall(r'%[^\n]*|\\[A-Za-z]+|\\.',node['c'][1])):
+                if any(token in prohibited_commands for token in re.findall(r'%[^\n]*|\\[A-Za-z]+|\\.',node['c'][1])):
                     errors.append(issue(rel, "\\tag or \\label cannot produce a published equation label; use a stable heading anchor"))
             if sum(n['t']=='Note' for n in walk(parsed['blocks'])) != info['footnote_refs']:
                 errors.append(issue(rel, "footnote markers did not parse as expected"))
