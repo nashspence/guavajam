@@ -498,11 +498,13 @@ def local_asset_size(path: Path) -> int:
 
 def validate_assets(root: Path, tracked: set[Path]) -> list[str]:
     errors: list[str] = []
+    directory = OBLIGATIONS["source.local-images"].parameter("directory")
+    name_pattern = re.compile(OBLIGATIONS["source.local-images"].parameter("name_pattern"))
     for rel in sorted(tracked):
         parts = rel.parts
-        if len(parts) < 3 or parts[:2] != ("content", "assets"):
+        if len(parts) <= len(directory) or parts[:len(directory)] != directory:
             continue
-        if not all(re.fullmatch(r"[a-z0-9][a-z0-9._-]*", part) for part in parts[2:]):
+        if not all(name_pattern.fullmatch(part) for part in parts[len(directory):]):
             errors.append(issue(rel, "asset names must use lowercase ASCII letters, digits, dot, dash, underscore"))
         try:
             local_asset_size(root / rel)
@@ -641,8 +643,8 @@ def _validate_repository(root, paths, pandoc, *, enforce_version, inventory):
         relative=dest.relative_to(root)
         if not dest.exists():errors.append(issue(rel,'broken local link: '+target));continue
         if dest.is_file() and relative not in tracked:errors.append(issue(rel,'linked file is not tracked: '+target))
-        if manuscript and kind=='Image' and not relative.is_relative_to(rel.parent/'assets'):
-            errors.append(issue(rel,'manuscript images must be under '+str(rel.parent/'assets')))
+        if manuscript and kind=='Image' and not relative.is_relative_to(Path(*OBLIGATIONS['source.local-images'].parameter('directory'))):
+            errors.append(issue(rel,'manuscript images must be under '+str(Path(*OBLIGATIONS['source.local-images'].parameter('directory')))))
         supporting_link = kind == 'Link' and record_path(rel) and bool(uri.path)
         if supporting_link and not inventory.contains(relative):
             errors.append(issue(rel, 'supporting link requires a declared document: '+target));continue

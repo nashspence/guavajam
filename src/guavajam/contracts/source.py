@@ -85,4 +85,54 @@ OBLIGATIONS=obligation_map(
         "Unquoted authorial text remains ordinary text; neither speaker nor model identity is inferred from prose. "
         "Preserve child source anchors and nested ordinary quotations.",
         (("maximum_caption_characters",320),("maximum_label_characters",310))),
+    Obligation('source.snapshot-boundary','Regular committed source blobs',
+        ('Materializing source from an explicitly selected Git revision.',),
+        'Require the declared complete object identity and select only the declared source directory. '
+        'Accept only regular Git blob entries with declared modes; reject symlinks, submodules, '
+        'absolute paths, parent traversal, backslashes, C0 controls and malformed object identities '
+        'or sizes. Copy selected blob bytes as data, including executable-mode supplements, without '
+        'executing repository programs or consulting mutable checkout files, smudge filters or export '
+        'attributes. Disable replacement objects, grafts and Git hooks for framed object reads. '
+        'Publication signatures and trust are checked at their separate authority boundary.',
+        (('directory',('content',)),('regular_modes',('100644','100755')),
+         ('object_identity_pattern',r'[0-9a-f]{40}'))),
+    Obligation('source.snapshot-budgets','Bounded source snapshot operation',
+        ('Allocating a disposable snapshot of selected source blobs.',),
+        'Apply the declared individual blob ceiling and default aggregate byte, file-count and '
+        'deadline budgets. Require positive explicit budgets and reject a deadline beyond its '
+        'declared maximum. Count every selected entry and its declared size before materializing '
+        'blobs; reject excess rather than silently truncating the source. Close the SQLite inventory '
+        'and remove the disposable snapshot directory when its context exits.',
+        (('maximum_blob_bytes',20*1024*1024),('default_total_bytes',16*1024**3),
+         ('default_files',100_000),('default_timeout_seconds',900),('maximum_timeout_seconds',43200))),
+    Obligation('source.framed-reading','Bounded framed Git object reading',
+        ('Reading selected Git tree and blob streams.',),
+        'Use one tree reader and one framed batch blob reader, with the declared I/O and frame '
+        'bounds. Check each returned object identity, type and size, exact byte count and terminal '
+        'separator. Reject truncated or trailing data and failed or timed-out children. Keep the '
+        'ordered repeatable path inventory in SQLite with disk temporary storage and the declared '
+        'cache setting. Close pipes and terminate then kill unfinished children using the declared '
+        'grace interval. Check diagnostic file size before reads and on successful process completion; '
+        'the rejection threshold is not a filesystem quota.',
+        (('io_bytes',64*1024),('maximum_tree_frame_bytes',8192),('maximum_batch_header_bytes',128),
+         ('maximum_diagnostic_bytes',65536),('termination_grace_seconds',3),('inventory_cache_kib',2048))),
+    Obligation('source.local-images','Tracked passive local manuscript images',
+        ('Validating local image files and manuscript image references.',),
+        'Local manuscript images belong beneath the declared directory. Every tracked file there '
+        'has components matching the declared name grammar and is a regular file at its canonical '
+        'non-symlink path. Reuse the shared asset image MIME, individual byte and real image/passive '
+        'SVG validation; read at most its byte limit plus one. Require image alternative text and '
+        'a tracked existing destination. Supporting images retain their separately owned managed '
+        'HTTPS policy. Accepting image bytes grants no authorship or licensing authority.',
+        (('directory',('content','assets')),('name_pattern',r'[a-z0-9][a-z0-9._-]*'))),
+    Obligation('source.local-references','References inside committed source',
+        ('Resolving local links and image references during complete-work validation.',),
+        'Resolve decoded relative paths beneath content and require their destinations to exist. '
+        'Reject raw absolute paths and backslashes, queries and resolved escapes outside content; referenced files '
+        'must belong to the tracked source set. For indexed Markdown destinations, resolve supplied '
+        'decoded fragments against the appropriate explicit/stable anchor inventory. Supporting '
+        'document links with a path require a declared document, rather than an arbitrary passive '
+        'supplement. Non-Markdown regular supplements remain data; external HTTPS references do '
+        'not establish byte preservation. Native private capture inputs remain excluded by the '
+        'separate source-custody rule.'),
 )
