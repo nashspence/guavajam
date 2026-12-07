@@ -135,4 +135,91 @@ OBLIGATIONS=obligation_map(
         'supplement. Non-Markdown regular supplements remain data; external HTTPS references do '
         'not establish byte preservation. Native private capture inputs remain excluded by the '
         'separate source-custody rule.'),
+    Obligation('source.work-profile','Manuscript parser profile',
+        ('Validating the work manuscript and other tracked Markdown sources.',),
+        'Require content/manuscript.md as the main work document. Read the declared Markdown '
+        'suffixes through the declared Pandoc reader, fail on parser warnings and invalid JSON, '
+        'and use the declared exact Pandoc version when version enforcement is requested. '
+        'Passive non-Markdown files do not replace the manuscript. Source syntax validation '
+        'does not establish truth, authorship, rights ownership or publisher trust.',
+        (('markdown_suffixes',('.md','.markdown')),
+         ('pandoc_reader','gfm+tex_math_dollars+raw_html+yaml_metadata_block'),('pandoc_version','3.12.1'))),
+    Obligation('source.work-frontmatter','Literal bounded manuscript YAML',
+        ('Reading the front matter at the start of a manuscript.',),
+        'Require an opening --- on line one and an exact closing --- line. Count the opening '
+        'delimiter and intervening metadata lines against the declared line bound. Require '
+        'exactly one blank separator and a nonempty body. Parse one mapping with unique string '
+        'keys, literal single-line string values and only the supported block authors, keywords, '
+        'subjects and identifiers collections at their required indentation. Reject ambiguous '
+        'non-string YAML scalars, duplicate keys, aliases, anchors, tags, directives, flow '
+        'collections, arbitrary nesting and folded or literal multiline scalars. Compare Pandoc '
+        'metadata keys and supported collection shapes with the source; preserve literal author, '
+        'abstract and subject spellings instead of interpreting them as Markdown identity.',
+        (('maximum_lines',128),)),
+    Obligation('source.work-metadata','Required and optional manuscript fields',
+        ('Validating the manuscript metadata mapping.',),
+        'Require exactly the declared required fields and permit only declared optional fields. '
+        'Required values are nonempty strings and schema equals the declared identifier. Require '
+        'an accepted rights spelling and reviewed manuscript language matching the declared '
+        'pattern. Optional schema_type must be one of the declared values. Validate authors, '
+        'abstract, identifiers and subject declarations through their shared native owners. '
+        'Metadata supplies the work title; the body does not repeat an H1 title.',
+        (('required_fields',('schema','title','language','rights')),
+         ('optional_fields',('author','author_orcid','authors','identifiers','abstract','schema_type','keywords','subjects')),
+         ('schema','guavajam.work.v1'),
+         ('rights',('Apache-2.0','all-rights-reserved','CC-BY-4.0','CC-BY-ND-4.0','CC-BY-NC-ND-4.0','CC0-1.0')),
+         ('language_pattern',r'[a-z]{2,3}(?:-[A-Z]{2})?\Z'),
+         ('schema_types',('CreativeWork','ScholarlyArticle')))),
+    Obligation('source.work-authors','Ordered literal authorship',
+        ('Reading the author or authors manuscript declaration.',),
+        'Require exactly one authorship representation: a single author with optional author_orcid '
+        'or a nonempty ordered authors list within the declared count. Ordered entries require '
+        'name and only declared fields; their plain names obey the declared UTF-8 byte ceiling. '
+        'Both forms require nonempty printable NFC names without surrounding whitespace. '
+        'Validate optional ORCIDs through the shared identifier grammar and check digit; an '
+        'ORCID can belong to only one ordered author. Preserve declared names and order; '
+        'normalizing single authorship for consumption does not add another identity field.',
+        (('maximum_authors',32),('maximum_ordered_name_bytes',512),('ordered_fields',('name','orcid')))),
+    Obligation('source.work-identifiers','Offline bibliographic identifier grammar',
+        ('Validating a supplied work identifier map or author ORCID.',),
+        'A supplied work identifier map is nonempty and contains only the declared namespaces. '
+        'Values are nonempty single-line strings without surrounding whitespace. Require a bare '
+        'lowercase DOI, bare OpenAlex W-ID, bare Wikidata Q-ID, unversioned new or old arXiv '
+        'identifier, or formatted ORCID as appropriate to the declared patterns. New arXiv dates '
+        'start in April 2007: use four sequence digits through 2014 and five from 2015. Check '
+        'the ORCID ISO 7064 MOD 11-2 check digit, including X. These are offline syntax checks, '
+        'not registry lookup, ownership or publication acceptance.',
+        (('work_namespaces',('concept_doi','arxiv','openalex','wikidata')),
+         ('doi_pattern',r'10\.[0-9]{4,9}/[a-z0-9][a-z0-9._;()/:+%-]*\Z'),
+         ('arxiv_new_pattern',r'[0-9]{2}(?:0[1-9]|1[0-2])\.[0-9]{4,5}\Z'),
+         ('arxiv_old_pattern',r'[a-z][a-z0-9.-]*/[0-9]{7}\Z'),
+         ('openalex_pattern',r'W[1-9][0-9]*'),('wikidata_pattern',r'Q[1-9][0-9]*'),
+         ('orcid_pattern',r'[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]'))),
+    Obligation('source.work-subjects','Literal keyword and subject declarations',
+        ('Validating optional keywords and subjects manuscript fields.',),
+        'Each supplied collection is a nonempty list within the declared count. Keywords are '
+        'literal printable NFC lines, within the declared UTF-8 byte limit and without surrounding '
+        'whitespace. Each subject is a mapping requiring subject and only declared fields. '
+        'All subject values are literal strings; URI fields use their separate declared byte limit '
+        'and absolute URI validation, and language follows the declared subject-language pattern. '
+        'Retain spelling, case, order, scheme and language provenance. Do not prescribe a taxonomy, '
+        'merge equal labels, infer equivalence, dereference terms or assert vocabulary membership.',
+        (('maximum_terms',32),('maximum_term_bytes',512),('maximum_uri_bytes',2048),
+         ('fields',('subject','subject_scheme','scheme_uri','value_uri','classification_code','language')),
+         ('language_pattern',r'[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*\Z'))),
+    Obligation('source.subject-uri','Absolute subject identifier syntax',
+        ('Checking scheme_uri and value_uri subject values offline.',),
+        'Match the declared absolute URI and component grammars with valid two-hex-digit percent '
+        'escapes. Parse path, query, fragment and optional authority separately. Validate userinfo, '
+        'registered or bracketed host spelling and a numeric optional port; reject malformed '
+        'brackets, stray authority characters and extra userinfo separators. The declared web '
+        'schemes require a hostname. URNs and other absolute schemes remain permitted. '
+        'Syntactic acceptance does not make an identifier a safe clickable web link; consumers '
+        'apply their own presentation policy and never dereference these identifiers implicitly.',
+        (('uri_pattern',r"[A-Za-z][A-Za-z0-9+.-]*:[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+\Z"),
+         ('registered_name_pattern',r"[A-Za-z0-9._~!$&'()*+,;=%-]*"),
+         ('userinfo_pattern',r"[A-Za-z0-9._~!$&'()*+,;=:%-]*\Z"),
+         ('path_pattern',r"[A-Za-z0-9._~!$&'()*+,;=:@/%-]*\Z"),
+         ('query_fragment_pattern',r"[A-Za-z0-9._~!$&'()*+,;=:@/?%-]*\Z"),
+         ('hostname_required_schemes',('http','https')))),
 )

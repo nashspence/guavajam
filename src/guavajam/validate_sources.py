@@ -27,16 +27,15 @@ from .table_captions import normalize_table_captions
 from .bibliography import check_optional_bibliography, ordered_authors, reviewed_language
 from .subject_metadata import check_subject_metadata
 
-FORMAT = "gfm+tex_math_dollars+raw_html+yaml_metadata_block"
-SOURCE_EXTENSIONS = {".md", ".markdown"}
+FORMAT = OBLIGATIONS["source.work-profile"].parameter("pandoc_reader")
+SOURCE_EXTENSIONS = set(OBLIGATIONS["source.work-profile"].parameter("markdown_suffixes"))
 ANCHOR = re.compile(r'<a id="([a-z][a-z0-9]*(?:-[a-z0-9]+)*)"></a>\Z')
 ATX = re.compile(r"^#{1,6}[ \t]+\S")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 FOOTNOTE = re.compile(r"\[\^([a-z0-9]+(?:-[a-z0-9]+)*)\]")
 FOOTNOTE_DEF = re.compile(r"^\[\^([a-z0-9]+(?:-[a-z0-9]+)*)\]:[ \t]+")
-META_REQUIRED = {"schema", "title", "language", "rights"}
-META_OPTIONAL = {"author", "author_orcid", "authors", "identifiers", "abstract", "schema_type",
-                 "keywords", "subjects"}
+META_REQUIRED = set(OBLIGATIONS["source.work-metadata"].parameter("required_fields"))
+META_OPTIONAL = set(OBLIGATIONS["source.work-metadata"].parameter("optional_fields"))
 
 
 def issue(path: Path, message: str, line: int | None = None) -> str:
@@ -275,8 +274,8 @@ def validate_front_matter(relative: Path, source: str) -> tuple[dict | None, str
     close = next((i for i in range(1, len(lines)) if lines[i] == "---\n"), None)
     if close is None:
         return None, source, 1, [issue(relative, "YAML front matter missing closing --- delimiter")]
-    if close > 128:
-        errors.append(issue(relative, "front matter exceeds 128 lines"))
+    if close > OBLIGATIONS["source.work-frontmatter"].parameter("maximum_lines"):
+        errors.append(issue(relative, "front matter exceeds " + str(OBLIGATIONS["source.work-frontmatter"].parameter("maximum_lines")) + " lines"))
     metadata_source = "".join(lines[1:close])
     body = "".join(lines[close + 1:])
     body_line = close + 2
@@ -415,8 +414,8 @@ def validate_work_fields(relative: Path, data: dict) -> list[str]:
             errors.append(issue(relative, f"{name} must be a nonempty string"))
     if not META_REQUIRED <= set(data) or any(not isinstance(data[name], str) for name in META_REQUIRED):
         return errors
-    if data["schema"] != "guavajam.work.v1":
-        errors.append(issue(relative, "schema must be guavajam.work.v1"))
+    if data["schema"] != OBLIGATIONS["source.work-metadata"].parameter("schema"):
+        errors.append(issue(relative, "schema must be " + OBLIGATIONS["source.work-metadata"].parameter("schema")))
     if data["rights"] not in RIGHTS:
         errors.append(issue(relative, "rights must be one of " + ", ".join(sorted(RIGHTS))))
     if "identifiers" in data:
@@ -540,8 +539,8 @@ def _validate_repository(root, paths, pandoc, *, enforce_version, inventory):
         version = subprocess.run([pandoc, "--version"], capture_output=True, text=True, check=False)
         if version.returncode:
             return ["pandoc: compiler not available"]
-        if enforce_version and not version.stdout.startswith("pandoc 3.12.1\n"):
-            return [f"Pandoc version mismatch: expected 3.12.1, got {version.stdout.splitlines()[0]}"]
+        if enforce_version and not version.stdout.startswith("pandoc " + OBLIGATIONS["source.work-profile"].parameter("pandoc_version") + "\n"):
+            return [f"Pandoc version mismatch: expected {OBLIGATIONS['source.work-profile'].parameter('pandoc_version')}, got {version.stdout.splitlines()[0]}"]
     except OSError:
         return ["pandoc: compiler not available"]
     try:

@@ -14,21 +14,21 @@ from urllib.parse import urlsplit
 
 from .asset_policy import AssetError
 from .bibliography import plain_string
+from .contracts.source import OBLIGATIONS
 
 # Operational bounds for GuavaJam; these are not vocabulary restrictions.
-MAX_TERMS = 32
-MAX_TERM_BYTES = 512
-MAX_SUBJECT_URI_BYTES = 2048
-SUBJECT_FIELDS = frozenset({"subject", "subject_scheme", "scheme_uri", "value_uri",
-                            "classification_code", "language"})
-SUBJECT_LANGUAGE = re.compile(r"[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*\Z")
-URI = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+\Z")
+MAX_TERMS = OBLIGATIONS["source.work-subjects"].parameter("maximum_terms")
+MAX_TERM_BYTES = OBLIGATIONS["source.work-subjects"].parameter("maximum_term_bytes")
+MAX_SUBJECT_URI_BYTES = OBLIGATIONS["source.work-subjects"].parameter("maximum_uri_bytes")
+SUBJECT_FIELDS = frozenset(OBLIGATIONS["source.work-subjects"].parameter("fields"))
+SUBJECT_LANGUAGE = re.compile(OBLIGATIONS["source.work-subjects"].parameter("language_pattern"))
+URI = re.compile(OBLIGATIONS["source.subject-uri"].parameter("uri_pattern"))
 # RFC 3986 components: percent escapes are checked separately above parsing.
 # https://www.rfc-editor.org/rfc/rfc3986#appendix-A
-REG_NAME = r"[A-Za-z0-9._~!$&'()*+,;=%-]*"
-USER_INFO = re.compile(r"[A-Za-z0-9._~!$&'()*+,;=:%-]*\Z")
-URI_PATH = re.compile(r"[A-Za-z0-9._~!$&'()*+,;=:@/%-]*\Z")
-URI_QUERY = re.compile(r"[A-Za-z0-9._~!$&'()*+,;=:@/?%-]*\Z")
+REG_NAME = OBLIGATIONS["source.subject-uri"].parameter("registered_name_pattern")
+USER_INFO = re.compile(OBLIGATIONS["source.subject-uri"].parameter("userinfo_pattern"))
+URI_PATH = re.compile(OBLIGATIONS["source.subject-uri"].parameter("path_pattern"))
+URI_QUERY = re.compile(OBLIGATIONS["source.subject-uri"].parameter("query_fragment_pattern"))
 HOST_PORT = re.compile(r"(?:" + REG_NAME + r"|\[[^\[\]]+\])(?::[0-9]*)?\Z")
 
 
@@ -54,7 +54,7 @@ apply their own presentation policy and must not dereference it implicitly.
         # after a bracketed host, extra userinfo separators and nonnumeric ports.
         if not HOST_PORT.fullmatch(authority):
             return False
-        if parsed.scheme in {"http", "https"} and not parsed.hostname:
+        if parsed.scheme in OBLIGATIONS["source.subject-uri"].parameter("hostname_required_schemes") and not parsed.hostname:
             return False
         return bool(parsed.scheme)
     except ValueError:

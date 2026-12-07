@@ -15,7 +15,7 @@ from native_projection_fixture import assert_projection,assert_stable_change
 
 class SourceProjectionTests(unittest.TestCase):
     def test_every_owned_source_fact_is_in_the_installed_core_input_and_citable_gfm(self):
-        facts=assert_projection(self,OBLIGATIONS,facts=84,documents=17)
+        facts=assert_projection(self,OBLIGATIONS,facts=136,documents=24)
         self.assertEqual({'kind': 'integer', 'value': 5},
                          facts["behavior",'supporting.outline',"parameter",'maximum_level'])
 
@@ -36,6 +36,14 @@ class SourceProjectionTests(unittest.TestCase):
             (key,10*1024*1024 if key=='maximum_blob_bytes' else value) for key,value in item.parameters))
         assert_stable_change(self,before,behavior.read_obligations(changed),
                              ('behavior','source.snapshot-budgets','parameter','maximum_blob_bytes'))
+
+    def test_authorship_budget_change_preserves_fact_locations_and_requires_review(self):
+        before=behavior.read_obligations(OBLIGATIONS)
+        changed=dict(OBLIGATIONS);item=changed['source.work-authors']
+        changed[item.identifier]=replace(item,parameters=tuple(
+            (key,31 if key=='maximum_authors' else value) for key,value in item.parameters))
+        assert_stable_change(self,before,behavior.read_obligations(changed),
+                             ('behavior','source.work-authors','parameter','maximum_authors'))
 
 
 if __name__=="__main__":unittest.main()
