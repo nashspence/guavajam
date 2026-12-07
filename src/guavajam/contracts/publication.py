@@ -37,4 +37,29 @@ OBLIGATIONS=obligation_map(
         "A repository account, tag, release, website or catalog cannot supply signer authority. "
         "The publication repository cannot authorize itself with its own key or trust policy. "
         "Snapshot verification does not itself accept a signed draft into publication history."),
+    Obligation('publication.signature-policy','Independent bounded signature policy',
+        ('Verifying one immutable Git commit against caller-supplied trust.',),
+        'Require the complete lowercase object identity owned by the source snapshot grammar '
+        'and exactly one nonempty external SSH or GPG policy. Normalize supplied GPG '
+        'fingerprints to uppercase and require each to match the declared complete grammar. '
+        'Resolve an SSH allowed-signers path strictly; require a regular file outside the '
+        'publication repository within the declared byte bound. Repository content cannot '
+        'authorize its own publisher. Successful signature verification establishes the '
+        'selected commit signer, not first-parent publication acceptance, content truth or rights.',
+        (('fingerprint_pattern',r'(?:[0-9A-F]{40}|[0-9A-F]{64})'),
+         ('maximum_policy_bytes',65536))),
+    Obligation('publication.verifier-invocation','Caller-owned signature verification tools',
+        ('Executing the verifier for the selected independent SSH or GPG policy.',),
+        'Select only a declared format and program name. Locate and resolve the program '
+        'through the caller environment; reject a missing verifier or an executable within '
+        'the publication repository. Override repository Git verifier configuration with '
+        'that exact program and the declared SSH minimum trust level. Disable replacement '
+        'objects and grafts. Run verification with the declared deadline, capture diagnostics '
+        'and reject nonzero status or either completed output stream above its declared byte '
+        'bound. Tool errors and timeouts fail verification. GPG requires exactly one VALIDSIG '
+        'fingerprint under the complete native grammar that matches independent trust; SSH '
+        'success returns the declared external-policy marker rather than inferring an account.',
+        (('programs',(('openpgp','gpg'),('ssh','ssh-keygen'))),('timeout_seconds',30),
+         ('maximum_output_bytes',65536),('ssh_minimum_trust','fully'),
+         ('ssh_signer_marker','external-ssh-allowed-signers'))),
 )

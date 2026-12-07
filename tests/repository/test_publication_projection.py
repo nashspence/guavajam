@@ -15,7 +15,7 @@ from native_projection_fixture import assert_projection,assert_stable_change
 
 class PublicationProjectionTests(unittest.TestCase):
     def test_every_owned_publication_fact_is_in_the_installed_core_input_and_citable_gfm(self):
-        facts=assert_projection(self,OBLIGATIONS,facts=19,documents=6)
+        facts=assert_projection(self,OBLIGATIONS,facts=32,documents=8)
         self.assertEqual({'kind': 'text', 'value': 'refs/heads/main'},
                          facts["behavior",'publication.public-locator',"parameter",'public_ref'])
 
@@ -27,6 +27,15 @@ class PublicationProjectionTests(unittest.TestCase):
                                                        for name,value in item.parameters))
         assert_stable_change(self,before,behavior.read_obligations(changed),
                              ("behavior",identity,"parameter",'public_ref'))
+
+
+    def test_signature_policy_bound_change_preserves_locations_and_requires_review(self):
+        before=behavior.read_obligations(OBLIGATIONS)
+        changed=dict(OBLIGATIONS);item=changed['publication.signature-policy']
+        changed[item.identifier]=replace(item,parameters=tuple(
+            (key,32768 if key=='maximum_policy_bytes' else value) for key,value in item.parameters))
+        assert_stable_change(self,before,behavior.read_obligations(changed),
+                             ('behavior','publication.signature-policy','parameter','maximum_policy_bytes'))
 
 
 if __name__=="__main__":unittest.main()
