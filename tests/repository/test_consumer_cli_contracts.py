@@ -40,7 +40,8 @@ class ConsumerCliContractsTests(unittest.TestCase):
                 grammars=[item for item in inputs if item["contract"]["profile"]=="guavajam.argparse.v1"]
                 self.assertEqual(len(observed),len(grammars))
                 self.assertEqual(component,inputs[0]["component"])
-                self.assertEqual("0.1.0",inputs[0]["version"])
+                version=tomllib.loads((PYTHON_PROJECTS[component]/"pyproject.toml").read_text())["project"]["version"]
+                self.assertEqual({version},{item["version"] for item in inputs})
 
     def test_generator_grammars_and_converter_obligation_compile_and_render_without_missing_facts(self):
         inputs=read_component(GENERATOR_NAME)

@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 import yaml
 
@@ -110,7 +111,8 @@ class ArtifactDocumentationTests(unittest.TestCase):
         return json.loads(result.stdout)
 
     def prepare(self, output, *, package='guavajam', docs=True, check=True):
-        args = [sys.executable, 'tools/prepare_artifacts.py', '--package', package, '--version', '0.1.0',
+        version = tomllib.loads((self.software / 'pyproject.toml').read_text())['project']['version']
+        args = [sys.executable, 'tools/prepare_artifacts.py', '--package', package, '--version', version,
                 '--software-revision', self.selected, '--output', str(output),
                 '--documentation-repo', str(self.publisher.repo)]
         if docs:
