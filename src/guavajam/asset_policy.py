@@ -20,14 +20,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
-MAX_BYTES = 10 * 1024 * 1024
-MAX_ASSETS = 128
-MAX_TOTAL_BYTES = 100 * 1024 * 1024
-TIMEOUT = 30
-MIME = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg",
-        "webp": "image/webp", "svg": "image/svg+xml"}
-ASSET_PATH = re.compile(r"/sha256/([0-9a-f]{64})\.(png|jpg|jpeg|webp|svg|bin|mp3|mp4|vtt)\Z")
-HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\Z")
+from .contracts.asset import OBLIGATIONS
+
+MAX_BYTES = OBLIGATIONS['asset.bytes'].parameter('maximum_bytes')
+MAX_ASSETS = OBLIGATIONS['asset.source-budgets'].parameter('maximum_references')
+MAX_TOTAL_BYTES = OBLIGATIONS['asset.source-budgets'].parameter('maximum_total_bytes')
+TIMEOUT = OBLIGATIONS['asset.delivery'].parameter('timeout_seconds')
+MIME = dict(OBLIGATIONS['asset.image-types'].parameter('mime_types'))
+ASSET_PATH = re.compile(re.escape(OBLIGATIONS['asset.locator'].parameter('path_prefix')) +
+    r"([0-9a-f]{64})\.(" + '|'.join(map(re.escape,OBLIGATIONS['asset.locator'].parameter('extensions'))) + r")\Z")
+HOST = re.compile(OBLIGATIONS['asset.origin'].parameter('host_pattern'))
 
 
 class AssetError(ValueError):
@@ -78,7 +80,7 @@ def load_policy(root: Path) -> AssetPolicy | None:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (ValueError, OSError) as exc:
         raise AssetError("cannot read content/asset-policy.json") from exc
-    if not isinstance(data, dict) or set(data) != {"origin"}:
+    if not isinstance(data, dict) or set(data) != set(OBLIGATIONS['asset.origin'].parameter('fields')):
         raise AssetError("content/asset-policy.json must contain only origin")
     return AssetPolicy(data["origin"])
 
@@ -95,11 +97,8 @@ def svg_errors(raw: bytes) -> list[str]:
         root = ET.fromstring(text)
     except (ET.ParseError, ValueError):
         return ["invalid SVG XML"]
-    namespace = "{http://www.w3.org/2000/svg}"
-    allowed = {"svg", "g", "defs", "title", "desc", "path", "rect", "circle", "ellipse",
-               "line", "polyline", "polygon", "text", "tspan", "textPath",
-               "clipPath", "mask", "marker", "pattern", "linearGradient",
-               "radialGradient", "stop"}
+    namespace = OBLIGATIONS['asset.passive-svg'].parameter('namespace')
+    allowed = OBLIGATIONS['asset.passive-svg'].parameter('elements')
     errors = []
     if root.tag != namespace + "svg":
         errors.append("SVG root must be SVG namespace <svg>")
@@ -108,10 +107,8 @@ def svg_errors(raw: bytes) -> list[str]:
             errors.append("SVG element is not permitted by the passive asset profile")
         for key, value in node.attrib.items():
             name = key.split("}")[-1].lower()
-            if (name.startswith("on") or name in {"style", "href", "src", "base"}
-                    or (key.startswith("{") and key not in {
-                        "{http://www.w3.org/XML/1998/namespace}space",
-                        "{http://www.w3.org/XML/1998/namespace}lang"})
+            if (name.startswith("on") or name in OBLIGATIONS['asset.passive-svg'].parameter('forbidden_attributes')
+                    or (key.startswith("{") and key not in OBLIGATIONS['asset.passive-svg'].parameter('xml_attributes'))
                     or re.search(r"url\s*\(|@import|expression\s*\(", value, re.I)
                     or "\\" in value):
                 errors.append("SVG attribute is not permitted by the passive asset profile")
@@ -125,7 +122,7 @@ def verify_bytes(raw: bytes, extension: str, content_type: str) -> str:
         from .source_custody import native_conversation
         if native_conversation(raw):
             raise AssetError('native conversation JSON and archives are private import inputs, not publication assets')
-        return 'application/octet-stream'
+        return OBLIGATIONS['asset.opaque-download'].parameter('mime_type')
     if not raw or len(raw) > MAX_BYTES:
         raise AssetError("asset is empty or exceeds 10 MiB limit")
     expected = MIME.get(extension)
@@ -137,16 +134,16 @@ def verify_bytes(raw: bytes, extension: str, content_type: str) -> str:
             raise AssetError("; ".join(errors))
     else:
         from PIL import Image
-        raster_format = {"png": "PNG", "jpg": "JPEG", "jpeg": "JPEG", "webp": "WEBP"}[extension]
+        raster_format = dict(OBLIGATIONS['asset.image-types'].parameter('raster_formats'))[extension]
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("error", Image.DecompressionBombWarning)
                 with Image.open(io.BytesIO(raw), formats=[raster_format]) as image:
                     if image.format != raster_format:
                         raise AssetError("actual image type does not match extension")
-                    if image.width * image.height > 40_000_000:
+                    if image.width * image.height > OBLIGATIONS['asset.image-types'].parameter('maximum_pixels'):
                         raise AssetError("image exceeds 40 million pixel limit")
-                    if getattr(image, "n_frames", 1) != 1:
+                    if getattr(image, "n_frames", 1) != OBLIGATIONS['asset.image-types'].parameter('frames'):
                         raise AssetError("animated images are not supported")
                     image.verify()
                 # verify() alone does not necessarily decompress pixel data.
@@ -240,7 +237,7 @@ def public_response(url: str, accept: str, *, timeout=TIMEOUT, method="GET", ran
     try:
         if range_value is not None and not re.fullmatch(r'bytes=(?:[0-9]+-[0-9]*|-[1-9][0-9]*)',range_value):raise AssetError('invalid internal range request')
         connection.request(method, parsed.path or "/", headers={
-            "Accept": accept, "Accept-Encoding": "identity", "User-Agent": "GuavaJam-source-verifier/1", **({"Range":range_value} if range_value else {})})
+            "Accept": accept, "Accept-Encoding": OBLIGATIONS['asset.delivery'].parameter('content_encoding'), "User-Agent": "GuavaJam-source-verifier/1", **({"Range":range_value} if range_value else {})})
         yield connection.getresponse()
         if time.monotonic() >= deadline:
             raise AssetError("public download deadline exceeded")
@@ -252,13 +249,13 @@ def public_response(url: str, accept: str, *, timeout=TIMEOUT, method="GET", ran
 
 
 def response_chunks(response, limit):
-    if response.getheader("Content-Encoding", "identity").lower() != "identity":
+    if response.getheader("Content-Encoding", OBLIGATIONS['asset.delivery'].parameter('content_encoding')).lower() != OBLIGATIONS['asset.delivery'].parameter('content_encoding'):
         raise AssetError("encoded response prohibited")
     length = response.getheader("Content-Length")
     if length is not None and (not re.fullmatch(r"[0-9]+", length) or int(length) > limit):
         raise AssetError("invalid or oversized Content-Length")
     size = 0
-    while chunk := response.read1(min(65536, limit + 1 - size)):
+    while chunk := response.read1(min(OBLIGATIONS['asset.delivery'].parameter('maximum_chunk_bytes'), limit + 1 - size)):
         size += len(chunk)
         if size > limit:
             raise AssetError("download exceeds size limit")
@@ -269,8 +266,8 @@ def response_chunks(response, limit):
 
 def fetch_asset(policy: AssetPolicy, url: str, *, response_factory=public_response) -> tuple[bytes, str]:
     digest, extension = policy.parse(url)
-    with response_factory(url, MIME.get(extension, 'application/octet-stream')) as response:
-        if response.status != 200:
+    with response_factory(url, MIME.get(extension, OBLIGATIONS['asset.opaque-download'].parameter('mime_type'))) as response:
+        if response.status != OBLIGATIONS['asset.delivery'].parameter('success_status'):
             raise AssetError(f"asset fetch requires HTTP 200 (received {response.status}); redirects prohibited")
         raw = b"".join(response_chunks(response, MAX_BYTES))
         if hashlib.sha256(raw).hexdigest() != digest:
@@ -278,8 +275,8 @@ def fetch_asset(policy: AssetPolicy, url: str, *, response_factory=public_respon
         media_type = verify_bytes(raw, extension, response.getheader("Content-Type", ""))
         if extension == 'bin' and (
                 response.getheader('Content-Type','').partition(';')[0].strip().lower() != media_type
-                or response.getheader('Content-Disposition','').partition(';')[0].strip().lower() != 'attachment'
-                or response.getheader('X-Content-Type-Options','').lower() != 'nosniff'):
+                or response.getheader('Content-Disposition','').partition(';')[0].strip().lower() != OBLIGATIONS['asset.opaque-download'].parameter('disposition')
+                or response.getheader('X-Content-Type-Options','').lower() != OBLIGATIONS['asset.opaque-download'].parameter('content_type_options')):
             raise AssetError('opaque asset requires octet-stream, attachment and nosniff headers')
         return raw, media_type
 
