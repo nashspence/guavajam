@@ -18,6 +18,7 @@ from urllib.parse import unquote, urlsplit
 
 from guavajam.media import asset, declarations, MediaError, SLUG
 from guavajam.source_ast import walk
+from guavajam.contracts.publication import OBLIGATIONS as PUBLICATION_OBLIGATIONS
 from .icons import finish_html, link_mime
 from .contracts.origin import normalize_site_origin
 
@@ -377,7 +378,7 @@ def _render_snapshot(root, files, sha, output, *, preview, site_origin, supporti
                          css=css, origin=origin, preview=preview, facts=manuscript_facts, details=detail,
                          navigation=reader_navigation(path), site_origin=site_origin, metadata_html=metadata_html).encode('utf-8'))
         record = proof if proof is not None else {
-            'schema': 'guavajam.source-citation.v1', **canonical, 'documents': {path: anchors},
+            'schema': PUBLICATION_OBLIGATIONS['publication.source-citation'].parameter('schema'), **canonical, 'documents': {path: sorted(anchors)},
             'citation_facts': manuscript_facts, 'document_titles': {path: title} if path != manuscript else {}}
         download = source_download(dest)
         write(download, source)

@@ -62,4 +62,42 @@ OBLIGATIONS=obligation_map(
         (('programs',(('openpgp','gpg'),('ssh','ssh-keygen'))),('timeout_seconds',30),
          ('maximum_output_bytes',65536),('ssh_minimum_trust','fully'),
          ('ssh_signer_marker','external-ssh-allowed-signers'))),
+    Obligation('publication.verified-source','Verified immutable source record',
+        ('Verifying the exact signed content-changing commit and its committed source snapshot.',),
+        'Read the manuscript under the shared Markdown byte bound after strict Git object and '
+        'edition-shape checks. Authenticate the signer independently. Read reviewed manuscript '
+        'facts, explicit anchors and supporting titles from committed bytes, never the mutable '
+        'checkout. Unless explicitly disabled by the caller, validate the complete source with '
+        'the pinned parser and check online asset delivery; private retention is an explicit '
+        'additional request. Report at most the declared number of source-validation errors. '
+        'Return exactly the declared record fields, selecting bibliography and media fields '
+        'as declared. The tree is the committed content tree; published and message are signed '
+        'publisher claims. Documents maps each actual reviewed source path to its own sorted '
+        'explicit anchors; document_titles contains supporting titles and anchors retains the '
+        'manuscript anchors. An offline record sets assets_verified false and media_verified '
+        'true only when there is no declared media. Verification does not establish accepted '
+        'first-parent publication, content truth or rights.',
+        (('record_fields',('anchors','citation_facts','document_titles','documents','assets_verified',
+            'media_verified','schema','hash_algorithm','revision','tree','published','message',
+            'manuscript','signer','media')),
+         ('bibliographic_fields',('title','author','authors')),
+         ('media_fields',('kind','id','src','transcript')),('maximum_reported_errors',8))),
+    Obligation('publication.source-citation','Exact document and passage citation',
+        ('Building a source citation from a reviewed source record, including explicit provisional use.',),
+        'Require the declared citation schema and hash label, the declared identity fields, '
+        'bibliographic facts, and explicit documents and document_titles maps. A record without '
+        'those maps is incomplete. Require selected anchors as a list. Default to the manuscript; require a selected document to '
+        'exist in documents and a supplied anchor to match the declared grammar and belong '
+        'to that exact document. Never substitute manuscript anchors for a supporting source. '
+        'A supporting citation carries its actual document path and requires its reviewed title; '
+        'a manuscript citation omits document. Include anchor only when supplied. Recommended '
+        'plain text preserves ordered reviewed authors, work/supporting titles, the claimed UTC '
+        'publication date and exact source locator; it is presentation rather than another '
+        'identity. Explicit provisional use suppresses the claimed publication date and uses '
+        'the declared unissued-source label. Building a citation does not verify its input '
+        'signature or accept it into publication history.',
+        (('schema','guavajam.source-citation.v1'),('hash_algorithm','sha1'),
+         ('identity_fields',('schema','hash_algorithm','revision','manuscript')),
+         ('anchor_pattern',r'[a-z0-9]+(?:-[a-z0-9]+)*'),
+         ('provisional_label','Unissued draft source'))),
 )

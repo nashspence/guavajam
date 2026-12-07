@@ -16,6 +16,8 @@ import subprocess
 import sys
 
 from .trusted_git import verify_signature as trusted_signature
+from .contracts.publication import OBLIGATIONS
+from .contracts.source import OBLIGATIONS as SOURCE_OBLIGATIONS
 from .verify_media_sources import media_items
 
 class PublicationError(ValueError):
@@ -40,7 +42,7 @@ def commit_identity(repo: Path, sha: str):
         run(repo, 'fsck', '--strict', '--no-reflogs', '--no-dangling', sha)
         declared = verify_shape(repo, sha)
         work = declared['manuscript']
-        source = blob(repo, sha, work, maximum=8 * 1024 * 1024).decode('utf-8', 'strict')
+        source = blob(repo, sha, work, maximum=SOURCE_OBLIGATIONS['source.markdown-bytes'].parameter('maximum_bytes')).decode('utf-8', 'strict')
     except (ValueError, OSError) as exc:
         raise PublicationError(str(exc)) from exc
     return work, source
@@ -56,6 +58,8 @@ def signature(repo: Path, sha: str, *, fingerprints=(), allowed_signers=None):
 def verify(repo: Path, sha: str, *, fingerprints=(), allowed_signers=None,
            online_media=True, validate_tree=True, pandoc_version=True, require_retention=False):
     repo = Path(repo).resolve()
+    policy = OBLIGATIONS['publication.verified-source']
+    citation_policy = OBLIGATIONS['publication.source-citation']
     work, source = commit_identity(repo, sha)
     signer = signature(repo, sha, fingerprints=fingerprints, allowed_signers=allowed_signers)
     from .publication_protocol import verify_shape
@@ -69,7 +73,7 @@ def verify(repo: Path, sha: str, *, fingerprints=(), allowed_signers=None,
         if validate_tree:
             errors = validate_repository(root, files, enforce_version=pandoc_version)
             if errors:
-                raise PublicationError('published GFM violates GuavaJam conventions: ' + '; '.join(errors[:8]))
+                raise PublicationError('published GFM violates GuavaJam conventions: ' + '; '.join(errors[:policy.parameter('maximum_reported_errors')]))
         items = media_items(root, Path(work))
         if online_media:
             from .verify_source_assets import verify_source_assets
@@ -89,38 +93,59 @@ def verify(repo: Path, sha: str, *, fingerprints=(), allowed_signers=None,
     facts, body, line, _ = validate_front_matter(Path(work),source)
     info, _ = inspect_manuscript_syntax(Path(work),body,line)
     anchors = info['anchors'];documents[work]=sorted(anchors)
-    return {
+    record = {
         'anchors': sorted(anchors),
-        'citation_facts': {key: facts[key] for key in ('title', 'author', 'authors') if key in facts},
+        'citation_facts': {key: facts[key] for key in policy.parameter('bibliographic_fields') if key in facts},
         'document_titles': document_titles,
         'documents': documents,
         'assets_verified': online_media,
         'media_verified': (not items or online_media),
-        'schema': 'guavajam.source-citation.v1',
-        'hash_algorithm': 'sha1',
+        'schema': citation_policy.parameter('schema'),
+        'hash_algorithm': citation_policy.parameter('hash_algorithm'),
         'revision': sha,
         'tree': edition['tree'],
         'published': edition['published'],
         'message': edition['message'],
         'manuscript': work,
         'signer': signer,
-        'media': [{key: item[key] for key in ('kind', 'id', 'src', 'transcript')}
+        'media': [{key: item[key] for key in policy.parameter('media_fields')}
                   for item in items],
     }
 
+    return {key: record[key] for key in policy.parameter('record_fields')}
+
 
 def citation(record, anchor=None, document=None, *, provisional=False):
-    document=document or record['manuscript']
-    if document not in record.get('documents',{record['manuscript']:record.get('anchors',[])}):raise PublicationError('citation document must be a reviewed source within the published work')
-    anchors=record.get('documents',{}).get(document,record.get('anchors',[]))
-    if anchor is not None and (not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*',anchor) or anchor not in anchors):raise PublicationError('citation fragment must identify an existing stable source anchor')
-    result={key:record[key] for key in ('schema','hash_algorithm','revision','manuscript')}
-    if document!=record['manuscript']:result['document']=document
-    if anchor:result['anchor']=anchor
+    policy = OBLIGATIONS['publication.source-citation']
+    try:
+        if record['schema'] != policy.parameter('schema') or record['hash_algorithm'] != policy.parameter('hash_algorithm'):
+            raise PublicationError('citation requires the declared source citation schema and hash algorithm')
+        documents, titles = record['documents'], record['document_titles']
+        manuscript, facts = record['manuscript'], record['citation_facts']
+        result = {key: record[key] for key in policy.parameter('identity_fields')}
+        published = '' if provisional else record['published']
+    except (KeyError, TypeError) as exc:
+        raise PublicationError('citation requires a complete reviewed source record') from exc
+    if not isinstance(documents, dict) or not isinstance(titles, dict):
+        raise PublicationError('citation requires explicit reviewed document maps')
+    document = manuscript if document is None else document
+    if document not in documents:
+        raise PublicationError('citation document must be a reviewed source within the published work')
+    anchors = documents[document]
+    if not isinstance(anchors, list):
+        raise PublicationError('citation requires reviewed document anchors')
+    if anchor is not None and (not re.fullmatch(policy.parameter('anchor_pattern'), anchor) or anchor not in anchors):
+        raise PublicationError('citation fragment must identify an existing stable source anchor')
+    document_title = ''
+    if document != manuscript:
+        document_title = titles.get(document)
+        if not isinstance(document_title, str) or not document_title:
+            raise PublicationError('citation requires the reviewed supporting document title')
+        result['document'] = document
+    if anchor is not None:result['anchor'] = anchor
     from .bibliography import recommended_citation
-    result['recommended_string'] = recommended_citation(result, facts=record['citation_facts'],
-        published='' if provisional else record['published'],
-        document_title=record.get('document_titles', {}).get(document, ''), provisional=provisional)
+    result['recommended_string'] = recommended_citation(result, facts=facts,
+        published=published, document_title=document_title, provisional=provisional)
     return result
 
 

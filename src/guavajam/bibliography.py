@@ -3,6 +3,7 @@ import unicodedata
 
 from .asset_policy import AssetError
 from .contracts.source import OBLIGATIONS
+from .contracts.publication import OBLIGATIONS as PUBLICATION_OBLIGATIONS
 from .identifiers import LANGUAGE, identifier_error
 
 MAX_AUTHORS = OBLIGATIONS["source.work-authors"].parameter("maximum_authors")
@@ -82,7 +83,7 @@ def citation_parts(record, *, title='', authors='', published='', document_title
         description.append(['text', '.'])
     details = [value for value in (edition_label, published) if value]
     if provisional:
-        details = ['Unissued draft source']
+        details = [PUBLICATION_OBLIGATIONS['publication.source-citation'].parameter('provisional_label')]
     if details:
         description.append(['text', (' ' if description else '') + ', '.join(details) + '.'])
     source = [['text', 'Git commit '], ['code', record['revision']]]
