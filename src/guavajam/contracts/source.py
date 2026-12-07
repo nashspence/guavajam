@@ -279,4 +279,42 @@ OBLIGATIONS=obligation_map(
         'other AST value; fail without partial normalization on uncertain parses. Captionless '
         'tables and ordinary prose keep their original AST.',
         (('prefix',': Table '),('markup_pattern',r"[*_~\[\]`$<>\\\t]"))),
+    Obligation('source.private-json','Content-based private capture recognition',
+        ('Recognizing already supplied JSON bytes at the private-input custody boundary.',),
+        'Decode JSON using its UTF-8, UTF-16 or UTF-32 representation. Inspect an object or '
+        'each object in a top-level list. Recognize a private archive when the declared marker '
+        'field equals the declared archive schema, or when the declared mapping field is an '
+        'object, any declared selection field is present, and at least one mapping node is '
+        'an object containing every declared node field. These are recognition criteria, not '
+        'validation of the archive or service graph. Names and filename extensions do not '
+        'establish custody. Malformed JSON is ordinary data; parser recursion exhaustion fails '
+        'inspection. Byte and path-reading limits belong to the separate inspection boundary.',
+        (('marker_field','schema'),('archive_schema','chatgpt.conversation-archive.v1'),
+         ('mapping_field','mapping'),('selection_fields',('current_node','conversation_id')),
+         ('node_fields',('message','parent')))),
+    Obligation('source.private-archives','Bounded private capture ZIP transports',
+        ('Inspecting a ZIP transport before an ordinary-data custody result.',),
+        'Recognize the declared hexadecimal ZIP signatures, including damaged headers, or a '
+        'ZIP identified by the standard parser, including one with a prepended stub. Inspect '
+        'members as bytes without extraction and recognize JSON or nested ZIPs regardless of '
+        'member names. Permit only the declared compression methods and reject encryption. '
+        'Start nesting depth at zero and reject an archive at or above the declared maximum. '
+        'Share one member/expanded-byte budget across nested archives. A recognized capture '
+        'can stop inspection immediately; an ordinary result requires complete inspection. '
+        'Corrupt, truncated or otherwise uninspectable archives fail with generic diagnostics '
+        'that expose neither private member paths nor contents.',
+        (('zip_signatures',('504b0304','504b0506','504b0708','504b0606')),
+         ('compression_methods',(0,8)),('maximum_depth',3))),
+    Obligation('source.private-inspection','Shared custody budgets and publication exclusion',
+        ('Inspecting a tracked publication path or validating opaque asset bytes.',),
+        'Reuse the native asset individual-byte bound for the outer archive and each expanded '
+        'member; reuse the non-media asset reference count and aggregate-byte bound for archive '
+        'members and expanded bytes. Check member counts, compression, declared member size '
+        'and aggregate expansion before reading that member; read at most the member bound '
+        'plus one and require the exact declared size. A path read uses its caller-selected '
+        'JSON byte bound plus one. Reject an oversized .json path or a prefix that could '
+        'begin an object/list in UTF-8/16/32, including byte-order marks or a prefix containing '
+        'only encoding padding and JSON whitespace. Oversized non-JSON data can remain '
+        'ordinary. Source validation and opaque-asset validation reject recognized captures; '
+        'neither a renamed path nor an archive transport authorizes publication.'),
 )

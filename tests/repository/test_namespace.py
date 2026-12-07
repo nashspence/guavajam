@@ -22,7 +22,7 @@ class NamespaceTests(unittest.TestCase):
                     if name == ARCHIVER_NAME:
                         self.assertEqual('chatgpt.conversation-archive.v1',identifier)
                     elif identifier == 'chatgpt.conversation-archive.v1':
-                        self.assertEqual(ROOT/'src/guavajam/source_custody.py',path)
+                        self.assertEqual(ROOT/'src/guavajam/contracts/source.py',path)
                     else: self.assertTrue(identifier.startswith('guavajam.'),str(path))
         self.assertTrue({'guavajam.catalog.v1','guavajam.work.v1','guavajam.source-citation.v1',
             'guavajam.index-view.v1','guavajam.site.v1','guavajam.asset.v1',

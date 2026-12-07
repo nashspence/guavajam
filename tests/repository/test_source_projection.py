@@ -15,7 +15,7 @@ from native_projection_fixture import assert_projection,assert_stable_change
 
 class SourceProjectionTests(unittest.TestCase):
     def test_every_owned_source_fact_is_in_the_installed_core_input_and_citable_gfm(self):
-        facts=assert_projection(self,OBLIGATIONS,facts=163,documents=30)
+        facts=assert_projection(self,OBLIGATIONS,facts=180,documents=33)
         self.assertEqual({'kind': 'integer', 'value': 5},
                          facts["behavior",'supporting.outline',"parameter",'maximum_level'])
 
@@ -52,6 +52,15 @@ class SourceProjectionTests(unittest.TestCase):
             (key,1 if key=='maximum_blank_lines_after_anchor' else value) for key,value in item.parameters))
         assert_stable_change(self,before,behavior.read_obligations(changed),
                              ('behavior','source.manuscript-outline','parameter','maximum_blank_lines_after_anchor'))
+
+
+    def test_private_archive_depth_change_preserves_locations_and_requires_review(self):
+        before=behavior.read_obligations(OBLIGATIONS)
+        changed=dict(OBLIGATIONS);item=changed['source.private-archives']
+        changed[item.identifier]=replace(item,parameters=tuple(
+            (key,2 if key=='maximum_depth' else value) for key,value in item.parameters))
+        assert_stable_change(self,before,behavior.read_obligations(changed),
+                             ('behavior','source.private-archives','parameter','maximum_depth'))
 
 
 if __name__=="__main__":unittest.main()
