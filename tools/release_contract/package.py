@@ -43,13 +43,18 @@ def _owners(scope):
 
 def prepare(envelopes, *, scope):
     """Compile selected native subjects; this never asserts full release closure."""
+    value, _ = _prepare(envelopes, scope=scope)
+    return value
+
+
+def _prepare(envelopes, *, scope):
     owners = _owners(scope)
     if type(envelopes) is not list or not envelopes or len(envelopes) > MAX_RECORDS:
         raise PackageError("native package requires a bounded nonempty selection")
     try:
         if len(canonical(envelopes)) > MAX_INPUT_BYTES:
             raise PackageError("native inputs exceed the package byte profile")
-        components, promises = {}, {}
+        components, promises, identities, graphs, behaviors = {}, set(), {}, {}, {}
         for envelope in envelopes:
             exact_fields(envelope, {"schema","component","version","contract"})
             if envelope["schema"] != INPUT_SCHEMA or envelope["component"] not in owners:
@@ -62,28 +67,39 @@ def prepare(envelopes, *, scope):
                 raise PackageError("one component cannot mix native versions")
             contract = _copy(envelope["contract"])
             kind, reader = native.reader(contract)
-            facts = list(reader.reader_facts(contract))
+            if kind == "json-schema":
+                graph = reader.Graph(contract)
+                graphs[envelope["component"], contract["root"]] = graph
+                facts = list(reader._reader_facts(graph))
+            else:
+                facts = list(reader.reader_facts(contract))
             if not facts:
                 raise PackageError("native subject has no independently enumerated facts")
             for coordinate,_ in facts:
                 owner = envelope["component"],tuple(coordinate)
                 if owner in promises:
                     raise PackageError("multiple inputs claim one native fact")
-                promises[owner] = True
+                promises.add(owner)
             # Source-file grouping is audit information. Merge disjoint native
             # obligations into one component record without duplicating promises.
             if kind == "behavior":
-                existing = next((item for item in component["native"] if item["profile"] == contract["profile"]),None)
+                existing = behaviors.get(envelope["component"])
                 if existing is not None:
                     existing["obligations"].update(contract["obligations"])
                     continue
+                behaviors[envelope["component"]] = contract
             identity = _identity(contract)
-            if any(_identity(item) == identity for item in component["native"]):
+            owned = identities.setdefault(envelope["component"], set())
+            if identity in owned:
                 raise PackageError("duplicate native subject identity")
+            owned.add(identity)
             component["native"].append(contract)
         for component in components.values():
+            # Merging individually valid obligation fragments can exceed the
+            # aggregate profile. Other subjects were fully checked above.
             for contract in component["native"]:
-                list(native.reader(contract)[1].reader_facts(contract))
+                if contract["profile"] == native.behavior.PROFILE:
+                    list(native.behavior.reader_facts(contract))
             component["native"].sort(key=_identity)
         for component in components.values():
             obligations={identity for item in component["native"] if item["profile"]=="guavajam.behavior.v1"
@@ -106,7 +122,7 @@ def prepare(envelopes, *, scope):
                  "projection_profiles":projections,"components":components}
         if len(canonical(value)) > MAX_INPUT_BYTES:
             raise PackageError("native package exceeds its finite byte profile")
-        return _copy(value)
+        return _copy(value), graphs
     except PackageError:
         raise
     except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,RecursionError) as exc:
@@ -114,6 +130,12 @@ def prepare(envelopes, *, scope):
 
 
 def validate(value, *, scope):
+    _validated(value, scope=scope)
+    return value
+
+
+def _validated(value, *, scope):
+    """Return a detached canonical input and only this operation's schema graphs."""
     try:
         exact_fields(value,{"schema","encoding","qualification_scope","projection_profiles","components"})
         if (value["schema"] != SCHEMA or value["encoding"] != ENCODING
@@ -126,10 +148,10 @@ def validate(value, *, scope):
                 raise PackageError("native component records require an ordered list")
             envelopes.extend({"schema":INPUT_SCHEMA,"component":component,"version":record["version"],"contract":contract}
                              for contract in record["native"])
-        expected = prepare(envelopes,scope=scope)
+        expected, graphs = _prepare(envelopes,scope=scope)
         if canonical(value) != canonical(expected):
             raise PackageError("native package is stale or not in its canonical typed form")
-        return value
+        return expected, graphs
     except PackageError:
         raise
     except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,RecursionError) as exc:
@@ -146,7 +168,7 @@ def decode(raw, *, scope):
 
 def render_inputs(value, *, scope):
     """Derive inert renderer requests without storing a duplicate native tree."""
-    validate(value,scope=scope)
+    value, _ = _validated(value,scope=scope)
     for name,component in sorted(value["components"].items()):
         for contract in component["native"]:
             yield _copy({"schema":INPUT_SCHEMA,"component":name,"version":component["version"],"contract":contract})
@@ -172,24 +194,39 @@ def join(observations, *, scope, components):
 
 
 def normative(value, *, scope):
-    validate(value,scope=scope)
+    value, graphs = _validated(value,scope=scope)
+    return _normative(value, graphs)
+
+
+def _normative(value, graphs):
+    def projection(name, contract):
+        kind, reader = native.reader(contract)
+        return (reader._normative(graphs[name, contract["root"]]) if kind == "json-schema"
+                else reader.normative(contract))
     # Compute this projection from the one native payload; do not retain a
     # second expanded normative/fact tree in the package or publication.
     return {key:value[key] for key in ("schema","encoding","qualification_scope","projection_profiles")} | {
         "components":{name:{"version":component["version"],"native":[
-            native.reader(contract)[1].normative(contract) for contract in component["native"]]}
+            projection(name, contract) for contract in component["native"]]}
             for name,component in sorted(value["components"].items())}}
 
 
 def digests(value, *, scope):
-    return {"native_payload":digest(canonical(validate(value,scope=scope))),
-            "normative":digest(canonical(normative(value,scope=scope)))}
+    value, graphs = _validated(value,scope=scope)
+    return _digests(value, graphs)
+
+
+def _digests(value, graphs):
+    return {"native_payload":digest(canonical(value)),
+            "normative":digest(canonical(_normative(value, graphs)))}
 
 
 def compare(previous, current, *, scope, previous_usage, current_usage):
     """Compare semantics across versions; retain applicability as separate review events."""
     from . import usage
-    before, after = digests(previous, scope=scope), digests(current, scope=scope)
+    previous, old_graphs = _validated(previous, scope=scope)
+    current, new_graphs = _validated(current, scope=scope)
+    before, after = _digests(previous, old_graphs), _digests(current, new_graphs)
     try:
         old_usage, new_usage = usage.select(previous, previous_usage), usage.select(current, current_usage)
     except ValueError as exc:
@@ -232,10 +269,17 @@ def compare(previous, current, *, scope, previous_usage, current_usage):
         directions = (sorted(set(old_usage[name, subject[0]]) | set(new_usage[name, subject[0]]))
                       if kind == 'json-schema' else [None])
         for direction in directions:
-            result = (reader.compare(left, right, direction=direction) if kind == 'json-schema'
-                      else reader.compare(left, right))
+            if kind == 'json-schema':
+                old_graph, new_graph = old_graphs[name, subject[0]], new_graphs[name, subject[0]]
+                result = reader._compare(old_graph, new_graph, direction=direction)
+            else:
+                result = reader.compare(left, right)
             if result['status'] == 'unchanged':
-                if canonical(reader.normative(left)) == canonical(reader.normative(right)):
+                if kind == 'json-schema':
+                    unchanged = canonical(reader._normative(old_graph)) == canonical(reader._normative(new_graph))
+                else:
+                    unchanged = canonical(reader.normative(left)) == canonical(reader.normative(right))
+                if unchanged:
                     continue
                 result = {'status': 'review-required', 'reason': 'unclassified native projection change'}
                 if direction is not None:

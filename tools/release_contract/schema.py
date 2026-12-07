@@ -18,7 +18,11 @@ def read_resources(resources, root, *, format_policy="annotation"):
 
 def reader_facts(record):
     """Enumerate native positions before a renderer selects readable passages."""
-    graph = Graph(record)
+    yield from _reader_facts(Graph(record))
+
+
+def _reader_facts(graph):
+    record = graph.record
     for name in ("dialect", "root", "format_policy", "coordinate_policy"):
         yield ("json-schema", "profile", record["root"], name), record[name]
     for (uri, location), node in sorted(graph.nodes.items()):
@@ -45,7 +49,11 @@ def reader_facts(record):
 
 def normative(record):
     """Remove only deliberately classified schema annotations, never data keys."""
-    graph = Graph(record)
+    return _normative(Graph(record))
+
+
+def _normative(graph):
+    record = graph.record
     def visit(uri, location):
         node = graph.nodes[uri, location]
         if type(node) is bool:
@@ -68,11 +76,15 @@ def normative(record):
 
 
 def digests(record):
-    graph = Graph(record)
+    return _digests(Graph(record))
+
+
+def _digests(graph):
+    record = graph.record
     audit = [{"resource":uri, "pointer":location, "keyword":key, "value":literal(node[key])}
              for (uri, location), node in sorted(graph.nodes.items()) if type(node) is dict
              for key in sorted(AUDIT & node.keys())]
-    return {"normative":digest(canonical(normative(record))),
+    return {"normative":digest(canonical(_normative(graph))),
             "native_payload":digest(canonical(record)), "audit":digest(canonical(audit))}
 
 
@@ -80,13 +92,17 @@ def compare(previous, current, *, direction):
     """Classify only monotone root bounds; unfamiliar changes require review."""
     if direction not in {"accepted-input", "emitted-output"}:
         raise ValueError("schema comparison requires an explicit direction")
-    before, after = digests(previous), digests(current)
+    return _compare(Graph(previous), Graph(current), direction=direction)
+
+
+def _compare(old, new, *, direction):
+    previous, current = old.record, new.record
+    before, after = _digests(old), _digests(new)
     if before["normative"] == after["normative"]:
         return {"status":"unchanged", "direction":direction, "before":before, "after":after, "changes":[]}
-    old, new = Graph(previous), Graph(current)
-    left = {key:value for key,value in reader_facts(previous)
+    left = {key:value for key,value in _reader_facts(old)
             if key[-1] not in PRESENTATION}
-    right = {key:value for key,value in reader_facts(current)
+    right = {key:value for key,value in _reader_facts(new)
              if key[-1] not in PRESENTATION}
     changes = []
     for coordinate in sorted(left.keys() | right.keys()):
