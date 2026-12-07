@@ -1,12 +1,17 @@
 """Exact prepared wheel environments shared by developer qualification drivers."""
 from contextlib import contextmanager
+import hashlib
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import tempfile
 
 from .artifacts import discover_artifact_directory
+
+_MAX_ENVIRONMENT_BYTES=256*1024*1024
+_MAX_ENVIRONMENT_ENTRIES=100_000
 
 
 @contextmanager
@@ -29,29 +34,95 @@ def installed_environment(artifacts,components):
         yield python,env
 
 
+def _artifact_identity(artifacts):
+    records,markers=discover_artifact_directory(artifacts)
+    return tuple((item.filename,item.sha256) for item in records),markers
+
+
+def _environment_identity(root):
+    """Bounded installed-file identity, including executable symlink targets."""
+    root=Path(root)
+    pending=[root];result={};remaining=_MAX_ENVIRONMENT_BYTES
+    def digest(path):
+        nonlocal remaining
+        if not stat.S_ISREG(path.stat().st_mode):
+            raise ValueError("unsupported installed environment link target")
+        value=hashlib.sha256()
+        with path.open("rb") as stream:
+            while block:=stream.read(min(1024*1024,remaining+1)):
+                remaining-=len(block)
+                if remaining<0:raise ValueError("installed environment exceeds the finite byte profile")
+                value.update(block)
+        return value.hexdigest()
+    while pending:
+        path=pending.pop();mode=path.lstat().st_mode
+        if len(result)>=_MAX_ENVIRONMENT_ENTRIES:raise ValueError("installed environment exceeds the finite entry profile")
+        if stat.S_ISLNK(mode):
+            target=path.resolve(strict=True)
+            # Venvs may alias their own lib directory, or an external Python
+            # executable. Never traverse an external directory through a link.
+            if target.is_dir():
+                if not target.is_relative_to(root):
+                    raise ValueError("unsupported external installed environment directory")
+                value=("link-directory",os.readlink(path))
+            else:value=("link-file",os.readlink(path),stat.S_IMODE(target.stat().st_mode),digest(target))
+        elif stat.S_ISDIR(mode):
+            value=("directory",)
+            with os.scandir(path) as entries:
+                for entry in entries:
+                    pending.append(Path(entry.path))
+                    if len(pending)+len(result)>_MAX_ENVIRONMENT_ENTRIES:
+                        raise ValueError("installed environment exceeds the finite entry profile")
+        elif stat.S_ISREG(mode):value=("file",digest(path))
+        else:raise ValueError("unsupported installed environment member")
+        result[path.relative_to(root).as_posix()]=(stat.S_IMODE(mode),value)
+    return result
+
+
+def _native_command(python,environment,installation,artifacts,artifact_identity,arguments):
+    def unchanged():
+        if _artifact_identity(artifacts)!=artifact_identity:
+            raise ValueError("prepared artifacts changed during native observation")
+        if _environment_identity(python.parent.parent)!=installation:
+            raise ValueError("installed inputs changed during native observation")
+    unchanged()
+    # -I ignores Python environment variables; -B explicitly prevents incidental
+    # bytecode writes, so bytecode changes remain part of the mutation boundary.
+    subprocess.run([str(python),"-I","-B",*map(str,arguments)],env=environment,check=True)
+    unchanged()
+
 
 def fresh_native_observation(source,artifacts):
-    """Select owners from source policy, then observe each exact isolated wheel pair."""
+    """Reuse exact wheel pairs only inside this fresh observation phase."""
     from guavajam.contracts.encoding import decode
     from .scope import check_source
     from workspace import CONTRACT_RENDERER_NAME
     source=Path(source).resolve(strict=True)
     scope=check_source(source)
     components={component.name for component in scope.components if component.kind=="python"}
+    shared={"guavajam",CONTRACT_RENDERER_NAME}
+    if not shared<=components:raise ValueError("native observation requires the core and renderer owners")
+    artifact_identity=_artifact_identity(artifacts)
     with tempfile.TemporaryDirectory(prefix="guavajam-fresh-native-") as directory:
-        root=Path(directory)
-        inputs={}
-        for component in sorted(components):
-            observer=CONTRACT_RENDERER_NAME if component=="guavajam" else component
+        root=Path(directory);inputs={}
+        def observe(component,python,environment,installation):
             output=root/(component+".json")
-            with installed_environment(artifacts,{"guavajam",observer}) as (python,environment):
-                subprocess.run([str(python),"-I",str(source/"tools/observe_native_inputs.py"),
-                                "--component",component,"--output",str(output)],env=environment,check=True)
+            _native_command(python,environment,installation,artifacts,artifact_identity,
+                [source/"tools/observe_native_inputs.py","--component",component,"--output",output])
             inputs[component]=output
-        output=root/"CONTRACT.json"
-        with installed_environment(artifacts,{"guavajam",CONTRACT_RENDERER_NAME}) as (python,environment):
-            command=[str(python),"-I",str(source/"tools/join_native_inputs.py")]
-            for name,path in sorted(inputs.items()):command.extend(("--input",name,str(path)))
-            subprocess.run([*command,"--output",str(output)],env=environment,check=True)
+        # Unrelated optional owners retain separate isolated pairs. No optional
+        # owner is installed merely to share another owner's environment.
+        for component in sorted(components-shared):
+            with installed_environment(artifacts,{"guavajam",component}) as (python,environment):
+                installation=_environment_identity(python.parent.parent)
+                observe(component,python,environment,installation)
+        with installed_environment(artifacts,shared) as (python,environment):
+            installation=_environment_identity(python.parent.parent)
+            for component in sorted(shared):observe(component,python,environment,installation)
+            output=root/"CONTRACT.json"
+            command=[source/"tools/join_native_inputs.py"]
+            for name,path in sorted(inputs.items()):command.extend(("--input",name,path))
+            _native_command(python,environment,installation,artifacts,artifact_identity,
+                            [*command,"--output",output])
         with output.open("rb") as stream:raw=stream.read(16*1024*1024+1)
         return decode(raw,maximum=16*1024*1024)
