@@ -43,6 +43,25 @@ class DiscoveryTests(unittest.TestCase):
         proof = verify(self.p.repo, self.first, online_media=False, **self.p.trust)
         self.assertEqual('content/manuscript.md', proof['manuscript'])
 
+    def test_discovery_owns_exact_fresh_proofs_without_retaining_them_for_ordinary_catalog_callers(self):
+        from guavajam.publication_protocol import _discover_verified
+        second=self.change()
+        with patch('guavajam.publication_commit.verify',wraps=verify) as checked:
+            catalog,receipt,proofs=_discover_verified(self.p.repo,**self.p.trust)
+        self.assertEqual(2,checked.call_count)
+        self.assertEqual({self.first,second},set(proofs))
+        for edition in catalog['editions']:
+            proof=proofs[edition['revision']]
+            self.assertEqual(edition['revision'],proof['revision'])
+            self.assertEqual(edition['tree'],proof['tree'])
+            self.assertFalse(proof['assets_verified'])
+        self.assertEqual((catalog,receipt),discover(self.p.repo,**self.p.trust))
+        _,_,omitted=_discover_verified(self.p.repo,**self.p.trust,_retain_proofs=False)
+        self.assertIsNone(omitted)
+        proofs[self.first]['tree']='0'*40
+        _,_,fresh=_discover_verified(self.p.repo,**self.p.trust)
+        self.assertNotEqual(proofs[self.first],fresh[self.first])
+
     def test_messages_are_opaque_even_when_they_look_like_old_protocol_trailers(self):
         message = 'Correct an observation\n\nWhy this changed.\n\nGuavaJam-Publication: anything\nGuavaJam-Work: prose'
         second = self.change(message=message)

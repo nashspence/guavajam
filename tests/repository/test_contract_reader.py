@@ -1,6 +1,8 @@
 """Real signed histories and physical reader corruption, independent of its inventories."""
 import json
 import sqlite3
+import os
+import shutil
 from pathlib import Path
 import sys
 import tempfile
@@ -58,6 +60,30 @@ class ReaderPageTests(unittest.TestCase):
             (root/names[0]).write_text('<p id="changed">Wrong target</p>')
             with self.assertRaisesRegex(ValueError,'exact source fragment'):
                 local_links(root,index,cache)
+
+
+class ReaderValidationProfileTests(unittest.TestCase):
+    def test_tool_bytes_paths_and_metadata_bind_the_profile_and_mutation_guard(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory).resolve();outside=root/'operator';outside.mkdir()
+            repo=root/'source';repo.mkdir();site=root/'reader';site.mkdir()
+            for name in ('git','pandoc','ssh-keygen'):(outside/name).write_bytes(name.encode())
+            with mock.patch.object(reader_verifier.shutil,'which',side_effect=lambda name:str(outside/name)):
+                before=reader_verifier._validation_tools()
+                profile=reader_verifier._validation_profile(before,repo,site)
+                tool=outside/'pandoc';stamp=tool.stat();tool.write_bytes(b'replaced executable')
+                os.utime(tool,ns=(stamp.st_atime_ns,stamp.st_mtime_ns))
+                after=reader_verifier._validation_tools()
+                self.assertNotEqual(before,after)
+                self.assertNotEqual(profile,reader_verifier._validation_profile(after,repo,site))
+                with mock.patch.object(reader_verifier,'MAX_FILE_BYTES',1):
+                    with self.assertRaisesRegex(ValueError,'finite profile'):reader_verifier._validation_tools()
+                with self.assertRaisesRegex(ValueError,'cannot supply validation tools'):
+                    reader_verifier._validation_profile(after,outside,site)
+
+    def test_missing_validation_tools_fail_before_any_proof_can_be_reused(self):
+        with mock.patch.object(reader_verifier.shutil,'which',return_value=None):
+            with self.assertRaisesRegex(ValueError,'tool is unavailable'):reader_verifier._validation_tools()
 
 
 class ContractReaderTests(unittest.TestCase):
@@ -126,6 +152,116 @@ class ContractReaderTests(unittest.TestCase):
         self.assertEqual(self.original,read_json(old))
         self.assertEqual(self.refs,self.publisher.git("show-ref"))
         self.assertEqual("",self.publisher.git("status","--porcelain"))
+
+    def test_discovery_proofs_are_reused_only_within_one_call_and_bundles_verify_independently(self):
+        from guavajam import publication_commit
+        with mock.patch.object(publication_commit,'verify',wraps=verify) as source,\
+                mock.patch.object(reader_verifier,'verify',wraps=verify) as restored:
+            first=self.check()
+            self.assertEqual(3,source.call_count)
+            self.assertEqual(3,restored.call_count)
+            self.assertTrue(all(Path(call.args[0])==self.publisher.repo for call in source.call_args_list))
+            self.assertTrue(all(Path(call.args[0])!=self.publisher.repo for call in restored.call_args_list))
+            self.assertEqual(first,self.check())
+            self.assertEqual(6,source.call_count)
+            self.assertEqual(6,restored.call_count)
+
+    def test_trust_content_change_after_discovery_cannot_reuse_a_source_proof(self):
+        original=reader_verifier.inventory
+        changed=False
+        def inventory(*args,**kwargs):
+            nonlocal changed
+            result=original(*args,**kwargs)
+            if not changed:
+                changed=True
+                with self.publisher.allowed_signers.open('ab') as stream:stream.write(b'\n# Changed external policy\n')
+            return result
+        with mock.patch.object(reader_verifier,'inventory',side_effect=inventory):
+            with self.assertRaisesRegex(ValueError,'trust or validation context changed'):self.check()
+
+    def test_validation_tool_identity_change_after_discovery_cannot_reuse_a_source_proof(self):
+        tools=reader_verifier._validation_tools();original=reader_verifier.inventory;changed=False
+        def inventory(*args,**kwargs):
+            nonlocal changed
+            result=original(*args,**kwargs);changed=True;return result
+        def current_tools():
+            if not changed:return tools
+            first=tools[0]
+            return ((first[0],*first[1:-1],first[-1]+1),*tools[1:])
+        with mock.patch.object(reader_verifier,'inventory',side_effect=inventory),\
+                mock.patch.object(reader_verifier,'_validation_tools',side_effect=current_tools):
+            with self.assertRaisesRegex(ValueError,'trust or validation context changed'):self.check()
+
+    def test_replaced_git_object_store_cannot_reuse_a_source_proof(self):
+        original=reader_verifier.inventory
+        changed=False
+        def inventory(*args,**kwargs):
+            nonlocal changed
+            result=original(*args,**kwargs)
+            if not changed:
+                changed=True
+                objects=self.publisher.repo/'.git/objects';retained=self.root/'retained-objects'
+                objects.rename(retained);shutil.copytree(retained,objects)
+            return result
+        with mock.patch.object(reader_verifier,'inventory',side_effect=inventory):
+            with self.assertRaisesRegex(ValueError,'source, trust or validation context changed'):self.check()
+
+    def test_effective_git_validation_configuration_change_invalidates_discovery_proofs(self):
+        original=reader_verifier.inventory;changed=False
+        def inventory(*args,**kwargs):
+            nonlocal changed
+            result=original(*args,**kwargs)
+            if not changed:
+                changed=True;self.publisher.git('config','fsck.missingEmail','ignore')
+            return result
+        with mock.patch.object(reader_verifier,'inventory',side_effect=inventory):
+            with self.assertRaisesRegex(ValueError,'trust or validation context changed'):self.check()
+
+    def test_nested_alternate_object_store_replacement_invalidates_discovery_proofs(self):
+        first=self.root/'alternate-first';second=self.root/'alternate-second'
+        for store in (first,second):(store/'info').mkdir(parents=True)
+        (self.publisher.repo/'.git/objects/info/alternates').write_text(str(first)+'\n')
+        (first/'info/alternates').write_text(str(second)+'\n')
+        original=reader_verifier.inventory;changed=False
+        def inventory(*args,**kwargs):
+            nonlocal changed
+            result=original(*args,**kwargs)
+            if not changed:
+                changed=True;second.rename(self.root/'retained-alternate');(second/'info').mkdir(parents=True)
+            return result
+        with mock.patch.object(reader_verifier,'inventory',side_effect=inventory):
+            with self.assertRaisesRegex(ValueError,'source, trust or validation context changed'):self.check()
+
+    def test_late_shallow_boundary_cannot_hide_source_ancestry_after_proof_use(self):
+        original=reader_verifier.restored_source
+        def restored(repo,edition,*args):
+            result=original(repo,edition,*args)
+            if edition==self.latest:(self.publisher.repo/'.git/shallow').write_text(self.latest+'\n')
+            return result
+        with mock.patch.object(reader_verifier,'restored_source',side_effect=restored):
+            with self.assertRaisesRegex(ValueError,'complete history'):self.check()
+
+    def test_late_object_corruption_is_rejected_after_all_source_proof_uses(self):
+        original=reader_verifier.restored_source
+        def restored(repo,edition,*args):
+            result=original(repo,edition,*args)
+            if edition==self.latest:
+                identity=self.publisher.git('rev-parse',self.latest+':'+self.name)
+                path=self.publisher.repo/'.git/objects'/identity[:2]/identity[2:]
+                self.assertTrue(path.is_file());path.chmod(0o600)
+                path.write_bytes(b'corrupt object after final restore')
+            return result
+        with mock.patch.object(reader_verifier,'restored_source',side_effect=restored):
+            with self.assertRaises(ValueError):self.check()
+
+    def test_late_reader_output_change_is_rejected_before_success(self):
+        original=reader_verifier.restored_source
+        def restored(repo,edition,*args):
+            result=original(repo,edition,*args)
+            if edition==self.latest:self.html.write_bytes(self.html.read_bytes()+b'Late unqualified output')
+            return result
+        with mock.patch.object(reader_verifier,'restored_source',side_effect=restored):
+            with self.assertRaisesRegex(ValueError,'output changed during qualification'):self.check()
 
     def test_rehashed_missing_anchor_and_wrong_passage_citation_fail(self):
         original=self.html.read_bytes()

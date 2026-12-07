@@ -3,14 +3,15 @@ from functools import lru_cache
 from html.parser import HTMLParser
 import hashlib
 import json
+import shutil
 import sqlite3
 from pathlib import Path
 import tempfile
 from urllib.parse import quote,unquote,urlsplit
 
-from guavajam.contracts.encoding import canonical,digest
+from guavajam.contracts.encoding import canonical,decode,digest
 from guavajam.publication_commit import citation,verify
-from guavajam.publication_protocol import blob,discover,run
+from guavajam.publication_protocol import blob,_discover_verified,run
 from guavajam.supporting_metadata import split_frontmatter
 from .authentication import regular
 from .scope import safe_path
@@ -227,6 +228,59 @@ def verify_document_search(site,directory,edition,sources):
         connection.close()
 
 
+def _validation_tools():
+    result=[]
+    for name in ("git","pandoc","ssh-keygen"):
+        located=shutil.which(name)
+        if not located:raise ValueError("reader validation tool is unavailable")
+        path=Path(located).resolve(strict=True);status=path.stat()
+        if not path.is_file() or status.st_size>MAX_FILE_BYTES:
+            raise ValueError("reader validation tool exceeds its finite profile")
+        result.append((name,path,status.st_dev,status.st_ino,status.st_mode,
+                       status.st_size,status.st_mtime_ns,status.st_ctime_ns))
+    return tuple(result)
+
+
+def _validation_profile(tools,repo,site):
+    identities=[]
+    for name,path,*_ in tools:
+        if path.is_relative_to(repo) or path.is_relative_to(site):
+            raise ValueError("reader source or output cannot supply validation tools")
+        value=hashlib.sha256();remaining=MAX_FILE_BYTES
+        with path.open("rb") as stream:
+            while block:=stream.read(min(1024*1024,remaining+1)):
+                remaining-=len(block)
+                if remaining<0:raise ValueError("reader validation tool exceeds its finite profile")
+                value.update(block)
+        identities.append((name,value.hexdigest()))
+    # These are the actual default validation flags used by discovery, rather
+    # than a caller-supplied cache profile or a generator's reported success.
+    return ("offline-media","validate-tree","pandoc-3.12.1",*identities)
+
+
+def _source_context(repo,policy):
+    # Full object IDs remain the source identity. Directory identity also stops
+    # a different object store being substituted at the same repository path.
+    locations=run(repo,"rev-parse","--path-format=absolute","--git-dir","--git-common-dir",
+                  "--git-path","objects","--is-shallow-repository",limit=65536).decode("utf-8").splitlines()
+    if len(locations)!=4 or locations.pop()!="false":
+        raise ValueError("reader requires exact Git stores and complete history")
+    # Git reports recursively used alternate stores. Their physical identity is
+    # part of this invocation even when all selected objects also exist locally.
+    alternates=run(repo,"count-objects","-v",limit=65536).decode("utf-8").splitlines()
+    locations.extend(line.removeprefix("alternate: ") for line in alternates if line.startswith("alternate: "))
+    if len(locations)>64:raise ValueError("reader Git stores exceed their finite profile")
+    configuration=digest(run(repo,"config","--null","--list",limit=65536))
+    stores=[]
+    for location in (str(repo),*locations):
+        path=Path(location)
+        if not path.is_absolute() or not path.is_dir():
+            raise ValueError("reader requires canonical Git store identities")
+        path=path.resolve(strict=True);status=path.stat()
+        stores.append((str(path),status.st_dev,status.st_ino))
+    return tuple(stores),digest(regular(policy,65536)[1]),_validation_tools(),configuration
+
+
 def verify_site(repo,site,*,catalog,generated_files,allowed_signers):
     """A website supplies no trust; Git, external policy and exact source define expectations."""
     repo=Path(repo).expanduser().resolve(strict=True)
@@ -240,7 +294,18 @@ def verify_site(repo,site,*,catalog,generated_files,allowed_signers):
     validate(catalog)
     if not catalog["editions"]:
         raise ValueError("reader requires an accepted documentation edition")
-    accepted,_=discover(repo,ref=catalog["tip"],allowed_signers=policy,previous=catalog)
+    context=_source_context(repo,policy)
+    profile=_validation_profile(context[2],repo,site)
+    def unchanged():
+        if _source_context(repo,policy)!=context:
+            raise ValueError("reader source, trust or validation context changed")
+    accepted,_,verified=_discover_verified(repo,ref=catalog["tip"],allowed_signers=policy,previous=catalog)
+    unchanged()
+    # Detached inert values are local to this invocation and keyed by exact
+    # repository/store identity, source objects, trust contents and tool profile.
+    proofs={(context,profile,item["revision"],item["tree"]):canonical(verified[item["revision"]])
+            for item in accepted["editions"]}
+    del verified
     if accepted!=catalog or read_json(site/"CATALOG.json")!=catalog:
         raise ValueError("reader differs from independently accepted publication history")
     manifest=read_json(site/"SITE.json")
@@ -252,9 +317,11 @@ def verify_site(repo,site,*,catalog,generated_files,allowed_signers):
     if type(generated_files) is not dict or not generated_files:
         raise ValueError("reader requires an exact generated source selection")
     totals={"editions":0,"source_documents":0,"passages":0,"restored_bundles":0,"search_documents":0,"metadata_documents":0,"contents_headings":0}
-    for edition in revisions:
+    for selected in catalog["editions"]:
+        edition=selected["revision"]
+        unchanged()
         page=pages()
-        proof=verify(repo,edition,allowed_signers=policy,online_media=False)
+        proof=decode(proofs[(context,profile,edition,selected["tree"])],maximum=MAX_JSON_BYTES)
         directory=site/"editions"/edition
         reader=directory/"read"
         view=read_json(reader/"VIEW.json")
@@ -333,8 +400,15 @@ def verify_site(repo,site,*,catalog,generated_files,allowed_signers):
             raise ValueError("reader static listing cannot discover every supporting document")
         totals["search_documents"]+=verify_document_search(site,directory,edition,sources)
         restored_source(repo,edition,directory/"source.bundle",policy,proof)
+        unchanged()
         totals["editions"]+=1
         totals["restored_bundles"]+=1
+    # Recheck source integrity after all uses. This catches object corruption
+    # after discovery without trusting the reader's downloaded copies or flags.
+    run(repo,"fsck","--strict","--no-reflogs","--no-dangling",catalog["tip"])
+    unchanged()
+    if manifest["files"]!=inventory(site,exclude=("SITE.json",)):
+        raise ValueError("reader output changed during qualification")
     return {"schema":"guavajam.contract-reader-qualification.v1",
             "qualification_scope":"installed-reader","site_inventory_sha256":digest(canonical(manifest["files"])),
             "catalog_sha256":digest(canonical(catalog)),**totals}
