@@ -84,7 +84,7 @@ def contract_renderer(root):
     from release_contract.native import reader
     from guavajam.contracts.catalog import STRUCTURE
     from guavajam.publication_commit import verify, citation
-    from a_guavajam_native_contract_gfm_renderer.common import canonical,digest
+    from a_guavajam_native_contract_gfm_renderer.common import canonical,digest,document_path
     scope = check_source(Path(__file__).resolve().parents[1])
     parsers, original_resources, original_obligations = installed.inputs()
     qualify_cli_paths(parsers)
@@ -131,7 +131,7 @@ def contract_renderer(root):
         all_files, facts = {}, []
         for value in package.render_inputs(payload,scope=scope):
             contract = value['contract']
-            kind,_ = reader(contract)
+            kind,native_reader = reader(contract)
             identity = digest(canonical(value))
             source = root / ('input-' + str(generation) + '-' + identity + '.json')
             source.write_bytes(canonical(value))
@@ -139,11 +139,16 @@ def contract_renderer(root):
             run(str(Path(sys.executable).with_name('a-guavajam-native-contract-gfm-renderer')),
                 '--input',str(source),'--output',str(output))
             projection = verify_projection(value,output)
-            if kind == 'cli' and contract['command']==['guavajam','asset-pin']:
-                assert projection['native_facts'] == 54 and projection['documents'] == 5
-            if kind == 'behavior':
-                assert projection['native_facts'] == 120 and projection['documents'] == 30
             ledger = json.loads((output / 'RENDERING.json').read_text())
+            native_facts = dict(native_reader.reader_facts(contract))
+            assert projection['native_facts'] == len(native_facts)
+            assert {tuple(fact['coordinate']):fact['native_sha256'] for fact in ledger['facts']} == {
+                coordinate:digest(canonical(value)) for coordinate,value in native_facts.items()}
+            if kind == 'cli':
+                commands = {coordinate[:-1] for coordinate in native_facts
+                            if coordinate[-2:] == ('command','description')}
+                assert set(ledger['files']) == {
+                    document_path(value['component'],kind,subject) for subject in commands}
             assert not (all_files.keys() & ledger['files'].keys()), 'Native profiles collided'
             for name in ledger['files']:
                 all_files[name] = (output / name).read_bytes()
