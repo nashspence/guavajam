@@ -67,7 +67,7 @@ class ContractAnalysisTests(unittest.TestCase):
 
     def test_schema_public_entry_points_revalidate_changed_resources_on_every_invocation(self):
         for operation in (schema.normative,schema.digests,lambda value:list(schema.reader_facts(value)),
-                schema.reader_subjects,schema.reader_links,
+                schema.reader_subjects,schema.reader_links,schema.reader_contexts,
                 lambda value:schema.compare(value,value,direction='accepted-input')):
             record=original()[1]['contract'];operation(record)
             record['resources'][record['root']]='{"properties":{"value":{"unsupported":true}}}'

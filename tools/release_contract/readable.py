@@ -60,16 +60,24 @@ def verify_projection(native_input, output):
         from .native import reader as native_reader
         kind, reader = native_reader(native_input["contract"])
         roles = cli_roles(native_input["contract"]) if kind == "cli" else {}
-        subjects = reader.reader_subjects(native_input["contract"])
-        contexts=reader.reader_contexts(native_input["contract"]) if kind=="cli" else {}
+        if kind=="json-schema":
+            graph=schema.Graph(native_input["contract"])
+            subjects=schema._reader_subjects(graph)
+            contexts=schema._reader_contexts(graph)
+            expected_links=schema._reader_links(graph)
+            native_facts=schema._reader_facts(graph)
+        else:
+            subjects=reader.reader_subjects(native_input["contract"])
+            contexts=reader.reader_contexts(native_input["contract"]) if kind=="cli" else {}
+            expected_links={}
+            native_facts=reader.reader_facts(native_input["contract"])
         context_specs={context_anchor(native_input["component"],kind,subject,role):spec
                        for (subject,role),spec in contexts.items()}
         context_subjects={context_anchor(native_input["component"],kind,subject,role):subject
                           for subject,role in contexts}
         context_owners={};context_blocks=[]
-        expected_links = (schema.reader_links(native_input["contract"]) if kind == "json-schema" else {})
         native, values = {}, {}
-        for coordinate, value in reader.reader_facts(native_input["contract"]):
+        for coordinate, value in native_facts:
             if coordinate in native:
                 raise ProjectionError("ambiguous native fact identity")
             native[coordinate] = digest(canonical(value))
@@ -91,7 +99,7 @@ def verify_projection(native_input, output):
             targets.add(target)
             if (coordinate not in native or native[coordinate] != fact["native_sha256"]
                     or fact["anchor"] != anchor(native_input["component"], coordinate)
-                    or (kind!="cli" and fact["document"] != document_path(native_input["component"],kind,subjects[coordinate]))):
+                    or (kind=="behavior" and fact["document"] != document_path(native_input["component"],kind,subjects[coordinate]))):
                 raise ProjectionError("stale, unexpected or relocated native fact")
             facts[coordinate] = fact
             per_document.setdefault(fact["document"], []).append(fact)
@@ -129,7 +137,7 @@ def verify_projection(native_input, output):
                     or len(ast["blocks"])!=len(owned)+len(present)+2):
                 raise ProjectionError("actual GFM anchors differ from independent fact and context coverage")
             if title.keys()!={"title"}:raise ProjectionError("unowned projection title metadata")
-            if kind=="cli":
+            if contexts:
                 titles=None
                 for fact in per_document[name]:
                     subject=subjects[tuple(fact["coordinate"])]
@@ -144,7 +152,7 @@ def verify_projection(native_input, output):
                 if target in context_owners:raise ProjectionError("duplicate reading context ownership")
                 context_owners[target]=name
                 context_blocks.append((target,ast["blocks"][anchors[target]]))
-            if kind=="cli":
+            if contexts:
                 fact_subjects={fact["anchor"]:subjects[tuple(fact["coordinate"])] for fact in per_document[name]}
                 active=None;section_facts=0
                 for target in sorted(anchors,key=anchors.get):

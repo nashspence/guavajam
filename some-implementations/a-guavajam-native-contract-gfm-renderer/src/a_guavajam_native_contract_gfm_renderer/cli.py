@@ -1,8 +1,7 @@
 """Readable passages for the finite native argparse profile, without importing supplied code."""
 import json
 import math
-from pathlib import PurePosixPath
-from .common import RenderError, Fact, _Context, code, plain, exact_fields, document, document_path, context_anchor
+from .common import RenderError, Fact, _Context, code, plain, exact_fields, document, _navigation
 
 PROFILE = "guavajam.argparse.v1"
 
@@ -267,13 +266,8 @@ def render_cli(record, component, version):
     files, ledger = {}, []
 
     def navigation(subject, destinations):
-        if not destinations:return []
-        links=[]
-        for target,owner,label in destinations:
-            path=document_path(component,"cli",(*owner,"command"))
-            fragment=context_anchor(component,"cli",target,"heading")
-            links.append("["+plain(label)+"]("+PurePosixPath(path).name+"#"+fragment+")")
-        return [_Context(subject,"navigation","**Related.** "+"; ".join(links)+".")]
+        return _navigation(component,"cli",subject,
+            [(target,(*owner,"command"),label) for target,owner,label in destinations])
 
     def visit(value,parent=None):
         exact_fields(value, {"profile", "command", "description", "context", "usage", "settings",

@@ -3,7 +3,7 @@ from decimal import Decimal
 import json
 from pathlib import PurePosixPath
 
-from .common import RenderError, Fact, code, plain, document, document_path, anchor
+from .common import RenderError, Fact, code, plain, document, document_path, anchor, _Context, _navigation
 from .schema_profile import Graph, MAPS, ARRAYS, SINGLES, AUDIT, literal
 
 
@@ -35,12 +35,30 @@ def subject(uri, location):
     return ("resource", uri, "pointer", location)
 
 
+def _node_heading(location):
+    return "Root schema" if not location else "Schema at "+location
+
+
 def render_schema(record, component, version):
     graph = Graph(record)
     files, ledger = {}, []
+    owners,parents,groups={},{},{}
+    def collect(uri,location,owner):
+        owners[uri,location]=owner
+        groups.setdefault((uri,owner),[]).append((uri,location))
+        node=graph.nodes[uri,location]
+        if type(node) is dict:
+            for key in sorted(node.keys() & (MAPS|ARRAYS|SINGLES)):
+                for child_uri,child_location in graph.children(uri,location,key):
+                    parents[child_uri,child_location]=(uri,location)
+                    collect(child_uri,child_location,child_location if key=="$defs" else owner)
+    for uri in sorted(graph.roots):collect(uri,"","")
+
+    def navigation(identity,targets):
+        return _navigation(component,"json-schema",identity,targets)
 
     def link(uri, location, label):
-        path = document_path(component, "json-schema", subject(uri, location))
+        path = document_path(component, "json-schema", subject(uri, owners[uri,location]))
         target = anchor(component, ("json-schema", uri, location, "schema"))
         return "[" + plain(label) + "](" + PurePosixPath(path).name + "#" + target + ")"
 
@@ -57,10 +75,15 @@ def render_schema(record, component, version):
         "format_policy":"**Format policy.** Format names are annotations; this profile does not assert their validity.",
         "coordinate_policy":"**Citation coordinates.** Schema locations use JSON Pointers. Anonymous array positions are positional; reordering those positions can change citation identities.",
     }
-    emit(("profile",record["root"]), "JSON Schema profile — " + record["root"], [
-        Fact(("json-schema","profile",record["root"],key),record[key],text) for key,text in profile_text.items()])
+    profile=("profile",record["root"])
+    emit(profile,"JSON Schema profile — "+record["root"],[
+        _Context(profile,"heading","## Schema profile"),
+        *navigation(profile,[(subject(uri,""),subject(uri,""),uri) for uri in sorted(graph.roots)]),
+        *(Fact(("json-schema","profile",record["root"],key),record[key],text) for key,text in profile_text.items())])
 
-    for (uri, location), node in sorted(graph.nodes.items()):
+    blocks={identity:[] for identity in groups}
+    for uri,location in (item for group in groups.values() for item in group):
+        node=graph.nodes[uri,location]
         identity = ("json-schema", uri, location)
         if type(node) is bool:
             value = {"kind":"boolean", "value":node}
@@ -117,7 +140,18 @@ def render_schema(record, component, version):
                     payload = literal(value)
                     text = keyword_text(key,value)
                 facts.append(Fact((*identity,key),payload,text))
-        title = uri + (" — " + location if location else " — root schema")
+        section=subject(uri,location)
+        if (uri,location) in parents:
+            parent_uri,parent_location=parents[uri,location]
+            related=[(subject(parent_uri,parent_location),subject(parent_uri,owners[parent_uri,parent_location]),
+                      parent_location if parent_location else parent_uri+" — root schema")]
+        else:
+            related=[(profile,profile,"Schema profile")]
+        blocks[uri,owners[uri,location]].extend([
+            _Context(section,"heading","## "+plain(_node_heading(location))),
+            *navigation(section,related),*facts])
+    for (uri,location),facts in blocks.items():
+        title=uri+(" — "+location if location else " — root schema")
         emit(subject(uri,location),title,facts)
     return files, ledger
 

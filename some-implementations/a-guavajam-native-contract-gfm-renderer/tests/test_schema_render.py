@@ -27,10 +27,15 @@ class StructuredRenderingTests(unittest.TestCase):
             "default":{"title":"literal data"},"format":"date","allOf":[True]}))
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)/"output";ledger=write_output(value,root)
-            targets={(Path(f["document"]).name,f["anchor"]) for f in ledger["facts"]}
+            targets=set()
+            for name in ledger['files']:
+                _,anchors,_,_=load_gfm_record(root/name,root=root)
+                targets.update((Path(name).name,target) for target in anchors)
             for name in ledger["files"]:
                 ast,anchors,_,_=load_gfm_record(root/name,root=root)
-                self.assertEqual({"metadata"}|{f["anchor"] for f in ledger["facts"] if f["document"]==name},set(anchors))
+                contexts={target for target in anchors if target.startswith("context-")}
+                self.assertTrue(contexts)
+                self.assertEqual({"metadata"}|contexts|{f["anchor"] for f in ledger["facts"] if f["document"]==name},set(anchors))
                 from guavajam.source_ast import walk
                 for node in walk(ast):
                     if node.get("t")=="Link":

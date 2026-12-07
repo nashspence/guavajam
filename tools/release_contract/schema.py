@@ -134,13 +134,21 @@ def _compare(old, new, *, direction):
 
 
 def reader_subjects(record):
-    return {coordinate:(("profile",record["root"]) if coordinate[1] == "profile" else
+    return _reader_subjects(Graph(record))
+
+
+def _reader_subjects(graph):
+    return {coordinate:(("profile",graph.record["root"]) if coordinate[1] == "profile" else
                         ("resource",coordinate[1],"pointer",coordinate[2]))
-            for coordinate,_ in reader_facts(record)}
+            for coordinate,_ in _reader_facts(graph)}
 
 
 def reader_links(record):
-    graph = Graph(record)
+    return _reader_links(Graph(record))
+
+
+def _reader_links(graph):
+    record=graph.record
     result = {("json-schema","profile",record["root"],"root"):[("json-schema",record["root"],"","schema")]}
     for (uri, location),node in graph.nodes.items():
         if type(node) is not dict:
@@ -157,3 +165,38 @@ def reader_links(record):
             elif key in SINGLES:
                 result[coordinate] = [("json-schema",uri,pointer(location,key),"schema")]
     return result
+
+
+def reader_contexts(record):
+    """Enumerate native section scopes and parent/resource relationships."""
+    return _reader_contexts(Graph(record))
+
+
+def _reader_contexts(graph):
+    record=graph.record
+    profile=("profile",record["root"])
+    contexts={
+        (profile,"heading"):{"kind":"heading","level":2,"text":"Schema profile",
+                               "titles":["JSON Schema profile — "+record["root"]]},
+        (profile,"navigation"):{"kind":"navigation","targets":[
+            (("resource",uri,"pointer",""),uri) for uri in sorted(graph.roots)]}}
+    parents={}
+    for (uri,location),node in graph.nodes.items():
+        if type(node) is dict:
+            for key in node.keys() & (MAPS|ARRAYS|SINGLES):
+                for child in graph.children(uri,location,key):parents[child]=(uri,location)
+    for uri,location in graph.nodes:
+        subject=("resource",uri,"pointer",location)
+        titles=[uri+" — root schema"]
+        prefix=""
+        for token in location.split("/")[1:]:
+            prefix+="/"+token
+            if (uri,prefix) in graph.nodes:titles.append(uri+" — "+prefix)
+        contexts[subject,"heading"]={"kind":"heading","level":2,
+            "text":"Schema at "+location if location else "Root schema","titles":titles}
+        if (uri,location) in parents:
+            parent_uri,parent=parents[uri,location]
+            targets=[(("resource",parent_uri,"pointer",parent),parent if parent else parent_uri+" — root schema")]
+        else:targets=[(profile,"Schema profile")]
+        contexts[subject,"navigation"]={"kind":"navigation","targets":targets}
+    return contexts

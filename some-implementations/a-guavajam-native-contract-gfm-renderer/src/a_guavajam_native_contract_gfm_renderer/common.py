@@ -33,7 +33,7 @@ def plain(value):
     if not isinstance(value, str):
         raise RenderError("expected native text")
     # Preserve text, without allowing supplied Markdown or HTML to become structure.
-    return re.sub(r"([\\*_{}\[\]<>#!|" + chr(96) + r"])", r"\\\1", value).replace("\n", " ")
+    return re.sub(r"([\\*_{}\[\]<>#!|$~" + chr(96) + r"])", r"\\\1", value).replace("\n", " ")
 
 
 def code(value):
@@ -70,6 +70,17 @@ class _Context:
     subject: tuple[str,...]
     role: str
     text: str
+
+
+def _navigation(component,kind,subject,targets):
+    """Encode the finite related-section context shared by native profiles."""
+    from pathlib import PurePosixPath
+    links=[]
+    for target,owner,label in targets:
+        path=document_path(component,kind,owner)
+        fragment=context_anchor(component,kind,target,"heading")
+        links.append("["+plain(label)+"]("+PurePosixPath(path).name+"#"+fragment+")")
+    return [_Context(subject,"navigation","**Related.** "+"; ".join(links)+".")] if links else []
 
 
 def document(component, version, kind, subject, title, facts):

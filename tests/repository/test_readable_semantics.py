@@ -24,7 +24,7 @@ from release_contract.cli import read_parser, ConverterAdapter
 from release_contract.readable import verify_projection, ProjectionError
 from release_contract.schema import read_resources
 from a_guavajam_native_contract_gfm_renderer import cli, behavior, schema
-from a_guavajam_native_contract_gfm_renderer.common import canonical, digest
+from a_guavajam_native_contract_gfm_renderer.common import canonical, digest, Fact
 from a_guavajam_native_contract_gfm_renderer.render import write_output
 
 
@@ -182,9 +182,11 @@ class ReadableSemanticsTests(unittest.TestCase):
         def misleading(component, version, kind, subject, title, facts):
             return original(component, version, kind, subject, title, [
                 replace(f, text='**Schema form.** This Boolean schema permits every JSON instance.')
-                if f.coordinate[-1] == 'schema' else f for f in facts])
+                if isinstance(f,Fact) and f.coordinate[-1] == 'schema' else f for f in facts])
         with patch.object(schema, 'document', misleading):
-            output, _ = self.output(value)
+            output, ledger = self.output(value)
+        self.assertIn('This Boolean schema permits every JSON instance.',
+                      '\n'.join((output/name).read_text() for name in ledger['files']))
         with self.assertRaises(ProjectionError): verify_projection(value, output)
 
     def test_fresh_behavioral_parameter_lie_is_rejected(self):
