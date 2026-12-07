@@ -1,7 +1,8 @@
 """Readable passages for the finite native argparse profile, without importing supplied code."""
 import json
 import math
-from .common import RenderError, Fact, code, plain, exact_fields, document
+from pathlib import PurePosixPath
+from .common import RenderError, Fact, _Context, code, plain, exact_fields, document, document_path, context_anchor
 
 PROFILE = "guavajam.argparse.v1"
 
@@ -265,14 +266,16 @@ def command_fields(value):
 def render_cli(record, component, version):
     files, ledger = {}, []
 
-    def emit(subject, title, facts):
-        path, raw, entries = document(component, version, "cli", subject, title, facts)
-        if path in files:
-            raise RenderError("duplicate native CLI subject")
-        files[path] = raw
-        ledger.extend(entries)
+    def navigation(subject, destinations):
+        if not destinations:return []
+        links=[]
+        for target,owner,label in destinations:
+            path=document_path(component,"cli",(*owner,"command"))
+            fragment=context_anchor(component,"cli",target,"heading")
+            links.append("["+plain(label)+"]("+PurePosixPath(path).name+"#"+fragment+")")
+        return [_Context(subject,"navigation","**Related.** "+"; ".join(links)+".")]
 
-    def visit(value):
+    def visit(value,parent=None):
         exact_fields(value, {"profile", "command", "description", "context", "usage", "settings",
                              "parameters", "groups", "subcommand_selection", "positional_order", "subcommands"})
         if value["profile"] != PROFILE:
@@ -280,46 +283,58 @@ def render_cli(record, component, version):
         command = tuple(text_list(value["command"]))
         if not command or len(command) > 16 or any(len(v) > 256 for v in command):
             raise RenderError("unsupported native command identity")
-        title = " ".join(command)
-        facts = [Fact((*command, *coordinate), payload, text)
-                 for coordinate, payload, text in command_fields(value)]
+        title=" ".join(command);owner=(*command,"command")
+        command_facts=[Fact((*command,*coordinate),payload,text)
+                       for coordinate,payload,text in command_fields(value)]
         if any(type(value[key]) is not list for key in ("parameters", "groups", "subcommands")):
             raise RenderError("invalid native CLI collections")
-        identities = []
-        for parameter in sorted(value["parameters"], key=lambda v: v["identity"]):
-            fields = parameter_fields(parameter)
-            identity = parameter["identity"]
-            if identity in identities:
-                raise RenderError("duplicate native parameter")
-            identities.append(identity)
-            emit((*command, "parameter", identity), title + " — " + identity,
-                 [Fact((*command, "parameter", identity, key), parameter[key], text)
-                  for key, text in fields.items()])
-        groups = set()
+        parameters={}
+        for parameter in sorted(value["parameters"],key=lambda item:item["identity"]):
+            fields=parameter_fields(parameter);identity=parameter["identity"]
+            if identity in parameters:raise RenderError("duplicate native parameter")
+            parameters[identity]=(parameter,fields)
+        groups={}
         for group in value["groups"]:
-            exact_fields(group, {"required", "members"})
-            members = tuple(sorted(text_list(group["members"])))
-            if not members or len(set(members)) != len(members) or members in groups or any(m not in identities for m in members):
+            exact_fields(group,{"required","members"})
+            members=tuple(sorted(text_list(group["members"])))
+            if not members or len(set(members))!=len(members) or members in groups or any(m not in parameters for m in members):
                 raise RenderError("invalid native alternative group")
-            groups.add(members)
-            coordinate = (*command, "alternatives", *members)
-            emit(coordinate, title + " — argument alternatives", [
-                Fact((*coordinate, "members"), group["members"], "**Members.** " + ", ".join(text_code(m) for m in group["members"]) + "."),
-                Fact((*coordinate, "required"), group["required"], "**Selection.** " +
-                     ("Choose exactly one member." if boolean(group["required"]) else "Choose at most one member."))])
-        names = set()
-        for child in sorted(value["subcommands"], key=lambda v: v["name"]):
-            exact_fields(child, {"name", "aliases", "parser"})
-            name = child["name"]
-            if type(name) is not str or not name or name in names or child["parser"].get("command") != [*command, name]:
+            groups[members]=group
+        related=[]
+        if parent is not None:related.append(((*parent,"command"),parent," ".join(parent)))
+        related.extend(((*command,"parameter",identity),command,identity) for identity in parameters)
+        related.extend(((*command,"alternatives",*members),command,"Alternatives: "+", ".join(members)) for members in sorted(groups))
+        names=set()
+        for child in sorted(value["subcommands"],key=lambda item:item["name"]):
+            exact_fields(child,{"name","aliases","parser"});name=child["name"]
+            if type(name) is not str or not name or name in names or child["parser"].get("command")!=[*command,name]:
                 raise RenderError("invalid native subcommand identity")
-            names.add(name)
-            aliases = text_list(child["aliases"])
-            facts.append(Fact((*command, "subcommand", name, "aliases"), aliases,
-                              "**Subcommand aliases for " + plain(name) + ".** " +
-                              (", ".join(text_code(a) for a in aliases) + "." if aliases else "No aliases are declared.")))
-            visit(child["parser"])
-        emit((*command, "command"), title, facts)
+            names.add(name);aliases=text_list(child["aliases"])
+            command_facts.append(Fact((*command,"subcommand",name,"aliases"),aliases,
+                "**Subcommand aliases for "+plain(name)+".** "+
+                (", ".join(text_code(alias) for alias in aliases)+"." if aliases else "No aliases are declared.")))
+            child_command=tuple(child["parser"]["command"])
+            related.append(((*child_command,"command"),child_command," ".join(child_command)))
+            visit(child["parser"],command)
+        blocks=[_Context(owner,"heading","## Invocation"),*navigation(owner,related),*command_facts]
+        for identity,(parameter,fields) in parameters.items():
+            subject=(*command,"parameter",identity)
+            related=[(owner,command,title)]
+            related.extend(((*command,"alternatives",*members),command,"Alternatives: "+", ".join(members))
+                           for members in sorted(groups) if identity in members)
+            blocks.extend([_Context(subject,"heading","## "+plain("Parameter "+identity)),*navigation(subject,related)])
+            blocks.extend(Fact((*subject,key),parameter[key],text) for key,text in fields.items())
+        for members,group in sorted(groups.items()):
+            subject=(*command,"alternatives",*members)
+            related=[(owner,command,title),*(((*command,"parameter",member),command,member) for member in members)]
+            blocks.extend([_Context(subject,"heading","## "+plain("Argument alternatives: "+", ".join(members))),
+                           *navigation(subject,related),
+                Fact((*subject,"members"),group["members"],"**Members.** "+", ".join(text_code(member) for member in group["members"])+"."),
+                Fact((*subject,"required"),group["required"],"**Selection.** "+
+                     ("Choose exactly one member." if boolean(group["required"]) else "Choose at most one member."))])
+        path,raw,entries=document(component,version,"cli",owner,title,blocks)
+        if path in files:raise RenderError("duplicate native CLI command")
+        files[path]=raw;ledger.extend(entries)
 
     visit(record)
-    return files, ledger
+    return files,ledger

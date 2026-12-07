@@ -106,7 +106,9 @@ def arity(value):
 
 def parameter_identity(action):
     names = action.option_strings
-    return min((name for name in names if name.startswith("--")), default=min(names)) if names else action.dest
+    # Declaration order selects the primary spelling; an alphabetically earlier
+    # alias must not replace the owner's existing semantic identity.
+    return next((name for name in names if name.startswith("--")),names[0]) if names else action.dest
 
 
 def parameter(action, adapters):
@@ -404,6 +406,39 @@ def reader_facts(record):
 
 def reader_subjects(record):
     return {coordinate:subject for coordinate, _, subject in _reader_facts(record)}
+
+
+def reader_contexts(record):
+    """Finite reading context from native commands, independent of GFM generation."""
+    _validate(record)
+    result={}
+    def add(subject,heading,titles,relations):
+        if (subject,"heading") in result:raise CliProfileError("ambiguous reading context identity")
+        result[subject,"heading"]={"kind":"heading","level":2,"text":heading,"titles":titles}
+        if relations:result[subject,"navigation"]={"kind":"navigation","targets":relations}
+    def visit(value,parent=None):
+        command=tuple(value["command"]);name=" ".join(command);owner=(*command,"command")
+        parameters={item["identity"]:(*command,"parameter",item["identity"]) for item in value["parameters"]}
+        alternatives={tuple(sorted(group["members"])):(*command,"alternatives",*sorted(group["members"]))
+                      for group in value["groups"]}
+        links=[]
+        if parent is not None:links.append(((*parent,"command")," ".join(parent)))
+        links.extend((parameters[identity],identity) for identity in sorted(parameters))
+        links.extend((subject,"Alternatives: "+", ".join(members)) for members,subject in sorted(alternatives.items()))
+        links.extend(((*child["parser"]["command"],"command")," ".join(child["parser"]["command"]))
+                     for child in sorted(value["subcommands"],key=lambda item:item["name"]))
+        add(owner,"Invocation",[name],links)
+        for identity,subject in parameters.items():
+            related=[(owner,name)]
+            related.extend((group,"Alternatives: "+", ".join(members))
+                           for members,group in sorted(alternatives.items()) if identity in members)
+            add(subject,"Parameter "+identity,[name,name+" — "+identity],related)
+        for members,subject in alternatives.items():
+            add(subject,"Argument alternatives: "+", ".join(members),[name,name+" — argument alternatives"],
+                [(owner,name),*((parameters[identity],identity) for identity in members)])
+        for child in value["subcommands"]:visit(child["parser"],command)
+    visit(record)
+    return result
 
 
 def normative(record):

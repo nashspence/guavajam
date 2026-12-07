@@ -61,10 +61,28 @@ def document_path(component, kind, subject):
     return "content/supporting/spec-" + kind + "-" + digest(canonical(identity)) + ".md"
 
 
+def context_anchor(component,kind,subject,role):
+    return "context-"+digest(canonical({"component":component,"kind":kind,"subject":list(subject),"role":role}))
+
+
+@dataclass(frozen=True)
+class _Context:
+    subject: tuple[str,...]
+    role: str
+    text: str
+
+
 def document(component, version, kind, subject, title, facts):
     path = document_path(component, kind, subject)
     body, entries, seen = [], [], set()
     for fact in facts:
+        if isinstance(fact,_Context):
+            if fact.role not in {"heading","navigation"}:raise RenderError("unsupported reading context")
+            target=context_anchor(component,kind,fact.subject,fact.role)
+            if target in seen or not fact.text.strip():raise RenderError("duplicate or empty reading context")
+            seen.add(target)
+            body.append('<a name="'+target+'"></a>\n\n'+fact.text.rstrip()+"\n\n")
+            continue
         target = anchor(component, fact.coordinate)
         if target in seen or not fact.text.strip():
             raise RenderError("duplicate or empty generated semantic passage")

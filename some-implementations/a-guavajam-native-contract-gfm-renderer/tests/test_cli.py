@@ -41,7 +41,7 @@ class CliRenderingTests(unittest.TestCase):
     def test_every_generated_fact_is_an_actual_native_gfm_anchor_and_spec_has_explicit_type(self):
         value = fixture()
         files, ledger = render_input(value)
-        self.assertEqual(2, len(files))
+        self.assertEqual(1, len(files))
         self.assertEqual(21, len(ledger["facts"]))
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -53,7 +53,9 @@ class CliRenderingTests(unittest.TestCase):
                 self.assertEqual("cli", dict(metadata)["spec-type"])
                 self.assertEqual("generated", dict(metadata)["basis"])
                 owned = {fact["anchor"] for fact in ledger["facts"] if fact["document"] == name}
-                self.assertEqual(owned | {"metadata"}, set(anchors))
+                context={target for target in anchors if target.startswith("context-")}
+                self.assertEqual(4,len(context))
+                self.assertEqual(owned | {"metadata"} | context, set(anchors))
 
     def test_converter_change_changes_readable_passage_but_preserves_its_citation_location(self):
         first = fixture()

@@ -116,7 +116,7 @@ class ReadableProjectionTests(unittest.TestCase):
     def test_real_native_asset_pin_has_complete_independently_enumerated_readable_coverage(self):
         result = verify_projection(self.value, self.output)
         self.assertEqual(54, result["native_facts"])
-        self.assertEqual(5, result["documents"])
+        self.assertEqual(1, result["documents"])
         self.assertEqual("cli-readable-projection", result["qualification_scope"])
 
     def test_omitted_native_field_duplicate_ownership_and_wrong_payload_fail(self):
@@ -132,16 +132,17 @@ class ReadableProjectionTests(unittest.TestCase):
                 self.save()
                 with self.assertRaises(ProjectionError): verify_projection(self.value, self.output)
 
-    def test_native_document_cannot_be_relocated_even_with_a_complete_rehashed_ledger(self):
+    def test_complete_reading_locations_are_independent_of_native_fact_identity(self):
         old = self.ledger["facts"][0]["document"]
         new = "content/supporting/spec-cli-" + "0" * 64 + ".md"
-        (self.output / old).rename(self.output / new)
-        self.ledger["files"][new] = self.ledger["files"].pop(old)
-        for fact in self.ledger["facts"]:
-            if fact["document"] == old:
-                fact["document"] = new
+        source=(self.output/old).read_text().replace(Path(old).name,Path(new).name)
+        (self.output/old).unlink();(self.output/new).write_text(source)
+        self.ledger["files"].pop(old);self.ledger["files"][new]=digest(source.encode())
+        for fact in self.ledger["facts"]:fact["document"]=new
         self.save()
-        with self.assertRaises(ProjectionError): verify_projection(self.value, self.output)
+        result=verify_projection(self.value,self.output)
+        self.assertEqual(54,result["native_facts"])
+        self.assertEqual(1,result["documents"])
 
     def test_new_native_semantics_cannot_reuse_a_previous_projection(self):
         changed = copy.deepcopy(self.value)
@@ -176,7 +177,9 @@ class ReadableProjectionTests(unittest.TestCase):
 
     def test_source_bytes_and_passage_bytes_are_checked_separately(self):
         fact = self.ledger["facts"][0]; path = self.output / fact["document"]
-        path.write_text(path.read_text().replace("**", "__", 2))
+        source=path.read_text();marker='<a name="'+fact["anchor"]+'"></a>\n\n'
+        head,tail=source.split(marker,1);statement,remainder=tail.split('\n',1)
+        path.write_text(head+marker+statement.replace("**","__",2)+'\n'+remainder)
         with self.assertRaises(ProjectionError): verify_projection(self.value, self.output)
         self.ledger["files"][fact["document"]] = digest(path.read_bytes()); self.save()
         with self.assertRaises(ProjectionError): verify_projection(self.value, self.output)
