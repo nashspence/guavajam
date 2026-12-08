@@ -26,7 +26,7 @@ class PresentationTests(unittest.TestCase):
 
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup);self.root=Path(self.temp.name)/'repo';self.root.mkdir()
-        for args in [('init','-q','-b','guavajam'),('config','user.name','Fixture'),('config','user.email','fixture@example.org')]:self.git(*args)
+        for args in [('init','-q','-b','main'),('config','user.name','Fixture'),('config','user.email','fixture@example.org')]:self.git(*args)
         self.work=self.root/'content';(self.work/'supporting').mkdir(parents=True)
         (self.root/'content').mkdir(exist_ok=True)
         (self.root/'content/asset-policy.json').write_text('{"origin":"https://media.example.org"}')

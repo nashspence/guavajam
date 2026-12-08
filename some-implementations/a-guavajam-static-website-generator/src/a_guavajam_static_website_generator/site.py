@@ -1,7 +1,7 @@
 """Derive a script-free edition directory from one independently verified work."""
 from __future__ import annotations
+from .contracts.cli import site as argument_parser
 
-import argparse
 from datetime import datetime, timezone
 import hashlib
 from html import escape
@@ -19,7 +19,8 @@ from guavajam.publication_commit import citation, verify
 from .citation_routes import source_download
 from .renderer import render
 from .citation import citation_control, edition_label
-from .icons import link_icon, finish_html, search_icon_templates, normalize_site_origin
+from .icons import link_icon, finish_html, search_icon_templates
+from .contracts.origin import normalize_site_origin
 from .view_cache import cached_render
 
 
@@ -28,7 +29,6 @@ def detail_link(href, label, *, icon_name="history", fallback="Versions"):
     return (' <a class="guavajam-record-link" href="' + escape(href, quote=True) +
             '" aria-label="' + escape(label, quote=True) + '" title="' +
             escape(label, quote=True) + '">' + link_icon(icon_name, fallback) + '</a>')
-
 
 
 def generator_footer():
@@ -89,7 +89,6 @@ def page(title, body, *, search=False, ancestors=(), breadcrumb_current=None,
 def inventory(root):
     from .navigation_manifest import file_inventory
     return file_inventory(root)
-
 
 
 def committer_identity(repo, revision):
@@ -215,19 +214,6 @@ def build_site(repo, output, *, ref=PUBLICATION_REF, fingerprints=(), allowed_si
                           repository=repository, search_assets=search_assets, site_origin=site_origin)
         stage.rename(output)
     return manifest
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use a complete source Git repository and an explicit independently trusted publication history. Supply Git, pinned Pandoc and external signer policy. The build verifies source history; public asset delivery is checked separately. Output is a new directory; use a separately retained catalog to establish continuity.")
-    parser.add_argument('--repo', required=True, type=Path, help="Path to the source Git repository.")
-    parser.add_argument('--ref', default=PUBLICATION_REF, help="Publication history ref to inspect.")
-    parser.add_argument('--output', required=True, type=Path, help="New destination for the verified site.")
-    parser.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
-    parser.add_argument('--previous-catalog', type=Path, help="Previously retained catalog for continuity checks.")
-    trust = parser.add_mutually_exclusive_group(required=True)
-    trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[], help="Externally trusted GPG fingerprint; repeat for multiple trusted signers.")
-    trust.add_argument('--ssh-allowed-signers', type=Path, help="External SSH allowed-signers policy file.")
-    return parser
 
 
 def main(argv=None):

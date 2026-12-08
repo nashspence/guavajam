@@ -6,6 +6,8 @@ Git tracks the allowed source set; a public branch must be protected separately.
 """
 
 from __future__ import annotations
+from .contracts.cli import validate_sources as argument_parser
+from .contracts.source import OBLIGATIONS
 
 from .repository import repository_root
 import json
@@ -25,16 +27,15 @@ from .table_captions import normalize_table_captions
 from .bibliography import check_optional_bibliography, ordered_authors, reviewed_language
 from .subject_metadata import check_subject_metadata
 
-FORMAT = "gfm+tex_math_dollars+raw_html+yaml_metadata_block"
-SOURCE_EXTENSIONS = {".md", ".markdown"}
-ANCHOR = re.compile(r'<a id="([a-z][a-z0-9]*(?:-[a-z0-9]+)*)"></a>\Z')
+FORMAT = OBLIGATIONS["source.work-profile"].parameter("pandoc_reader")
+SOURCE_EXTENSIONS = set(OBLIGATIONS["source.work-profile"].parameter("markdown_suffixes"))
+ANCHOR = re.compile(OBLIGATIONS["source.manuscript-outline"].parameter("anchor_pattern"))
 ATX = re.compile(r"^#{1,6}[ \t]+\S")
-FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
-FOOTNOTE = re.compile(r"\[\^([a-z0-9]+(?:-[a-z0-9]+)*)\]")
-FOOTNOTE_DEF = re.compile(r"^\[\^([a-z0-9]+(?:-[a-z0-9]+)*)\]:[ \t]+")
-META_REQUIRED = {"schema", "title", "language", "rights"}
-META_OPTIONAL = {"author", "author_orcid", "authors", "identifiers", "abstract", "schema_type",
-                 "keywords", "subjects"}
+FENCE = re.compile(OBLIGATIONS["source.manuscript-code"].parameter("fence_pattern"))
+FOOTNOTE = re.compile(OBLIGATIONS["source.manuscript-notes"].parameter("reference_pattern"))
+FOOTNOTE_DEF = re.compile(OBLIGATIONS["source.manuscript-notes"].parameter("definition_pattern"))
+META_REQUIRED = set(OBLIGATIONS["source.work-metadata"].parameter("required_fields"))
+META_OPTIONAL = set(OBLIGATIONS["source.work-metadata"].parameter("optional_fields"))
 
 
 def issue(path: Path, message: str, line: int | None = None) -> str:
@@ -48,8 +49,8 @@ def read_text(path: Path, relative: Path, *, raw: bytes | None = None) -> tuple[
     try:
         if raw is None:
             with path.open('rb') as stream:
-                raw = stream.read(8 * 1024 * 1024 + 1)
-        if len(raw) > 8 * 1024 * 1024:
+                raw = stream.read(OBLIGATIONS["source.markdown-bytes"].parameter("maximum_bytes") + 1)
+        if len(raw) > OBLIGATIONS["source.markdown-bytes"].parameter("maximum_bytes"):
             return None, [issue(relative, 'Markdown source exceeds the 8-MiB individual limit')]
         text = raw.decode("utf-8", "strict")
     except (UnicodeDecodeError, OSError) as exc:
@@ -64,10 +65,11 @@ def read_text(path: Path, relative: Path, *, raw: bytes | None = None) -> tuple[
         errors.append(issue(relative, "use exactly one terminal newline (no extra blank line at EOF)"))
     if unicodedata.normalize("NFC", text) != text:
         errors.append(issue(relative, "non-NFC Unicode text"))
+    prohibited_codepoints = frozenset(OBLIGATIONS["source.text-encoding"].parameter("prohibited_codepoints"))
     for number, line in enumerate(text.splitlines(), 1):
         if any((ord(c) < 32 and c != "\t") or ord(c) == 127 for c in line):
             errors.append(issue(relative, "non-printable control character", number))
-        if any(c in "\u200b\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069" for c in line):
+        if any(ord(c) in prohibited_codepoints for c in line):
             errors.append(issue(relative, "bidirectional override or zero-width space prohibited", number))
         if line.rstrip(" \t") != line:
             errors.append(issue(relative, "trailing whitespace", number))
@@ -155,6 +157,8 @@ def unescaped_positions(line: str, character: str) -> list[int]:
 def inspect_manuscript_syntax(relative: Path, source: str, first_line: int = 1) -> tuple[dict, list[str]]:
     errors: list[str] = []
     lines, block_errors = visible_lines(source, first_line)
+    prohibited_delimiters = OBLIGATIONS["source.manuscript-math"].parameter("prohibited_inline_delimiters")
+    maximum_anchor_blanks = OBLIGATIONS["source.manuscript-outline"].parameter("maximum_blank_lines_after_anchor")
     errors.extend(issue(relative, message) for message in block_errors)
     headings: list[tuple[int, int, str]] = []
     anchors: dict[str, int] = {}
@@ -175,7 +179,7 @@ def inspect_manuscript_syntax(relative: Path, source: str, first_line: int = 1) 
         masked, unmatched = strip_inline_code(line)
         if unmatched:
             errors.append(issue(relative, "unmatched backtick code span", number))
-        if "\\(" in masked or "\\)" in masked or "\\[" in masked or "\\]" in masked:
+        if any(delimiter in masked for delimiter in prohibited_delimiters):
             errors.append(issue(relative, "use $...$ or standalone $$ math, not backslash math delimiters", number))
         dollars = unescaped_positions(masked, "$")
         if len(dollars) % 2:
@@ -201,7 +205,7 @@ def inspect_manuscript_syntax(relative: Path, source: str, first_line: int = 1) 
             headings.append((number, level, match.group(2)))
             if level > 1:
                 j = index - 1
-                while j >= 0 and not lines[j][1].strip() and index - j <= 2:
+                while j >= 0 and not lines[j][1].strip() and index - j <= maximum_anchor_blanks:
                     j -= 1
                 prev = ANCHOR.fullmatch(lines[j][1]) if j >= 0 else None
                 if prev:
@@ -263,7 +267,6 @@ def parse_document(path: Path, relative: Path) -> tuple[dict | None, list[str]]:
     return ast, []
 
 
-
 def validate_front_matter(relative: Path, source: str) -> tuple[dict | None, str, int, list[str]]:
     """Parse bounded scalar fields and the explicitly supported block collections."""
     errors: list[str] = []
@@ -273,8 +276,8 @@ def validate_front_matter(relative: Path, source: str) -> tuple[dict | None, str
     close = next((i for i in range(1, len(lines)) if lines[i] == "---\n"), None)
     if close is None:
         return None, source, 1, [issue(relative, "YAML front matter missing closing --- delimiter")]
-    if close > 128:
-        errors.append(issue(relative, "front matter exceeds 128 lines"))
+    if close > OBLIGATIONS["source.work-frontmatter"].parameter("maximum_lines"):
+        errors.append(issue(relative, "front matter exceeds " + str(OBLIGATIONS["source.work-frontmatter"].parameter("maximum_lines")) + " lines"))
     metadata_source = "".join(lines[1:close])
     body = "".join(lines[close + 1:])
     body_line = close + 2
@@ -413,8 +416,8 @@ def validate_work_fields(relative: Path, data: dict) -> list[str]:
             errors.append(issue(relative, f"{name} must be a nonempty string"))
     if not META_REQUIRED <= set(data) or any(not isinstance(data[name], str) for name in META_REQUIRED):
         return errors
-    if data["schema"] != "guavajam.work.v1":
-        errors.append(issue(relative, "schema must be guavajam.work.v1"))
+    if data["schema"] != OBLIGATIONS["source.work-metadata"].parameter("schema"):
+        errors.append(issue(relative, "schema must be " + OBLIGATIONS["source.work-metadata"].parameter("schema")))
     if data["rights"] not in RIGHTS:
         errors.append(issue(relative, "rights must be one of " + ", ".join(sorted(RIGHTS))))
     if "identifiers" in data:
@@ -496,11 +499,13 @@ def local_asset_size(path: Path) -> int:
 
 def validate_assets(root: Path, tracked: set[Path]) -> list[str]:
     errors: list[str] = []
+    directory = OBLIGATIONS["source.local-images"].parameter("directory")
+    name_pattern = re.compile(OBLIGATIONS["source.local-images"].parameter("name_pattern"))
     for rel in sorted(tracked):
         parts = rel.parts
-        if len(parts) < 3 or parts[:2] != ("content", "assets"):
+        if len(parts) <= len(directory) or parts[:len(directory)] != directory:
             continue
-        if not all(re.fullmatch(r"[a-z0-9][a-z0-9._-]*", part) for part in parts[2:]):
+        if not all(name_pattern.fullmatch(part) for part in parts[len(directory):]):
             errors.append(issue(rel, "asset names must use lowercase ASCII letters, digits, dot, dash, underscore"))
         try:
             local_asset_size(root / rel)
@@ -536,8 +541,8 @@ def _validate_repository(root, paths, pandoc, *, enforce_version, inventory):
         version = subprocess.run([pandoc, "--version"], capture_output=True, text=True, check=False)
         if version.returncode:
             return ["pandoc: compiler not available"]
-        if enforce_version and not version.stdout.startswith("pandoc 3.12.1\n"):
-            return [f"Pandoc version mismatch: expected 3.12.1, got {version.stdout.splitlines()[0]}"]
+        if enforce_version and not version.stdout.startswith("pandoc " + OBLIGATIONS["source.work-profile"].parameter("pandoc_version") + "\n"):
+            return [f"Pandoc version mismatch: expected {OBLIGATIONS['source.work-profile'].parameter('pandoc_version')}, got {version.stdout.splitlines()[0]}"]
     except OSError:
         return ["pandoc: compiler not available"]
     try:
@@ -602,8 +607,9 @@ def _validate_repository(root, paths, pandoc, *, enforce_version, inventory):
             counts = (sum(n['c'][0]['t']=='InlineMath' for n in maths),sum(n['c'][0]['t']=='DisplayMath' for n in maths))
             if counts != (info['inline_math'],info['display_math']):
                 errors.append(issue(rel, "math delimiters did not parse exactly"))
+            prohibited_commands = OBLIGATIONS['source.manuscript-math'].parameter('prohibited_equation_commands')
             for node in maths:
-                if any(token in (r'\tag',r'\label') for token in re.findall(r'%[^\n]*|\\[A-Za-z]+|\\.',node['c'][1])):
+                if any(token in prohibited_commands for token in re.findall(r'%[^\n]*|\\[A-Za-z]+|\\.',node['c'][1])):
                     errors.append(issue(rel, "\\tag or \\label cannot produce a published equation label; use a stable heading anchor"))
             if sum(n['t']=='Note' for n in walk(parsed['blocks'])) != info['footnote_refs']:
                 errors.append(issue(rel, "footnote markers did not parse as expected"))
@@ -639,8 +645,8 @@ def _validate_repository(root, paths, pandoc, *, enforce_version, inventory):
         relative=dest.relative_to(root)
         if not dest.exists():errors.append(issue(rel,'broken local link: '+target));continue
         if dest.is_file() and relative not in tracked:errors.append(issue(rel,'linked file is not tracked: '+target))
-        if manuscript and kind=='Image' and not relative.is_relative_to(rel.parent/'assets'):
-            errors.append(issue(rel,'manuscript images must be under '+str(rel.parent/'assets')))
+        if manuscript and kind=='Image' and not relative.is_relative_to(Path(*OBLIGATIONS['source.local-images'].parameter('directory'))):
+            errors.append(issue(rel,'manuscript images must be under '+str(Path(*OBLIGATIONS['source.local-images'].parameter('directory')))))
         supporting_link = kind == 'Link' and record_path(rel) and bool(uri.path)
         if supporting_link and not inventory.contains(relative):
             errors.append(issue(rel, 'supporting link requires a declared document: '+target));continue
@@ -655,11 +661,6 @@ def _validate_repository(root, paths, pandoc, *, enforce_version, inventory):
 def git_sources(root: Path) -> list[Path]:
     result = subprocess.run(["git", "ls-files", "-z", "--", "content/"], cwd=root, capture_output=True, check=True)
     return [Path(b.decode("utf-8")) for b in result.stdout.split(b"\0") if b]
-
-
-def argument_parser(prog=None):
-    import argparse
-    return argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside the authoring Git worktree with Git and the pinned Pandoc available. Stage the intended content paths first. Checks read working-tree bytes at tracked paths; validate the committed revision separately before acceptance.")
 
 
 def main() -> int:

@@ -5,7 +5,7 @@ release identity is required. Callers explicitly supply an independently
 trusted revision/signature policy, or request an unmistakable draft preview.
 """
 from __future__ import annotations
-import argparse
+from .contracts.cli import renderer as argument_parser, COMMANDS, DISPATCH
 import base64
 import hashlib
 from html import escape
@@ -18,7 +18,9 @@ from urllib.parse import unquote, urlsplit
 
 from guavajam.media import asset, declarations, MediaError, SLUG
 from guavajam.source_ast import walk
-from .icons import finish_html, link_mime, normalize_site_origin
+from guavajam.contracts.publication import OBLIGATIONS as PUBLICATION_OBLIGATIONS
+from .icons import finish_html, link_mime
+from .contracts.origin import normalize_site_origin
 
 READER = 'gfm+raw_html+tex_math_dollars+yaml_metadata_block'
 REV = re.compile(r'[0-9a-f]{40}\Z')
@@ -376,7 +378,7 @@ def _render_snapshot(root, files, sha, output, *, preview, site_origin, supporti
                          css=css, origin=origin, preview=preview, facts=manuscript_facts, details=detail,
                          navigation=reader_navigation(path), site_origin=site_origin, metadata_html=metadata_html).encode('utf-8'))
         record = proof if proof is not None else {
-            'schema': 'guavajam.source-citation.v1', **canonical, 'documents': {path: anchors},
+            'schema': PUBLICATION_OBLIGATIONS['publication.source-citation'].parameter('schema'), **canonical, 'documents': {path: sorted(anchors)},
             'citation_facts': manuscript_facts, 'document_titles': {path: title} if path != manuscript else {}}
         download = source_download(dest)
         write(download, source)
@@ -431,29 +433,12 @@ def render(repo: Path, sha: str, output: Path, *, fingerprints=(), allowed_signe
     return count
 
 
-COMMANDS = {'init': 'bootstrap', 'preview-docker': 'preview_docker', 'index': 'index',
-            'preview': 'preview', 'update': 'update', 'site': 'site', 'render': 'renderer'}
-
-
-def argument_parser(prog=None):
-    p=argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use a complete source Git repository with the exact full commit and the pinned Pandoc toolchain. Supply external SSH or GPG trust for verified rendering; unsigned preview is explicitly provisional. The output directory must be new. Verified rendering checks source and signatures without verifying public asset delivery; readers need access to referenced assets. Use site for a work history and index for a collection.")
-    p.add_argument('--repo',required=True, type=Path, help="Path to the source Git repository.")
-    p.add_argument('--revision',required=True, help="Full exact commit to render.")
-    p.add_argument('--output',required=True,type=Path, help="New destination for the edition view.")
-    p.add_argument('--site-origin', type=normalize_site_origin, help='Optional deployed HTTP(S) origin for link classification')
-    trust=p.add_mutually_exclusive_group(required=True)
-    trust.add_argument('--trusted-gpg-fingerprint',action='append',default=[], help="Externally trusted GPG fingerprint; repeat for multiple trusted signers.")
-    trust.add_argument('--ssh-allowed-signers',type=Path, help="External SSH allowed-signers policy file.")
-    trust.add_argument('--unsigned-preview',action='store_true', help="Render explicitly unverified draft source, never public publication.")
-    return p
-
-
 def main(argv=None):
     import importlib
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] in COMMANDS:
         command = argv.pop(0)
-        if command != 'render':
+        if command != DISPATCH.parameter('default_command'):
             return importlib.import_module('.' + COMMANDS[command], __package__).main(argv)
     p = argument_parser()
     args=p.parse_args(argv)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Export one work's verified first-parent edition history from Git objects."""
-import argparse
+from .contracts.cli import export_catalog as argument_parser
 import os
 from guavajam.publication_ref import PUBLICATION_REF
 from pathlib import Path
@@ -29,18 +29,6 @@ def export(repo, output, *, ref=PUBLICATION_REF, fingerprints=(), allowed_signer
     finally:
         Path(name).unlink(missing_ok=True)
     return evidence, True
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Use complete SHA-1 Git history and a selected ref or full commit. Git, pinned Pandoc and an independent SSH or GPG verification policy are needed. If the output exists and no previous catalog is supplied, it is the retained checkpoint. Preserve that output independently from the source cache; export does not fetch the remote.")
-    parser.add_argument('--repo', type=Path, default=Path('.'), help="Path to the source Git repository.")
-    parser.add_argument('--ref', default=PUBLICATION_REF, help="Publication history ref to inspect.")
-    parser.add_argument('--output', type=Path, default=Path('.build/guavajam/CATALOG.json'), help="Destination for the verified catalog.")
-    parser.add_argument('--previous-catalog', type=Path, help="Previously retained catalog for continuity checks.")
-    trust = parser.add_mutually_exclusive_group(required=True)
-    trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[], help="Externally trusted GPG fingerprint; repeat for multiple trusted signers.")
-    trust.add_argument('--ssh-allowed-signers', type=Path, help="External SSH allowed-signers policy file.")
-    return parser
 
 
 def main(argv=None):

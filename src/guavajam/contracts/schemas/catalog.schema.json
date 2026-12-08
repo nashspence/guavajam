@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:guavajam:catalog:v1",
+  "title": "GuavaJam accepted-edition catalog",
+  "description": "Structural catalog constraints; calendar, byte, uniqueness and continuity promises have separate behavioral declarations.",
+  "type": "object",
+  "required": [
+    "schema",
+    "hash_algorithm",
+    "tip",
+    "editions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "guavajam.catalog.v1"
+    },
+    "hash_algorithm": {
+      "const": "sha1"
+    },
+    "tip": {
+      "$ref": "#/$defs/git-identity"
+    },
+    "editions": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/edition"
+      }
+    }
+  },
+  "$defs": {
+    "git-identity": {
+      "type": "string",
+      "minLength": 40,
+      "maxLength": 40,
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "edition": {
+      "type": "object",
+      "required": [
+        "revision",
+        "tree",
+        "published",
+        "message"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "$ref": "#/$defs/git-identity"
+        },
+        "tree": {
+          "$ref": "#/$defs/git-identity"
+        },
+        "published": {
+          "type": "string",
+          "format": "date"
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

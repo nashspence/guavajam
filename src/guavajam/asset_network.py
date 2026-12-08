@@ -4,16 +4,19 @@ import json
 import os
 from pathlib import Path
 from .asset_policy import AssetError, HOST
+from .contracts.asset import OBLIGATIONS
 
 
 def allowed_networks(host):
-    configured = os.environ.get('GUAVAJAM_ASSET_NETWORK_POLICY')
+    declaration = OBLIGATIONS['asset.network-policy']
+    configured = os.environ.get(declaration.parameter('environment_variable'))
     if not configured:
         return ()
+    maximum_bytes = declaration.parameter('maximum_policy_bytes')
     path = Path(configured)
     if (not path.is_absolute() or path.is_symlink() or path.resolve() != path
-            or not path.is_file() or path.stat().st_size > 16384
-            or path.stat().st_mode & 0o022):
+            or not path.is_file() or path.stat().st_size > maximum_bytes
+            or path.stat().st_mode & declaration.parameter('forbidden_mode_bits')):
         raise AssetError('asset network policy must be an absolute, operator-controlled file')
     # A checked-out publisher must never provide its own network authority.
     for parent in (Path.cwd(), *Path.cwd().parents):
@@ -22,14 +25,21 @@ def allowed_networks(host):
                 raise AssetError('asset network authority must be outside the source repository')
             break
     try:
-        value = json.loads(path.read_text('utf-8'))
-        if not isinstance(value, dict) or set(value) != {'origin', 'networks'}:
+        with path.open('rb') as stream:
+            data = stream.read(maximum_bytes + 1)
+        if len(data) > maximum_bytes:
             raise ValueError()
-        origin = value['origin']
+        value = json.loads(data.decode('utf-8'))
+        origin_field, networks_field = declaration.parameter('fields')
+        if not isinstance(value, dict) or set(value) != {origin_field, networks_field}:
+            raise ValueError()
+        origin = value[origin_field]
         if not isinstance(origin, str) or not origin.startswith('https://') or not HOST.fullmatch(origin[8:]):
             raise ValueError()
-        supplied = value['networks']
-        if not isinstance(supplied, list) or not 1 <= len(supplied) <= 32:
+        supplied = value[networks_field]
+        minimum, maximum = declaration.parameter('network_count_bounds')
+        if (not isinstance(supplied, list) or not minimum <= len(supplied) <= maximum
+                or any(not isinstance(item, str) for item in supplied)):
             raise ValueError()
         networks = tuple(ipaddress.ip_network(item, strict=True) for item in supplied)
         # Never admit every destination or a metadata/link-local address range.

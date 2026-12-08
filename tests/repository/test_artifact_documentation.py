@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 import yaml
 
@@ -48,7 +49,7 @@ class ArtifactDocumentationTests(unittest.TestCase):
         shutil.copytree(generated / 'content', cls.publisher.repo / 'content')
         facts = {'schema': 'guavajam.work.v1', 'title': 'Artifact qualification documentation',
                  'author': 'Example Author', 'language': 'en', 'rights': 'Apache-2.0'}
-        links = '\n'.join('- [Reference](' + p.name + ')' for p in sorted((generated / 'content/supporting').glob('reference-*.md')))
+        links = '[Verify the source contract](reference-source-contract.md#metadata).'
         guide = ('---\ntitle: Follow the software\nmetadata:\n  type: workflow\n'
                  '  component: guavajam\n  basis: authored\n---\n\n'
                  '<a id="metadata"></a>\n\n<a id="references"></a>\n\n' + links + '\n')
@@ -67,6 +68,12 @@ class ArtifactDocumentationTests(unittest.TestCase):
         cls.git('add', 'README.md')
         cls.git('-c', 'commit.gpgsign=false', 'commit', '-qm', 'Later software with unchanged core scope')
         cls.selected = cls.git('rev-parse', 'HEAD')
+        cls.prior_edition = cls.edition
+        current = cls.root / 'current-generated'
+        cls.command([sys.executable, 'tools/documentation_reference.py', 'generate',
+                     '--source-revision', cls.selected, '--output', str(current)])
+        shutil.copytree(current / 'content', cls.publisher.repo / 'content', dirs_exist_ok=True)
+        cls.edition = cls.publisher.publish('Publish fresh exact-source documentation')
         cls.software_refs = cls.git('for-each-ref', '--format=%(refname) %(objectname)')
 
     @classmethod
@@ -81,14 +88,13 @@ class ArtifactDocumentationTests(unittest.TestCase):
         return cls.command(['git', *args]).stdout.strip()
 
     def setUp(self):
-        self.publisher.git('checkout', '-q', 'guavajam')
+        self.publisher.git('checkout', '-q', 'main')
         self.publisher.git('reset', '--hard', self.edition)
         self.publisher.git('clean', '-fd')
 
     def payload(self, **changes):
         values = {'software_revision': self.selected, 'repo': str(self.publisher.repo),
-                  'edition': self.edition, 'allowed_signers': str(self.publisher.allowed_signers),
-                  'review': 'Public-surface references and behavior reviewed; only README changed.'}
+                  'edition': self.edition, 'allowed_signers': str(self.publisher.allowed_signers)}
         values.update(changes)
         return values
 
@@ -105,17 +111,17 @@ class ArtifactDocumentationTests(unittest.TestCase):
         return json.loads(result.stdout)
 
     def prepare(self, output, *, package='guavajam', docs=True, check=True):
-        args = [sys.executable, 'tools/prepare_artifacts.py', '--package', package, '--version', '0.1.0',
-                '--software-revision', self.selected, '--output', str(output)]
+        version = tomllib.loads((self.software / 'pyproject.toml').read_text())['project']['version']
+        args = [sys.executable, 'tools/prepare_artifacts.py', '--package', package, '--version', version,
+                '--software-revision', self.selected, '--output', str(output),
+                '--documentation-repo', str(self.publisher.repo)]
         if docs:
-            args += ['--documentation-repo', str(self.publisher.repo), '--documentation-edition', self.edition,
-                     '--documentation-allowed-signers', str(self.publisher.allowed_signers),
-                     '--documentation-review', self.payload()['review']]
+            args += ['--documentation-edition', self.edition,
+                     '--documentation-allowed-signers', str(self.publisher.allowed_signers)]
         return self.command(args, check=check)
 
-    def test_exact_software_and_explicit_applicability_are_required(self):
+    def test_exact_clean_software_and_external_publisher_policy_are_required(self):
         self.inspect(software_revision=self.origin, expect='exact clean checkout')
-        self.inspect(review='', expect='explicit documentation applicability review')
         policy = self.publisher.repo / 'untrusted-policy'
         policy.write_bytes(self.publisher.allowed_signers.read_bytes())
         self.inspect(allowed_signers=str(policy), expect='external operator policy')
@@ -124,6 +130,20 @@ class ArtifactDocumentationTests(unittest.TestCase):
             self.inspect(expect='clean software source required')
         finally:
             self.git('restore', 'README.md')
+
+    def test_an_accepted_older_edition_cannot_qualify_later_software_with_unchanged_native_facts(self):
+        self.inspect(edition=self.prior_edition, expect='exact selected software revision and tree')
+
+    def test_even_an_identical_tree_requires_fresh_exact_commit_documentation(self):
+        tree = self.git('rev-parse', 'HEAD^{tree}')
+        self.git('-c', 'commit.gpgsign=false', 'commit', '--allow-empty', '-qm', 'Another candidate')
+        try:
+            current = self.git('rev-parse', 'HEAD')
+            self.assertNotEqual(self.selected, current)
+            self.assertEqual(tree, self.git('rev-parse', 'HEAD^{tree}'))
+            self.inspect(software_revision=current, expect='exact selected software revision and tree')
+        finally:
+            self.git('reset', '--hard', self.selected)
 
     def test_valid_signed_draft_is_not_an_accepted_edition(self):
         self.publisher.git('checkout', '-qb', 'unpublished-draft')
@@ -146,7 +166,7 @@ class ArtifactDocumentationTests(unittest.TestCase):
         self.inspect(expect='signed commit')
 
     def test_complete_owned_set_stale_facts_and_forged_provenance_are_rejected(self):
-        for case in ['missing', 'extra', 'altered', 'stale', 'origin']:
+        for case in ['missing', 'extra', 'altered', 'stale', 'origin', 'origin-tree']:
             with self.subTest(case=case):
                 self.publisher.git('reset', '--hard', self.edition)
                 self.publisher.git('clean', '-fd')
@@ -163,16 +183,20 @@ class ArtifactDocumentationTests(unittest.TestCase):
                 elif case == 'stale':
                     data['facts']['source']['publication_ref'] = 'refs/heads/wrong'
                     manifest_path.write_bytes(reference.encoded(data))
+                elif case == 'origin-tree':
+                    data['origin']['tree'] = '0' * 40
+                    manifest_path.write_bytes(reference.encoded(data))
                 else:
                     data['origin']['revision'] = self.edition
                     manifest_path.write_bytes(reference.encoded(data))
                 candidate = self.publisher.publish('Signed candidate with ' + case + ' reference evidence')
                 expected = {'missing': 'broken local link', 'extra': 'generated reference output',
                             'altered': 'altered generated reference', 'stale': 'stale native reference facts',
-                            'origin': 'native check git failed'}[case]
+                            'origin': 'exact selected software revision and tree',
+                            'origin-tree': 'exact selected software revision and tree'}[case]
                 self.inspect(edition=candidate, expect=expected)
 
-    def test_prepared_artifacts_bind_real_hashes_origin_applicability_and_inert_source(self):
+    def test_prepared_artifacts_bind_real_hashes_exact_origin_and_inert_source(self):
         output = self.root / 'prepared-core'
         self.prepare(output)
         original = (output / 'EVIDENCE.json').read_bytes()
@@ -181,9 +205,9 @@ class ArtifactDocumentationTests(unittest.TestCase):
         self.assertEqual(self.selected, evidence['software']['revision'])
         documentation = evidence['documentation']
         self.assertEqual(self.edition, documentation['edition'])
-        self.assertEqual(self.origin, documentation['origin']['revision'])
-        self.assertEqual(self.selected, documentation['applicability']['software_revision'])
-        self.assertEqual('native-facts-behavior-and-review', documentation['applicability']['basis'])
+        self.assertEqual(self.selected, documentation['origin']['revision'])
+        self.assertEqual({'kind': 'clean-git', 'revision': self.selected,
+                          'tree': self.git('rev-parse', 'HEAD^{tree}')}, documentation['software'])
         self.assertEqual({'guavajam', 'documentation-reference'}, {c['name'] for c in documentation['native_behavior']})
         self.assertEqual(len(reference.generated_files(reference.native_facts())), len(documentation['generated_files']))
         self.assertEqual(2, len(evidence['artifacts']))
@@ -201,7 +225,7 @@ class ArtifactDocumentationTests(unittest.TestCase):
         (self.publisher.repo / 'content/manuscript.md').write_text(self.manuscript + '\nEditorial clarification.\n')
         corrected = self.publisher.publish('Independent documentation correction')
         later = self.inspect(edition=corrected)
-        self.assertEqual(self.origin, later['origin']['revision'])
+        self.assertEqual(self.selected, later['origin']['revision'])
         self.assertEqual(corrected, later['edition'])
         self.assertEqual(original, (output / 'EVIDENCE.json').read_bytes())
         self.assertNotIn(str(self.root), original.decode())
@@ -221,6 +245,15 @@ class ArtifactDocumentationTests(unittest.TestCase):
         alias.symlink_to(self.root, target_is_directory=True)
         self.assertNotEqual(0, self.prepare(alias / 'unsafe', check=False).returncode)
 
+    def test_documentation_requires_an_independent_git_repository(self):
+        self.inspect(repo=str(self.software), expect='separate standalone work repository')
+        worktree = self.root / 'software-worktree'
+        self.git('worktree', 'add', '--detach', str(worktree), self.selected)
+        try:
+            self.inspect(repo=str(worktree), expect='separate standalone work repository')
+        finally:
+            self.git('worktree', 'remove', '--force', str(worktree))
+
     def test_workflow_selects_trusted_software_and_external_publisher_policy(self):
         # GitHub dispatch and trust choices are part of the artifact authority boundary.
         workflow = yaml.safe_load((ROOT / '.github/workflows/prepare-release.yml').read_text())
@@ -235,7 +268,13 @@ class ArtifactDocumentationTests(unittest.TestCase):
         self.assertIs(False, checkout['with']['persist-credentials'])
         runs = '\n'.join(s.get('run', '') for s in job['steps'])
         self.assertIn('merge-base --is-ancestor', runs)
-        self.assertIn('refs/heads/guavajam:refs/heads/guavajam', runs)
+        docs = [s for s in job['steps'] if s.get('uses', '').startswith('actions/checkout@')][1]
+        self.assertEqual('${{ inputs.documentation_repository }}', docs['with']['repository'])
+        self.assertEqual('refs/heads/main', docs['with']['ref'])
+        self.assertEqual(0, docs['with']['fetch-depth'])
+        self.assertIs(False, docs['with']['persist-credentials'])
+        self.assertIs(True, dispatch['inputs']['documentation_repository']['required'])
+        self.assertIn('--documentation-repo "$RUNNER_TEMP/documentation-source"', runs)
         self.assertIn('"$RUNNER_TEMP/prepared"', runs)
         self.assertTrue(any(s.get('env', {}).get('ALLOWED_SIGNERS') ==
                             '${{ vars.GUAVAJAM_DOCUMENTATION_ALLOWED_SIGNERS }}' for s in job['steps']))

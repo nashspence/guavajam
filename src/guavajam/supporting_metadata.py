@@ -6,9 +6,10 @@ import yaml
 from yaml.nodes import MappingNode, ScalarNode, SequenceNode
 from yaml.tokens import AliasToken, AnchorToken, DirectiveToken, TagToken
 from .asset_policy import AssetError
+from .contracts.source import OBLIGATIONS
 
-MAX_METADATA_BYTES = 64 * 1024
-MAX_METADATA_FIELDS = 64
+MAX_METADATA_BYTES = OBLIGATIONS["supporting.literal-metadata"].parameter("maximum_bytes")
+MAX_METADATA_FIELDS = OBLIGATIONS["supporting.literal-metadata"].parameter("maximum_fields")
 CONTROL = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ud800-\udfff]')
 
 
@@ -62,7 +63,7 @@ def split_frontmatter(source):
         raise AssetError('supporting front matter requires a mapping')
     facts, fields, seen = {}, [], set()
     for key_node, node in root.value:
-        if not isinstance(key_node, ScalarNode) or key_node.value not in {'title', 'abstract', 'metadata'}:
+        if not isinstance(key_node, ScalarNode) or key_node.value not in OBLIGATIONS["supporting.frontmatter"].parameter("permitted_fields"):
             raise AssetError('supporting front matter permits title, abstract and metadata only')
         key = key_node.value
         if key in seen:
@@ -76,7 +77,7 @@ def split_frontmatter(source):
             if not isinstance(node, ScalarNode) or node.tag != 'tag:yaml.org,2002:str':
                 raise AssetError('supporting title and abstract require plain-text strings')
             facts[key] = node.value
-    if not plain_string(facts.get('title')) or len(facts['title'].encode('utf-8')) > 4096:
+    if not plain_string(facts.get('title')) or len(facts['title'].encode('utf-8')) > OBLIGATIONS["supporting.frontmatter"].parameter("maximum_title_bytes"):
         raise AssetError('supporting title must be one nonempty plain-text line of at most 4 KiB')
     check_optional_bibliography(facts)
     return facts, fields, source[end + 5:].lstrip('\n')

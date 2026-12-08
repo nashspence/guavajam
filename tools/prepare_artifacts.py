@@ -53,9 +53,9 @@ def build_artifacts(selected, version):
     return artifacts, checks
 
 
-def prepare(*, package, version, output, software_revision, documentation_repo=ROOT,
+def prepare(*, package, version, output, software_revision, documentation_repo,
             documentation_edition=None, documentation_allowed_signers=None,
-            documentation_previous_catalog=None, documentation_review=''):
+            documentation_previous_catalog=None):
     output = output_path(output)
     selected = list(PROJECTS) if package == 'all' else [package]
     identity = software_identity(software_revision)
@@ -65,7 +65,7 @@ def prepare(*, package, version, output, software_revision, documentation_repo=R
     if not documentation_edition or not documentation_allowed_signers:
         raise ValueError('distribution preparation requires an exact accepted documentation edition and external trust')
     documentation = qualify_documentation(software_revision, documentation_repo, documentation_edition,
-        documentation_allowed_signers, previous=documentation_previous_catalog, review=documentation_review)
+        documentation_allowed_signers, previous=documentation_previous_catalog)
     artifacts, checks = build_artifacts(selected, version)
     if software_identity(software_revision) != identity:
         raise ValueError('software source changed during artifact qualification')
@@ -104,11 +104,10 @@ def argument_parser():
     parser.add_argument('--version', required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--software-revision', required=True, help='Exact clean trusted software commit')
-    parser.add_argument('--documentation-repo', type=Path, default=ROOT)
-    parser.add_argument('--documentation-edition', help='Exact accepted edition on refs/heads/guavajam')
+    parser.add_argument('--documentation-repo', type=Path, required=True, help='Separate standalone documentation work repository')
+    parser.add_argument('--documentation-edition', help='Exact accepted edition on refs/heads/main')
     parser.add_argument('--documentation-allowed-signers', type=Path, help='External operator SSH publisher policy')
     parser.add_argument('--documentation-previous-catalog', type=Path)
-    parser.add_argument('--documentation-review', default='', help='Applicability rationale when software trees differ')
     return parser
 
 

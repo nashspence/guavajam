@@ -6,37 +6,37 @@ import re
 from typing import ContextManager, Protocol, Any
 
 from .asset_policy import AssetError
+from .contracts.asset import OBLIGATIONS
 
-PREFIX = 'sha256/'
+PREFIX = OBLIGATIONS['asset.locator'].parameter('path_prefix').lstrip('/')
 LEASE_PREFIX = PREFIX + '.leases/'
-PIN_PREFIX = PREFIX + '.pins/'
-RELEASE_PREFIX = 'released/' + PREFIX
+PIN_PREFIX = PREFIX + OBLIGATIONS['asset.pin-record'].parameter('directory')
+RELEASE_PREFIX = OBLIGATIONS['asset.release-record'].parameter('directory') + PREFIX
 CACHE_CONTROL = 'public, max-age=31536000, immutable, no-transform'
-GRACE_DAYS = 30
-MAX_OBJECTS = 100_000
 
 
 def valid_version(value):
     """S3 version IDs are opaque UTF-8 strings, not B2 file IDs."""
     try:
-        return (isinstance(value, str) and 0 < len(value.encode('utf-8')) <= 1024
-                and not re.search(r'[\x00-\x1f\x7f]', value))
+        return (isinstance(value, str) and 0 < len(value.encode('utf-8')) <= OBLIGATIONS['asset.object-identity'].parameter('maximum_version_bytes')
+                and not re.search(OBLIGATIONS['asset.object-identity'].parameter('forbidden_version_pattern'), value))
     except UnicodeError:
         return False
 
 
 def valid_etag(value):
     # A strong HTTP validator; deliberately NOT interpreted as a content hash.
-    return isinstance(value, str) and re.fullmatch(r'"[\x21\x23-\x7e]{1,1024}"', value) is not None
+    return isinstance(value, str) and re.fullmatch(OBLIGATIONS['asset.object-identity'].parameter('etag_pattern'), value) is not None
 
 
 def immutable_version(value):
     # S3's null version can be replaced, including after versioning is suspended.
-    return value is not None and value != 'null'
+    return value is not None and value not in OBLIGATIONS['asset.object-identity'].parameter('replaceable_versions')
 
 
 def same_version(left, right):
-    return (None if left == 'null' else left) == (None if right == 'null' else right)
+    replaceable=OBLIGATIONS['asset.object-identity'].parameter('replaceable_versions')
+    return (None if left in replaceable else left) == (None if right in replaceable else right)
 
 
 @dataclass(frozen=True)

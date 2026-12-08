@@ -2,11 +2,15 @@
 import unicodedata
 
 from .asset_policy import AssetError
+from .contracts.source import OBLIGATIONS
+from .contracts.publication import OBLIGATIONS as PUBLICATION_OBLIGATIONS
 from .identifiers import LANGUAGE, identifier_error
 
-MAX_AUTHORS = 32
-MAX_ABSTRACT_BYTES = 4096
-SCHEMA_TYPES = frozenset({"CreativeWork", "ScholarlyArticle"})
+MAX_AUTHORS = OBLIGATIONS["source.work-authors"].parameter("maximum_authors")
+MAX_ORDERED_NAME_BYTES = OBLIGATIONS["source.work-authors"].parameter("maximum_ordered_name_bytes")
+AUTHOR_FIELDS = frozenset(OBLIGATIONS["source.work-authors"].parameter("ordered_fields"))
+MAX_ABSTRACT_BYTES = OBLIGATIONS["source.abstract"].parameter("maximum_bytes")
+SCHEMA_TYPES = frozenset(OBLIGATIONS["source.work-metadata"].parameter("schema_types"))
 
 
 def plain_string(value):
@@ -23,9 +27,9 @@ def ordered_authors(facts):
         if not isinstance(authors, list) or not 1 <= len(authors) <= MAX_AUTHORS:
             raise AssetError(f"authors must contain 1–{MAX_AUTHORS} ordered name/orcid mappings")
         for author in authors:
-            if (not isinstance(author, dict) or "name" not in author or set(author) - {"name", "orcid"}
-                    or not plain_string(author["name"]) or len(author["name"].encode("utf-8")) > 512):
-                raise AssetError("each authors entry requires a plain name (at most 512 UTF-8 bytes) and optional orcid only")
+            if (not isinstance(author, dict) or "name" not in author or set(author) - AUTHOR_FIELDS
+                    or not plain_string(author["name"]) or len(author["name"].encode("utf-8")) > MAX_ORDERED_NAME_BYTES):
+                raise AssetError(f"each authors entry requires a plain name (at most {MAX_ORDERED_NAME_BYTES} UTF-8 bytes) and optional orcid only")
     elif "author" in facts:
         if not plain_string(facts["author"]):
             raise AssetError("author must be a nonempty plain-text string")
@@ -79,7 +83,7 @@ def citation_parts(record, *, title='', authors='', published='', document_title
         description.append(['text', '.'])
     details = [value for value in (edition_label, published) if value]
     if provisional:
-        details = ['Unissued draft source']
+        details = [PUBLICATION_OBLIGATIONS['publication.source-citation'].parameter('provisional_label')]
     if details:
         description.append(['text', (' ' if description else '') + ', '.join(details) + '.'])
     source = [['text', 'Git commit '], ['code', record['revision']]]

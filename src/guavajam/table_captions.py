@@ -11,10 +11,12 @@ import hashlib
 import re
 
 from .source_ast import walk
+from .contracts.source import OBLIGATIONS
 
 CANDIDATE = re.compile(r"^[ \t]*\\*:")
 TABLE_LIKE = re.compile(r"^[ \t]*\\*:+[ \t*_`\\]*table\b", re.I)
-MARKUP = re.compile(r"[*_~\[\]`$<>\\\t]")
+MARKUP = re.compile(OBLIGATIONS["source.table-captions"].parameter("markup_pattern"))
+PREFIX = OBLIGATIONS["source.table-captions"].parameter("prefix")
 
 
 def _contains(value, token):
@@ -111,8 +113,8 @@ def normalize_table_captions(ast, source, relative, parse):
         pairs, boundaries, errors = [], {}, []
         for i, token in selected.items():
             line = lines[i].removesuffix("\n")
-            if not line.startswith(": Table ") or not line[len(": Table "):].strip():
-                errors.append(error(i, "use exactly ': Table ' followed by nonempty plain text, without indentation or escaping"))
+            if not line.startswith(PREFIX) or not line[len(PREFIX):].strip():
+                errors.append(error(i, f"use exactly {PREFIX!r} followed by nonempty plain text, without indentation or escaping"))
                 continue
             if MARKUP.search(line):
                 errors.append(error(i, "plain text only; remove Markdown, math, HTML, backticks and backslash escapes"))

@@ -24,8 +24,8 @@ from guavajam.supporting_metadata import document_frontmatter, split_frontmatter
 from guavajam.validate_sources import META_REQUIRED, META_OPTIONAL
 from guavajam.subject_metadata import SUBJECT_FIELDS
 from guavajam.media import REQUIRED as MEDIA_REQUIRED, VIDEO as MEDIA_VIDEO
-from guavajam.gateway_index import FIELDS as ASSET_FIELDS
-from workspace import PROJECTS, PYTHON_PROJECTS, MODULES, GENERATOR_NAME, EXTRACTOR_NAME, ARCHIVER_NAME
+from guavajam.contracts.asset import OBLIGATIONS as ASSET_OBLIGATIONS
+from workspace import PROJECTS, PYTHON_PROJECTS, MODULES, GENERATOR_NAME, EXTRACTOR_NAME, CONTRACT_RENDERER_NAME, ARCHIVER_NAME
 from urllib.parse import urlsplit, unquote
 from guavajam import asset_policy, catalog
 import yaml
@@ -38,7 +38,7 @@ WORKFLOW_COMPATIBILITY_FIELDS = ('os', 'host', 'architecture', 'shell', 'browser
 
 def optional_facts():
     # Developer tooling reads each existing owner without changing installed dependencies.
-    for name in (GENERATOR_NAME, EXTRACTOR_NAME):
+    for name in (GENERATOR_NAME, EXTRACTOR_NAME, CONTRACT_RENDERER_NAME):
         sys.path.insert(0, str(PYTHON_PROJECTS[name] / 'src'))
     try:
         generator = importlib.import_module(MODULES[GENERATOR_NAME] + '.renderer')
@@ -47,9 +47,11 @@ def optional_facts():
                     for name, module in generator.COMMANDS.items()}
         extractor = parser_facts(importlib.import_module(MODULES[EXTRACTOR_NAME] + '.extractor')
                                  .argument_parser(prog=EXTRACTOR_NAME))
+        renderer = parser_facts(importlib.import_module(MODULES[CONTRACT_RENDERER_NAME] + '.contracts.cli')
+                                .render(prog=CONTRACT_RENDERER_NAME))
     finally:
-        del sys.path[:2]
-    return {'generator': commands, 'extractor': extractor}
+        del sys.path[:3]
+    return {'generator': commands, 'extractor': extractor, 'contract_renderer': renderer}
 
 
 def encoded(value):
@@ -127,15 +129,15 @@ def native_facts():
                        'catalog_schema': catalog.SCHEMA, 'required_metadata': sorted(META_REQUIRED),
                        'optional_metadata': sorted(META_OPTIONAL), 'subject_fields': sorted(SUBJECT_FIELDS),
                        'media_required': sorted(MEDIA_REQUIRED), 'media_video_fields': sorted(MEDIA_VIDEO),
-                       'asset_pin_fields': sorted(ASSET_FIELDS)},
+                       'asset_pin_fields': sorted(ASSET_OBLIGATIONS['asset.pin-record'].parameter('fields'))},
             'assets': {'image_mime_types': asset_policy.MIME,
                        'max_image_bytes': asset_policy.MAX_BYTES,
                        'max_assets': asset_policy.MAX_ASSETS,
                        'max_total_bytes': asset_policy.MAX_TOTAL_BYTES}}
 
 
-def verified_tools():
-    pins = tomllib.loads((ROOT / 'mise.toml').read_text())['tools']
+def verified_tools(root=ROOT):
+    pins = tomllib.loads((Path(root) / 'mise.toml').read_text())['tools']
     actual = {'python': '.'.join(map(str, sys.version_info[:3])),
               'uv': run('uv', '--version').split()[1],
               'pandoc': run('pandoc', '--version').splitlines()[0].split()[1]}
@@ -233,6 +235,7 @@ def generated_files(facts):
     for name, command in facts['optional']['generator'].items():
         command_reference('reference-generator-', name, command, GENERATOR_NAME)
     command_reference('reference-extractor', '', facts['optional']['extractor'], EXTRACTOR_NAME)
+    command_reference('reference-contract-renderer', '', facts['optional']['contract_renderer'], CONTRACT_RENDERER_NAME)
     fields = facts['source']
     rows = ['| Declaration | Native values |', '| --- | --- |']
     for label, key in [('Work format', 'work_schema'), ('Publication ref', 'publication_ref'),
@@ -347,13 +350,8 @@ def check_current_origin(origin):
     if origin['tools'] != tools:
         raise ValueError('origin tool evidence differs from verified native tools')
     if clean:
-        try:
-            recorded_tree = run('git', 'rev-parse', '--verify', origin['revision'] + '^{tree}')
-        except subprocess.SubprocessError as exc:
-            raise ValueError('origin software revision is unavailable') from exc
-        # Identical complete software trees permit a merge commit to retain its reviewed origin.
-        if recorded_tree != origin['tree'] or selected['tree'] != origin['tree']:
-            raise ValueError('origin differs from the selected clean software tree')
+        if any(origin[key] != selected[key] for key in ('kind', 'revision', 'tree')):
+            raise ValueError('native references require the exact selected software revision and tree')
     elif {k: v for k, v in origin.items() if k != 'tools'} != selected:
         raise ValueError('working-copy origin differs from the actual source snapshot')
 
@@ -466,24 +464,11 @@ def check_reading_graph(root, paths, document_types):
             if destination in documents:
                 links[path].add(destination)
     workflows = {path for path, kind in document_types.items() if kind == 'workflow'}
-    contracts = {path for path, kind in document_types.items() if kind == 'spec'}
     if not workflows:
         raise ValueError('documentation needs a workflow')
     missing = workflows - links[manuscript]
     if missing:
         raise ValueError('workflows missing from manuscript: ' + ', '.join(map(str, sorted(missing))))
-    seen, pending = set(), list(workflows)
-    while pending:
-        path = pending.pop()
-        if path in seen:
-            continue
-        seen.add(path)
-        # Returning to the manuscript must not make a contract appear to have
-        # workflow context. Supporting cross-links can lead to deeper detail.
-        pending.extend(links[path] - seen - {manuscript})
-    if missing := contracts - seen:
-        raise ValueError('specs unreachable from workflows: ' +
-                         ', '.join(map(str, sorted(missing))))
 
 
 def main(argv=None):

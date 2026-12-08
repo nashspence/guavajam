@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Preserve signed source Git objects and deduplicated assets; verify against external trust."""
+from .contracts.cli import source_archive as argument_parser
 from .repository import repository_root
+from .publication_ref import PUBLICATION_REF
 from pathlib import Path
 import argparse,hashlib,json,os,re,subprocess,sys,tempfile
-from .asset_policy import AssetError,load_policy,public_response,response_chunks,MAX_BYTES
+from .asset_policy import AssetError,load_policy,public_response,response_chunks,dependency_profile
 from .publication_commit import verify
 from .source_snapshot import snapshot,git
-from .verify_media_sources import MIME as MEDIA_MIME
-from .asset_policy import MIME
+from .contracts.publication import OBLIGATIONS
+from .contracts.asset import OBLIGATIONS as ASSET_OBLIGATIONS
+from .contracts.media import OBLIGATIONS as MEDIA_OBLIGATIONS
 
 
 def references(root,files,manuscript):
@@ -55,37 +58,41 @@ def bundle_revision(repo, revision, destination):
         bare = Path(temporary)
         git(bare, 'init', '--bare', '--quiet', '--object-format=' + object_format)
         (bare / 'objects/info/alternates').write_text(str(objects) + '\n')
-        git(bare, 'update-ref', 'refs/heads/publication', revision)
-        git(bare, 'symbolic-ref', 'HEAD', 'refs/heads/publication')
-        git(bare, 'bundle', 'create', str(destination), 'HEAD', 'refs/heads/publication')
+        git(bare, 'update-ref', PUBLICATION_REF, revision)
+        git(bare, 'symbolic-ref', 'HEAD', PUBLICATION_REF)
+        git(bare, 'bundle', 'create', str(destination), 'HEAD', PUBLICATION_REF)
 
 
 def export(repo,revision,output,*,fingerprints=(),allowed_signers=None,response_factory=public_response):
     record=verify(repo,revision,fingerprints=fingerprints,allowed_signers=allowed_signers,online_media=False)
     output=output_directory(output,repo)
+    layout=OBLIGATIONS['publication.archive-layout']
+    mime_types,recordings,small_bytes,media_bytes=dependency_profile()
+    delivery=MEDIA_OBLIGATIONS['media.delivery']
+    prefix=ASSET_OBLIGATIONS['asset.locator'].parameter('path_prefix').lstrip('/')
     # Build under the new directory's parent and publish it atomically after verification.
     output.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.guavajam-archive-',dir=output.parent) as directory:
         stage=Path(directory)/'archive';stage.mkdir(mode=0o700)
-        bundle=stage/'source.bundle'
+        bundle=stage/layout.parameter('bundle_name')
         bundle_revision(repo, revision, bundle)
         objects={}
         with snapshot(repo,revision) as (root,files):
             policy=load_policy(root)
             for url in references(root,files,record['manuscript']):
-                digest,extension=policy.parse(url);key='sha256/'+digest+'.'+extension
-                target=stage/'objects'/key;target.parent.mkdir(parents=True,exist_ok=True)
-                mime={**MIME,**MEDIA_MIME,'bin':'application/octet-stream'}[extension]
-                limit=20*1024**3 if extension in {'mp3','mp4'} else MAX_BYTES
+                digest,extension=policy.parse(url);key=prefix+digest+'.'+extension
+                target=stage/layout.parameter('objects_directory')/key;target.parent.mkdir(parents=True,exist_ok=True)
+                mime=mime_types[extension]
+                limit=media_bytes if extension in recordings else small_bytes
                 size,hasher=0,hashlib.sha256()
-                with response_factory(url,mime,timeout=1800) as received,target.open('xb') as saved:
-                    if received.status!=200 or received.getheader('Content-Type','').partition(';')[0]!=mime:raise AssetError('archive source did not return the full approved media type')
+                with response_factory(url,mime,timeout=delivery.parameter('timeout_seconds')) as received,target.open('xb') as saved:
+                    if received.status!=delivery.parameter('success_status') or received.getheader('Content-Type','').partition(';')[0]!=mime:raise AssetError('archive source did not return the full approved media type')
                     for chunk in response_chunks(received,limit):size+=len(chunk);hasher.update(chunk);saved.write(chunk)
                 if hasher.hexdigest()!=digest:raise AssetError('archive asset SHA-256 differs from signed source')
                 objects[key]={'url':url,'sha256':digest,'byte_count':size,'content_type':mime}
-        data={'schema':'guavajam.source-archive.v1','revision':revision,'manuscript':record['manuscript'],
+        data={'schema':layout.parameter('schema'),'revision':revision,'manuscript':record['manuscript'],
               'git_bundle_sha256':file_hash(bundle),'objects':objects}
-        (stage/'ARCHIVE.json').write_text(json.dumps(data,ensure_ascii=False,indent=2,sort_keys=True)+'\n')
+        (stage/layout.parameter('inventory_name')).write_text(json.dumps(data,ensure_ascii=False,indent=2,sort_keys=True)+'\n')
         check(stage,revision,fingerprints=fingerprints,allowed_signers=allowed_signers)
         stage.rename(output)
     return len(objects)
@@ -93,58 +100,61 @@ def export(repo,revision,output,*,fingerprints=(),allowed_signers=None,response_
 
 def file_hash(path):
     hasher=hashlib.sha256()
+    chunk_bytes=OBLIGATIONS['publication.archive-layout'].parameter('hash_chunk_bytes')
     with Path(path).open('rb') as stream:
-        while chunk:=stream.read(65536):hasher.update(chunk)
+        while chunk:=stream.read(chunk_bytes):hasher.update(chunk)
     return hasher.hexdigest()
 
 
 def check(archive,revision,*,fingerprints=(),allowed_signers=None):
-    archive=Path(archive).resolve();manifest=archive/'ARCHIVE.json'
+    layout=OBLIGATIONS['publication.archive-layout']
+    archive=Path(archive).resolve();manifest=archive/layout.parameter('inventory_name')
+    mime_types,recordings,small_bytes,media_bytes=dependency_profile()
+    prefix=ASSET_OBLIGATIONS['asset.locator'].parameter('path_prefix').lstrip('/')
+    maximum=layout.parameter('maximum_inventory_bytes')
     if allowed_signers and Path(allowed_signers).resolve().is_relative_to(archive):raise AssetError('archive cannot supply its own signing authority')
-    if not manifest.is_file() or manifest.is_symlink() or manifest.stat().st_size>1024*1024:raise AssetError('invalid archive inventory')
-    data=json.loads(manifest.read_text('utf-8'))
-    if not isinstance(data,dict) or set(data)!={'schema','revision','manuscript','git_bundle_sha256','objects'} or data['schema']!='guavajam.source-archive.v1' or data['revision']!=revision:
+    if not manifest.is_file() or manifest.is_symlink() or manifest.stat().st_size>maximum:raise AssetError('invalid archive inventory')
+    with manifest.open('rb') as stream:raw=stream.read(maximum+1)
+    if len(raw)>maximum:raise AssetError('invalid archive inventory')
+    data=json.loads(raw.decode('utf-8'))
+    if not isinstance(data,dict) or set(data)!=set(layout.parameter('inventory_fields')) or data['schema']!=layout.parameter('schema') or data['revision']!=revision:
         raise AssetError('archive differs from the externally selected source revision')
-    bundle=archive/'source.bundle'
+    bundle=archive/layout.parameter('bundle_name')
     if bundle.is_symlink() or not bundle.is_file() or file_hash(bundle)!=data['git_bundle_sha256']:raise AssetError('Git bundle digest differs')
     with tempfile.TemporaryDirectory(prefix='guavajam-restore-') as directory:
         restored=Path(directory)/'source.git'
-        result=subprocess.run(['git','clone','--bare','--no-hardlinks',str(bundle),str(restored)],capture_output=True,check=False)
+        try:
+            result=subprocess.run(['git','clone','--bare','--no-hardlinks',str(bundle),str(restored)],capture_output=True,check=False,
+                timeout=OBLIGATIONS['publication.archive-recovery'].parameter('restore_timeout_seconds'))
+        except (OSError,subprocess.SubprocessError) as exc:
+            raise AssetError('Git bundle could not restore source objects within its deadline') from exc
         if result.returncode:raise AssetError('Git bundle could not restore source objects')
         record=verify(restored,revision,fingerprints=fingerprints,allowed_signers=allowed_signers,online_media=False)
         if record['manuscript']!=data['manuscript']:raise AssetError('archive manuscript differs from the signed edition')
         with snapshot(restored,revision) as (root,files):
             policy=load_policy(root);urls=references(root,files,record['manuscript'])
-            expected={'sha256/'+'.'.join(policy.parse(url)):url for url in urls}
+            expected={prefix+'.'.join(policy.parse(url)):url for url in urls}
         if not isinstance(data['objects'],dict) or set(expected)!=set(data['objects']):raise AssetError('archive object inventory omits or adds signed dependencies')
         for key,url in expected.items():
-            item=data['objects'][key];target=archive/'objects'/key
-            if not target.is_file() or target.is_symlink() or not target.resolve().is_relative_to(archive/'objects'):
+            item=data['objects'][key];target=archive/layout.parameter('objects_directory')/key
+            if not isinstance(item,dict) or set(item)!=set(layout.parameter('object_fields')) or type(item.get('byte_count')) is not int or item['byte_count']<0:
+                raise AssetError('invalid archive dependency inventory')
+            if not target.is_file() or target.is_symlink() or not target.resolve().is_relative_to(archive/layout.parameter('objects_directory')):
                 raise AssetError('archive dependency is missing or unsafe')
-            digest,extension=key.removeprefix('sha256/').split('.')
-            limit=20*1024**3 if extension in {'mp3','mp4'} else MAX_BYTES
+            digest,extension=key.removeprefix(prefix).split('.')
+            if item['content_type']!=mime_types[extension]:raise AssetError('saved dependency MIME differs from native type')
+            limit=media_bytes if extension in recordings else small_bytes
             if target.stat().st_size>limit:raise AssetError('saved dependency exceeds byte budget')
             if item.get('url')!=url or item.get('sha256')!=digest or file_hash(target)!=digest or target.stat().st_size!=item.get('byte_count'):
                 raise AssetError('saved dependency differs from signed source bytes')
             if extension=='bin':
                 from .asset_policy import verify_bytes
-                if target.stat().st_size>MAX_BYTES:raise AssetError('opaque archive asset exceeds byte budget')
-                verify_bytes(target.read_bytes(),'bin','application/octet-stream')
+                if target.stat().st_size>small_bytes:raise AssetError('opaque archive asset exceeds byte budget')
+                verify_bytes(target.read_bytes(),'bin',mime_types['bin'])
             else:
                 from .media_formats import inspect
                 with target.open('rb') as stream:inspect(stream,extension)
         return len(expected)
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Export from the source Git repository containing the exact signed commit; check can run outside that repository. Both require Git, pinned Pandoc, external signer trust and the exact expected revision. Export uses public managed dependencies when present and a new external directory. Check uses the saved bundle and objects, not the original service.")
-    parser.add_argument('operation', choices=['export', 'check'], help="Export a new archive or verify an existing archive against external trust.")
-    parser.add_argument('--revision', required=True, help="Exact signed publication commit.")
-    parser.add_argument('--directory', required=True, type=Path, help="New external archive directory for export, or existing archive directory for check.")
-    trust = parser.add_mutually_exclusive_group(required=True)
-    trust.add_argument('--trusted-gpg-fingerprint', action='append', default=[], help="Externally trusted GPG fingerprint; repeat for multiple trusted signers.")
-    trust.add_argument('--ssh-allowed-signers', type=Path, help="External SSH allowed-signers policy file.")
-    return parser
 
 
 def main():

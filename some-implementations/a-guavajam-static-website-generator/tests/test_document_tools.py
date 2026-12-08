@@ -114,7 +114,7 @@ This paragraph interrupts the numbered run.
         (self.publisher.repo / 'draft.txt').write_text('A draft outside the selected edition.')
         self.publisher.git('add', 'draft.txt'); self.publisher.git('commit', '-qm', 'Private draft')
         self.private = self.publisher.git('rev-parse', 'HEAD')
-        self.publisher.git('switch', 'guavajam')
+        self.publisher.git('switch', 'main')
         self.before = self.publisher.git('show-ref')
         self.output = self.root / 'site'
         build_site(self.publisher.repo, self.output, **self.publisher.trust,

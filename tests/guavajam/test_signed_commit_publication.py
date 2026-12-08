@@ -61,7 +61,7 @@ class PublicationCommitTests(unittest.TestCase):
     def setUp(self):
         self.temporary=tempfile.TemporaryDirectory();self.addCleanup(self.temporary.cleanup)
         self.repo=Path(self.temporary.name)/'repo';self.repo.mkdir()
-        cmd(self.repo,'git','init','-q','-b','guavajam')
+        cmd(self.repo,'git','init','-q','-b','main')
         cmd(self.repo,'git','config','user.name','Fixture Author')
         cmd(self.repo,'git','config','user.email','fixture@example.org')
         (self.repo/'README.md').write_text('Authoring tools.\n')

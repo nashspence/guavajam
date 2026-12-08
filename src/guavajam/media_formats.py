@@ -3,16 +3,17 @@ from __future__ import annotations
 from pathlib import Path
 import re
 from .asset_policy import AssetError, verify_bytes
+from .contracts.media import OBLIGATIONS
 
 
 def captions(raw: bytes):
     try:text=raw.decode('utf-8','strict')
     except UnicodeError:raise AssetError('WebVTT must be UTF-8') from None
-    if '\x00' in text or '\r' in text or not text.startswith('WEBVTT\n\n'):
+    if '\x00' in text or '\r' in text or not text.startswith(OBLIGATIONS['media.captions'].parameter('header')):
         raise AssetError('captions require an LF WebVTT header')
-    cue=re.compile(r'(\d{2,}):([0-5]\d):([0-5]\d)\.(\d{3}) --> (\d{2,}):([0-5]\d):([0-5]\d)\.(\d{3})\Z')
+    cue=re.compile(OBLIGATIONS['media.captions'].parameter('timestamp_pattern'))
     count,previous=0,-1
-    for block in text[8:].strip().split('\n\n'):
+    for block in text[len(OBLIGATIONS['media.captions'].parameter('header')):].strip().split('\n\n'):
         lines=block.splitlines()
         if not lines:continue
         if '-->' not in lines[0]:lines=lines[1:]
@@ -31,29 +32,29 @@ def captions(raw: bytes):
 def inspect(stream, extension, *, sound=None):
     """Verify real container/codec identities and decode a frame from each track."""
     stream.seek(0)
-    if extension=='vtt':return {'cues':captions(stream.read(10*1024*1024+1))}
+    if extension=='vtt':return {'cues':captions(stream.read(OBLIGATIONS['media.budgets'].parameter('maximum_small_bytes')+1))}
     if extension not in {'mp3','mp4'}:
         from .asset_policy import MIME
-        raw=stream.read(10*1024*1024+1);verify_bytes(raw,extension,MIME[extension]);return {}
+        raw=stream.read(OBLIGATIONS['media.budgets'].parameter('maximum_small_bytes')+1);verify_bytes(raw,extension,MIME[extension]);return {}
     import av
     try:
-        with av.open(stream,mode='r',format='mp3' if extension=='mp3' else 'mp4',options={'enable_drefs':'0','use_absolute_path':'0','protocol_whitelist':'file,pipe'}) as container:
+        with av.open(stream,mode='r',format='mp3' if extension=='mp3' else 'mp4',options=dict(OBLIGATIONS['media.containers'].parameter('decoder_options'))) as container:
             streams=list(container.streams)
             codecs=[s.codec_context.name for s in streams]
             if extension=='mp3':
-                if len(streams)!=1 or streams[0].type!='audio' or codecs[0] not in {'mp3','mp3float'}:
+                if len(streams)!=1 or streams[0].type!='audio' or codecs[0] not in OBLIGATIONS['media.containers'].parameter('mp3_codecs'):
                     raise AssetError('MP3 requires one real MPEG audio track')
             else:
                 if 'mp4' not in container.format.name or len(container.streams.video)!=1:
                     raise AssetError('MP4 requires one H.264 video track')
-                if container.streams.video[0].codec_context.name!='h264' or len(container.streams.audio)>1:
+                if container.streams.video[0].codec_context.name!=OBLIGATIONS['media.containers'].parameter('video_codec') or len(container.streams.audio)>1:
                     raise AssetError('video profile requires H.264 and at most one AAC audio track')
-                if any(s.type not in {'video','audio'} for s in streams) or any(s.codec_context.name!='aac' for s in container.streams.audio):
+                if any(s.type not in {'video','audio'} for s in streams) or any(s.codec_context.name!=OBLIGATIONS['media.containers'].parameter('audio_codec') for s in container.streams.audio):
                     raise AssetError('MP4 permits only H.264 video and AAC audio')
                 if sound=='none' and container.streams.audio:raise AssetError('silent video contains an audio track')
                 if sound=='present' and not container.streams.audio:raise AssetError('captioned video must contain its declared audio track')
-            if any(v.width*v.height>40000000 for v in container.streams.video):raise AssetError('video frame exceeds the decoded pixel budget')
-            if any(a.codec_context.sample_rate>192000 or a.codec_context.channels>8 for a in container.streams.audio):raise AssetError('audio exceeds the supported channel/rate budget')
+            if any(v.width*v.height>OBLIGATIONS['media.decode-bounds'].parameter('maximum_frame_pixels') for v in container.streams.video):raise AssetError('video frame exceeds the decoded pixel budget')
+            if any(a.codec_context.sample_rate>OBLIGATIONS['media.decode-bounds'].parameter('maximum_sample_rate') or a.codec_context.channels>OBLIGATIONS['media.decode-bounds'].parameter('maximum_channels') for a in container.streams.audio):raise AssetError('audio exceeds the supported channel/rate budget')
             decoded=set()
             for packet in container.demux():
                 for frame in packet.decode():decoded.add(packet.stream.index)

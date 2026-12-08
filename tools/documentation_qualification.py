@@ -1,12 +1,9 @@
 """Trusted developer qualification of one exact accepted public-surface documentation edition."""
-from contextlib import contextmanager
 from pathlib import Path
-import json
 import os
 import re
 import subprocess
 import sys
-import tempfile
 
 from workspace import ROOT
 import documentation_reference as reference
@@ -55,37 +52,16 @@ def software_identity(revision):
     return selected
 
 
-@contextmanager
-def origin_reference(origin, selected):
-    revision = oid(origin['revision'])
-    # Only an independently selected software ancestor may supply executable tools.
-    # Publication candidate files and configuration are always inert snapshot data.
-    run(['git', 'merge-base', '--is-ancestor', revision, selected['revision']])
-    tree = run(['git', 'rev-parse', '--verify', revision + '^{tree}'])
-    if tree != origin['tree']:
-        raise ValueError('documentation origin tree differs from trusted software history')
-    run(['git', 'cat-file', '-e', revision + ':tools/documentation_reference.py'])
-    refs = run(['git', 'for-each-ref', '--format=%(refname) %(objectname)'])
-    with tempfile.TemporaryDirectory(prefix='guavajam-documentation-origin-') as directory:
-        directory = Path(directory)
-        work, generated = directory / 'software', directory / 'generated'
-        run(['git', '-c', 'core.hooksPath=/dev/null', 'worktree', 'add', '--detach', str(work), revision])
-        try:
-            run(['mise', 'exec', '--', 'uv', '--no-config', 'run', '--locked', '--package', 'guavajam',
-                 '--no-dev', 'python', 'tools/documentation_reference.py', 'generate',
-                 '--source-revision', revision, '--output', str(generated)], cwd=work,
-                 env=verification_environment(), timeout=600)
-            yield json.loads((generated / reference.MANIFEST).read_bytes())
-        finally:
-            run(['git', 'worktree', 'remove', '--force', str(work)])
-            if run(['git', 'for-each-ref', '--format=%(refname) %(objectname)']) != refs:
-                raise ValueError('software refs changed during origin verification')
-
-
-def inspect_documentation(software_revision, repo, edition, allowed_signers, *, previous=None, review=''):
+def inspect_documentation(software_revision, repo, edition, allowed_signers, *, previous=None):
     selected = software_identity(software_revision)
     tools = reference.verified_tools()
     repo = Path(repo).expanduser().resolve(strict=True)
+    if repo == ROOT.resolve() or repo.is_relative_to(ROOT.resolve()) or ROOT.resolve().is_relative_to(repo):
+        raise ValueError('documentation must be a separate standalone work repository')
+    common = Path(run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=repo)).resolve(strict=True)
+    software_common = Path(run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'])).resolve(strict=True)
+    if common == software_common:
+        raise ValueError('documentation must be a separate standalone work repository')
     policy = Path(allowed_signers).expanduser().resolve(strict=True)
     if not policy.is_file() or policy.is_relative_to(repo):
         raise ValueError('documentation trust must be an external operator policy')
@@ -94,30 +70,14 @@ def inspect_documentation(software_revision, repo, edition, allowed_signers, *, 
     catalog, _ = discover(repo, ref=PUBLICATION_REF, previous=retained, allowed_signers=policy)
     if edition not in {item['revision'] for item in catalog['editions']}:
         raise ValueError('documentation revision is not an accepted edition')
-    origin_evidence = {}
-    def verify_origin(manifest):
-        origin = manifest['origin']
-        if origin['kind'] != 'clean-git':
-            raise ValueError('documentation origin must be exact clean software')
-        different = selected['tree'] != origin['tree']
-        if different and (not isinstance(review, str) or not review.strip()):
-            raise ValueError('later software requires an explicit documentation applicability review')
-        with origin_reference(origin, selected) as regenerated:
-            # Compare the entire native-origin manifest; no provenance field stripping.
-            if regenerated != manifest:
-                raise ValueError('documentation provenance differs from independent origin regeneration')
-        origin_evidence.update(origin)
     with snapshot(repo, edition) as (source, files):
-        manifest = reference.check_work(source, verify_origin=verify_origin)
+        manifest = reference.check_work(source)
     if software_identity(software_revision) != selected:
         raise ValueError('software source changed during documentation qualification')
     return {'edition': edition, 'accepted_tip': catalog['tip'], 'publication_ref': PUBLICATION_REF,
             'content_tree': next(e['tree'] for e in catalog['editions'] if e['revision'] == edition),
-            'scope': reference.SCOPE, 'components': sorted(manifest['facts']['distributions']), 'origin': origin_evidence,
-            'applicability': {'software_revision': software_revision, 'software_tree': selected['tree'],
-                              'basis': 'identical-software-tree' if selected['tree'] == origin_evidence['tree']
-                                       else 'native-facts-behavior-and-review',
-                              'review': review.strip()},
+            'scope': reference.SCOPE, 'components': sorted(manifest['facts']['distributions']), 'origin': manifest['origin'],
+            'software': selected,
             'generated_files': manifest['files'], 'verified_tools': tools}
 
 
@@ -134,10 +94,10 @@ def native_behavior():
     return evidence
 
 
-def qualify_documentation(software_revision, repo, edition, allowed_signers, *, previous=None, review=''):
+def qualify_documentation(software_revision, repo, edition, allowed_signers, *, previous=None):
     selected = software_identity(software_revision)
     evidence = inspect_documentation(software_revision, repo, edition, allowed_signers,
-                                     previous=previous, review=review)
+                                     previous=previous)
     evidence['native_behavior'] = native_behavior()
     if software_identity(software_revision) != selected:
         raise ValueError('software source changed during native behavior checks')

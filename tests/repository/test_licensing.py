@@ -4,6 +4,9 @@ import json
 from pathlib import Path
 import tomllib
 import unittest
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+from workspace import PROJECTS, GENERATOR_NAME, ARCHIVER_NAME
 
 ROOT = Path(__file__).resolve().parents[2]
 LICENSE = 'LICENSES/Apache-2.0.txt'
@@ -16,9 +19,9 @@ class LicensingTests(unittest.TestCase):
         canonical = (ROOT / LICENSE).read_bytes()
         self.assertEqual(APACHE_SHA256, hashlib.sha256(canonical).hexdigest())
         self.assertEqual(canonical, (ROOT / 'LICENSE').read_bytes())
-        for package in ['.', 'some-implementations/a-guavajam-static-website-generator', 'some-implementations/a-chatgpt-conversation-archive-gfm-extractor', 'some-implementations/a-chatgpt-conversation-archiver-browser-extension']:
+        for package, project in PROJECTS.items():
             with self.subTest(package=package):
-                self.assertEqual(canonical, (ROOT / package / LICENSE).read_bytes())
+                self.assertEqual(canonical, (project / LICENSE).read_bytes())
 
     def test_reuse_defaults_cover_files_and_preserve_explicit_file_notices(self):
         reuse = (ROOT / 'REUSE.toml').read_bytes()
@@ -27,21 +30,20 @@ class LicensingTests(unittest.TestCase):
         self.assertEqual([{'path': '**', 'precedence': 'closest',
                            'SPDX-FileCopyrightText': '2026 Nash Spence',
                            'SPDX-License-Identifier': 'Apache-2.0'}], data['annotations'])
-        for package in ['.', 'some-implementations/a-guavajam-static-website-generator', 'some-implementations/a-chatgpt-conversation-archive-gfm-extractor', 'some-implementations/a-chatgpt-conversation-archiver-browser-extension']:
+        for package, project in PROJECTS.items():
             with self.subTest(package=package):
-                self.assertEqual(reuse, (ROOT / package / 'REUSE.toml').read_bytes())
+                self.assertEqual(reuse, (project / 'REUSE.toml').read_bytes())
 
     def test_owned_distributions_declare_spdx_license_and_ship_legal_artifacts(self):
-        for package in ['.', 'some-implementations/a-guavajam-static-website-generator', 'some-implementations/a-chatgpt-conversation-archive-gfm-extractor', 'some-implementations/a-chatgpt-conversation-archiver-browser-extension']:
+        for package, project in PROJECTS.items():
             with self.subTest(package=package):
-                project = ROOT / package
-                if package.endswith('a-chatgpt-conversation-archiver-browser-extension'):
+                if package == ARCHIVER_NAME:
                     self.assertEqual('Apache-2.0',json.loads((project/'package.json').read_text())['license'])
                     continue
                 metadata = tomllib.loads((project / 'pyproject.toml').read_text())['project']
                 self.assertEqual('Apache-2.0', metadata['license'])
                 expected = [LICENSE, 'REUSE.toml']
-                if package.endswith('a-guavajam-static-website-generator'):
+                if package == GENERATOR_NAME:
                     expected.extend(['src/a_guavajam_static_website_generator/assets/lucide-LICENSE.txt',
                         'src/a_guavajam_static_website_generator/assets/fflate-LICENSE.txt', 'LICENSES/MIT.txt'])
                 self.assertEqual(expected, metadata['license-files'])

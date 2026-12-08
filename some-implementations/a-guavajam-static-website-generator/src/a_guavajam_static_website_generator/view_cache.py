@@ -9,7 +9,7 @@ import tempfile
 
 from guavajam.catalog import CatalogError, encoded
 from .renderer import render
-from .icons import normalize_site_origin
+from .contracts.origin import normalize_site_origin
 
 
 def inventory(directory):

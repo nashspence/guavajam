@@ -1,5 +1,5 @@
 """Create owner-only identities for the optional local S3 service; never overwrite."""
-import argparse
+from .contracts.cli import local_assets as argument_parser
 import json
 import os
 from pathlib import Path
@@ -51,9 +51,7 @@ def initialize(directory, bucket='publication-assets'):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('directory', type=Path)
-    parser.add_argument('--bucket', default='publication-assets')
+    parser = argument_parser()
     args = parser.parse_args(argv)
     try:
         initialize(args.directory, args.bucket)

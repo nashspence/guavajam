@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Upload original images or conservatively collect abandoned asset objects."""
 from __future__ import annotations
+from .contracts.cli import manage_assets as argument_parser
 
 from .repository import repository_root
-from .publication_ref import PUBLICATION_BRANCH
-import argparse
+from .publication_ref import PUBLICATION_BRANCH, PUBLICATION_REF
+from .contracts.asset import OBLIGATIONS
+from .contracts.source import OBLIGATIONS as SOURCE_OBLIGATIONS
 import fcntl
 import html
 import json
@@ -20,13 +22,11 @@ from urllib.parse import unquote
 
 from .asset_policy import ASSET_PATH, AssetError, load_policy
 from .asset_storage import S3, credentials
-from .object_store import GRACE_DAYS, LEASE_PREFIX, PREFIX
+from .object_store import LEASE_PREFIX, PREFIX
 from .prepare_asset import prepare_image
 from .github import gh
 
-SHA = re.compile(r"[0-9a-f]{40}\Z")
-FINGERPRINT = re.compile(r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])")
-MAX_SCAN_BYTES = 256 * 1024 * 1024
+SHA = re.compile(SOURCE_OBLIGATIONS['source.snapshot-boundary'].parameter('object_identity_pattern'))
 
 
 def git(root, *args, data=None, env=None):
@@ -100,17 +100,17 @@ def pages(repo, endpoint):
 def remote_roots(repo):
     roots = {}
     try:
-        for branch in pages(repo, "branches?per_page=100"):
+        for branch in pages(repo, OBLIGATIONS['asset.retention-roots'].parameter('branch_endpoint')):
             name = "branch:" + branch["name"]
             if name in roots:
                 raise ValueError()
             roots[name] = branch["commit"]["sha"]
-        for pr in pages(repo, "pulls?state=open&per_page=100"):
+        for pr in pages(repo, OBLIGATIONS['asset.retention-roots'].parameter('pull_endpoint')):
             name = "pr:" + str(pr["number"])
             if pr["state"] != "open" or name in roots:
                 raise ValueError()
             roots[name] = pr["head"]["sha"]
-        if ("branch:" + PUBLICATION_BRANCH not in roots or len(roots) > 1000
+        if ("branch:" + PUBLICATION_BRANCH not in roots or len(roots) > OBLIGATIONS['asset.retention-roots'].parameter('maximum_remote_roots')
                 or any(not isinstance(sha, str) or not SHA.fullmatch(sha) for sha in roots.values())):
             raise ValueError()
     except (KeyError, TypeError, ValueError):
@@ -124,13 +124,13 @@ def fingerprints(raw):
     text = raw.decode("utf-8", errors="replace")
     text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), text)
     text = html.unescape(unquote(text))
-    return set(FINGERPRINT.findall(text))
+    return set(re.findall(OBLIGATIONS['asset.retention-roots'].parameter('fingerprint_pattern'), text))
 
 
 def scan_blobs(root, objects):
     if not objects:
         return set()
-    if len(objects) > 100_000:
+    if len(objects) > OBLIGATIONS['asset.retention-roots'].parameter('maximum_git_objects'):
         raise AssetError("Git retention inventory exceeds the bounded scan limit")
     supplied = ("\n".join(sorted(objects)) + "\n").encode()
     info = git(root, "cat-file", "--batch-check", data=supplied).splitlines()
@@ -143,7 +143,7 @@ def scan_blobs(root, objects):
             size = int(fields[2])
             total += size
             blobs.append(fields[0].decode())
-    if total > MAX_SCAN_BYTES:
+    if total > OBLIGATIONS['asset.retention-roots'].parameter('maximum_scan_bytes'):
         raise AssetError("Git retention inventory exceeds the bounded byte limit")
     if not blobs:
         return set()
@@ -192,6 +192,7 @@ def retained_assets(root, repo):
             objects.add(row.split(b"\t", 1)[0].split()[1].decode())
     retained = scan_blobs(root, objects)
     local_bytes = 0
+    maximum_bytes = OBLIGATIONS['asset.retention-roots'].parameter('maximum_scan_bytes')
     paths = git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
     for name in set(paths.split(b"\0")) - {b""}:
         path = root / os.fsdecode(name)
@@ -204,9 +205,9 @@ def retained_assets(root, repo):
             with os.fdopen(descriptor, "rb") as stream:
                 if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
                     raise AssetError("asset cleanup requires regular local source files")
-                raw = stream.read(MAX_SCAN_BYTES - local_bytes + 1)
+                raw = stream.read(maximum_bytes - local_bytes + 1)
                 local_bytes += len(raw)
-                if local_bytes > MAX_SCAN_BYTES:
+                if local_bytes > maximum_bytes:
                     raise AssetError("local retention inventory exceeds the bounded byte limit")
                 retained.update(fingerprints(raw))
     if remote_roots(repo) != roots:
@@ -235,7 +236,7 @@ def groups(objects):
 
 
 def candidates(objects, retained, now):
-    cutoff = (now - GRACE_DAYS * 86400) * 1000
+    cutoff = (now - OBLIGATIONS['asset.collection-plan'].parameter('grace_days') * 86400) * 1000
     result = {}
     from .object_store import RELEASE_PREFIX
     for key, items in groups(objects).items():
@@ -255,9 +256,9 @@ def collection_order(item):
 
 def asset_inventory(store):
     """Collection must see release commitments outside the staging namespace."""
-    from .object_store import RELEASE_PREFIX, MAX_OBJECTS
+    from .object_store import RELEASE_PREFIX
     items = store.inventory(PREFIX) + store.inventory(RELEASE_PREFIX)
-    if len(items) > MAX_OBJECTS:
+    if len(items) > OBLIGATIONS['asset.collection-plan'].parameter('maximum_objects'):
         raise AssetError('asset inventory exceeds its bounded limit')
     return items
 
@@ -266,7 +267,7 @@ def collect(root, repo, store, *, apply=False, now=None, scan=retained_assets):
     now = time.time() if now is None else now
     retained = scan(root, repo)
     planned = candidates(asset_inventory(store), retained, now)
-    print(f"Retained digest tokens: {len(retained)}; grace: {GRACE_DAYS} days")
+    print(f"Retained digest tokens: {len(retained)}; grace: {OBLIGATIONS['asset.collection-plan'].parameter('grace_days')} days")
     print(f"Unreferenced candidates: {len(planned)} assets; {sum(map(len, planned.values()))} stored objects (including leases and pins)")
     deleted = 0
     for key, items in sorted(planned.items()):
@@ -292,21 +293,14 @@ def collect(root, repo, store, *, apply=False, now=None, scan=retained_assets):
 
 
 def require_action(repo):
-    if (os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("GITHUB_REF") != "refs/heads/main"
-            or os.environ.get("GITHUB_REPOSITORY") != repo
-            or os.environ.get("GITHUB_WORKFLOW_REF") != repo + "/.github/workflows/maintain-assets.yml@refs/heads/main"
-            or os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"):
+    declaration = OBLIGATIONS['asset.collection-authorization']
+    fields = dict(declaration.parameter('environment_fields'))
+    if (os.environ.get(fields['actions']) != declaration.parameter('actions_value')
+            or os.environ.get(fields['ref']) != PUBLICATION_REF
+            or os.environ.get(fields['repository']) != repo
+            or os.environ.get(fields['workflow']) != repo + '/' + declaration.parameter('workflow_path') + '@' + PUBLICATION_REF
+            or os.environ.get(fields['event']) != declaration.parameter('dispatch_event')):
         raise AssetError("deletion requires a manual dispatch of the main-branch asset maintenance Action")
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="Run inside the work Git repository. Upload uses an approved source asset origin, readable input and scoped private storage credentials. Collection additionally requires complete history, a stable remote branch/PR inventory and independently retained roots/leases. Apply only through the trusted maintenance workflow with concurrent mutations paused.")
-    commands = parser.add_subparsers(dest="command", required=True)
-    push = commands.add_parser("upload", description="Verify and stage an original asset privately.")
-    push.add_argument("image", type=Path, help="Local original asset file.")
-    gc = commands.add_parser("gc", description="Conservatively identify and collect eligible abandoned assets.")
-    gc.add_argument("--apply", action="store_true", help="Collect verified eligible objects; otherwise report a plan.")
-    return parser
 
 
 def main():

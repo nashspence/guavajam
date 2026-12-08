@@ -6,13 +6,22 @@ from pathlib import Path
 import zipfile
 import zlib
 
-from .asset_policy import AssetError, MAX_ASSETS, MAX_BYTES, MAX_TOTAL_BYTES
+from .asset_policy import AssetError
+from .contracts.asset import OBLIGATIONS as ASSET_OBLIGATIONS
+from .contracts.source import OBLIGATIONS
 
-MAX_ARCHIVE_BYTES = MAX_BYTES
-MAX_ARCHIVE_MEMBER_BYTES = MAX_BYTES
-MAX_ARCHIVE_TOTAL_BYTES = MAX_TOTAL_BYTES
-MAX_ARCHIVE_MEMBERS = MAX_ASSETS
-MAX_ARCHIVE_DEPTH = 3
+MAX_ARCHIVE_BYTES = ASSET_OBLIGATIONS['asset.bytes'].parameter('maximum_bytes')
+MAX_ARCHIVE_MEMBER_BYTES = MAX_ARCHIVE_BYTES
+MAX_ARCHIVE_TOTAL_BYTES = ASSET_OBLIGATIONS['asset.source-budgets'].parameter('maximum_total_bytes')
+MAX_ARCHIVE_MEMBERS = ASSET_OBLIGATIONS['asset.source-budgets'].parameter('maximum_references')
+MAX_ARCHIVE_DEPTH = OBLIGATIONS['source.private-archives'].parameter('maximum_depth')
+ARCHIVE_SIGNATURES = frozenset(bytes.fromhex(value) for value in OBLIGATIONS['source.private-archives'].parameter('zip_signatures'))
+ARCHIVE_COMPRESSION = frozenset(OBLIGATIONS['source.private-archives'].parameter('compression_methods'))
+JSON_MARKER_FIELD = OBLIGATIONS['source.private-json'].parameter('marker_field')
+NATIVE_ARCHIVE_SCHEMA = OBLIGATIONS['source.private-json'].parameter('archive_schema')
+MAPPING_FIELD = OBLIGATIONS['source.private-json'].parameter('mapping_field')
+SELECTION_FIELDS = OBLIGATIONS['source.private-json'].parameter('selection_fields')
+NODE_FIELDS = OBLIGATIONS['source.private-json'].parameter('node_fields')
 
 
 @dataclass
@@ -32,11 +41,11 @@ def _native_json(raw):
     for item in items:
         if not isinstance(item, dict):
             continue
-        if item.get('schema') == 'chatgpt.conversation-archive.v1':
+        if item.get(JSON_MARKER_FIELD) == NATIVE_ARCHIVE_SCHEMA:
             return True
-        if (isinstance(item.get('mapping'), dict) and ('current_node' in item or 'conversation_id' in item)
-                and any(isinstance(node, dict) and 'message' in node and 'parent' in node
-                        for node in item['mapping'].values())):
+        if (isinstance(item.get(MAPPING_FIELD), dict) and any(field in item for field in SELECTION_FIELDS)
+                and any(isinstance(node, dict) and all(field in node for field in NODE_FIELDS)
+                        for node in item[MAPPING_FIELD].values())):
             return True
     return False
 
@@ -45,7 +54,7 @@ def _is_archive(source):
     source.seek(0)
     signature = source.read(4)
     # Keep damaged ZIP headers fail-closed; is_zipfile also finds ZIPs with stubs.
-    result = signature in {b'PK\x03\x04', b'PK\x05\x06', b'PK\x07\x08', b'PK\x06\x06'} or zipfile.is_zipfile(source)
+    result = signature in ARCHIVE_SIGNATURES or zipfile.is_zipfile(source)
     source.seek(0)
     return result
 
@@ -62,7 +71,7 @@ def _archive(source, budget, depth):
             for member in members:
                 if member.flag_bits & 1:
                     raise AssetError('encrypted archive cannot complete native-input inspection')
-                if member.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}:
+                if member.compress_type not in ARCHIVE_COMPRESSION:
                     raise AssetError('unsupported archive compression cannot complete native-input inspection')
                 if member.file_size > MAX_ARCHIVE_MEMBER_BYTES:
                     raise AssetError('archive member exceeds native-input inspection byte limit')
@@ -95,7 +104,8 @@ def native_path(path: Path, max_json_bytes: int):
             return _archive(stream, _Budget(), 0)
         raw = stream.read(max_json_bytes + 1)
     if len(raw) > max_json_bytes:
-        if path.suffix.lower() == '.json' or raw.lstrip(b'\xef\xbb\xbf \t\r\n').startswith((b'{', b'[')):
+        prefix = raw.lstrip(b'\xef\xbb\xbf\xff\xfe\x00 \t\r\n')
+        if path.suffix.lower() == '.json' or not prefix or prefix.startswith((b'{', b'[')):
             raise AssetError('JSON source exceeds native-input inspection byte limit')
         return False
     return _native_json(raw)

@@ -24,12 +24,12 @@ IFS= read -r SIGNERS
 LAB=$(mktemp -d)
 WORK="$LAB/source"
 CATALOG="$LAB/accepted.json"
-git clone --single-branch --branch guavajam --no-tags "$URL" "$WORK"'''),
-    ('export', '''guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \\
+git clone --single-branch --branch main --no-tags "$URL" "$WORK"'''),
+    ('export', '''guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/main \\
   --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"'''),
     ('refresh-example', '''git -C "$WORK" fetch --no-tags origin \\
-   +refs/heads/guavajam:refs/remotes/origin/guavajam &&
-guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/guavajam \\
+   +refs/heads/main:refs/remotes/origin/main &&
+guavajam catalog-export --repo "$WORK" --ref refs/remotes/origin/main \\
   --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"'''),
     ('verify-example', '''REV=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["editions"][-1]["revision"])' "$CATALOG")
 guavajam publication-check --repo "$WORK" --revision "$REV" \\
@@ -123,7 +123,7 @@ def exercise(output, documentation, browser):
 
     site = checked_session(SITE, output / 'site', cwd=ROOT, env=env,
         inputs={'site-example': '\n'.join((state['WORK'], state['SIGNERS'],
-                'refs/remotes/origin/guavajam', state['CATALOG'])) + '\n'}, state_names=('SITE',))
+                'refs/remotes/origin/main', state['CATALOG'])) + '\n'}, state_names=('SITE',))
     site_root = site['state']['SITE']
     browser_input = output / 'browser-input.json'
     save(browser_input, {'origin': 'http://127.0.0.1:8000/', 'editions': editions,
@@ -184,81 +184,16 @@ def exercise(output, documentation, browser):
               {'revision': state['REV'], 'files': inventory, 'stdout': isolated.stdout,
                'stderr': isolated.stderr, 'exit_code': isolated.returncode})]}
 
-    # A concrete source-selection case; prepared release files are outside this case.
-    manifest = json.loads((documentation / reference.MANIFEST).read_text())
-    reviewed_base = '7e8056abb2f88b895983bcd539aa61fca466723c'
-    base_tree = command('git', 'rev-parse', reviewed_base + '^{tree}', cwd=ROOT)
-    assert manifest['origin']['tree'] == base_tree
-    chosen = receipt['software']['revision']
-    selected_tree = receipt['software']['tree']
-    changed = command('git', 'diff', '--name-only', reviewed_base, chosen, cwd=ROOT).splitlines()
-    qualification_files = {
-        '.github/workflows/guided-workflows.yml', 'tools/documentation_reference.py',
-        'AGENTS.md', 'tests/repository/first_work.sh',
-        'tools/workflow_qualification.py', 'tests/repository/test_documentation_reference.py',
-        'tests/repository/test_workflow_qualification.py', 'tests/repository/test_workflow_search.py',
-        'tests/repository/test_workflow_session.py', 'tests/repository/workflow_assets.py',
-        'tests/repository/workflow_conversations.py', 'tests/repository/workflow_publication.py',
-        'tests/repository/workflow_reader.mjs', 'tests/repository/workflow_search.py',
-        'tests/repository/workflow_session.py',
-        'tests/repository/workflow_installation.py',
-        'tests/repository/test_workflow_installation.py', 'tests/deployment/test_configuration.py',
-        'tests/deployment/test_compose.py',
-        'some-implementations/a-guavajam-static-website-generator/Dockerfile',
-        'tests/repository/test_artifact_documentation.py',
-        'some-implementations/a-guavajam-static-website-generator/tests/test_document_tools.py',
-        'some-implementations/a-guavajam-static-website-generator/tests/test_metadata.py',
-        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/metadata.py',
-        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/styles/reading.css',
-        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/supporting.py',
-        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/styles/catalog.css',
-        'some-implementations/a-guavajam-static-website-generator/tests/browser_fixture.py',
-        'some-implementations/a-guavajam-static-website-generator/tests/test_browser.mjs',
-        'some-implementations/a-guavajam-static-website-generator/tests/interaction_contract.mjs',
-        'some-implementations/a-guavajam-static-website-generator/tests/verify_print.py',
-        'some-implementations/a-guavajam-static-website-generator/tests/test_catalog_browser.mjs'}
-    qualification_files.update({
-        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/assets/search.js',
-        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/directory_pages.py',
-        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/passage_storage.py',
-        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/presentation_identity.py',
-        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/preview.py',
-        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/proposed_version.py',
-        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/renderer.py',
-        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/search_build.py',
-        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/search_index.py',
-        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/site.py',
-        'some-implementations/a-guavajam-static-website-generator/src/a_guavajam_static_website_generator/work_search.py',
-        'some-implementations/a-guavajam-static-website-generator/tests/test_preview.py',
-        'some-implementations/a-guavajam-static-website-generator/tests/test_preview_browser.mjs',
-        'some-implementations/a-guavajam-static-website-generator/tests/test_preview_service.py',
-        'some-implementations/a-guavajam-static-website-generator/tests/test_site_origin.py',
-        'some-implementations/a-guavajam-static-website-generator/tests/test_work_search.py',
-        'src/guavajam/resources/storage/preview.mjs',
-        'tests/guavajam/test_private_preview.mjs',
-        'tests/deployment/test_preview_compose.py',
-        'some-implementations/a-guavajam-static-website-generator/tests/run_browser.py',
-    })
-    assert set(changed) <= qualification_files, 'Review software changes outside the qualified change set'
-    assert manifest['facts'] == reference.native_facts()
-    owned = {path: digest(documentation / path) for path in manifest['files']}
-    assert owned == manifest['files']
+    # Current source selection receives its own fresh signed native-reference
+    # fixture. Historical workflow examples retain their separate input identity.
+    from workflow_source_selection import exercise as exercise_source_selection
+    selection = exercise_source_selection(output / 'source-selection', receipt['software'])
     receipt['qualification'] = {'source-selection': {'checks': [
-        check('selected source records reviewed qualification, container and presentation changes',
-              {'component': 'guavajam', 'selected_revision': chosen, 'selected_tree': selected_tree,
-               'reviewed_base': reviewed_base, 'base_tree': base_tree, 'origin': manifest['origin'],
-               'reviewed_changes': changed,
-               'review': 'Workflow fixtures, CI and developer documentation checks are added, and current workflow execution uses POSIX shell commands and the system sh with recorded implementation identity. The software owns fixed installation/resumption/optional-tool cells and records them in a pinned minimal Ubuntu container through the shared source-cell recorder. Current documentation custody requires fresh complete exercise receipts and sh command fences; quoted output is excluded structurally. Source-selection qualification remains independent evidence; each published workflow has a nonempty command record and exact source coverage. The native first-work content check is independent of syntax-highlighting tags, and its verification anchor matches the published source. The container installs its Python environment at the final path so installed commands retain valid interpreter paths; the Compose and external-file exercises run those commands. The optional generator shares a responsive reading inset across native lists, code blocks, quotation/citation rails, metadata and contents; its browser checks cover the resulting geometry, markers, source whitespace and print behavior. Its supporting-document presentation preserves independently anchored single-item decimal prose lists, shares gutters only within adjacent consecutive runs with matching delimiters, and places their existing fragment/citation controls inline without altering source bytes, numbering or substantial multi-block passages. The unsigned website preview now shares the production reader, metadata, navigation, directories, Contents, search and footer composition while retaining provisional source identities and no issuance record. Its private transport serves inventoried JavaScript, modules, WebAssembly and SQLite through the same authenticated, no-store, exact-byte handler. The Compose refresh exercise follows the selected draft reader route from the complete Versions landing page. The existing preview browser harness explicitly requires the pinned SQLite runtime during fixture preparation. Core Python publication runtime source, package definitions, dependency locks and generated native facts are unchanged.'}),
-        check('selected documentation and declarations match the selected component',
-              {'documentation_revision': command('git', 'rev-parse', 'HEAD', cwd=documentation),
-               'manifest_sha256': digest(documentation / reference.MANIFEST),
-               'distribution': manifest['facts']['distributions']['guavajam'], 'owned_files': owned}),
-        check('source route selected and prepared artifacts excluded',
-              'No EVIDENCE.json, release asset or SHA256SUMS was used for this source checkout case.'),
-        check('observed tasks and declared interfaces inspected separately',
-              {'workflow_examples': ['guide-compose.md', 'guide-publish.md', 'guide-read.md', 'guide-preserve.md'],
-               'declarations': ['reference-distributions.md', 'reference-command-publication-check.md'],
-               'scope': 'Source identity and retained declarations; no claim of suitability for other users.'})]}}
+        check('fresh native references bind the exact selected software and signed source', selection),
+        check('workflow examples and source qualification have distinct input identities',
+              {'workflow_documentation_revision': command('git','rev-parse','HEAD',cwd=documentation),
+               'selected_software':receipt['software'],
+               'scope':'Workflow commands remain separately exercised; native references do not establish behavioral suitability or release authorization.'})]}}
     assert software(ROOT) == receipt['software'], 'Software changed during the recorded workflows'
     receipt['passed'] = True
     save(output / 'receipt.json', receipt)

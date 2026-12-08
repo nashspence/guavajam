@@ -3,11 +3,14 @@ from pathlib import Path
 import json
 import re
 import unittest
+import sys
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / 'some-implementations/a-guavajam-static-website-generator'
+sys.path.insert(0,str(ROOT/'tools'))
+from workspace import PYTHON_PROJECTS, MODULES, GENERATOR_NAME
 
 
 class DeploymentConfigurationTests(unittest.TestCase):
@@ -125,14 +128,20 @@ class DeploymentConfigurationTests(unittest.TestCase):
             with self.subTest(image=image):
                 self.assertRegex(image, r'@sha256:[0-9a-f]{64}$')
         self.assertIn('RUN uv sync --locked --package a-guavajam-static-website-generator --no-dev --no-editable', self.stages['packages'])
-        extractor = 'some-implementations/a-chatgpt-conversation-archive-gfm-extractor/'
-        self.assertIn('COPY ' + extractor + 'pyproject.toml ' + extractor + 'pyproject.toml', self.stages['packages'])
-        self.assertNotIn(extractor + 'src', self.stages['packages'])
-        self.assertIn("assert importlib.util.find_spec('a_chatgpt_conversation_archive_gfm_extractor') is None", self.stages['packages'])
         context = (APP / 'Dockerfile.dockerignore').read_text().splitlines()
-        self.assertIn('!' + extractor, context)
-        self.assertIn('!' + extractor + 'pyproject.toml', context)
-        self.assertNotIn('!' + extractor + 'src/**', context)
+        for name, project in PYTHON_PROJECTS.items():
+            if name in {'guavajam', GENERATOR_NAME}:
+                continue
+            # uv must see every workspace manifest to verify the shared lock.
+            # Unselected implementations contribute metadata only to this image.
+            prefix = project.relative_to(ROOT).as_posix() + '/'
+            with self.subTest(unselected_component=name):
+                self.assertIn('COPY ' + prefix + 'pyproject.toml ' + prefix + 'pyproject.toml', self.stages['packages'])
+                self.assertNotIn(prefix + 'src', self.stages['packages'])
+                self.assertIn("assert importlib.util.find_spec('" + MODULES[name] + "') is None", self.stages['packages'])
+                self.assertIn('!' + prefix, context)
+                self.assertIn('!' + prefix + 'pyproject.toml', context)
+                self.assertNotIn('!' + prefix + 'src/**', context)
         self.assertIn('RUN python /tmp/install_pandoc.py', self.stages['a-guavajam-static-website-generator'])
         self.assertIn('COPY --from=packages /opt/guavajam/lib/python3.12/site-packages/guavajam/resources/storage /opt/gateway',
                       self.stages['gateway'])

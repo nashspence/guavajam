@@ -162,7 +162,7 @@ class WorkFeedTests(unittest.TestCase):
     def test_real_git_commit_timestamps_without_authorizing_new_editions(self):
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp) / 'repo'; repo.mkdir()
-            subprocess.run(['git', 'init', '-q', '-b', 'guavajam'], cwd=repo, check=True)
+            subprocess.run(['git', 'init', '-q', '-b', 'main'], cwd=repo, check=True)
             subprocess.run(['git', 'config', 'user.name', 'Publisher'], cwd=repo, check=True)
             subprocess.run(['git', 'config', 'user.email', 'publisher@example.org'], cwd=repo, check=True)
             shas = []

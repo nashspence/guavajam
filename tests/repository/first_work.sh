@@ -71,13 +71,13 @@ REV=$(git rev-parse HEAD)
 # cell sign-3
 printf '%s\n' "$REV"
 # cell accept-1
-git branch guavajam "$REV"
+git switch main
 # cell accept-2
-git switch guavajam
+git merge --ff-only "$REV"
 # cell reader-1
 READER="$LAB/reader"
 # cell reader-2
-git clone --no-local --single-branch --branch guavajam --no-tags "$WORK" "$READER"
+git clone --no-local --single-branch --branch main --no-tags "$WORK" "$READER"
 # cell policy-1
 SIGNERS="$LAB/allowed-signers"
 # cell policy-2
@@ -90,7 +90,7 @@ cat "$LAB/citation.json"
 # cell catalog-1
 CATALOG="$LAB/accepted.json"
 # cell catalog-2
-guavajam catalog-export --repo "$READER" --ref refs/remotes/origin/guavajam \
+guavajam catalog-export --repo "$READER" --ref refs/remotes/origin/main \
   --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
 # cell first-catalog
 cat "$CATALOG"
@@ -109,9 +109,9 @@ NEXT=$(git rev-parse HEAD)
 # cell revision-3
 printf '%s\n' "$NEXT"
 # cell fetch
-git -C "$READER" fetch origin refs/heads/guavajam:refs/remotes/origin/guavajam
+git -C "$READER" fetch origin refs/heads/main:refs/remotes/origin/main
 # cell update-catalog
-guavajam catalog-export --repo "$READER" --ref refs/remotes/origin/guavajam \
+guavajam catalog-export --repo "$READER" --ref refs/remotes/origin/main \
   --ssh-allowed-signers "$SIGNERS" --output "$CATALOG"
 # cell updated-catalog
 cat "$CATALOG"

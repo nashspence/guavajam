@@ -55,7 +55,7 @@ class DocumentationReferenceTests(unittest.TestCase):
         self.assertEqual(len(generated), len(manifest['files']))
         self.assertEqual({'init','render','site','update','index','preview','preview-docker'},
                          set(manifest['facts']['optional']['generator']))
-        self.assertEqual(4, len(manifest['facts']['distributions']))
+        self.assertEqual(set(reference.PROJECTS), set(manifest['facts']['distributions']))
         for path in generated:
             self.assertIn('type: spec', path.read_text())
             self.assertIn('basis: generated', path.read_text())
@@ -72,7 +72,9 @@ class DocumentationReferenceTests(unittest.TestCase):
             reference.check_work(target, require_clean_origin=False)
         guide.write_text(guide.read_text().replace('basis: generated', 'basis: authored'))
         guide.write_text(guide.read_text().replace(links.splitlines()[0], '- An unlinked reference.'))
-        with self.assertRaisesRegex(ValueError, 'specs unreachable from workflows'):
+        self.assertTrue(reference.check_work(target, require_clean_origin=False))
+        guide.write_text(guide.read_text().replace('reference-source-contract.md', 'missing-native-source.md'))
+        with self.assertRaisesRegex(ValueError, 'broken local link'):
             reference.check_work(target, require_clean_origin=False)
         with self.assertRaisesRegex(ValueError, 'clean software provenance'):
             reference.check_generated(target)
@@ -162,7 +164,7 @@ class DocumentationReferenceTests(unittest.TestCase):
         [catalog_path] = self.root.glob('*/accepted.json')
         lab = catalog_path.parent
         revisions = reference.run('git', 'rev-list', '--first-parent', '--reverse',
-                                  'refs/heads/guavajam', cwd=lab / 'field-notes').splitlines()
+                                  'refs/heads/main', '--', 'content/', cwd=lab / 'field-notes').splitlines()
         self.assertEqual(2, len(revisions))
         catalog = json.loads(catalog_path.read_bytes())
         self.assertEqual(revisions, [item['revision'] for item in catalog['editions']])
@@ -231,12 +233,15 @@ class DocumentationReadingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'workflows missing from manuscript: content/supporting/read.md'):
             self.check()
 
-    def test_manuscript_links_and_disconnected_cycles_do_not_supply_workflow_context(self):
+    def test_specs_need_no_manufactured_workflow_links_or_manuscript_entries(self):
         self.write_document('read', 'workflow', '[Introduction](../manuscript.md#entry).')
         self.write_manuscript('[Install](supporting/install.md). [Read](supporting/read.md). '
                               '[Publication](supporting/publication.md).')
-        with self.assertRaisesRegex(ValueError, 'specs unreachable from workflows'):
-            self.check()
+        self.check()
+        self.write_manuscript('[Install](supporting/install.md). [Read](supporting/read.md).')
+        self.write_document('publication', 'spec', 'Independent native promise.')
+        self.write_document('arguments', 'spec', 'Another independently discoverable promise.')
+        self.check()
 
     def test_lowercase_types_and_basis_are_a_scoped_convention_with_independent_meanings(self):
         path = self.root / 'content/supporting/publication.md'

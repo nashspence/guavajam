@@ -10,15 +10,16 @@ import hashlib
 import io
 from pathlib import Path
 
-from .asset_policy import AssetError, load_policy, public_response, response_chunks
-from .media import declarations, asset, MediaError
+from .asset_policy import AssetError, load_policy, public_response, response_chunks, MIME as IMAGE_MIME
+from .media import declarations, asset, MediaError, FENCE_CLASS
+from .contracts.media import OBLIGATIONS
 from .validate_sources import parse_document
 
-MIME = {'mp3': 'audio/mpeg', 'mp4': 'video/mp4', 'vtt': 'text/vtt',
-        'png': 'image/png', 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'webp': 'image/webp'}
-MAX_MEDIA_BYTES = 20 * 1024 ** 3
-MAX_MEDIA_TOTAL = 200 * 1024 ** 3
-MAX_SMALL_BYTES = 10 * 1024 * 1024
+MIME = {**dict(OBLIGATIONS['media.delivery'].parameter('mime_types')),
+        **{extension:IMAGE_MIME[extension] for extension in OBLIGATIONS['media.video'].parameter('poster_extensions')}}
+MAX_MEDIA_BYTES = OBLIGATIONS['media.budgets'].parameter('maximum_media_bytes')
+MAX_MEDIA_TOTAL = OBLIGATIONS['media.budgets'].parameter('maximum_total_bytes')
+MAX_SMALL_BYTES = OBLIGATIONS['media.budgets'].parameter('maximum_small_bytes')
 
 
 def media_items(root: Path, relative: Path) -> list[dict]:
@@ -34,7 +35,7 @@ def media_items(root: Path, relative: Path) -> list[dict]:
     if issues or syntax_issues:
         raise AssetError('invalid media source anchors: ' + '; '.join(issues + syntax_issues))
     if policy is None:
-        if any(n.get('t') == 'CodeBlock' and 'guavajam-media' in n['c'][0][1]
+        if any(n.get('t') == 'CodeBlock' and FENCE_CLASS in n['c'][0][1]
                for n in _walk(ast.get('blocks', []))):
             raise AssetError('media requires asset policy')
         return []
@@ -63,8 +64,8 @@ def verify_one(url, origin, *, response_factory=public_response, sound=None):
     digest, extension = asset(url, origin, set(MIME))
     ceiling = MAX_MEDIA_BYTES if extension in {'mp3', 'mp4'} else MAX_SMALL_BYTES
     small=io.BytesIO() if extension not in {'mp3','mp4'} else None
-    with response_factory(url, MIME[extension], timeout=1800) as response:
-        if response.status != 200:
+    with response_factory(url, MIME[extension], timeout=OBLIGATIONS['media.delivery'].parameter('timeout_seconds')) as response:
+        if response.status != OBLIGATIONS['media.delivery'].parameter('success_status'):
             raise AssetError('media full-object verification requires HTTP 200')
         if response.getheader('Content-Type', '').partition(';')[0].strip().lower() != MIME[extension]:
             raise AssetError('media MIME differs from its approved extension')
@@ -90,7 +91,7 @@ def verify_items(items, origin, *, verifier=verify_one):
     sizes, total, profiles = {}, 0, {}
     for item in items:
         if item.get('kind')=='video':
-            profile=item.get('sound','present')
+            profile=item.get('sound',OBLIGATIONS['media.video'].parameter('default_sound'))
             if item['src'] in profiles and profiles[item['src']]!=profile:raise AssetError('the same recording has conflicting sound declarations')
             profiles[item['src']]=profile
     for url in references(items):

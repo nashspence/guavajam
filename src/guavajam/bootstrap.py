@@ -1,7 +1,7 @@
 """One-time GitHub repository bootstrap; never part of ordinary authoring or publication."""
 from __future__ import annotations
+from .contracts.cli import bootstrap as argument_parser
 
-import argparse
 import os
 from pathlib import Path
 import re
@@ -134,13 +134,6 @@ def make_work(repo, env, env_file, ref):
     return signer_data
 
 
-def finish_work(repo, name, env, state):
-    # The first publication remains unborn until the publisher signs content.
-    # Software/administrative history is never merged into the work.
-    git(repo, 'switch', '--orphan', PUBLICATION_BRANCH)
-    put(repo / '.gitignore', IGNORE)
-
-
 def configure_work(repo, name, env, signer_data):
     if not signer_data:
         return
@@ -164,7 +157,7 @@ def bootstrap(settings, output, *, local=False, initialize=make_work,
     if env_file.is_relative_to(repo):
         raise BootstrapError('environment file must be outside the new repository')
     repo.mkdir(parents=True, exist_ok=False)
-    git(repo, 'init', '-b', 'main')
+    git(repo, 'init', '-b', PUBLICATION_BRANCH)
     state = initialize(repo, env, env_file, ref)
     if not local:
         gh_env = {**os.environ, **{k: v for k, v in env.items() if k == 'GH_TOKEN'}}
@@ -172,55 +165,20 @@ def bootstrap(settings, output, *, local=False, initialize=make_work,
                 env=gh_env)
         if configure_remote is not None:
             configure_remote(repo, name, gh_env, state)
-        push(repo, ('-u', 'origin', 'main'), gh_env)
-    complete = finish_work if finish is None and initialize is make_work else finish
-    if complete is not None:
-        complete(repo, name, None if local else gh_env, state)
+        push(repo, ('-u', 'origin', PUBLICATION_BRANCH), gh_env)
+    if finish is not None:
+        finish(repo, name, None if local else gh_env, state)
     print('Initialized repository:', repo)
     if local:
         print('Local-only bootstrap: no GitHub repository or secrets were created.')
     return repo
 
 
-def attach(settings, source, output):
-    """Create a private draft worktree without modifying the software checkout."""
-    env, _ = dotenv(settings)
-    document = draft_document(env)
-    source = Path(source).expanduser().absolute()
-    if source.resolve(strict=True) != source or Path(git(source, 'rev-parse', '--show-toplevel')) != source:
-        raise BootstrapError('attach requires an existing repository root without symlink ancestors')
-    destination = Path(output).expanduser().absolute()
-    if (destination.exists() or destination.is_symlink() or destination.resolve() != destination
-            or destination.is_relative_to(source)):
-        raise BootstrapError('worktree output must be a new directory outside the source checkout')
-    if git(source, 'for-each-ref', '--format=%(refname)', PUBLICATION_REF):
-        raise BootstrapError('the repository already has a publication branch')
-    git(source, 'worktree', 'add', '--orphan', '-b', PUBLICATION_BRANCH, str(destination))
-    put(destination / '.gitignore', IGNORE)
-    put(destination / 'content/manuscript.md', document)
-    return destination
-
-
-def argument_parser(prog=None):
-    parser = argparse.ArgumentParser(prog=prog, description=__doc__, epilog="New work: supply a literal external environment file containing GUAVAJAM_REPO (owner/name), GUAVAJAM_TOOL_REF (full reviewed software SHA), GUAVAJAM_TITLE and GUAVAJAM_AUTHOR, even with --local. Git needs a configured commit identity; --output must be a new directory. Remote creation additionally needs gh authentication and permission to create the public repository and any configured signer secret. Attachment instead needs an existing software repository without a publication branch, title/author settings and a new external worktree. Signing and acceptance are separate.")
-    parser.add_argument('kind', choices=('work',), help="Initialize a new work repository.")
-    parser.add_argument('--env', type=Path, required=True, help="Explicit configuration environment file.")
-    parser.add_argument('--output', type=Path, help="Destination for the new local repository or worktree.")
-    parser.add_argument('--local', action='store_true', help='Initialize locally, without GitHub operations')
-    parser.add_argument('--attach', type=Path, help='Existing software repository; create a local orphan worktree')
-    return parser
-
-
 def main(argv=None):
     parser = argument_parser()
     args = parser.parse_args(argv)
     try:
-        if args.attach:
-            if args.output is None:
-                parser.error('--attach requires a new --output worktree directory')
-            attach(args.env, args.attach, args.output)
-        else:
-            bootstrap(args.env, args.output, local=args.local)
+        bootstrap(args.env, args.output, local=args.local)
     except (BootstrapError, OSError, UnicodeError, yaml.YAMLError, ValueError) as exc:
         parser.exit(1, 'GuavaJam initialization failed: ' + str(exc) + '\n')
     return 0

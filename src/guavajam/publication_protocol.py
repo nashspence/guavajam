@@ -185,6 +185,13 @@ def discover(repo, *, ref=PUBLICATION_REF, fingerprints=(), allowed_signers=None
     Every content change on the selected first-parent chain must verify. Nothing
     is silently skipped, and timestamps never determine edition ordering.
     """
+    catalog,receipt,_=_discover_verified(repo,ref=ref,fingerprints=fingerprints,
+        allowed_signers=allowed_signers,previous=previous,_retain_proofs=False)
+    return catalog,receipt
+
+
+def _discover_verified(repo, *, ref=PUBLICATION_REF, fingerprints=(), allowed_signers=None, previous=None, _retain_proofs=True):
+    """Own the actual verifier results for this one discovery invocation."""
     from .publication_commit import verify
     repo = Path(repo).resolve(strict=True)
     tip, candidates = edition_history(repo, ref)
@@ -192,9 +199,11 @@ def discover(repo, *, ref=PUBLICATION_REF, fingerprints=(), allowed_signers=None
         validate(previous)
         first_parent_contains(repo, previous['tip'], tip)
     editions = []
+    proofs = {} if _retain_proofs else None
     for revision, tree in candidates:
         proof = verify(repo, revision, fingerprints=fingerprints,
                        allowed_signers=allowed_signers, online_media=False)
+        if proofs is not None:proofs[revision] = proof
         editions.append({'revision': revision, 'tree': tree,
                          'published': proof['published'], 'message': proof['message']})
     catalog = {'schema': 'guavajam.catalog.v1', 'hash_algorithm': 'sha1',
@@ -204,4 +213,4 @@ def discover(repo, *, ref=PUBLICATION_REF, fingerprints=(), allowed_signers=None
         compare(previous, catalog)
     return catalog, {'schema': 'guavajam.discovery.v1', 'hash_algorithm': 'sha1',
                      'tip': tip, 'publications': [item['revision'] for item in editions],
-                     'assets_verified': False}
+                     'assets_verified': False}, proofs

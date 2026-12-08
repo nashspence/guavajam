@@ -30,7 +30,7 @@ class PublicationAuthorityTests(unittest.TestCase):
         p.git('switch', '-qc', 'draft')
         p.source('Draft', 'Valid but unaccepted source.')
         draft = p.publish()
-        p.git('switch', '--orphan', 'main')
+        p.git('switch', '--orphan', 'software')
         (p.repo / 'implementation.py').write_text('raise AssertionError("source must stay inert")\n')
         p.git('add', '.'); p.git('commit', '--no-gpg-sign', '-qm', 'Software')
         catalog, _ = discover(p.repo, **p.trust)
@@ -38,27 +38,27 @@ class PublicationAuthorityTests(unittest.TestCase):
         self.assertNotIn(draft, incoming(p.repo, None))
         self.assertEqual([accepted], incoming(p.repo, None))
 
-    def test_attachment_preserves_dirty_software_refs_tags_and_configuration(self):
+    def test_standalone_initialization_preserves_unrelated_dirty_software(self):
         software = Draft(self.root / 'software', branch='main')
         software.git('tag', 'v1.0.0')
         (software.repo / 'README.md').write_text('Uncommitted software edit.\n')
-        before = {key: software.git(*args) for key, args in {
-            'refs': ('show-ref',), 'config': ('config', '--local', '--list'),
-            'status': ('status', '--porcelain'), 'index': ('write-tree',)}.items()}
+        probes = {'refs': ('show-ref',), 'config': ('config', '--local', '--list'),
+                  'status': ('status', '--porcelain'), 'index': ('write-tree',)}
+        before = {key: software.git(*args) for key, args in probes.items()}
         settings = self.root / 'work.env'
-        settings.write_text('GUAVAJAM_TITLE=Documentation\nGUAVAJAM_AUTHOR=Example Author\n')
-        work = bootstrap.attach(settings, software.repo, self.root / 'documentation')
-        self.assertEqual('refs/heads/guavajam', software.git('-C', str(work), 'symbolic-ref', 'HEAD'))
+        settings.write_text('GUAVAJAM_REPO=example/docs\nGUAVAJAM_TOOL_REF=' + 'a'*40 +
+                            '\nGUAVAJAM_TITLE=Documentation\nGUAVAJAM_AUTHOR=Example Author\n')
+        with patch.dict(os.environ, {'GIT_AUTHOR_NAME': 'Example Author',
+                                    'GIT_AUTHOR_EMAIL': 'author@example.test',
+                                    'GIT_COMMITTER_NAME': 'Example Author',
+                                    'GIT_COMMITTER_EMAIL': 'author@example.test'}):
+            work = bootstrap.bootstrap(settings, self.root / 'documentation', local=True)
+        self.assertTrue((work / '.git').is_dir())
+        self.assertTrue((work / '.github/workflows/verify.yml').is_file())
         self.assertTrue((work / 'content/manuscript.md').is_file())
-        self.assertFalse((work / '.github').exists())
-        self.assertFalse((work / 'README.md').exists())
-        for key, args in {'refs': ('show-ref',), 'config': ('config', '--local', '--list'),
-                          'status': ('status', '--porcelain'), 'index': ('write-tree',)}.items():
+        self.assertEqual('main', software.git('-C', str(work), 'branch', '--show-current'))
+        for key, args in probes.items():
             self.assertEqual(before[key], software.git(*args), key)
-        self.assertNotEqual(0, subprocess.run(['git', 'show-ref', '--verify', 'refs/heads/guavajam'],
-                                             cwd=work, capture_output=True).returncode)
-        with self.assertRaises(ValueError):
-            discover(work, allowed_signers=self.root / 'absent-signers')
 
     def test_new_work_needs_no_signing_configuration_or_signer_policy(self):
         config = self.root / 'gitconfig'
@@ -68,14 +68,26 @@ class PublicationAuthorityTests(unittest.TestCase):
                             '\nGUAVAJAM_TITLE=Documentation\nGUAVAJAM_AUTHOR=Example Author\n')
         with patch.dict(os.environ, {'GIT_CONFIG_GLOBAL': str(config), 'GIT_CONFIG_SYSTEM': os.devnull}):
             work = bootstrap.bootstrap(settings, self.root / 'work', local=True)
-        self.assertEqual('refs/heads/guavajam', subprocess.check_output(
+        self.assertEqual('refs/heads/main', subprocess.check_output(
             ['git', 'symbolic-ref', 'HEAD'], cwd=work, text=True).strip())
         administrative = subprocess.check_output(['git', 'cat-file', 'commit', 'main'], cwd=work)
         self.assertNotIn(b'\ngpgsig ', administrative)
         self.assertTrue((work / 'content/manuscript.md').is_file())
         self.assertNotIn('content/manuscript.md', subprocess.check_output(['git', 'ls-files'], cwd=work, text=True))
-        self.assertNotEqual(0, subprocess.run(['git', 'show-ref', '--verify', 'refs/heads/guavajam'],
-                                             cwd=work, capture_output=True).returncode)
+        self.assertEqual('refs/heads/main', subprocess.check_output(
+            ['git', 'for-each-ref', '--format=%(refname)'], cwd=work, text=True).strip())
+        signer = Publisher(self.root / 'independent-signer')
+        administrative_tip = subprocess.check_output(
+            ['git', 'rev-parse', 'main'], cwd=work, text=True).strip()
+        for key, value in [('user.name', 'Example Author'), ('user.email', 'author@example.test'),
+                           ('gpg.format', 'ssh'), ('user.signingkey', str(signer.key))]:
+            subprocess.run(['git', 'config', key, value], cwd=work, check=True)
+        subprocess.run(['git', 'add', 'content'], cwd=work, check=True)
+        subprocess.run(['git', 'commit', '-S', '-qm', 'Publish the first edition'], cwd=work, check=True)
+        catalog, _ = discover(work, **signer.trust)
+        self.assertEqual(1, len(catalog['editions']))
+        self.assertEqual(administrative_tip, subprocess.check_output(
+            ['git', 'rev-parse', 'main^'], cwd=work, text=True).strip())
 
     def test_retention_includes_removed_historical_publication_assets(self):
         p = Publisher(self.root / 'publisher')
@@ -84,22 +96,21 @@ class PublicationAuthorityTests(unittest.TestCase):
         p.publish()
         p.source('Documentation', 'The current edition no longer references the image.')
         publication = p.publish()
-        p.git('switch', '--orphan', 'main')
+        p.git('switch', '--orphan', 'software')
         (p.repo / 'software.py').write_text('raise AssertionError("do not execute")\n')
         p.git('add', '.'); p.git('commit', '--no-gpg-sign', '-qm', 'Software')
-        main = p.git('rev-parse', 'HEAD')
+        software = p.git('rev-parse', 'HEAD')
         remote = self.root / 'remote.git'
         p.git('init', '--bare', '-q', str(remote))
         p.git('remote', 'add', 'origin', str(remote))
-        p.git('push', '-q', 'origin', 'main', 'guavajam')
+        p.git('push', '-q', 'origin', 'main', 'software')
         with patch('guavajam.manage_assets.remote_roots', return_value={
-                'branch:main': main, 'branch:guavajam': publication}):
+                'branch:software': software, 'branch:main': publication}):
             self.assertIn(digest, retained_assets(p.repo, 'example/software'))
 
     def test_retirement_protects_publication_administration_and_default_branches(self):
-        for name in ['guavajam', 'main']:
-            with self.assertRaises(AssetError):
-                branch_name(self.root, name)
+        with self.assertRaises(AssetError):
+            branch_name(self.root, 'main')
         with patch('guavajam.asset_workflow.gh', return_value=json.dumps({'default_branch': 'trunk'})), \
              self.assertRaises(AssetError):
             retire(self.root, 'example/software', 'trunk', 'a'*40, 'fixture')
@@ -113,13 +124,12 @@ class PublicationAuthorityTests(unittest.TestCase):
             return {'name': ref, 'target': 'branch', 'enforcement': 'active', 'bypass_actors': [],
                     'conditions': {'ref_name': {'include': [ref], 'exclude': []}},
                     'rules': [{'type': kind} for kind in kinds]}
-        good = [rule('refs/heads/main', ['deletion']), rule('refs/heads/trunk', ['deletion']),
-                rule('refs/heads/guavajam', ['deletion', 'non_fast_forward'])]
+        good = [rule('refs/heads/trunk', ['deletion'])]
         with patch('guavajam.configure_asset_maintenance.gh', side_effect=gh), \
-             patch('guavajam.configure_asset_maintenance.pages', return_value=[{'id': i} for i in range(3)]), \
+             patch('guavajam.configure_asset_maintenance.pages', return_value=[{'id': i} for i in range(2)]), \
              contextlib.redirect_stdout(io.StringIO()):
             for kinds in [[], ['deletion'], ['non_fast_forward'], ['deletion', 'non_fast_forward']]:
-                rules = good[:2] + [rule('refs/heads/guavajam', kinds)]
+                rules = good + [rule('refs/heads/main', kinds)]
                 with patch('guavajam.configure_asset_maintenance.api', side_effect=lambda repo, path: rules[int(path.rsplit('/', 1)[-1])]):
                     if len(kinds) == 2:
                         configure('example/software', 'fixture')

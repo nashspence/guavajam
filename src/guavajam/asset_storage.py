@@ -19,33 +19,40 @@ import time
 import xml.etree.ElementTree as ET
 
 from .asset_policy import AssetError, MAX_BYTES, response_chunks, verify_bytes
-from .object_store import (CACHE_CONTROL, MAX_OBJECTS, PREFIX, StoredObject,
+from .object_store import (CACHE_CONTROL, PREFIX, StoredObject,
                            check_response, immutable_version, same_version, valid_etag, valid_version)
 from .s3 import S3Config, S3Error, object_query, read_headers, response
+from .contracts.s3 import STRUCTURE, OBLIGATIONS
+from .contracts.asset import OBLIGATIONS as ASSET_OBLIGATIONS
 
-REQUIRED = {'S3_ENDPOINT', 'S3_REGION', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'}
-VARIABLES = REQUIRED | {'S3_SESSION_TOKEN', 'S3_ADDRESSING_STYLE', 'S3_VERSIONING',
-                        'S3_OBJECT_LOCK', 'S3_CONDITIONAL_WRITES'}
 XML_LIMIT = 4 * 1024 * 1024
 
 
 def credentials(root, environ=None):
     """Read owner-only configuration as data, never as shell code."""
     env = dict(os.environ if environ is None else environ)
-    path = Path(env.get('S3_ENV') or Path(root) / '.env.assets')
-    if env.get('S3_ENV') or path.exists():
+    declaration = OBLIGATIONS['storage.s3-credentials']
+    selected = env.get(declaration.parameter('environment_variable'))
+    path = Path(selected or Path(root) / declaration.parameter('default_filename'))
+    maximum_bytes = declaration.parameter('maximum_file_bytes')
+    variables, required = STRUCTURE['properties'], STRUCTURE['required']
+    if selected or path.exists():
         try:
             fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-            with os.fdopen(fd) as stream:
+            with os.fdopen(fd, 'rb') as stream:
                 info = os.fstat(stream.fileno())
                 if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
-                        or stat.S_IMODE(info.st_mode) & 0o077 or info.st_size > 16384):
+                        or stat.S_IMODE(info.st_mode) & declaration.parameter('forbidden_mode_bits')
+                        or info.st_size > maximum_bytes):
                     raise AssetError('S3_ENV must be an owner-only regular file (mode 0600)')
-                for line in stream.read().splitlines():
+                raw = stream.read(maximum_bytes + 1)
+                if len(raw) > maximum_bytes:
+                    raise AssetError('S3_ENV exceeds its credential file byte bound')
+                for line in raw.decode(declaration.parameter('encoding')).splitlines():
                     if not line.strip() or line.lstrip().startswith('#'):
                         continue
                     key, sep, value = line.removeprefix('export ').partition('=')
-                    if not sep or key not in VARIABLES:
+                    if not sep or key not in variables:
                         raise AssetError('S3_ENV accepts only documented S3 variable assignments')
                     parts = shlex.split(value, comments=True)
                     if len(parts) != 1:
@@ -53,9 +60,9 @@ def credentials(root, environ=None):
                     env[key] = parts[0]
         except (OSError, ValueError):
             raise AssetError('cannot read private S3_ENV configuration') from None
-    if any(not env.get(name) for name in REQUIRED):
-        raise AssetError('set S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY locally')
-    return {name: env[name] for name in VARIABLES if name in env}
+    if any(not env.get(name) for name in required):
+        raise AssetError('set the required S3 configuration locally')
+    return {name: env[name] for name in variables if name in env}
 
 
 def xml_document(raw, expected):
@@ -195,7 +202,7 @@ class S3:
             if page.findall('CommonPrefixes'):
                 raise AssetError('grouped S3 inventory is incomplete')
             entries = [n for n in page if n.tag in {'Version', 'DeleteMarker', 'Contents'}]
-            if len(entries) > 1000 or len(records) + len(entries) > MAX_OBJECTS:
+            if len(entries) > 1000 or len(records) + len(entries) > ASSET_OBLIGATIONS['asset.collection-plan'].parameter('maximum_objects'):
                 raise AssetError('S3 inventory exceeds its bounded limit')
             for node in entries:
                 key = node.findtext('Key')

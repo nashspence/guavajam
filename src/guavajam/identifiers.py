@@ -1,29 +1,30 @@
 """Syntactic identifier and source metadata checks; no publication registry."""
 import re
+from .contracts.source import OBLIGATIONS
 
-WORK_IDS = frozenset({"concept_doi", "arxiv", "openalex", "wikidata"})
-
-
-RIGHTS = frozenset({"Apache-2.0", "all-rights-reserved", "CC-BY-4.0", "CC-BY-ND-4.0", "CC-BY-NC-ND-4.0", "CC0-1.0"})
+WORK_IDS = frozenset(OBLIGATIONS["source.work-identifiers"].parameter("work_namespaces"))
 
 
-LANGUAGE = re.compile(r"[a-z]{2,3}(?:-[A-Z]{2})?\Z")
+RIGHTS = frozenset(OBLIGATIONS["source.work-metadata"].parameter("rights"))
+
+
+LANGUAGE = re.compile(OBLIGATIONS["source.work-metadata"].parameter("language_pattern"))
 
 
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
-DOI = re.compile(r"10\.[0-9]{4,9}/[a-z0-9][a-z0-9._;()/:+%-]*\Z")
+DOI = re.compile(OBLIGATIONS["source.work-identifiers"].parameter("doi_pattern"))
 
 
-ARXIV_NEW = re.compile(r"[0-9]{2}(?:0[1-9]|1[0-2])\.[0-9]{4,5}\Z")
+ARXIV_NEW = re.compile(OBLIGATIONS["source.work-identifiers"].parameter("arxiv_new_pattern"))
 
 
-ARXIV_OLD = re.compile(r"[a-z][a-z0-9.-]*/[0-9]{7}\Z")
+ARXIV_OLD = re.compile(OBLIGATIONS["source.work-identifiers"].parameter("arxiv_old_pattern"))
 
 
 def valid_orcid(value: str) -> bool:
-    if not re.fullmatch(r"[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]", value):
+    if not re.fullmatch(OBLIGATIONS["source.work-identifiers"].parameter("orcid_pattern"), value):
         return False
     digits = value.replace("-", "")
     total = 0
@@ -52,9 +53,9 @@ def identifier_error(kind: str, value: object) -> str | None:
     if kind == "arxiv":
         return None if valid_arxiv(value) else "must be an unversioned arXiv identifier, without arXiv:"
     if kind == "openalex":
-        return None if re.fullmatch(r"W[1-9][0-9]*", value) else "must be a bare OpenAlex W-ID"
+        return None if re.fullmatch(OBLIGATIONS["source.work-identifiers"].parameter("openalex_pattern"), value) else "must be a bare OpenAlex W-ID"
     if kind == "wikidata":
-        return None if re.fullmatch(r"Q[1-9][0-9]*", value) else "must be a bare Wikidata Q-ID"
+        return None if re.fullmatch(OBLIGATIONS["source.work-identifiers"].parameter("wikidata_pattern"), value) else "must be a bare Wikidata Q-ID"
     if kind == "orcid":
         return None if valid_orcid(value) else "invalid ORCID iD/check digit; use XXXX-XXXX-XXXX-XXXX"
     return "unsupported identifier namespace"

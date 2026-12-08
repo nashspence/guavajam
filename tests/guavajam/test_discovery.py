@@ -43,6 +43,25 @@ class DiscoveryTests(unittest.TestCase):
         proof = verify(self.p.repo, self.first, online_media=False, **self.p.trust)
         self.assertEqual('content/manuscript.md', proof['manuscript'])
 
+    def test_discovery_owns_exact_fresh_proofs_without_retaining_them_for_ordinary_catalog_callers(self):
+        from guavajam.publication_protocol import _discover_verified
+        second=self.change()
+        with patch('guavajam.publication_commit.verify',wraps=verify) as checked:
+            catalog,receipt,proofs=_discover_verified(self.p.repo,**self.p.trust)
+        self.assertEqual(2,checked.call_count)
+        self.assertEqual({self.first,second},set(proofs))
+        for edition in catalog['editions']:
+            proof=proofs[edition['revision']]
+            self.assertEqual(edition['revision'],proof['revision'])
+            self.assertEqual(edition['tree'],proof['tree'])
+            self.assertFalse(proof['assets_verified'])
+        self.assertEqual((catalog,receipt),discover(self.p.repo,**self.p.trust))
+        _,_,omitted=_discover_verified(self.p.repo,**self.p.trust,_retain_proofs=False)
+        self.assertIsNone(omitted)
+        proofs[self.first]['tree']='0'*40
+        _,_,fresh=_discover_verified(self.p.repo,**self.p.trust)
+        self.assertNotEqual(proofs[self.first],fresh[self.first])
+
     def test_messages_are_opaque_even_when_they_look_like_old_protocol_trailers(self):
         message = 'Correct an observation\n\nWhy this changed.\n\nGuavaJam-Publication: anything\nGuavaJam-Work: prose'
         second = self.change(message=message)
@@ -100,7 +119,7 @@ class DiscoveryTests(unittest.TestCase):
         self.p.git('add', 'content')
         self.p.git('commit', '-qm', 'Explore the argument')
         branch_sha = self.change('Reviewed branch result.')
-        self.p.git('switch', 'guavajam')
+        self.p.git('switch', 'main')
         self.p.git('merge', '--no-ff', '-S', '-m', 'Revise the argument\n\nExplain the integrated result.', 'draft')
         merge = self.p.git('rev-parse', 'HEAD')
         editions = self.discover()['editions']
@@ -114,7 +133,7 @@ class DiscoveryTests(unittest.TestCase):
     def test_unsigned_merge_of_signed_content_is_rejected(self):
         self.p.git('switch', '-c', 'draft')
         self.change()
-        self.p.git('switch', 'guavajam')
+        self.p.git('switch', 'main')
         self.p.git('merge', '--no-ff', '-m', 'Merge reviewed work without signing', 'draft')
         with self.assertRaisesRegex(ValueError, 'signed commit'):
             self.discover()
@@ -123,7 +142,7 @@ class DiscoveryTests(unittest.TestCase):
         self.p.git('switch', '-c', 'draft')
         second = self.change()
         third = self.change('A third observation.')
-        self.p.git('switch', 'guavajam')
+        self.p.git('switch', 'main')
         self.p.git('merge', '--ff-only', 'draft')
         self.assertEqual([self.first, second, third], [e['revision'] for e in self.discover()['editions']])
 
@@ -132,7 +151,7 @@ class DiscoveryTests(unittest.TestCase):
         self.p.source('Field Notes', 'Unsigned branch draft.')
         self.p.git('add', 'content')
         self.p.git('commit', '-qm', 'Draft')
-        self.p.git('switch', 'guavajam')
+        self.p.git('switch', 'main')
         self.p.git('merge', '--ff-only', 'draft')
         with self.assertRaisesRegex(ValueError, 'signed commit'):
             self.discover()
@@ -210,9 +229,9 @@ class DiscoveryTests(unittest.TestCase):
         (self.p.repo / 'README.md').write_text('An alternative integration line.\n')
         self.p.git('add', 'README.md')
         self.p.git('commit', '-qm', 'Different first parent')
-        self.p.git('merge', '--no-ff', '-S', '-m', 'Merge old main as second parent', 'guavajam')
-        self.p.git('branch', '-f', 'guavajam', 'HEAD')
-        self.p.git('merge-base', '--is-ancestor', second, 'guavajam')
+        self.p.git('merge', '--no-ff', '-S', '-m', 'Merge old main as second parent', 'main')
+        self.p.git('branch', '-f', 'main', 'HEAD')
+        self.p.git('merge-base', '--is-ancestor', second, 'main')
         with self.assertRaisesRegex(ValueError, 'first-parent'):
             self.discover(previous=previous)
 
@@ -221,7 +240,7 @@ class DiscoveryTests(unittest.TestCase):
         (self.p.repo / 'README.md').write_text('Improve authoring documentation.\n')
         self.p.git('add', 'README.md')
         self.p.git('commit', '-qm', 'Document tools')
-        self.p.git('switch', 'guavajam')
+        self.p.git('switch', 'main')
         self.p.git('merge', '--no-ff', '-m', 'Merge tooling documentation', 'housekeeping')
         self.assertEqual(1, len(self.discover()['editions']))
 

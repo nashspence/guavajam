@@ -16,7 +16,8 @@ import yaml
 from guavajam.asset_policy import AssetError
 from guavajam import asset_storage, asset_workflow
 from guavajam.asset_storage import credentials
-from guavajam.object_store import GRACE_DAYS, LEASE_PREFIX, RELEASE_PREFIX, StoredObject
+from guavajam.object_store import LEASE_PREFIX, RELEASE_PREFIX, StoredObject
+from guavajam.contracts.asset import OBLIGATIONS
 from guavajam.configure_asset_maintenance import configure, deletion_ruleset
 from guavajam.manage_assets import candidates, collect, fingerprints, git, require_action, retained_assets, upload
 from guavajam_test_support import FIXTURES, RESOURCES
@@ -25,7 +26,7 @@ from guavajam_test_support.storage_fixture import MemoryStore, VALUES, RAW as SV
 DIGEST = hashlib.sha256(SVG).hexdigest()
 ORIGIN = "https://assets.publisher.test"
 NOW = 2_000_000_000
-OLD = int((NOW - (GRACE_DAYS + 1) * 86400) * 1000)
+OLD = int((NOW - (OBLIGATIONS['asset.collection-plan'].parameter('grace_days') + 1) * 86400) * 1000)
 
 
 def version(key=KEY, *, stamp=OLD, action="upload", file_id="version-one", legal_hold=False, versioned=True):
@@ -189,7 +190,7 @@ class GitRetentionTests(unittest.TestCase):
         self.origin, self.root = self.temp / "origin.git", self.temp / "source"
         subprocess.run(["git", "init", "--bare", "-q", str(self.origin)], check=True, capture_output=True)
         self.root.mkdir()
-        self.g("init", "-q", "-b", "guavajam")
+        self.g("init", "-q", "-b", "main")
         self.g("config", "user.email", "fixture@publisher.test")
         self.g("config", "user.name", "Fixture")
         self.g("remote", "add", "origin", str(self.origin))
@@ -211,24 +212,24 @@ class GitRetentionTests(unittest.TestCase):
         (self.root / "manuscript.md").unlink()
         (self.root / "provenance.json").write_text(json.dumps({"assets": [{"sha256": hashes[1]}], "withdrawn": True}))
         main = self.commit("withdrawn proof")
-        self.g("push", "-q", "origin", "guavajam")
+        self.g("push", "-q", "origin", "main")
         self.g("switch", "-qc", "active")
         (self.root / "branch.md").write_text(hashes[2])
         branch = self.commit("active branch image")
-        self.g("switch", "-q", "guavajam")
+        self.g("switch", "-q", "main")
         self.g("switch", "-qc", "fork-pr")
         (self.root / "fork.md").write_text(hashes[3])
         (self.root / "malicious.py").write_text("raise AssertionError('PR code must never execute')")
         pr = self.commit("fork PR")
         self.g("push", "-q", "origin", "HEAD:refs/pull/9/head")
-        self.g("switch", "-q", "guavajam")
+        self.g("switch", "-q", "main")
         self.g("branch", "-D", "fork-pr")
         (self.root / "staged.md").write_text(hashes[4])
         self.g("add", "staged.md")
         (self.root / "staged.md").write_text(hashes[5])
         (self.root / "untracked.md").write_text(hashes[6])
         (self.root / ".env.assets").write_text(hashes[7])
-        roots = {"branch:guavajam": main, "branch:active": branch, "pr:9": pr}
+        roots = {"branch:main": main, "branch:active": branch, "pr:9": pr}
         with patch("guavajam.manage_assets.remote_roots", return_value=roots):
             retained = retained_assets(self.root, "publisher/publications")
         self.assertTrue(set(hashes[:7]) <= retained)
@@ -241,8 +242,8 @@ class GitRetentionTests(unittest.TestCase):
 
     def test_remote_drift_and_shallow_history_fail_closed(self):
         main = self.g("rev-parse", "HEAD")
-        self.g("push", "-q", "origin", "guavajam")
-        roots = {"branch:guavajam": main}
+        self.g("push", "-q", "origin", "main")
+        roots = {"branch:main": main}
         with patch("guavajam.manage_assets.remote_roots", side_effect=[roots, {**roots, "pr:1": main}]), self.assertRaises(AssetError):
             retained_assets(self.root, "publisher/publications")
         original = git
@@ -285,7 +286,7 @@ class GitRetentionTests(unittest.TestCase):
         self.g("add", "content")
         self.g("commit", "-S", "-qm", message)
         head = self.g("rev-parse", "HEAD")
-        self.g("push", "-q", "origin", "guavajam", "retire-me")
+        self.g("push", "-q", "origin", "main", "retire-me")
         return head
 
     def test_signed_branch_drafts_can_be_retired_without_publication_trailers(self):
@@ -306,7 +307,7 @@ class GitRetentionTests(unittest.TestCase):
     def test_compare_and_delete_refuses_concurrent_branch_push(self):
         first = self.g("rev-parse", "HEAD")
         self.g("branch", "retire-me")
-        self.g("push", "-q", "origin", "guavajam", "retire-me")
+        self.g("push", "-q", "origin", "main", "retire-me")
         (self.root / "new.md").write_text("A concurrent change")
         second = self.commit("new tip")
         def push(root, *args, **kwargs):
@@ -328,7 +329,7 @@ class GitRetentionTests(unittest.TestCase):
     def test_compare_and_delete_succeeds_only_with_the_separate_app_token(self):
         head = self.g("rev-parse", "HEAD")
         self.g("branch", "retire-me")
-        self.g("push", "-q", "origin", "guavajam", "retire-me")
+        self.g("push", "-q", "origin", "main", "retire-me")
         original_run = subprocess.run
         def read_ref(args, **kwargs):
             if args[:2] == ["gh", "api"]:
@@ -355,7 +356,7 @@ class WorkflowTests(unittest.TestCase):
     def test_credential_starter_has_exactly_the_operator_variables(self):
         root = Path(__file__).resolve().parents[2]
         lines = (RESOURCES / "storage/credentials.env.example").read_text().splitlines()
-        self.assertEqual(asset_storage.VARIABLES, {line.split("=", 1)[0] for line in lines if line and not line.startswith("#")})
+        self.assertEqual(set(asset_storage.STRUCTURE["properties"]), {line.split("=", 1)[0] for line in lines if line and not line.startswith("#")})
     def test_dispatch_always_uses_main_and_does_not_need_storage_credentials(self):
         with patch("guavajam.asset_workflow.repository", return_value="publisher/publications"), \
              patch("guavajam.asset_workflow.subprocess.run", return_value=subprocess.CompletedProcess([], 0, "", "")) as run, \
