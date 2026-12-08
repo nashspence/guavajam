@@ -26,4 +26,23 @@ OBLIGATIONS=obligation_map(
         ("Constructing an S3 client with the dependent capability enabled.",),
         "Reject the configuration unless its declared required capability is also enabled.",
         (("dependent_attribute","object_lock"),("required_attribute","versioning"))),
+    Obligation('storage.s3-credentials','Operator-selected private S3 credential input',
+        ('Loading storage variables before selecting a scoped S3 client operation.',),
+        'Copy the explicit caller mapping or, when none is supplied, the process environment. '
+        'Read the path selected by the declared environment variable, falling back to the '
+        'declared filename beneath the supplied work root. A selected file must exist; an '
+        'absent fallback permits explicit environment values. Open without following a final '
+        'symlink or blocking on a special file. Require a regular file owned by the current '
+        'user with none of the declared mode bits. Bound both observed size and actual read '
+        'bytes, then decode using the declared encoding. Interpret blank/comment lines, an '
+        'optional literal export prefix and one assignment per line as data. File keys come '
+        'only from the shared native S3 schema properties; shell-style quoting and comments '
+        'produce one literal value without executing substitutions or expanding variables. '
+        'Later assignments override earlier or inherited values. Require nonempty values '
+        'for the shared schema required keys and return only declared properties, without '
+        'mutating the caller mapping. Do not probe storage, discover another credential '
+        'chain or expose supplied values in errors. Client value/type validation and '
+        'operation-specific independent credential roles remain separately owned.',
+        (('environment_variable','S3_ENV'),('default_filename','.env.assets'),
+         ('maximum_file_bytes',16384),('forbidden_mode_bits',0o077),('encoding','utf-8'))),
 )

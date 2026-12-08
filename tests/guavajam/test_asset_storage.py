@@ -355,7 +355,7 @@ class WorkflowTests(unittest.TestCase):
     def test_credential_starter_has_exactly_the_operator_variables(self):
         root = Path(__file__).resolve().parents[2]
         lines = (RESOURCES / "storage/credentials.env.example").read_text().splitlines()
-        self.assertEqual(asset_storage.VARIABLES, {line.split("=", 1)[0] for line in lines if line and not line.startswith("#")})
+        self.assertEqual(set(asset_storage.STRUCTURE["properties"]), {line.split("=", 1)[0] for line in lines if line and not line.startswith("#")})
     def test_dispatch_always_uses_main_and_does_not_need_storage_credentials(self):
         with patch("guavajam.asset_workflow.repository", return_value="publisher/publications"), \
              patch("guavajam.asset_workflow.subprocess.run", return_value=subprocess.CompletedProcess([], 0, "", "")) as run, \

@@ -1,4 +1,5 @@
 """The actual S3 schema projects every input rule and preserves semantic locators."""
+from dataclasses import replace
 import copy
 import json
 from pathlib import Path
@@ -10,8 +11,9 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools"))
 from workspace import PROJECTS,CONTRACT_RENDERER_NAME
 sys.path.insert(0,str(PROJECTS[CONTRACT_RENDERER_NAME]/"src"))
-from guavajam.contracts.s3 import STRUCTURE
-from release_contract import schema
+from guavajam.contracts.s3 import STRUCTURE,OBLIGATIONS
+from release_contract import schema,behavior
+from native_projection_fixture import assert_projection,assert_stable_change
 from release_contract.readable import verify_projection
 from a_guavajam_native_contract_gfm_renderer.common import INPUT_SCHEMA
 from a_guavajam_native_contract_gfm_renderer.render import write_output
@@ -47,6 +49,18 @@ class S3ConfigurationProjectionTests(unittest.TestCase):
                                  (ledgers[1][name]["document"],ledgers[1][name]["anchor"]))
             self.assertEqual({coordinate},{name for name,item in ledgers[0].items()
                 if item["native_sha256"]!=ledgers[1][name]["native_sha256"]})
+
+
+    def test_all_storage_behavior_facts_have_independent_citable_projection(self):
+        assert_projection(self,OBLIGATIONS,facts=25,documents=4)
+
+    def test_changed_credential_bound_preserves_all_other_native_fact_addresses(self):
+        before=behavior.read_obligations(OBLIGATIONS)
+        changed=dict(OBLIGATIONS);item=changed['storage.s3-credentials']
+        changed[item.identifier]=replace(item,parameters=tuple(
+            (key,8192 if key=='maximum_file_bytes' else value) for key,value in item.parameters))
+        assert_stable_change(self,before,behavior.read_obligations(changed),
+                             ('behavior','storage.s3-credentials','parameter','maximum_file_bytes'))
 
 
 if __name__=="__main__":
