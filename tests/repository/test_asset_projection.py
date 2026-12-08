@@ -15,7 +15,7 @@ from native_projection_fixture import assert_projection,assert_stable_change
 
 class AssetProjectionTests(unittest.TestCase):
     def test_owned_asset_facts_are_in_core_native_input_and_exact_citable_gfm(self):
-        facts=assert_projection(self,OBLIGATIONS,facts=97,documents=15)
+        facts=assert_projection(self,OBLIGATIONS,facts=118,documents=18)
         self.assertEqual({'kind':'integer','value':10*1024*1024},
                          facts['behavior','asset.bytes','parameter','maximum_bytes'])
 
@@ -52,6 +52,15 @@ class AssetProjectionTests(unittest.TestCase):
             (key,8192 if key=='maximum_policy_bytes' else value) for key,value in item.parameters))
         assert_stable_change(self,before,behavior.read_obligations(changed),
                              ('behavior','asset.network-policy','parameter','maximum_policy_bytes'))
+
+
+    def test_changed_collection_grace_preserves_all_other_native_fact_addresses(self):
+        before=behavior.read_obligations(OBLIGATIONS)
+        changed=dict(OBLIGATIONS);item=changed['asset.collection-plan']
+        changed[item.identifier]=replace(item,parameters=tuple(
+            (key,60 if key=='grace_days' else value) for key,value in item.parameters))
+        assert_stable_change(self,before,behavior.read_obligations(changed),
+                             ('behavior','asset.collection-plan','parameter','grace_days'))
 
 
 if __name__=='__main__':unittest.main()

@@ -13,8 +13,6 @@ LEASE_PREFIX = PREFIX + '.leases/'
 PIN_PREFIX = PREFIX + OBLIGATIONS['asset.pin-record'].parameter('directory')
 RELEASE_PREFIX = OBLIGATIONS['asset.release-record'].parameter('directory') + PREFIX
 CACHE_CONTROL = 'public, max-age=31536000, immutable, no-transform'
-GRACE_DAYS = 30
-MAX_OBJECTS = 100_000
 
 
 def valid_version(value):

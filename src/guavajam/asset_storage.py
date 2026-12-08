@@ -19,10 +19,11 @@ import time
 import xml.etree.ElementTree as ET
 
 from .asset_policy import AssetError, MAX_BYTES, response_chunks, verify_bytes
-from .object_store import (CACHE_CONTROL, MAX_OBJECTS, PREFIX, StoredObject,
+from .object_store import (CACHE_CONTROL, PREFIX, StoredObject,
                            check_response, immutable_version, same_version, valid_etag, valid_version)
 from .s3 import S3Config, S3Error, object_query, read_headers, response
 from .contracts.s3 import STRUCTURE, OBLIGATIONS
+from .contracts.asset import OBLIGATIONS as ASSET_OBLIGATIONS
 
 XML_LIMIT = 4 * 1024 * 1024
 
@@ -201,7 +202,7 @@ class S3:
             if page.findall('CommonPrefixes'):
                 raise AssetError('grouped S3 inventory is incomplete')
             entries = [n for n in page if n.tag in {'Version', 'DeleteMarker', 'Contents'}]
-            if len(entries) > 1000 or len(records) + len(entries) > MAX_OBJECTS:
+            if len(entries) > 1000 or len(records) + len(entries) > ASSET_OBLIGATIONS['asset.collection-plan'].parameter('maximum_objects'):
                 raise AssetError('S3 inventory exceeds its bounded limit')
             for node in entries:
                 key = node.findtext('Key')

@@ -16,7 +16,8 @@ import yaml
 from guavajam.asset_policy import AssetError
 from guavajam import asset_storage, asset_workflow
 from guavajam.asset_storage import credentials
-from guavajam.object_store import GRACE_DAYS, LEASE_PREFIX, RELEASE_PREFIX, StoredObject
+from guavajam.object_store import LEASE_PREFIX, RELEASE_PREFIX, StoredObject
+from guavajam.contracts.asset import OBLIGATIONS
 from guavajam.configure_asset_maintenance import configure, deletion_ruleset
 from guavajam.manage_assets import candidates, collect, fingerprints, git, require_action, retained_assets, upload
 from guavajam_test_support import FIXTURES, RESOURCES
@@ -25,7 +26,7 @@ from guavajam_test_support.storage_fixture import MemoryStore, VALUES, RAW as SV
 DIGEST = hashlib.sha256(SVG).hexdigest()
 ORIGIN = "https://assets.publisher.test"
 NOW = 2_000_000_000
-OLD = int((NOW - (GRACE_DAYS + 1) * 86400) * 1000)
+OLD = int((NOW - (OBLIGATIONS['asset.collection-plan'].parameter('grace_days') + 1) * 86400) * 1000)
 
 
 def version(key=KEY, *, stamp=OLD, action="upload", file_id="version-one", legal_hold=False, versioned=True):

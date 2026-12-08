@@ -183,4 +183,52 @@ OBLIGATIONS = obligation_map(
         (('environment_variable','GUAVAJAM_ASSET_NETWORK_POLICY'),
          ('maximum_policy_bytes',16384),('fields',('origin','networks')),
          ('network_count_bounds',(1,32)),('forbidden_mode_bits',0o022))),
+    Obligation('asset.retention-roots','Complete observed asset retention roots',
+        ('Scanning one complete Git clone and its current GitHub publication roots for collection.',),
+        'Require unmodified complete history without shallow state, grafts or replacement objects. '
+        'Read all branch and open pull-request pages from the declared endpoints, require the '
+        'ordinary publication branch, unique roots, full native Git identities and the declared '
+        'root count bound. Fetch the exact remote tips without changing FETCH_HEAD. Retain all '
+        'objects in publication ancestry, tip-tree blobs of remote and local branches and open '
+        'pull requests, all index stages and regular tracked/untracked nonignored working files. '
+        'Reject incomplete trees, submodules and missing objects. Local working paths must be '
+        'regular, non-symlink files contained within the source checkout. '
+        'Bound Git object count and separately bound total Git blob bytes and local working '
+        'bytes; read local bytes no further than the bound plus one. Parse exact complete Git '
+        'blob frames. Conservatively retain every digest matching the declared pattern after '
+        'UTF-8 replacement decoding, JSON Unicode-escape, URL and HTML-entity normalization, '
+        'including prose, code and old origins. Re-read remote roots after scanning and reject '
+        'any drift. Do not execute source programs. Private drafts in other clones require '
+        'independent retention; this scan cannot establish their absence or global quiescence.',
+        (('maximum_remote_roots',1000),('maximum_git_objects',100_000),
+         ('maximum_scan_bytes',256*1024*1024),
+         ('fingerprint_pattern',r'(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])'),
+         ('branch_endpoint','branches?per_page=100'),('pull_endpoint','pulls?state=open&per_page=100'))),
+    Obligation('asset.collection-plan','Conservative collection and exact refresh',
+        ('Planning collection, or sweeping while a trusted operator has paused root and storage writers.',),
+        'Inventory both private asset and public release namespaces within the shared declared '
+        'object bound. Group each recognized content key with all its versions, markers, pins '
+        'and leases. Preserve any group carrying a permanent release record. A candidate must '
+        'have no retained digest token, all timestamps strictly older than the declared grace '
+        'interval, no legal hold and no future retention. Planning never deletes. An explicit '
+        'apply re-scans roots and both storage namespaces before each candidate and requires '
+        'the entire sorted stored-object group to equal its current eligible group. Reject '
+        'changed roots, objects or leases instead of using a saved plan. Delete content before '
+        'its delete markers, using deterministic identity/time ordering, and report the actual '
+        'count. Failures preserve already completed effects for operator reconciliation. The '
+        'caller must serialize other clones and writers; the checkout lock is only local.',
+        (('grace_days',30),('maximum_objects',100_000))),
+    Obligation('asset.collection-authorization','Explicit trusted maintenance dispatch gate',
+        ('The asset CLI requests destructive collection.',),
+        'Before constructing a deletion client, require the declared environment fields to '
+        'identify Actions, the ordinary native publication ref, the selected repository, its '
+        'declared maintenance workflow at that same ref and the declared manual dispatch event. '
+        'The non-apply command uses preview mode and never gains delete mode. Keep the '
+        'nonblocking checkout-local operator lock across collection. These checks neither '
+        'grant provider permissions nor establish global writer/root quiescence; independent '
+        'maintenance credentials and external serialization remain operator responsibilities.',
+        (('environment_fields',(('actions','GITHUB_ACTIONS'),('ref','GITHUB_REF'),
+           ('repository','GITHUB_REPOSITORY'),('workflow','GITHUB_WORKFLOW_REF'),('event','GITHUB_EVENT_NAME'))),
+         ('actions_value','true'),('dispatch_event','workflow_dispatch'),
+         ('workflow_path','.github/workflows/maintain-assets.yml'))),
 )
