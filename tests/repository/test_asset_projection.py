@@ -15,7 +15,7 @@ from native_projection_fixture import assert_projection,assert_stable_change
 
 class AssetProjectionTests(unittest.TestCase):
     def test_owned_asset_facts_are_in_core_native_input_and_exact_citable_gfm(self):
-        facts=assert_projection(self,OBLIGATIONS,facts=74,documents=12)
+        facts=assert_projection(self,OBLIGATIONS,facts=89,documents=14)
         self.assertEqual({'kind':'integer','value':10*1024*1024},
                          facts['behavior','asset.bytes','parameter','maximum_bytes'])
 
@@ -34,6 +34,15 @@ class AssetProjectionTests(unittest.TestCase):
             (key,4096 if key=='maximum_record_bytes' else value) for key,value in item.parameters))
         assert_stable_change(self,before,behavior.read_obligations(changed),
                              ('behavior','asset.pin-record','parameter','maximum_record_bytes'))
+
+
+    def test_changed_release_selection_rule_preserves_stable_fact_addresses(self):
+        before=behavior.read_obligations(OBLIGATIONS)
+        changed=dict(OBLIGATIONS);item=changed['asset.release-authorization']
+        changed[item.identifier]=replace(item,parameters=tuple(
+            (key,'local' if key=='remote_name_pattern' else value) for key,value in item.parameters))
+        assert_stable_change(self,before,behavior.read_obligations(changed),
+                             ('behavior','asset.release-authorization','parameter','remote_name_pattern'))
 
 
 if __name__=='__main__':unittest.main()

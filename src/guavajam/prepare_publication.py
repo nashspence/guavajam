@@ -10,6 +10,7 @@ import time
 
 from .source_snapshot import git
 from .asset_policy import AssetError
+from .contracts.asset import OBLIGATIONS
 
 
 def prepare(repo, revision, *, store=None, require_retention=False):
@@ -23,12 +24,14 @@ def prepare(repo, revision, *, store=None, require_retention=False):
         from .asset_policy import AssetPolicy
         settings = _json(blob(repo, revision, 'content/asset-policy.json'))
         origin = AssetPolicy(settings['origin']).origin
-    return {'schema': 'guavajam.publication-preparation.v1', 'revision': revision,
+    declaration=OBLIGATIONS['asset.private-preparation']
+    values={'schema': declaration.parameter('schema'), 'revision': revision,
             'source_tree': git(repo, 'rev-parse', revision + '^{tree}').strip().decode(),
             'content_tree': content_tree(repo, revision), 'manuscript': MANUSCRIPT,
             'assets_verified': True, 'public_delivery_verified': False,
             'retention_verified': bool(assets) and all((item['retain_until'] or 0) > int(time.time() * 1000) for item in assets),
             'assets': assets, 'asset_origin': origin}
+    return {name:values[name] for name in declaration.parameter('fields')}
 
 
 def main():

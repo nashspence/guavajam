@@ -127,4 +127,42 @@ OBLIGATIONS = obligation_map(
         'writes for an identical retry. A private object or pin alone cannot grant delivery.',
         (('schema','guavajam.asset-release.v1'),('fields',('schema','publication','origin','asset')),
          ('directory','released/'))),
+    Obligation('asset.release-authorization', 'Accepted-edition public asset issuance',
+        ('Planning or applying delivery eligibility for an exact selected edition and reviewed remote tip.',),
+        'Use the declared operator-remote name grammar and fetch the ordinary publication ref into '
+        'the declared local tracking ref. Require the exact reviewed remote tip and independently '
+        'verify its complete accepted first-parent history with external publisher trust. The '
+        'selected revision must be an accepted edition. Privately prepare its exact source-derived '
+        'asset mappings and check every existing release for compatible identity and origin before '
+        'public writes. Planning reads privately, leaves applied and public_delivery_verified false, '
+        'and issues neither writes nor anonymous-delivery checks. Applying rechecks the exact remote '
+        'tip before the first write, issues compatible records and verifies public source delivery '
+        'before reporting success. Partial writes and lost success replies are retained; retry '
+        'the same accepted edition without creating another publication. Emit only the declared '
+        'result fields and schema. Credential construction uses the declared inspection/issuance '
+        'operations, independently supplied private-read and release files, matching declared '
+        'storage attributes and distinct access-key identities; inherited credentials cannot '
+        'replace selected files. Neither a private pin nor a signed side-branch draft can issue.',
+        (('schema','guavajam.asset-release-result.v1'),
+         ('fields',('schema','revision','publication_tip','assets','applied','public_delivery_verified')),
+         ('tracking_ref','refs/guavajam/asset-release/publication'),
+         ('remote_name_pattern',r'[A-Za-z0-9][A-Za-z0-9._-]*'),
+         ('storage_fields',('endpoint','region','bucket','addressing_style','versioning','object_lock','conditional_writes')),
+         ('inspection_operation','inspect'),('issuance_operation','release'))),
+    Obligation('asset.private-preparation', 'Private exact-source preparation result',
+        ('Qualifying a committed source snapshot before signing or public release is relevant.',),
+        'Validate exact committed source and its privately pinned asset bytes, optionally requiring '
+        'verified storage retention. Do not require publication acceptance or publisher trust for '
+        'this private preparation. Emit only the declared result fields and schema, preserving '
+        'the selected revision, full source tree, content tree and manuscript path. Asset entries '
+        'are sorted by exact key and contain that key with its validated native pin. Report '
+        'assets_verified true after successful private checks and public_delivery_verified false '
+        'without anonymous public requests or public authorization writes. Report retention '
+        'verified only for a nonempty asset set whose commitments all remain in the future at '
+        'observation time. Derive the canonical origin from selected source policy when assets '
+        'exist; an empty set has no asset origin and no retention assertion. This result is '
+        'private qualification evidence, not a signed edition or a delivery grant.',
+        (('schema','guavajam.publication-preparation.v1'),
+         ('fields',('schema','revision','source_tree','content_tree','manuscript','assets_verified',
+                    'public_delivery_verified','retention_verified','assets','asset_origin')))),
 )

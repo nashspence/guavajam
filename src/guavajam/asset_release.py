@@ -109,9 +109,9 @@ class Releases:
 def remote_publication(repo, expected, remote='origin'):
     """Fetch only the operator-configured remote publication tip; never trust a PR's HEAD."""
     oid(expected)
-    if not isinstance(remote, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', remote):
+    if not isinstance(remote, str) or not re.fullmatch(OBLIGATIONS['asset.release-authorization'].parameter('remote_name_pattern'), remote):
         raise AssetError('use an operator-configured remote name')
-    ref = 'refs/guavajam/asset-release/publication'
+    ref = OBLIGATIONS['asset.release-authorization'].parameter('tracking_ref')
     run(repo, '-c', 'protocol.ext.allow=never', '-c', 'fetch.fsckObjects=true',
         'fetch', '--no-tags', '--no-write-fetch-head', '--no-recurse-submodules',
         remote, PUBLICATION_REF + ':' + ref, limit=65536)
@@ -119,6 +119,13 @@ def remote_publication(repo, expected, remote='origin'):
     if tip != expected:
         raise AssetError('remote publication tip differs from the reviewed release tip; retry against its exact tip')
     return tip
+
+
+def _release_result(revision,tip,count,applied):
+    declaration=OBLIGATIONS['asset.release-authorization']
+    values={'schema':declaration.parameter('schema'),'revision':revision,'publication_tip':tip,
+            'assets':count,'applied':applied,'public_delivery_verified':applied}
+    return {name:values[name] for name in declaration.parameter('fields')}
 
 
 def release(repo, revision, expected_tip, *, store, release_store, fingerprints=(), allowed_signers=None,
@@ -138,10 +145,8 @@ def release(repo, revision, expected_tip, *, store, release_store, fingerprints=
     mappings = {item['key']: {k: v for k, v in item.items() if k != 'key'} for item in prepared['assets']}
     for key, mapping in mappings.items():
         releases.check(key, mapping, origin)
-    result = {'schema': 'guavajam.asset-release-result.v1', 'revision': revision, 'publication_tip': tip,
-              'assets': len(mappings), 'applied': False, 'public_delivery_verified': False}
     if not apply:
-        return result
+        return _release_result(revision,tip,len(mappings),False)
     # A concurrent publication advance rejects this execution before the first public write.
     remote_publication(repo, expected_tip, remote)
     for key, mapping in mappings.items():
@@ -149,7 +154,7 @@ def release(repo, revision, expected_tip, *, store, release_store, fingerprints=
     # Failures here are partial release, not rollback. Issued mappings are kept;
     # an identical invocation rechecks authority/bytes and retries delivery.
     verify(repo, revision, online_media=True, require_retention=require_retention, **trust)
-    return {**result, 'applied': True, 'public_delivery_verified': True}
+    return _release_result(revision,tip,len(mappings),True)
 
 
 def release_stores(repo, release_env, *, apply=False):
@@ -158,12 +163,13 @@ def release_stores(repo, release_env, *, apply=False):
     A provider with a single prefix per key need not give the release writer
     access to private bytes. Explicit files prevent inherited credential mixing.
     """
-    store = S3(credentials(repo), operation='inspect')
+    declaration=OBLIGATIONS['asset.release-authorization']
+    store = S3(credentials(repo), operation=declaration.parameter('inspection_operation'))
     release_store = S3(credentials(repo, {'S3_ENV': str(release_env)}),
-                       operation='release' if apply else 'inspect')
+                       operation=declaration.parameter('issuance_operation' if apply else 'inspection_operation'))
     left, right = store.config, release_store.config
     if (any(getattr(left, field) != getattr(right, field) for field in
-            ('endpoint', 'region', 'bucket', 'addressing_style', 'versioning', 'object_lock', 'conditional_writes'))
+            declaration.parameter('storage_fields'))
             or left.access_key == right.access_key):
         raise AssetError('release requires a distinct credential for the same configured storage')
     return store, release_store
