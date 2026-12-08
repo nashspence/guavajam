@@ -231,4 +231,45 @@ OBLIGATIONS = obligation_map(
            ('repository','GITHUB_REPOSITORY'),('workflow','GITHUB_WORKFLOW_REF'),('event','GITHUB_EVENT_NAME'))),
          ('actions_value','true'),('dispatch_event','workflow_dispatch'),
          ('workflow_path','.github/workflows/maintain-assets.yml'))),
+    Obligation('asset.maintenance-request','Data-only trusted maintenance requests',
+        ('Dispatching the declared collection or branch-retirement request through gh.',),
+        'Resolve the canonical operator-selected repository. Read request values only from '
+        'the declared mapping fields. Collection accepts only the declared apply spellings, '
+        'using the selected operation names and defaulting to preview. Retirement requires '
+        'a literal Git-valid nonpublication branch and a complete native Git object identity. '
+        'Dispatch JSON on standard input to the workflow filename selected by the shared '
+        'maintenance declaration, at the ordinary native publication branch rather than a '
+        'feature branch. Preserve branch and head values as JSON data. A failed gh command '
+        'fails the request without reporting captured provider details. Dispatching does '
+        'not require S3 credentials and does not itself delete assets or branches.',
+        (('environment_fields',(('apply','APPLY'),('branch','BRANCH'),('head','HEAD_SHA'))),
+         ('apply_values',('','0','1')),('apply_value','1'),
+         ('operations',(('preview','preview'),('apply','sweep'),('retire','retire'))))),
+    Obligation('asset.branch-retirement','Exact-tip independent branch deletion',
+        ('Retiring a reviewed branch through the trusted maintenance CLI dispatch gate.',),
+        'Read branch, exact head and separate App token from the declared environment fields. '
+        'Require a literal Git-valid nonpublication branch, complete native Git object identity '
+        'and nonempty independent token. Reject the repository default branch and any open PR '
+        'whose same-repository head or base uses the branch. Read the exact remote branch ref; '
+        'only a failed lookup matching the declared missing-ref pattern is an already-absent '
+        'success. Other lookup failures fail closed. A present ref must equal both the requested '
+        'ref and exact reviewed head. Fetch that head and the native publication ref into the '
+        'declared tracking prefix without changing FETCH_HEAD. Signed drafts may be retired; '
+        'messages carry no retirement protocol. Push a compare-and-delete lease for that exact '
+        'head, using the declared credential options and token environment field, never the '
+        'token in arguments. A concurrent push fails rather than deleting the new tip. The '
+        'CLI shares the collection dispatch gate and never requests storage credentials.',
+        (('environment_fields',(('branch','RETIRE_BRANCH'),('head','RETIRE_HEAD_SHA'),('token','GUAVAJAM_ASSET_RETIRE_TOKEN'))),
+         ('missing_ref_pattern',r'\bHTTP 404\b'),('tracking_prefix','refs/remotes/origin/'),
+         ('credential_options',('-c','credential.helper=','-c','credential.https://github.com.helper=!gh auth git-credential')),
+         ('token_environment','GH_TOKEN'))),
+    Obligation('asset.maintenance-summary','Retirement fields and literal reporting',
+        ('Reporting successful exact deletion or an already-absent branch.',),
+        'Project the declared fields from the branch, reviewed head and selected outcome label. '
+        'Print sorted JSON and, when the declared summary environment variable selects a file, '
+        'append the indented JSON inside a pre element with HTML escaping. Never interpret '
+        'branch text as Markdown fences or HTML, and never include the App token in the '
+        'record. A summary describes this maintenance result, not publication acceptance.',
+        (('fields',('branch','expected_head','retirement')),('deleted_label','deleted'),
+         ('absent_label','already absent'),('summary_environment','GITHUB_STEP_SUMMARY'))),
 )

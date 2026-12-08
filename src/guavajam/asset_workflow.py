@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from .asset_policy import AssetError
+from .contracts.asset import OBLIGATIONS
 from .manage_assets import SHA, git, pages, repository, require_action
 from .github import gh
 
@@ -26,36 +27,48 @@ def branch_name(root, branch):
 
 def request(root, command, env):
     repo = repository(root)
+    declaration = OBLIGATIONS['asset.maintenance-request']
+    names = dict(declaration.parameter('environment_fields'))
+    operations = dict(declaration.parameter('operations'))
+    workflow = OBLIGATIONS['asset.collection-authorization'].parameter('workflow_path')
     if command == "request-gc":
-        apply = env.get("APPLY", "")
-        if apply not in {"", "0", "1"}:
+        apply = env.get(names['apply'], '')
+        if apply not in declaration.parameter('apply_values'):
             raise AssetError("APPLY must be 0 or 1")
-        fields = {"operation": "sweep" if apply == "1" else "preview"}
+        fields = {'operation': operations['apply'] if apply == declaration.parameter('apply_value') else operations['preview']}
     else:
-        branch = branch_name(root, env.get("BRANCH", ""))
-        sha = env.get("HEAD_SHA", "")
+        branch = branch_name(root, env.get(names['branch'], ''))
+        sha = env.get(names['head'], '')
         if not SHA.fullmatch(sha):
             raise AssetError("HEAD_SHA must be the full reviewed 40-character branch tip")
-        fields = {"operation": "retire", "branch": branch, "head_sha": sha}
+        fields = {'operation': operations['retire'], 'branch': branch, 'head_sha': sha}
     # JSON stdin keeps branch names as data and never selects a feature workflow.
     result = subprocess.run(["gh", "api", "--method", "POST",
-                             f"repos/{repo}/actions/workflows/maintain-assets.yml/dispatches", "--input", "-"],
-                            input=json.dumps({"ref": "main", "inputs": fields}), text=True, capture_output=True)
+                             f"repos/{repo}/actions/workflows/{quote(Path(workflow).name, safe='')}/dispatches", "--input", "-"],
+                            input=json.dumps({"ref": PUBLICATION_BRANCH, "inputs": fields}), text=True, capture_output=True)
     if result.returncode:
         raise AssetError("cannot dispatch asset maintenance on main; check workflow setup and gh authentication")
-    print("Requested", fields["operation"], "at https://github.com/" + repo + "/actions/workflows/maintain-assets.yml")
+    print("Requested", fields["operation"], "at https://github.com/" + repo + "/" + workflow)
 
 
 def summary(record):
     print(json.dumps(record, sort_keys=True))
-    if path := os.environ.get("GITHUB_STEP_SUMMARY"):
+    if path := os.environ.get(OBLIGATIONS['asset.maintenance-summary'].parameter('summary_environment')):
         with open(path, "a", encoding="utf-8") as stream:
             # JSON escaping does not escape Markdown fences; HTML-escape instead.
             import html
             stream.write("<pre>" + html.escape(json.dumps(record, indent=2)) + "</pre>\n")
 
 
+def retirement_record(branch, expected, deleted):
+    declaration = OBLIGATIONS['asset.maintenance-summary']
+    values = {'branch': branch, 'expected_head': expected,
+              'retirement': declaration.parameter('deleted_label' if deleted else 'absent_label')}
+    return {name: values[name] for name in declaration.parameter('fields')}
+
+
 def retire(root, repo, branch, expected, token):
+    declaration = OBLIGATIONS['asset.branch-retirement']
     branch_name(root, branch)
     if not SHA.fullmatch(expected):
         raise AssetError("retirement requires a full reviewed branch tip SHA")
@@ -64,7 +77,7 @@ def retire(root, repo, branch, expected, token):
     metadata = json.loads(gh("api", "repos/" + repo))
     if branch == metadata["default_branch"]:
         raise AssetError("the default branch cannot be retired")
-    for pr in pages(repo, "pulls?state=open&per_page=100"):
+    for pr in pages(repo, OBLIGATIONS['asset.retention-roots'].parameter('pull_endpoint')):
         if ((pr["head"].get("repo") or {}).get("full_name") == repo and pr["head"]["ref"] == branch
                 or pr["base"]["ref"] == branch):
             raise AssetError("close or merge every PR using the branch before retiring it")
@@ -73,24 +86,24 @@ def retire(root, repo, branch, expected, token):
     result = subprocess.run(["gh", "api", f"repos/{repo}/git/ref/heads/{quote(branch, safe='')}"],
                             capture_output=True, text=True)
     if result.returncode:
-        if not re.search(r"\bHTTP 404\b", result.stderr):
+        if not re.search(declaration.parameter('missing_ref_pattern'), result.stderr):
             raise AssetError("cannot establish branch state before retirement")
-        summary({"branch": branch, "expected_head": expected, "retirement": "already absent"})
+        summary(retirement_record(branch, expected, False))
         return
     actual = json.loads(result.stdout)
     if actual.get("ref") != ref or actual.get("object", {}).get("sha") != expected:
         raise AssetError("branch tip differs from the requested SHA; review it before retiring")
-    publication = "refs/remotes/origin/" + PUBLICATION_BRANCH
+    publication = declaration.parameter('tracking_prefix') + PUBLICATION_BRANCH
     git(root, "fetch", "--no-tags", "--no-write-fetch-head", "origin", PUBLICATION_REF + ":" + publication, expected)
     # Only first-parent publication history publishes editions. A feature branch may
     # contain signed drafts; retiring it cannot erase accepted editions.
     # Compare-and-delete in Git, rather than a separate API read followed by an
     # unconditional DELETE. A concurrent push makes the lease fail atomically.
-    git(root, "-c", "credential.helper=", "-c", "credential.https://github.com.helper=!gh auth git-credential",
+    git(root, *declaration.parameter('credential_options'),
         "push", "--no-verify", "--porcelain", "--force-with-lease=" + ref + ":" + expected,
         "https://github.com/" + repo + ".git", ":" + ref,
-        env={**os.environ, "GH_TOKEN": token})
-    summary({"branch": branch, "expected_head": expected, "retirement": "deleted"})
+        env={**os.environ, declaration.parameter('token_environment'): token})
+    summary(retirement_record(branch, expected, True))
 
 
 def main():
@@ -103,8 +116,11 @@ def main():
         else:
             repo = repository(root)
             require_action(repo)
-            retire(root, repo, os.environ.get("RETIRE_BRANCH", ""), os.environ.get("RETIRE_HEAD_SHA", ""),
-                   os.environ.get("GUAVAJAM_ASSET_RETIRE_TOKEN", ""))
+            fields = dict(OBLIGATIONS['asset.branch-retirement'].parameter('environment_fields'))
+            retire(root, repo,
+                   os.environ.get(fields['branch'], ''),
+                   os.environ.get(fields['head'], ''),
+                   os.environ.get(fields['token'], ''))
         return 0
     except AssetError as exc:
         print("ERROR:", exc, file=sys.stderr)
