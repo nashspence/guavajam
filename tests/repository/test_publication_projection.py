@@ -15,7 +15,7 @@ from native_projection_fixture import assert_projection,assert_stable_change
 
 class PublicationProjectionTests(unittest.TestCase):
     def test_every_owned_publication_fact_is_in_the_installed_core_input_and_citable_gfm(self):
-        facts=assert_projection(self,OBLIGATIONS,facts=47,documents=10)
+        facts=assert_projection(self,OBLIGATIONS,facts=62,documents=12)
         self.assertEqual({'kind': 'text', 'value': 'refs/heads/main'},
                          facts["behavior",'publication.public-locator',"parameter",'public_ref'])
 
@@ -45,6 +45,15 @@ class PublicationProjectionTests(unittest.TestCase):
             (key,('schema','revision','manuscript') if key=='identity_fields' else value) for key,value in item.parameters))
         assert_stable_change(self,before,behavior.read_obligations(changed),
                              ('behavior','publication.source-citation','parameter','identity_fields'))
+
+
+    def test_archive_layout_change_preserves_locations_and_requires_review(self):
+        before=behavior.read_obligations(OBLIGATIONS)
+        changed=dict(OBLIGATIONS);item=changed['publication.archive-layout']
+        changed[item.identifier]=replace(item,parameters=tuple(
+            (key,32768 if key=='maximum_inventory_bytes' else value) for key,value in item.parameters))
+        assert_stable_change(self,before,behavior.read_obligations(changed),
+                             ('behavior','publication.archive-layout','parameter','maximum_inventory_bytes'))
 
 
 if __name__=="__main__":unittest.main()

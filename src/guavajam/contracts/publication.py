@@ -100,4 +100,38 @@ OBLIGATIONS=obligation_map(
          ('identity_fields',('schema','hash_algorithm','revision','manuscript')),
          ('anchor_pattern',r'[a-z0-9]+(?:-[a-z0-9]+)*'),
          ('provisional_label','Unissued draft source'))),
+    Obligation('publication.archive-layout','Saved source archive inventory',
+        ('Exporting or checking an archive for an externally selected signed source revision.',),
+        'Use the declared inventory, bundle and object-directory names and inventory schema. '
+        'Require a regular non-symlink UTF-8 JSON inventory within its byte bound and exactly '
+        'the declared top-level fields. Require exactly the declared fields for each dependency '
+        'entry, a nonnegative integer byte_count rather than a boolean, and the exact native MIME '
+        'type for its source extension. The revision and manuscript must match independently '
+        'verified source. Hash bundle and dependency files in declared-size chunks; the bundle '
+        'digest binds source.bundle. The objects map uses the shared asset path prefix and '
+        'contains exactly the deduplicated managed URLs derived from committed source, including '
+        'media, posters and captions. Reject absent, extra, unsafe or changed dependencies.',
+        (('schema','guavajam.source-archive.v1'),('inventory_name','ARCHIVE.json'),
+         ('bundle_name','source.bundle'),('objects_directory','objects'),
+         ('inventory_fields',('schema','revision','manuscript','git_bundle_sha256','objects')),
+         ('object_fields',('url','sha256','byte_count','content_type')),
+         ('maximum_inventory_bytes',1024*1024),('hash_chunk_bytes',65536))),
+    Obligation('publication.archive-recovery','Independent offline recovery and atomic archive export',
+        ('Preserving an edition or checking its saved source and managed dependencies.',),
+        'Verify source against independently supplied publisher trust before export. Require a '
+        'new destination outside the source checkout. Build and verify in a private staging '
+        'directory under its parent and rename only after successful complete recovery checks; '
+        'failure leaves no published destination. A disposable bare repository advertises only '
+        'the selected revision under the ordinary publication ref, preserving all reachable '
+        'parents and objects without adding unrelated local branch objects or changing source '
+        'refs. Download each source-derived object with the shared native MIME, success status, '
+        'full-object deadline and byte limits; stream and hash exact bytes without transcoding. '
+        'Recovery takes the externally expected revision, rejects archive-contained SSH trust, '
+        'verifies the bundle digest and clones into an isolated bare repository under the '
+        'declared deadline. Verify signed source offline and derive its required inventory '
+        'again. Require saved byte counts, SHA-256 identities, approved types and native format '
+        'validation, including private-input exclusion for opaque files. Recovery does not fetch '
+        'from the origin, establish the newest remote state or accept a publication history; '
+        'acceptance continuity needs independent catalog evidence.',
+        (('restore_timeout_seconds',60),)),
 )
