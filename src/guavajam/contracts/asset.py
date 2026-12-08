@@ -165,4 +165,22 @@ OBLIGATIONS = obligation_map(
         (('schema','guavajam.publication-preparation.v1'),
          ('fields',('schema','revision','source_tree','content_tree','manuscript','assets_verified',
                     'public_delivery_verified','retention_verified','assets','asset_origin')))),
+    Obligation('asset.network-policy', 'Independent private destination authority',
+        ('Resolving asset DNS destinations with an optional operator policy file.',),
+        'Read the file selected by the declared environment variable; an absent or empty selection '
+        'grants no private destination authority. Require an absolute, resolved, regular nonsymlink '
+        'path outside the first enclosing Git checkout, with none of the declared writable mode '
+        'bits. Bound both the observed file size and actual bytes read. Decode UTF-8 JSON with '
+        'exactly the declared origin and network-list fields. The origin must be a canonical '
+        'HTTPS hostname under the shared native origin grammar. Require a list within the '
+        'declared count bounds, containing strings parsed as strict networks by the pinned '
+        'Python IP library. Reject host bits, a zero-length prefix, multicast, link-local and '
+        'ranges whose first or last address is not private. A valid policy grants exceptions '
+        'only to its exact hostname; it does not authorize another origin. Reject an invalid '
+        'selected policy even when it names a different origin. Validate every DNS answer '
+        'against public-address rules or that hostname-specific exception; one disallowed '
+        'answer rejects the request. Publisher asset policy cannot supply this authority.',
+        (('environment_variable','GUAVAJAM_ASSET_NETWORK_POLICY'),
+         ('maximum_policy_bytes',16384),('fields',('origin','networks')),
+         ('network_count_bounds',(1,32)),('forbidden_mode_bits',0o022))),
 )
