@@ -5,22 +5,12 @@ from .repository import repository_root
 from .publication_ref import PUBLICATION_REF
 from pathlib import Path
 import argparse,hashlib,json,os,re,subprocess,sys,tempfile
-from .asset_policy import AssetError,load_policy,public_response,response_chunks
+from .asset_policy import AssetError,load_policy,public_response,response_chunks,dependency_profile
 from .publication_commit import verify
 from .source_snapshot import snapshot,git
 from .contracts.publication import OBLIGATIONS
 from .contracts.asset import OBLIGATIONS as ASSET_OBLIGATIONS
 from .contracts.media import OBLIGATIONS as MEDIA_OBLIGATIONS
-
-
-def _dependency_profile():
-    mime = {**dict(ASSET_OBLIGATIONS['asset.image-types'].parameter('mime_types')),
-            **dict(MEDIA_OBLIGATIONS['media.delivery'].parameter('mime_types')),
-            'bin': ASSET_OBLIGATIONS['asset.opaque-download'].parameter('mime_type')}
-    recordings = set(MEDIA_OBLIGATIONS['media.audio'].parameter('source_extensions') +
-                     MEDIA_OBLIGATIONS['media.video'].parameter('source_extensions'))
-    return (mime, recordings, ASSET_OBLIGATIONS['asset.bytes'].parameter('maximum_bytes'),
-            MEDIA_OBLIGATIONS['media.budgets'].parameter('maximum_media_bytes'))
 
 
 def references(root,files,manuscript):
@@ -77,7 +67,7 @@ def export(repo,revision,output,*,fingerprints=(),allowed_signers=None,response_
     record=verify(repo,revision,fingerprints=fingerprints,allowed_signers=allowed_signers,online_media=False)
     output=output_directory(output,repo)
     layout=OBLIGATIONS['publication.archive-layout']
-    mime_types,recordings,small_bytes,media_bytes=_dependency_profile()
+    mime_types,recordings,small_bytes,media_bytes=dependency_profile()
     delivery=MEDIA_OBLIGATIONS['media.delivery']
     prefix=ASSET_OBLIGATIONS['asset.locator'].parameter('path_prefix').lstrip('/')
     # Build under the new directory's parent and publish it atomically after verification.
@@ -119,7 +109,7 @@ def file_hash(path):
 def check(archive,revision,*,fingerprints=(),allowed_signers=None):
     layout=OBLIGATIONS['publication.archive-layout']
     archive=Path(archive).resolve();manifest=archive/layout.parameter('inventory_name')
-    mime_types,recordings,small_bytes,media_bytes=_dependency_profile()
+    mime_types,recordings,small_bytes,media_bytes=dependency_profile()
     prefix=ASSET_OBLIGATIONS['asset.locator'].parameter('path_prefix').lstrip('/')
     maximum=layout.parameter('maximum_inventory_bytes')
     if allowed_signers and Path(allowed_signers).resolve().is_relative_to(archive):raise AssetError('archive cannot supply its own signing authority')

@@ -13,10 +13,11 @@ import re
 import sys
 import subprocess
 
-from .asset_policy import AssetError, AssetPolicy, response_chunks
+from .asset_policy import AssetError, AssetPolicy, response_chunks, key_identity
+from .contracts.asset import OBLIGATIONS
 from .asset_storage import S3, credentials
 from .gateway_index import validate as validate_pin
-from .object_store import RELEASE_PREFIX, check_response
+from .object_store import check_response
 from .publication_protocol import discover, oid, resolve, run
 from .publication_ref import PUBLICATION_REF
 from .publication_commit import verify
@@ -29,23 +30,27 @@ class Releases:
 
     @staticmethod
     def path(key):
-        if not re.fullmatch(r'sha256/[0-9a-f]{64}\.(png|jpg|jpeg|webp|svg|bin|mp3|mp4|vtt)', key):
-            raise AssetError('invalid released asset key')
-        return RELEASE_PREFIX + key.removeprefix('sha256/') + '.json'
+        digest,extension=key_identity(key)
+        return (OBLIGATIONS['asset.release-record'].parameter('directory')+
+                OBLIGATIONS['asset.locator'].parameter('path_prefix').lstrip('/')+digest+'.'+extension+'.json')
 
     def _load(self, key):
         item = self.store.head(self.path(key))
         if item is None:
             return None, None
-        if item.content_type != 'application/json' or not 0 < item.byte_count <= 8192:
+        record=OBLIGATIONS['asset.pin-record']
+        declaration=OBLIGATIONS['asset.release-record']
+        maximum=record.parameter('maximum_record_bytes')
+        if item.content_type != record.parameter('record_mime') or not 0 < item.byte_count <= maximum:
             raise AssetError('invalid release record metadata')
         with self.store.read(item) as received:
             check_response(received, item)
-            raw = b''.join(response_chunks(received, 8192))
+            raw = b''.join(response_chunks(received, maximum))
+        if len(raw)!=item.byte_count:raise AssetError('truncated release record')
         from .publication_protocol import _json
         value = _json(raw)
-        if (not isinstance(value, dict) or set(value) != {'schema', 'publication', 'origin', 'asset'}
-                or value['schema'] != 'guavajam.asset-release.v1'):
+        if (not isinstance(value, dict) or set(value) != set(declaration.parameter('fields'))
+                or value['schema'] != declaration.parameter('schema')):
             raise AssetError('invalid release record')
         oid(value['publication'])
         AssetPolicy(value['origin'])
@@ -68,7 +73,7 @@ class Releases:
             if previous['origin'] != origin:
                 raise AssetError('release origin differs from the existing delivery authority')
             old = previous['asset']
-            immutable = ('version_id', 'etag', 'sha256', 'extension', 'byte_count', 'content_type')
+            immutable = OBLIGATIONS['asset.pin-custody'].parameter('immutable_fields')
             if any(old[field] != mapping[field] for field in immutable):
                 raise AssetError('released URL already identifies another object')
             if old['retain_until'] and (not mapping['retain_until'] or mapping['retain_until'] < old['retain_until']
@@ -88,9 +93,12 @@ class Releases:
         # Only a retention extension may update an existing record. Preserve
         # its original issuing authority and exact byte/version identity.
         authority = previous['publication'] if previous else publication
-        value = {'schema': 'guavajam.asset-release.v1', 'publication': authority, 'origin': origin, 'asset': mapping}
+        value = {'schema': OBLIGATIONS['asset.release-record'].parameter('schema'), 'publication': authority, 'origin': origin, 'asset': mapping}
         raw = (json.dumps(value, sort_keys=True) + '\n').encode()
-        self.store.upload(self.path(key), raw, 'application/json', cache_control='no-store',
+        record=OBLIGATIONS['asset.pin-record']
+        if len(raw)>record.parameter('maximum_record_bytes'):raise AssetError('release record exceeds byte bound')
+        self.store.upload(self.path(key), raw, record.parameter('record_mime'),
+                          cache_control=OBLIGATIONS['asset.pin-custody'].parameter('cache_control'),
                           previous=observed, create_only=observed is None,
                           retention_mode=mapping['retention_mode'], retain_until=mapping['retain_until'])
         if self.get(key) != value:

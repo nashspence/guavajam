@@ -37,6 +37,28 @@ class AssetError(ValueError):
 
 
 
+def key_identity(key: str) -> tuple[str,str]:
+    """Parse the same exact native asset identity used by source locators."""
+    locator=OBLIGATIONS['asset.locator']
+    pattern=(re.escape(locator.parameter('path_prefix').lstrip('/'))+r'([0-9a-f]{64})\.('+
+             '|'.join(map(re.escape,locator.parameter('extensions')))+r')\Z')
+    match=re.fullmatch(pattern,key) if isinstance(key,str) else None
+    if match is None:raise AssetError('invalid asset key')
+    return match[1],match[2]
+
+
+def dependency_profile():
+    """One native MIME and byte profile for preserving source dependencies."""
+    from .contracts.media import OBLIGATIONS as MEDIA_OBLIGATIONS
+    mime = {**dict(OBLIGATIONS['asset.image-types'].parameter('mime_types')),
+            **dict(MEDIA_OBLIGATIONS['media.delivery'].parameter('mime_types')),
+            'bin': OBLIGATIONS['asset.opaque-download'].parameter('mime_type')}
+    recordings = set(MEDIA_OBLIGATIONS['media.audio'].parameter('source_extensions') +
+                     MEDIA_OBLIGATIONS['media.video'].parameter('source_extensions'))
+    return (mime, recordings, OBLIGATIONS['asset.bytes'].parameter('maximum_bytes'),
+            MEDIA_OBLIGATIONS['media.budgets'].parameter('maximum_media_bytes'))
+
+
 @dataclass(frozen=True)
 class AssetPolicy:
     origin: str

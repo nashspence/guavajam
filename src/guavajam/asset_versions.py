@@ -4,22 +4,21 @@ from contextlib import contextmanager
 import hashlib
 import io
 import json
-import re
 import time
 
 from .repository import repository_root
-from .asset_policy import AssetError, MIME, response_chunks
+from .asset_policy import AssetError, response_chunks, key_identity, dependency_profile
+from .contracts.asset import OBLIGATIONS
 from .gateway_index import Index
 from .object_store import ObjectStore, check_response, immutable_version, same_version
-from .verify_media_sources import MIME as MEDIA_MIME
 
 
 def pin_key(store: ObjectStore, index: Index, key: str, *, version=None, retain_until=None, mode=None):
-    if not re.fullmatch(r'sha256/[0-9a-f]{64}\.(png|jpg|jpeg|webp|svg|bin|mp3|mp4|vtt)', key):
-        raise AssetError('invalid asset key')
+    digest,extension=key_identity(key)
+    declaration=OBLIGATIONS['asset.pin-record']
     now = int(time.time() * 1000)
     if retain_until is not None or mode is not None:
-        if type(retain_until) is not int or retain_until <= now or mode not in {'governance', 'compliance'}:
+        if type(retain_until) is not int or not now < retain_until <= declaration.parameter('maximum_retain_until') or mode not in declaration.parameter('retention_modes'):
             raise AssetError('supply an explicit future RETAIN_UNTIL and RETENTION_MODE')
         if not store.object_lock:
             raise AssetError('requested retention requires S3_OBJECT_LOCK=on; it will not be silently omitted')
@@ -38,13 +37,13 @@ def pin_key(store: ObjectStore, index: Index, key: str, *, version=None, retain_
         raise AssetError('asset URL already has a different pinned object')
     if retain_until is not None and not immutable_version(info.version_id):
         raise AssetError('Object Lock requires an immutable object version')
-    digest, extension = key.removeprefix('sha256/').split('.')
-    mime = {**MIME, **MEDIA_MIME, 'bin': 'application/octet-stream'}[extension]
-    maximum = 20 * 1024 ** 3 if extension in {'mp3', 'mp4'} else 10 * 1024 * 1024
-    if (info.key != key or not 0 <= info.byte_count <= maximum
+    mime_types,recordings,small_bytes,media_bytes=dependency_profile()
+    mime=mime_types[extension]
+    maximum=media_bytes if extension in recordings else small_bytes
+    if (info.key != key or type(info.byte_count) is not int or not 0 <= info.byte_count <= maximum
             or (info.byte_count == 0 and extension != 'bin') or info.content_type != mime):
         raise AssetError('stored object is outside its asset identity, MIME or byte budget')
-    saved = io.BytesIO() if extension not in {'mp3', 'mp4'} else None
+    saved = io.BytesIO() if extension not in recordings else None
     with store.read(info) as received:
         check_response(received, info)
         total, hasher = 0, hashlib.sha256()
@@ -83,7 +82,7 @@ def pin_key(store: ObjectStore, index: Index, key: str, *, version=None, retain_
     # An already-expired backend lock does not create a new retention promise.
     if until is not None and until <= now and previous is None:
         until = None
-    value = {'schema': 'guavajam.asset.v1', 'sha256': digest, 'extension': extension,
+    value = {'schema': declaration.parameter('schema'), 'sha256': digest, 'extension': extension,
              'version_id': info.version_id, 'etag': info.etag, 'byte_count': total,
              'content_type': mime, 'retain_until': until,
              'retention_mode': info.retention_mode if until else None}

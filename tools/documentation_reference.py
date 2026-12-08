@@ -24,7 +24,7 @@ from guavajam.supporting_metadata import document_frontmatter, split_frontmatter
 from guavajam.validate_sources import META_REQUIRED, META_OPTIONAL
 from guavajam.subject_metadata import SUBJECT_FIELDS
 from guavajam.media import REQUIRED as MEDIA_REQUIRED, VIDEO as MEDIA_VIDEO
-from guavajam.gateway_index import FIELDS as ASSET_FIELDS
+from guavajam.contracts.asset import OBLIGATIONS as ASSET_OBLIGATIONS
 from workspace import PROJECTS, PYTHON_PROJECTS, MODULES, GENERATOR_NAME, EXTRACTOR_NAME, CONTRACT_RENDERER_NAME, ARCHIVER_NAME
 from urllib.parse import urlsplit, unquote
 from guavajam import asset_policy, catalog
@@ -129,7 +129,7 @@ def native_facts():
                        'catalog_schema': catalog.SCHEMA, 'required_metadata': sorted(META_REQUIRED),
                        'optional_metadata': sorted(META_OPTIONAL), 'subject_fields': sorted(SUBJECT_FIELDS),
                        'media_required': sorted(MEDIA_REQUIRED), 'media_video_fields': sorted(MEDIA_VIDEO),
-                       'asset_pin_fields': sorted(ASSET_FIELDS)},
+                       'asset_pin_fields': sorted(ASSET_OBLIGATIONS['asset.pin-record'].parameter('fields'))},
             'assets': {'image_mime_types': asset_policy.MIME,
                        'max_image_bytes': asset_policy.MAX_BYTES,
                        'max_assets': asset_policy.MAX_ASSETS,
